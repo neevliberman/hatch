@@ -28,3 +28,19 @@ Also reported: round 1's model against the bar in Europe, and US 2025-26 again, 
 The Midwest pages handed to the preview today (`blank-pages-today-midwest.json`, records through 27 Nov 2026) are
 sealed by the hash below, to be graded on what is recorded there by the end of 2027 and 2028.
 sha256 `8bc83f195faa5e6e3ef1de1550f643baeea43c2f326f6b63451a1d24906ef045`
+
+## Final choices (22 Dec 2026, committed before any European outcome after 2024 was graded)
+Practice scores: US pages as of 2022 graded on 2023-24, share of each page's ten that were recorded.
+
+| | score |
+|---|---|
+| neighbours' vote (best) | 0.400 |
+| round 1's model | 0.438 |
+| + `clues.py`, 120 trees | 0.449 (gain 0.011, 95% 0.009 to 0.013) |
+| + `clues.py`, 400 trees | 0.454 (gain 0.017, 95% 0.014 to 0.019) |
+
+- Clues kept: taste, omens, arrivals, moving, land (25 columns). Settings are the constants in `clues.py` and `land.py`.
+- 500 trees with the clues; the score is flat from 400 to 800. Everything else is round 1's.
+- Left out, because they added little or nothing next to these: relatives, companions, observers' kinds, people, season, skill
+  and day trips, a land-only network, 2020 pages as extra training (not finished), a ranking objective.
+- `round2.py bar` picks the neighbours' vote on European practice years; `round2.py open` is run once.

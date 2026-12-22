@@ -1,4 +1,4 @@
-"""The two tests in PREREG.md: fit on 2023-24, grade on 2025-26. Writes DATA/score.json.
+"""Round 1: the two tests in PREREG.md: fit on 2023-24, grade on 2025-26. Writes DATA/score.json.
   python3 pipeline/pages/score.py
 """
 import json
@@ -48,8 +48,8 @@ def interval(stat, n, draws=4000, seed=0):
 
 
 def main():
-    chance = M.predict(M.fit(M.Pages(TUNE[0])), M.Pages(TEST[0]))
-    data = M.Pages(TEST[0])
+    chance = M.predict(M.fit(M.Pages(TUNE[0], clues=False)), M.Pages(TEST[0], clues=False))
+    data = M.Pages(TEST[0], clues=False)
     np.save(data.dir / "chance.npy", chance)
     hit, known, found = np.asarray(data.hit), np.asarray(data.known), data.load("found")
     occ30, occ120 = (data.features[k].astype(np.float32) for k in ("occ30", "occ120"))

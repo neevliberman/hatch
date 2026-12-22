@@ -1,11 +1,11 @@
 """The shared scoreboard for improving the model: does an extra clue re-order the practice pages better?
 
-Everyone starts from the same shortlist, 250 species per page as of 2022, graded on 2023-24. A clue is a function
+Everyone starts from round 1's shortlist and trees, 250 species per page as of 2022, graded on 2023-24. A clue is a function
     build(page, species, cut) -> float32 [pages, 250] or [pages, 250, k]
 where `page` [pages] holds H3 ids, `species` [pages, 250] iNaturalist taxon ids, and only records through the end of
 `cut` may be used. Trees are fitted on four fifths of the map and graded on the last fifth, five times over, with and
 without the clue.
-  python3 pipeline/pages/bench.py pipeline.pages.clues.land:build [more ...]    # a few minutes, 1 thread
+  python3 pipeline/pages/bench.py pipeline.pages.clues:build [more ...]    # a few minutes, 1 thread
 Practice only: this never reads 2025-26 or another region.
 """
 import importlib
@@ -29,7 +29,7 @@ def shortlist(cut):
     """The page ids, species ids, tree features and outcomes of every page's shortlist, cached."""
     path = folder(cut) / "shortlist.npz"
     if not path.exists():
-        data = M.Pages(cut)
+        data = M.Pages(cut, clues=False)
         rows = [data.page(i, lambda r: r < SHORTLIST) for i in range(data.shape[0])]
         s = np.stack([r[0] for r in rows])
         np.savez(path, page=data.load("page"), species=data.load("species")[s], x=np.stack([r[2] for r in rows]),
