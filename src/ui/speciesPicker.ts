@@ -306,8 +306,9 @@ export function mountSpeciesPicker(
   const offList = () =>
     off.length && all ? `<li class="sp-sec">${offCaption(surpriseYear())}</li>${offRows()}<li class="sp-note sp-fine">Photo-based: counts iNaturalist photos, not insects.</li>` : '';
   const surpriseRows = () => (odd.length && all ? `<li class="sp-sec">${oddCaption(surpriseYear())}</li>${surprises()}` : '');
-  const featuredRows = () =>
+  const featuredRows = (typed = '') =>
     featured
+      .filter((e) => `${e.label} ${e.sci ?? ''}`.toLowerCase().includes(typed.trim().toLowerCase()))
       .map((e) => {
         const s = all?.find((x) => x.name === e.sci);
         return `<li><button type="button" class="sp-row sp-feat" data-key="${esc(e.key)}">${s?.photo
@@ -315,6 +316,7 @@ export function mountSpeciesPicker(
           : '<i class="sp-blank"></i>'}<span class="sp-name">${esc(e.label)}${e.sci ? `<i>${esc(e.sci)}</i>` : ''}</span></button></li>`;
       })
       .join('');
+  let failed = false; // the last try at the Atlas list came back empty-handed
   const render = () => {
     findTwins(); // first: a new species clears the last one's twins before the strip's visibility is set
     treeHost.hidden = !tree || !!q.trim();
@@ -326,7 +328,11 @@ export function mountSpeciesPicker(
     twinStrip.hidden = treeHost.hidden || !twins.length;
     renderWatch();
     if (!all) {
-      list.innerHTML = `<li class="sp-sec">Featured forecasts</li>${featuredRows()}<li class="sp-note">Loading the rest…</li>`;
+      // Already typing: only the featured species that fit, so the list answers the box from the first letter.
+      const rows = featuredRows(q);
+      list.innerHTML = `${rows && '<li class="sp-sec">Featured forecasts</li>'}${rows}${failed
+        ? '<li class="sp-note sp-none">Couldn’t load the other insects. <button type="button" class="sp-act" data-retry>Try again</button></li>'
+        : '<li class="sp-note">Loading the rest…</li>'}`;
       crumbs.innerHTML = '';
       return;
     }
@@ -385,10 +391,10 @@ export function mountSpeciesPicker(
     if (!on) return;
     watchNote.hidden = true;
     roomy(false);
+    loadAll(); // before the first draw, which says whether it is loading or has failed
     render();
     // Touch screens: land on the close button instead, so the keyboard doesn't cover the tree until search is tapped.
     (matchMedia('(pointer: fine)').matches ? input : sheet.querySelector<HTMLElement>('.sp-x')!).focus();
-    loadAll();
     void loadTree(); // a no-op until the species list is in, or once the tree is
   };
   /** The Atlas's list and its strips, on first open (and again from "Try again" after a failed load). */
@@ -396,6 +402,7 @@ export function mountSpeciesPicker(
   const loadAll = () => {
     if (all || fetching) return;
     fetching = true;
+    failed = false;
     void fetchTree();
     void loadAtlasYear().then((y) => Promise.all([loadIndex(), loadSurprises(y), loadOffSchedule(y), loadQuiet(y)])).then(([s, u, o, qu]) => {
       fetching = false;
@@ -407,8 +414,8 @@ export function mountSpeciesPicker(
       quiet = qu ?? [];
       if (s) all = s;
       if (s) void loadTree();
-      else list.innerHTML = `<li class="sp-sec">Featured forecasts</li>${featuredRows()}<li class="sp-note sp-none">Couldn’t load the other insects. <button type="button" class="sp-act" data-retry>Try again</button></li>`;
-      if (s) render();
+      failed = !s;
+      render();
     });
   };
   button.addEventListener('click', () => open(sheet.hidden));
@@ -429,9 +436,9 @@ export function mountSpeciesPicker(
       renderWatch();
       (next ? watchStrip.querySelector<HTMLElement>(`.sp-go[data-key="${next.dataset.key}"]`) : star)?.focus();
     } else if (b.dataset.retry !== undefined) {
+      loadAll();
       render(); // "Loading the rest…" while it asks again
       input.focus(); // the button has gone with the redraw
-      loadAll();
     } else if (b.dataset.key) pick(b.dataset.key, b.dataset.season);
     else if (b.dataset.order) (path = { order: b.dataset.order }), render(), list.scrollTo?.(0, 0);
     else if (b.dataset.family) (path = { ...path, family: b.dataset.family }), render(), list.scrollTo?.(0, 0);

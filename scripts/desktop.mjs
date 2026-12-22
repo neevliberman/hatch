@@ -2145,10 +2145,14 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       };
       await tall(retry, '"Try again"');
       await shotE('1-list-failed');
+      // Typing after the failure still says it failed, with the way to try again.
+      await page.locator('#sp-q').fill('monarch');
+      if ((await page.locator('#sp-list .sp-row').count()) !== 1 || !(await retry.isVisible())) fail(`typing after a failed list shows "${await page.locator('#sp-list').innerText()}"`);
+      await page.locator('#sp-q').fill('');
       block = false;
       await retry.click();
       if (!(await page.evaluate(() => document.activeElement?.id === 'sp-q'))) fail('after "Try again" focus did not go to the search box');
-      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5 && !document.querySelector('[data-retry]'), null, { polling: 400, timeout: 20000 })
+      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5 && !/Loading the rest/.test(document.getElementById('sp-list').textContent) && !document.querySelector('[data-retry]'), null, { polling: 400, timeout: 20000 })
         .catch(() => fail('"Try again" did not load the species list'));
       // Nothing watched: the strip says how to start.
       await page.locator('#sp-watch .sp-none').waitFor({ timeout: 15000 }).catch(() => fail('the empty watch list says nothing'));
@@ -2208,6 +2212,17 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         const said = await page.locator('#countdown').textContent();
         if (/Out now/.test(said) !== out) fail(`on ${day} the Asian Lady Beetle's countdown reads "${said}"`);
       }
+      // Typing before the full list is in: only featured species that fit show.
+      const slow = await ctx.newPage();
+      await slow.route('**/atlas/species.json*', () => {}); // never answers
+      await slow.goto(`${origin}/?noauto&today=2027-01-15`);
+      await slow.locator('#species').click({ timeout: 60000 });
+      await slow.locator('#sp-q').fill('monarch');
+      const early = await slow.locator('#sp-list .sp-row').evaluateAll((bs) => bs.map((b) => b.dataset.key));
+      if (early.join() !== 'monarch') fail(`typing "monarch" while the list loads shows ${early.join(', ') || 'nothing'}`);
+      await slow.locator('#sp-q').fill('cicada');
+      if (await slow.locator('#sp-list .sp-row').count()) fail('typing "cicada" while the list loads shows other species');
+      await slow.close();
       await page.goto(`${origin}/?noauto&today=2027-01-15`);
       await page.locator('#species').click({ timeout: 60000 });
       await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5, null, { timeout: 30000, polling: 250 });
@@ -2220,10 +2235,13 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         ['speyeria', /Fritillary$/], ['satyrodes', 'lethe-eurydice-appalachia'], ['Satyrodes eurydice', 'lethe-eurydice-appalachia'],
         ['lethe eurydice / appalachia', 'lethe-eurydice-appalachia'], ['cassins', /^Cassin's 17-year Cicada$/], ['CASSÍN’S 17', /^Cassin's 17-year Cicada$/]]) {
         await page.locator('#sp-q').fill(q);
+        // The first rows are the featured species; the full list may still be loading. Wait for the right one.
         const top = page.locator('#sp-list .sp-row').first();
-        await top.waitFor({ timeout: 10000 }).catch(() => {});
-        const [key, name] = await top.evaluate((b) => [b.dataset.key, b.querySelector('.sp-name').firstChild.textContent]).catch(() => [null, null]);
-        if (typeof want === 'string' ? key !== want : !want.test(name ?? '')) fail(`searching "${q}" puts "${name}" (${key}) first`);
+        const read = () => top.evaluate((b) => [b.dataset.key, b.querySelector('.sp-name').firstChild.textContent], null, { timeout: 1000 }).catch(() => [null, null]);
+        const right = ([k, n]) => (typeof want === 'string' ? k === want : want.test(n ?? ''));
+        let [key, name] = await read();
+        for (const end = Date.now() + 10000; !right([key, name]) && Date.now() < end; [key, name] = await read()) await page.waitForTimeout(100);
+        if (!right([key, name])) fail(`searching "${q}" puts "${name}" (${key}) first`);
         if (q === 'red-spotted purple' && name !== 'Red-spotted Purple') fail(`Limenitis arthemis astyanax is listed as "${name}"`);
         if (q === 'appalachian brown' && name !== 'Eyed Browns') fail(`Lethe eurydice / appalachia is listed as "${name}"`);
         // A featured species shows its own label, as on the featured strip.
@@ -2232,13 +2250,13 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // One species, one row: the rest of Limenitis arthemis is shown under the Red-spotted Purple (reconcile.py), never
       // beside it.
       await page.locator('#sp-q').fill('limenitis');
-      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 2, null, { timeout: 10000, polling: 250 }).catch(() => {});
+      await page.waitForFunction(() => { const r = document.querySelectorAll('#sp-list .sp-row'); return r.length && [...r].every((b) => /limenitis/i.test(b.textContent)); }, null, { timeout: 10000, polling: 250 }).catch(() => {});
       const lims = await page.locator('#sp-list .sp-row').evaluateAll((bs) => bs.map((b) => b.dataset.key));
       if (lims.includes('limenitis-arthemis') || !lims.includes('limenitis-arthemis-astyanax')) fail(`searching "limenitis" lists ${lims.join(', ')}`);
       // A word start later in the name counts like the name's own start, and a tie goes to the species with more records:
       // "lunate" lists the lunate species by their record counts (species.json n), whichever word "Lunate" is.
       await page.locator('#sp-q').fill('lunate');
-      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 2, null, { timeout: 10000, polling: 250 }).catch(() => {});
+      await page.waitForFunction(() => { const r = document.querySelectorAll('#sp-list .sp-row'); return r.length >= 2 && [...r].every((b) => /lunate/i.test(b.textContent)); }, null, { timeout: 10000, polling: 250 }).catch(() => {});
       const lunate = await page.evaluate(async () => {
         const n = new Map((await (await fetch('atlas/species.json')).json()).map((s) => [s.common, s.n]));
         return [...document.querySelectorAll('#sp-list .sp-row .sp-name')].map((e) => [e.firstChild.textContent, n.get(e.firstChild.textContent)]);
