@@ -5,6 +5,7 @@ Everything here except `hit` and `effort_later` uses records up to the cut-off o
 - the land (envnet, envocc; mapnet knows only lat/lng): neural nets from a place to each species' share;
 - company (cf): places that share these insects usually have that one too, as in film recommendations.
   python3 pipeline/pages/features.py 2022 2024      # cut-off, last year of the window it is graded on
+  python3 pipeline/pages/features.py 2026 2026      # everything so far, nothing to grade yet: today's pages
 """
 import math
 import sys
@@ -133,8 +134,9 @@ def main(cut, end):
             count(*) FILTER (year > {cut - 2} AND year <= {cut}) AS n1,
             count(*) FILTER (year > {cut} AND year <= {end}) AS later
         FROM rec WHERE confirmed GROUP BY 1""").df().set_index("page").reindex(pages).fillna(0)
-    graded = np.where(effort.later >= MIN_TEST_RECORDS)[0]
-    print(f"as of {cut}: {len(ids):,} species, {len(graded):,} graded pages", flush=True)
+    # With no window to grade, take the pages with as many records in the last two years instead.
+    graded = np.where((effort.later if end > cut else effort.n1) >= MIN_TEST_RECORDS)[0]
+    print(f"as of {cut}: {len(ids):,} species, {len(graded):,} pages", flush=True)
 
     # Neighbours
     la, lo = np.radians(ll).T
