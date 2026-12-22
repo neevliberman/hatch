@@ -306,8 +306,9 @@ export function mountSpeciesPicker(
   const offList = () =>
     off.length && all ? `<li class="sp-sec">${offCaption(surpriseYear())}</li>${offRows()}<li class="sp-note sp-fine">Photo-based: counts iNaturalist photos, not insects.</li>` : '';
   const surpriseRows = () => (odd.length && all ? `<li class="sp-sec">${oddCaption(surpriseYear())}</li>${surprises()}` : '');
-  const featuredRows = () =>
+  const featuredRows = (typed = '') =>
     featured
+      .filter((e) => `${e.label} ${e.sci ?? ''}`.toLowerCase().includes(typed.trim().toLowerCase()))
       .map((e) => {
         const s = all?.find((x) => x.name === e.sci);
         return `<li><button type="button" class="sp-row sp-feat" data-key="${esc(e.key)}">${s?.photo
@@ -326,7 +327,9 @@ export function mountSpeciesPicker(
     twinStrip.hidden = treeHost.hidden || !twins.length;
     renderWatch();
     if (!all) {
-      list.innerHTML = `<li class="sp-sec">Featured forecasts</li>${featuredRows()}<li class="sp-note">Loading the rest…</li>`;
+      // Already typing: only the featured species that fit, so the list answers the box from the first letter.
+      const rows = featuredRows(q);
+      list.innerHTML = `${rows && '<li class="sp-sec">Featured forecasts</li>'}${rows}<li class="sp-note">Loading the rest…</li>`;
       crumbs.innerHTML = '';
       return;
     }
