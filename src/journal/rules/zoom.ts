@@ -1,0 +1,98 @@
+// One picture from seven states down to one insect. The camera's distance R is the only zoom number: the tilt, the plants
+// standing up, the sky and the insects all follow from it, so any pinch can stop halfway and turn back.
+//
+//   R = 30 ........ 3.4 ....... 0.335 ...... 0.06
+//   the map     tilts over    a meadow     a portrait
+import { type Point, clampToMap, HOME } from './space.ts';
+import { clamp, easeLog, lerp } from './maths.ts';
+
+/** The meadow is drawn this many map units to the metre or so. */
+export const S = 0.1;
+export const EYE = 1.2; // eye height in the meadow, metres
+export const FOV = 50; // degrees, top to bottom
+export const R_MEADOW = 3.35 * S;
+export const R_TILT = 3.4; // closer than this, the map starts to tip over into a meadow
+export const R_MIN_MAP = 4.4; // as close as the map itself goes
+const HALF = Math.tan((FOV * Math.PI) / 360);
+
+export interface Screen {
+  w: number;
+  h: number;
+}
+/** A phone on its side: too short for cards under the picture. */
+export const isShort = (s: Screen) => s.h < 560;
+
+/** The distance at which the seven states just fill the screen, clear of the header and the season ribbon. */
+export function fitDistance(s: Screen): number {
+  const chrome = isShort(s) ? 84 : 150;
+  return Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - chrome / s.h));
+}
+/** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
+export function portraitDistance(s: Screen, size: number): number {
+  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44)), 0.05, R_MEADOW * 0.72);
+}
+/** Map units covered by one pixel at the centre of the screen. */
+export const unitsPerPixel = (s: Screen, R: number) => (2 * R * HALF) / s.h;
+
+/** Everything that depends on the distance alone. */
+export function phase(R: number) {
+  return {
+    /** 0 looking straight down at the map, 1 standing in the meadow */
+    tilt: 1 - easeLog(0.5, R_TILT, R),
+    /** the map's own marks fade and the meadow's ground takes over */
+    dive: 1 - easeLog(R_MEADOW * 1.2, 1.6, R),
+    /** plants and insects rise from the page */
+    rise: 1 - easeLog(0.42, 1.3, R),
+    /** how firmly the view is held to the chosen spot */
+    hold: 1 - easeLog(R_TILT, 12, Math.min(R, 12)),
+  };
+}
+
+export interface Portrait {
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+}
+export interface Pose {
+  x: number;
+  y: number;
+  z: number;
+  /** angle below the horizon, radians: a right angle over the map */
+  pitch: number;
+}
+/** Where the camera stands. `portrait`: the insect being looked at, in metres from the spot. */
+export function pose(R: number, focus: Point, spot: Point | null, portrait: Portrait | null, s: Screen): Pose {
+  const { tilt } = phase(R);
+  const pitch = lerp(Math.PI / 2, 0.035, tilt);
+  let { x, z } = focus;
+  let y = EYE * S * tilt;
+  if (portrait && spot) {
+    const k = 1 - easeLog(portrait.distance, R_MEADOW, R);
+    const m = R / S;
+    const lift = m * (s.h > s.w ? 0.17 : isShort(s) ? 0.02 : 0.15); // leaves room for the card below it, or beside it
+    const aside = isShort(s) ? m * 0.36 : 0;
+    x = lerp(x, spot.x + (portrait.x + aside) * S, k);
+    y = lerp(y, (portrait.y - lift) * S, k);
+    z = lerp(z, spot.z + portrait.z * S, k);
+  }
+  return { x, y: y + R * Math.sin(pitch), z: z + R * Math.cos(pitch), pitch };
+}
+
+/** Zooming the map keeps the ground under the fingers in place, and drifts back to the middle on the way out. */
+export function zoomFocus(focus: Point, from: number, to: number, under: Point, fit: number): Point {
+  const k = 1 - to / from;
+  if (k > 0) return clampToMap(focus.x + (under.x - focus.x) * k, focus.z + (under.z - focus.z) * k);
+  const back = easeLog(fit * 0.55, fit, to) * 0.15;
+  return { x: lerp(focus.x, HOME.x, back), z: lerp(focus.z, HOME.z, back) };
+}
+
+export type Level = 'map' | 'meadow' | 'portrait';
+/** Where a finished pinch comes to rest: on in the direction it was going. `ratio` is the distance now over the distance when the
+ *  fingers landed: above 1 they moved together (out, up a level). */
+export function restAt(level: Level, R: number, ratio: number, began: Level): Level | 'stay' {
+  if (R > R_TILT) return 'stay';
+  if (ratio > 1.08) return began === 'portrait' && R < R_MEADOW * 1.6 ? 'meadow' : 'map';
+  if (ratio < 0.92 || R < 1) return level === 'map' ? 'stay' : level;
+  return level !== 'map' && R < 2 ? 'meadow' : 'map';
+}

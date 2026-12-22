@@ -30,13 +30,16 @@ function serviceWorker(): Plugin {
       // Not the nightly live forecast: the worker fetches it network-first, so a new night needn't replace the whole cache.
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
       // Not the radar replay's code (assets/radar*): few open it, so it is cached when it is, like its frames.
-      const shell = files.filter((f) => /^assets\/|^(index\.html|manifest\.webmanifest|favicon[^/]*)$/.test(f) && !f.startsWith('assets/radar'));
+      // Nor the pencil-and-ink page (journal/), which is not linked from Hatch yet.
+      const shell = files.filter((f) => /^assets\/|^(index\.html|manifest\.webmanifest|favicon[^/]*)$/.test(f) && !/^assets\/(radar|journal|InstrumentSerif)/.test(f));
       const version = hash.digest('hex').slice(0, 12);
-      // The page's own build, which it asks for its data files by (src/core/files.ts).
-      const page = join(outDir, 'index.html');
-      const html = readFileSync(page, 'utf8');
-      if (!html.includes('<meta name="hatch-build" content=""')) throw new Error('index.html has no hatch-build meta to stamp');
-      writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`));
+      // Each page's own build, which it asks for its data files by (src/core/files.ts).
+      for (const name of ['index.html', 'journal/index.html']) {
+        const page = join(outDir, name);
+        const html = readFileSync(page, 'utf8');
+        if (!html.includes('<meta name="hatch-build" content=""')) throw new Error(`${name} has no hatch-build meta to stamp`);
+        writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`));
+      }
       const sw = src
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(['./', ...shell.filter((f) => f !== 'index.html')]));
@@ -57,6 +60,12 @@ const chunkOf = (id: string): string | undefined => {
   // The one deck layer only the radar replay uses (src/radar/radarReplay.ts, a chunk of its own): loaded with it.
   if (/\/@deck\.gl\/layers\/dist[^/]*\/bitmap-layer\//.test(id)) return 'radar-layer';
   if (/\/node_modules\/(@deck\.gl|@luma\.gl|@math\.gl|@loaders\.gl|@probe\.gl|mjolnir\.js|earcut|gl-matrix)\//.test(id)) return 'deck';
+  // The few lines both pages need, in a file of their own: left to itself the bundler puts them in with deck.gl, and the
+  // pencil-and-ink page would download all of that for them.
+  if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
+  // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
+  if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
+  if (id.includes('/src/journal/')) return 'journal';
   if (id === '\0hatch-packed-replay') return 'replay-data'; // src/data/luna-replay.json, see scripts/pack-replay.mjs
   return undefined;
 };
@@ -108,7 +117,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     minify: 'terser',
     terserOptions: TERSER,
-    rollupOptions: { output: { manualChunks: chunkOf } },
+    rollupOptions: { input: ['index.html', 'journal/index.html'], output: { manualChunks: chunkOf } },
   },
   define: { __BASEMAP__: true, __HATCH_SW__: 'true' },
 });

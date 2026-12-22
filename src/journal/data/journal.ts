@@ -1,0 +1,206 @@
+// The page's data, fetched a piece at a time (pipeline/journal/pack.py cuts it up): the map first, the dots month by month, and for a
+// meadow only its own corner.
+import { fileUrl } from '../../core/files.ts';
+import { between } from '../rules/season.ts';
+import { lerp } from '../rules/maths.ts';
+import { shareOf } from '../rules/meadow.ts';
+import { latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
+import { type Box, openBox } from './box.ts';
+
+interface MapMeta {
+  year: number;
+  last_day: number;
+  /** photos this near (degrees) and this recent (days) turn pencil to ink */
+  near: number;
+  lately: number;
+  days: number[];
+  photos: number;
+  weeks: number[];
+  dots: number[];
+  box: [s: number, n: number, w: number, e: number];
+  side: number;
+  squares: string[];
+  species: [row: number, latin: string, taxon: number, photos: number, top: number][];
+  others: [name: string, latin: string, taxon: number, drawn: number][];
+  pages_through: string;
+}
+export interface SpeciesFacts {
+  row: number;
+  latin: string;
+  taxon: number;
+  photos: number;
+  /** the highest expected share anywhere, any day */
+  top: number;
+}
+/** An insect nobody has recorded on a page yet. `s`: its line in the cast, or -1 when it is not drawn. */
+export interface Missing {
+  name: string;
+  latin: string;
+  taxon: number;
+  s: number;
+  chance: number;
+}
+export interface Dots {
+  day: Uint16Array;
+  /** 0-4095 across the box */
+  x: Uint16Array;
+  y: Uint16Array;
+  sp: Uint8Array;
+}
+/** Everything one meadow needs. */
+export interface Meadow {
+  cell: number;
+  /** a species' expected share here, any day */
+  share(s: number, day: number): number;
+  /** and on its best day */
+  peak: Float32Array;
+  /** per species, the days of the year of every photo nearby, in order */
+  seen: Uint16Array[];
+  recorded: number;
+  likely: Missing[];
+  rare: Missing[];
+}
+
+const PAGE_REACH = 0.03 ** 0.5; // pack.py's
+
+export type Fetch = (path: string) => Promise<ArrayBuffer>;
+/** From the site, beside index.html (this page lives one folder down). */
+export const fromSite: Fetch = async (path) => {
+  const r = await fetch(fileUrl(`data/${path}`));
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.arrayBuffer();
+};
+
+export class Journal {
+  readonly meta: MapMeta;
+  readonly cells: Point[];
+  readonly species: SpeciesFacts[];
+  /** drawn insects never recorded around each cell's centre */
+  readonly firsts: Uint8Array;
+  private readonly seen: Uint8Array;
+  private readonly get: Fetch;
+  private readonly kept = new Map<string, Promise<ArrayBuffer>>();
+
+  static async open(get: Fetch): Promise<Journal> {
+    return new Journal(openBox<MapMeta>(await get('map.bin')), get);
+  }
+  private constructor(box: Box<MapMeta>, get: Fetch) {
+    this.get = get;
+    this.meta = box.meta;
+    const [s, , w] = box.meta.box;
+    const y = box.u16('cell_y');
+    const x = box.u16('cell_x');
+    this.cells = Array.from(y, (v, k) => ({ x: xOf(w + x[k]! / 1000), z: zOf(s + v / 1000) }));
+    this.species = box.meta.species.map(([row, latin, taxon, photos, top]) => ({ row, latin, taxon, photos, top: shareOf(top) }));
+    this.firsts = box.u8('firsts');
+    this.seen = box.u8('seen');
+  }
+
+  /** A file, asked for once; a failed one is forgotten, so the next try really tries. */
+  private file(path: string): Promise<ArrayBuffer> {
+    let p = this.kept.get(path);
+    if (!p) {
+      p = this.get(path);
+      this.kept.set(path, p);
+      p.catch(() => this.kept.delete(path));
+      // the last few dozen are enough to walk back and forth
+      if (this.kept.size > 60) this.kept.delete(this.kept.keys().next().value!);
+    }
+    return p;
+  }
+
+  /** Per cell, 0-255: of the insects most expected there, the part photographed lately. */
+  inkOn(day: number, out: Float32Array): void {
+    const { index, t } = between(this.meta.days, day);
+    const C = this.cells.length;
+    for (let c = 0; c < C; c++) out[c] = lerp(this.seen[index * C + c]!, this.seen[(index + 1) * C + c]!, t);
+  }
+
+  async dots(part: number): Promise<Dots> {
+    const box = openBox(await this.get(`dots/${part}.bin`)); // copied to the graphics card and let go, so not kept
+    return { day: box.u16('day'), x: box.u16('x'), y: box.u16('y'), sp: box.u8('sp') };
+  }
+
+  /** One species' expected share, any day and cell. */
+  async everywhere(s: number): Promise<(cell: number, day: number) => number> {
+    const q = openBox(await this.file(`species/${s}.bin`)).u8('share');
+    const C = this.cells.length;
+    return (cell, day) => {
+      const { index, t } = between(this.meta.days, day);
+      return shareOf(lerp(q[index * C + cell]!, q[(index + 1) * C + cell]!, t));
+    };
+  }
+
+  /** The two files a meadow needs, for asking early (a finger has just touched the map). */
+  private paths(spot: Point): [cell: string, place: string] {
+    const { box, side } = this.meta;
+    const { index } = nearest(this.cells, spot.x, spot.z);
+    const j = Math.floor((latOf(spot.z) - box[0]) / side);
+    const i = Math.floor((lngOf(spot.x) - box[2]) / side);
+    return [`cell/${index}.bin`, `place/${j}_${i}.bin`];
+  }
+  prefetch(spot: Point): void {
+    for (const p of this.paths(spot)) this.file(p).catch(() => {});
+  }
+
+  async meadow(spot: Point): Promise<Meadow> {
+    const [cellPath, placePath] = this.paths(spot);
+    const [cellFile, placeFile] = await Promise.all([this.file(cellPath), this.file(placePath)]);
+    const { meta } = this;
+    const S = this.species.length;
+    const T = meta.days.length;
+    const q = openBox(cellFile).u8('share');
+    const place = openBox<{ box: [number, number, number, number]; pages: RawPage[] }>(placeFile);
+
+    const peak = new Float32Array(S);
+    for (let s = 0; s < S; s++) for (let t = 0; t < T; t++) peak[s] = Math.max(peak[s]!, shareOf(q[s * T + t]!));
+
+    const [s0, n0, w0, e0] = place.meta.box;
+    const day = place.u16('day');
+    const py = place.u8('y');
+    const px = place.u8('x');
+    const count = place.u32('count');
+    const seen: Uint16Array[] = [];
+    let k = 0;
+    for (let s = 0; s < S; s++) {
+      const near: number[] = [];
+      for (const end = k + count[s]!; k < end; k++) {
+        const x = xOf(w0 + ((e0 - w0) * px[k]!) / 255);
+        const z = zOf(s0 + ((n0 - s0) * py[k]!) / 255);
+        if ((x - spot.x) ** 2 + (z - spot.z) ** 2 < meta.near ** 2) near.push(day[k]!);
+      }
+      seen.push(Uint16Array.from(near));
+    }
+
+    const { index, distance } = nearest(place.meta.pages.map(([lat, lng]) => ({ x: xOf(lng), z: zOf(lat) })), spot.x, spot.z);
+    const page = distance < PAGE_REACH ? place.meta.pages[index] : undefined;
+    const missing = (flat: number[] = []): Missing[] => {
+      const out: Missing[] = [];
+      for (let n = 0; n < flat.length; n += 2) {
+        const [name, latin, taxon, s] = meta.others[flat[n]!]!;
+        out.push({ name, latin, taxon, s, chance: flat[n + 1]! / 100 });
+      }
+      return out;
+    };
+    return {
+      cell: nearest(this.cells, spot.x, spot.z).index,
+      share(s, d) {
+        const { index: at, t } = between(meta.days, d);
+        return shareOf(lerp(q[s * T + at]!, q[s * T + at + 1]!, t));
+      },
+      peak,
+      seen,
+      recorded: page?.[2] ?? 0,
+      likely: missing(page?.[3]),
+      rare: missing(page?.[4]),
+    };
+  }
+}
+type RawPage = [lat: number, lng: number, recorded: number, likely: number[], rare: number[]];
+
+/** How many of a list of days fall in the `lately` days up to `day`. */
+export function countLately(days: Uint16Array, day: number, lately: number): number {
+  let n = 0;
+  for (const d of days) if (d <= day && d > day - lately) n++;
+  return n;
+}

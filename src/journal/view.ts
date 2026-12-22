@@ -1,0 +1,30 @@
+// What every layer needs to draw one frame.
+import type { Mat4 } from './gl/gl.ts';
+import type { Point } from './rules/space.ts';
+
+export interface View {
+  camera: Mat4;
+  /** canvas pixels to a CSS pixel */
+  ratio: number;
+  /** CSS pixels */
+  w: number;
+  h: number;
+  /** the camera's distance (rules/zoom.ts), and what follows from it */
+  R: number;
+  tilt: number;
+  dive: number;
+  rise: number;
+  /** seconds, for things that sway */
+  time: number;
+  day: number;
+  /** 0 day, 1 night */
+  night: number;
+  /** 0 every insect, 1 one insect: how far the map has turned into its map */
+  following: number;
+  /** where the ground fades into the sky */
+  horizon: number;
+  /** the meadow's spot, or the last one */
+  spot: Point;
+  /** the land's colour today, 0-1 */
+  pigment: readonly [number, number, number];
+}

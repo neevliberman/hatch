@@ -1,0 +1,333 @@
+// Exo: one butterfly, drawn entirely in pen strokes, that you can turn, call to your finger, and look into.
+//
+//   const exo = mount({ canvas, manual })     manual: no animation loop; call exo.step(dt) and exo.draw() yourself
+//   const exo = mount({ canvas, root, embedded: true, base, url, onLeave })   inside another page. It fetches nothing until
+//     exo.enter({ species, per, day, last, year, place, screen: { x, y, length } }), a promise kept once the first picture is
+//     drawn, and calls onLeave(day) once it has settled back. exo.load(species) fetches ahead; exo.stop() sleeps and frees the
+//     graphics memory; exo.close() also takes its listeners off the page.
+//   base: where families.json and species/ live, if not beside this file. url(path): the full address of one data file, for a
+//     site that stamps its files with a version.
+//   species: a folder made by bake/, such as 'species/tiger-swallowtail/'. Left out, it is the monarch.
+//   exo.open('species/buckeye/') swaps the animal. Nothing about a species is fetched before it is opened.
+//
+// The state that matters is `seen`. If nobody has photographed the species near the place lately, the animal is only a
+// pencil drawing lying on the page. A sighting inks it in, colours it, and it lifts off the paper.
+import * as G from './shaders.js';
+import { wingMesh, wingStrokes, creature, guides, SPOTS } from './creature.js';
+
+// Data files sit beside this one; build.py can also pack them into the page as window.EXO_FILES.
+const packed = f => globalThis.EXO_FILES?.[f];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) };
+const chase = (x, to, rate, dt) => to + (x - to) * Math.exp(-rate * dt);   // frame-rate independent easing
+
+// --- quaternions [x,y,z,w] and small vectors ---
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qrot = (ax, a) => { const n = norm(ax), s = Math.sin(a / 2); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(a / 2)] };
+const slerp = (a, b, t) => { let d = a.reduce((s, x, i) => s + x * b[i], 0); if (d < 0) { b = b.map(x => -x); d = -d } if (d > .9995) return norm(a.map((x, i) => lerp(x, b[i], t))); const o = Math.acos(d), s = Math.sin(o); return a.map((x, i) => (x * Math.sin((1 - t) * o) + b[i] * Math.sin(t * o)) / s) };
+const cols = q => { const [x, y, z, w] = q; return [[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]] };
+const apply = (q, v) => { const c = cols(q); return [0, 1, 2].map(i => c[0][i] * v[0] + c[1][i] * v[1] + c[2][i] * v[2]) };
+// Orientation from where the head points and where the back faces, both in screen space (x right, y up, z to you).
+function pose(head, back) {
+  const Z = norm(head), X = norm(cross(back, Z)), Y = cross(Z, X), m = [X, Y, Z], t = X[0] + Y[1] + Z[2]; let q;
+  if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(Y[2] - Z[1]) / s, (Z[0] - X[2]) / s, (X[1] - Y[0]) / s, s / 4] }
+  else { const i = X[0] > Y[1] && X[0] > Z[2] ? 0 : Y[1] > Z[2] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, s = Math.sqrt(1 + m[i][i] - m[j][j] - m[k][k]) * 2; q = [0, 0, 0, (m[j][k] - m[k][j]) / s]; q[i] = s / 4; q[j] = (m[i][j] + m[j][i]) / s; q[k] = (m[i][k] + m[k][i]) / s }
+  return norm(q);
+}
+const FLAT = pose([0, 1, 0], [0, 0, 1]), FLY = pose([.34, .80, -.50], [-.16, .52, .84]), PERCH = pose([-.80, .30, .52], [.22, .94, -.20]);
+const FOOT = [0, -8.4, -.4], EYE = 330;                                  // the camera is EYE mm above the page
+
+export function mount({ canvas, manual = false, species = 'species/monarch/', start, root = document, embedded = false, onLeave, base = new URL('.', import.meta.url).href, url: here = f => new URL(f, new URL(base, document.baseURI)).href } = {}) {
+  const json = async f => { const p = packed(f); if (p) return p; const r = await fetch(here(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json() };
+  const quit = new AbortController(), on = (el, n, f, o) => el.addEventListener(n, f, { ...o, signal: quit.signal });
+  const $ = id => root.getElementById(id);
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: manual });
+  if (!gl) { const f = $('fail'); if (f) f.style.display = 'grid'; return null }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- GPU plumbing ----------
+  const prog = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }
+    gl.linkProgram(p); const u = {};
+    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { at: gl.getUniformLocation(p, a.name), type: a.type } }
+    return { p, u };
+  };
+  const set = (P, o) => { for (const k in o) { const u = P.u[k]; if (!u) continue; const v = o[k];
+    switch (u.type) { case gl.FLOAT: gl.uniform1f(u.at, v); break; case gl.INT: case gl.SAMPLER_2D: gl.uniform1i(u.at, v); break; case gl.FLOAT_VEC2: gl.uniform2fv(u.at, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(u.at, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(u.at, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.at, false, v) } } };
+  const vao = (data, index, layout, usage = gl.STATIC_DRAW) => {
+    const a = gl.createVertexArray(), b = gl.createBuffer(), e = gl.createBuffer(); gl.bindVertexArray(a);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, usage);
+    const stride = layout.reduce((s, x) => s + x, 0) * 4; let off = 0; layout.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); off += n * 4 });
+    gl.bindVertexArray(null); return { a, b, e, n: index.length, big: index instanceof Uint32Array };
+  };
+  const pens = (S, usage) => vao(new Float32Array(S.v), new Uint32Array(S.i), [3, 3, 4, 2], usage);
+  const show = m => { gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES, m.n, m.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0) };
+  const texture = async url => {
+    const im = new Image(); im.src = url; await im.decode(); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
+  };
+  let art = null, P_ = null, drawn = '', limbKey = null;
+  const programs = () => P_ ||= { wing: prog(G.wingVS, G.wingFS), shade: prog(G.wingVS, G.shadeFS), pen: prog(G.penVS, G.penFS), body: prog(G.bodyVS, G.bodyFS), paper: prog(G.paperVS, G.paperFS) };
+  const scrap = a => { if (!a) return; for (const m of [...a.wings, a.lines, a.body, a.hair, a.guide, a.fringe, a.limb]) if (m) { gl.deleteVertexArray(m.a); gl.deleteBuffer(m.b); gl.deleteBuffer(m.e) } gl.deleteVertexArray(a.none); for (const t of [a.pat, a.tint, a.skin]) if (t) gl.deleteTexture(t) };
+  let making = null, made = '';
+  const load = next => {
+    species = next; if (made === next && art) return Promise.resolve(); if (making?.of === next) return making;
+    const p = making = build(); p.of = next; const done = () => { if (making === p) making = null }; p.then(done, done); return p;
+  };
+  const build = async () => {
+    const mine = species;
+    const file = f => species + f, pic = f => texture(packed(file(f)) || here(file(f)));
+    const [kin, geo, pat, tint] = await Promise.all([json('families.json'), json(file('geo.json')), pic('pattern.webp'), pic('tint.webp')]); if (mine !== species) { gl.deleteTexture(pat); gl.deleteTexture(tint); return } const fam = kin[geo.family || 'milkweed'], animal = creature(fam); let skin = null, paleAt;
+    if (geo.skin) {   // the body's colours: left half of the strip is its back, right half its belly
+      const { w, h, rgb } = geo.skin, b = Uint8Array.from(atob(rgb), c => c.charCodeAt(0)); skin = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, skin); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      paleAt = (z, a) => { const n = w / 2, x = Math.floor((Math.sin(a) * .47 + .5) * (n - .01)) + (Math.cos(a) < 0 ? n : 0), y = Math.floor(clamp((7.35 - z) / 30.85) * (h - 1)), q = 3 * (y * w + x); return geo.tones ? ease(35, 100, Math.max(b[q], b[q + 1])) : ease(90, 170, Math.max(b[q], b[q + 1])) };
+    }
+    const lead = { F: norm([.80, .60]), H: norm([.93, .10]) };
+    const old = art; limbKey = null; drawn = '';
+    art = { geo, pat, tint, skin, fam, limbs: animal.limbs, tones: geo.tones?.parts.flat().map(x => x / 255), pale: geo.tones ? geo.tones.hair.map(x => x / 255) : fam.pale, near: geo.near || 1, bulk: geo.body || 1, hinge: ['F', 'H'].flatMap(k => [...geo[k].hinge, ...lead[k]]),
+      P: programs(),
+      wings: ['F', 'H'].map(k => { const m = wingMesh(geo[k]); return vao(m.v, m.i, [2, 2, 2]) }), lines: pens(wingStrokes(geo)), body: (m => vao(m.v, m.i, [3, 3, 3]))(animal.bodyMesh()), hair: pens(animal.hairs(paleAt)), guide: pens(guides()), fringe: animal.fringe && pens(animal.fringe(geo)),
+      limb: pens(animal.limbs(S), gl.DYNAMIC_DRAW), none: gl.createVertexArray() };
+    scrap(old); made = mine;
+  };
+
+  // ---------- the animal's state ----------
+  let W = 1, H = 1, px = 1, fit = 3.4, res = 1;
+  const S = { t: 0, draw: 0, ink: 0, life: 0, seen: false, day: 60, stand: 0, sip: 0, tremble: 0, ant: [0, 0, 0], antOpen: 0,
+    q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, held: 0,
+    ph: 1.2, beat: 0, beatTo: 1, next: 0, th: .1, thv: 0, open: .4,
+    flex: [0, 0, 0, 0], flexv: [0, 0, 0, 0], wag: 0, wagv: 0, Z: 1, o: [0, 0], goal: null, leaving: false, home: { z: 1, o: [0, 0] }, settle: 1, idle: 0, done: {} };
+  const wings = new Float32Array(16);   // [right F, right H, left F, left H] x [flap, bend, trail, sweep]
+  let R = FLAT, P = [0, 0, 0], page = -.6, size = 1;
+
+  const bulk = () => art?.bulk || 1, fam = () => art?.fam || { beat: 3.1, glide: [.7, 1.1] };
+  const noise = (t, s) => Math.sin(t * 1.3 + s) * .5 + Math.sin(t * 2.17 + s * 2.3) * .3 + Math.sin(t * .61 + s * 5.1) * .4;
+  // The wing springs are stiff, so time moves in small even slices whatever the screen's frame rate.
+  function step(dt) { dt = Math.min(dt, .1); const n = Math.max(1, Math.ceil(dt * 100)); for (let i = 0; i < n; i++) slice(dt / n); story(dt) }
+  function slice(dt) {
+    S.t += dt; const t = S.t;
+    S.draw = Math.min(1, S.draw + dt / 2.3);
+    S.ink = clamp(S.ink + (S.seen && S.draw >= .85 ? dt / 2.1 : -dt / 1.3));
+    const alive = S.seen && S.ink > .55 && !S.leaving; S.life = alive ? Math.min(1, S.life + dt / 1.7) : Math.max(0, S.life - dt / 1.5);
+    const life = ease(0, 1, S.life), calm = ease(1.06, 1.45, S.Z), hush = lerp(1, .008, calm);   // up close everything holds its breath
+
+    // turning: the drawing keeps the spin your finger gave it
+    const sp = Math.hypot(...S.spin);
+    if (sp > 1e-4) { S.q = norm(qmul(qrot(S.spin, sp * dt), S.q)); if (!ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-1.9 * dt)) }
+    if (ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-14 * dt));
+    if ((S.life < .5 || S.leaving) && !ptr.turning) S.q = slerp(S.q, [0, 0, 0, 1], 1 - Math.exp(-2.6 * dt));
+
+    // flying to your finger, standing on it, leaving again
+    const call = ptr.call && S.life > .6 ? ptr.call : null; let want = [0, 0];
+    if (call) { S.held += dt; want = [(call[0] - W / 2) / fit, -(call[1] - H / 2) / fit + 3.5] } else S.held = 0;
+    const gap = call ? Math.hypot(S.pos[0] - want[0], S.pos[1] - want[1]) : 99, speed = Math.hypot(S.vel[0], S.vel[1]);
+    const landing = call && (S.perch > .5 ? gap < 30 : gap < 9 && speed < 160);
+    S.perch = clamp(S.perch + (landing ? dt / .55 : -dt / .45));
+    const air = 1 - ease(0, 1, S.perch), k = call ? lerp(150, 34, air) : 13, c = call ? lerp(24, 9.5, air) : 6.2, wander = (call ? 260 : 90) * air * life * (1 - calm);
+    for (const i of [0, 1]) { const n = noise(t * (call ? 2.6 : .9), i * 7 + 1); S.vel[i] += dt * (k * (want[i] - S.pos[i]) - c * S.vel[i] + wander * n * (i ? 1.2 : 1)); S.pos[i] += dt * S.vel[i] }
+    const sit = ease(0, 1, S.perch); S.stand = chase(S.stand, call && gap < 26 ? 1 : 0, 7, dt);
+    S.sip = chase(S.sip, S.perch > .98 && S.held > 3.2 && Math.sin((S.held - 3.2) * .55) > -.35 ? 1 : 0, 2.6, dt);
+
+    // wingbeat: bursts of beats broken by glides, as monarchs fly; slowed about threefold so you can see it
+    S.next -= dt; if (S.next < 0) { S.beatTo = S.beatTo > .5 && !still ? 0 : 1; S.next = S.beatTo ? 1.5 + 1.9 * Math.random() : fam().glide[0] + fam().glide[1] * Math.random(); if (still) S.beatTo = 0 }
+    const eager = call && sit < .5 ? 1 : S.life < .98 && alive ? 1 : S.beatTo, beatTo = eager * life * air * (1 - calm);
+    S.beat = chase(S.beat, beatTo, beatTo > S.beat ? 9 : 4.5, dt);
+    S.ph += dt * 2 * Math.PI * (call && air > .5 ? 1.4 : 1) * fam().beat * (.35 + .65 * Math.max(S.beat, beatTo));
+    const wave = p => .40 + .98 * Math.cos(p + .30 * Math.sin(p));
+    const glide = .30 + .05 * Math.sin(t * 1.7), slow = .5 - .5 * Math.cos(t * 1.15), rest = lerp(.42, 1.44, ease(.12, .88, slow));
+    const base = lerp(lerp(lerp(.0, glide, life), rest, sit), lerp(.06, .13, life), calm);
+    const th = lerp(base, wave(S.ph), S.beat), thh = lerp(base * .97, wave(S.ph - .42) * .95, S.beat);
+    const thv = clamp((th - S.th) / Math.max(dt, .004), -40, 40); S.th = th;
+
+    // the wings are thin sheets: they bend against the air, and against you when you spin them
+    const cs = cols(R), roll = S.spin[0] * cs[2][0] + S.spin[1] * cs[2][1] + S.spin[2] * cs[2][2], nod = S.spin[0] * cs[0][0] + S.spin[1] * cs[0][1] + S.spin[2] * cs[0][2];
+    const press = (S.vel[0] * cs[1][0] + S.vel[1] * cs[1][1]) * .0022 * life;
+    [1, -1].forEach((s, i) => {
+      const load = thv + s * roll * 3.2 * lerp(.45, 1, life), to = [-.019 * load - press, -.024 * load - press * 1.4 + nod * .05];
+      for (const j of [0, 1]) { const a = i * 2 + j; S.flexv[a] += dt * ((to[j] - S.flex[a]) * 1500 - S.flexv[a] * 44); S.flex[a] = clamp(S.flex[a] + dt * S.flexv[a], -.95, .95) }
+      const fold = sit * ease(.5, 1.4, th), o = i * 8, sweep = lerp(.05 * Math.sin(S.ph) * S.beat - .05 * life * (1 - calm), -.50, fold);
+      wings.set([th, S.flex[i * 2], S.flex[i * 2 + 1], sweep, thh - .02, S.flex[i * 2] * .7, S.flex[i * 2 + 1] * .8, lerp(0, .10, fold)], o);
+    });
+    // the abdomen swings against the beat; antennae trail behind any turn
+    S.wagv += dt * ((-.16 * Math.sin(S.ph) * S.beat + .10 * life + .16 * sit - S.wag - nod * .06) * 190 - S.wagv * 13); S.wag += dt * S.wagv;
+    const local = v => cs.map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]), drag = local([S.vel[0] * .006 + S.spin[1] * .16, S.vel[1] * .006 - S.spin[0] * .16, 0]);
+    for (const i of [0, 1, 2]) S.ant[i] = chase(S.ant[i], clamp(-drag[i], -.9, .9) + .05 * noise(t * 1.4, i * 3) * life * hush, 11, dt);
+    S.antOpen = 1.2 * noise(t * .5, 4) * life * hush; S.tremble = sit * ease(.6, 1, Math.sin(t * .7));
+
+    // where everything ends up
+    const bank = clamp(-S.vel[0] * .0045, -.6, .6), climb = clamp(S.vel[1] * .003, -.4, .4);
+    let fly = slerp(FLAT, FLY, life); fly = qmul(qrot([0, 0, 1], (bank + .10 * noise(t * .55, 2)) * life * (1 - calm)), qmul(fly, qrot([1, 0, 0], (.10 * Math.sin(S.ph + .6) * S.beat - climb + .06 * noise(t * .7, 9) * (1 - calm)) * life)));
+    fly = qmul(S.q, fly); const tilt = qrot([0, 0, 1], clamp(-S.vel[0] * .006, -.5, .5));
+    R = slerp(fly, qmul(tilt, PERCH), sit);
+    const bob = -3.4 * Math.cos(S.ph - 1.0) * S.beat, up = apply(R, [0, 1, 0]), foot = apply(R, FOOT), mid = apply(R, [0, 0, -3 * (1 - sit)]);
+    P = [0, 1, 2].map(i => S.pos[i] + up[i] * bob - lerp(mid[i], foot[i] * size * bulk(), sit)); P[0] -= 3.5 * life * (1 - sit); P[1] += lerp(3, 4, life) * (1 - sit); P[2] = lerp(P[2], 0, 0);
+    page = -lerp(.7, 46, ease(0, 1, S.life)) + lerp(0, 14, sit); size = lerp(1, lerp(1.0, 1.06, sit), life);
+
+    zooming(dt); if (!ptr.map.size) S.idle += dt;
+  }
+
+  // ---------- looking closer: zoom happens on the picture plane, so the point under your fingers stays put ----------
+  const maxz = () => 300 / (art?.near || 1);
+  function zoomAt(x, y, z) { z = clamp(z, embedded ? .3 : .6, maxz()); const a = [x - W / 2, y - H / 2], r = z / S.Z; S.o = S.o.map((o, i) => a[i] - (a[i] - o) * r); S.Z = z }
+  function zooming(dt) {
+    if (S.leaving) { const h = S.home; S.Z = Math.exp(chase(Math.log(S.Z), Math.log(h.z), 8, dt)); S.o = S.o.map((o, i) => chase(o, h.o[i], 8, dt)); return }
+    S.settle = Math.min(1, S.settle + dt / 1.4); const home = lerp(2.2, 7, ease(.3, 1, S.settle));
+    if (S.goal) { const g = S.goal, z = Math.exp(chase(Math.log(S.Z), Math.log(g.z), g.rate || 7, dt)); zoomAt(g.x, g.y, z); if (Math.abs(Math.log(S.Z / g.z)) < .002) S.goal = null }
+    if (ptr.map.size < 2) {
+      if ((S.Z < 1.12 || S.settle < 1 && !S.goal) && !(S.goal && S.goal.z > 1.12)) { S.Z = chase(S.Z, 1, home, dt); S.o = S.o.map(o => chase(o, 0, home, dt)) }
+      else { const m = [54, 42].map(v => v * fit * S.Z); S.o = S.o.map((o, i) => Math.abs(o) > m[i] ? chase(o, Math.sign(o) * m[i], 8, dt) : o); if (!ptr.map.size) { S.o[0] += glideV[0] * dt; S.o[1] += glideV[1] * dt; glideV[0] *= Math.exp(-4 * dt); glideV[1] *= Math.exp(-4 * dt) } }
+    }
+  }
+  let glideV = [0, 0];
+
+  // ---------- drawing ----------
+  const stats = { frames: 0, limbs: 0 }, paper = [.984, .965, .918], ink = [.125, .108, .130], lead = [.43, .41, .43];
+  function draw() {
+    if (!art || gl.isContextLost()) return;
+    const s = fit * S.Z, now = [...P, ...R.map(x => x * 40), ...wings.map(x => x * 40), S.wag * 20, S.ant[0] * 20, S.ant[1] * 5, S.ant[2] * 5, S.antOpen, S.sip * 8, S.stand * 8, S.life * 40, page, size * 40].map(x => Math.round(x * s * 4)).join() + [S.draw, S.ink, S.o.map(x => Math.round(x * 4)), S.Z, canvas.width, canvas.height, S.tremble ? S.t : 0];
+    if (now === drawn && !manual) return; drawn = now; stats.frames++;   // nothing has moved: the picture on screen is still right
+    const w = canvas.width, h = canvas.height, sx = 2 * s / W, sy = 2 * s / H, ox = 2 * S.o[0] / W, oy = -2 * S.o[1] / H, e = 1 / EYE;
+    const VP = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, -ox * e, -oy * e, -1 / 150, -e, ox, oy, 150 / EYE, 1]);
+    const c = cols(R), M = new Float32Array([...c[0].map(x => x * size), 0, ...c[1].map(x => x * size), 0, ...c[2].map(x => x * size), 0, ...P, 1]);
+    const life = ease(0, 1, S.life), all = { uVP: VP, uM: M, uHinge: art.hinge, uBend: S.wag, uSway: clamp(S.ant[0] * .3, -.2, .2), uRes: [w, h], uPx: px, uTime: 0, uInk: S.ink, uDraw: S.draw, uPage: page, uEye: [0, 0, EYE], uSun: SUN, uGlow: 1, uPat: 0, uTint: 1, cPaper: paper, cInk: ink, cLead: lead, uMinW: .5, uAlpha: 1, uLay: 1, uSpot: SPOTS.flat(), uBody: art.bulk, uWild: art.skin ? 1 : 0, uSkinTex: 2, uPale: art.pale, uSeg: art.fam.seg, uLine: 1 / art.near, uToned: art.tones ? 1 : 0, uTone: art.tones || [0, 0, 0], uShadow: 0 };
+    const use = (p, extra) => { gl.useProgram(p.p); set(p, all); if (extra) set(p, extra) };
+    gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    use(art.P.paper); gl.bindVertexArray(art.none); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (art.skin) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, art.skin) }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, art.tint); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.pat);
+    const sides = [[1, 0], [-1, 1]], each = (p, f) => sides.forEach(([m, i]) => { set(p, { uSide: m, uWing: wings.subarray(i * 8, i * 8 + 8) }); f(m) });
+
+    gl.enable(gl.BLEND);
+    if (life < 1 || S.ink < 1) { // pencil construction lines belong to the page, not to the animal
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); const f = cols(FLAT);
+      use(art.P.pen, { uM: new Float32Array([...f[0], 0, ...f[1], 0, ...f[2], 0, 0, 3, page, 1]), uSide: 1, uWing: wings.subarray(0, 8), uInk: 0, uBody: 1, uDraw: S.draw * 1.6, uAlpha: .55 * (1 - .75 * life) }); show(art.guide);
+    }
+    // the shadow on the page: MIN blending, so overlapping wings never darken twice
+    const dark = ease(.02, .5, S.life) * (1 - .25 * life) * (1 - .45 * S.perch);
+    if (dark > .01) {
+      gl.blendEquation(gl.MIN); gl.blendFunc(gl.ONE, gl.ONE);
+      use(art.P.shade, { uShadow: 1, uDark: dark, uSoft: lerp(.06, .72, life) }); each(art.P.shade, () => art.wings.forEach((m, k) => { set(art.P.shade, { uK: k, uLift: 0 }); show(m) }));
+      use(art.P.body, { uShadow: 1, uDark: dark, uSide: 1 }); show(art.body); gl.blendEquation(gl.FUNC_ADD);
+    }
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    use(art.P.wing, { uTime: 0 }); each(art.P.wing, () => art.wings.forEach((m, k) => { set(art.P.wing, { uK: k, uLift: k ? 0 : .16 }); show(m) }));
+    use(art.P.body, { uSide: 1 }); show(art.body);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    use(art.P.pen, { uAlpha: 1 - ease(16, 34, S.Z), uSkin: 0 }); if (S.Z < 34) each(art.P.pen, () => show(art.lines));   // up close the wing's own scales draw its edge
+    set(art.P.pen, { uSide: 1, uAlpha: 1, uSkin: 1 }); show(art.hair); if (art.fringe) each(art.P.pen, () => show(art.fringe));
+    // legs, antennae and tongue are rebuilt only when one of them has moved by a third of a pixel or more
+    const m = art.limb, key = [life * 8, S.stand * 8, S.sip * 8, S.antOpen, ...S.ant.map(x => x * 5), S.tremble * Math.sin(S.t * 31) * .1, S.Z > 5 ? 99 : 0], step_ = .33 / s;
+    if (!limbKey || key.some((x, i) => Math.abs(x - limbKey[i]) > step_)) { limbKey = key; stats.limbs++; const L = art.limbs({ ...S, life }); gl.bindVertexArray(m.a); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L.v), gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(L.i), gl.DYNAMIC_DRAW); m.n = L.i.length }
+    gl.depthMask(true); show(m); gl.bindVertexArray(null);
+  }
+  const SUN = norm([-.42, .62, .66]);
+
+  // ---------- fingers ----------
+  const ptr = { map: new Map(), turning: false, call: null, timer: 0, moved: 0, tap: 0, tapAt: [0, 0] };
+  const xy = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
+  const two = () => { const [a, b] = [...ptr.map.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, a: Math.atan2(b[1] - a[1], b[0] - a[0]) } };
+  let pinch = null, lastMove = 0;
+  const drop = () => { clearTimeout(ptr.timer); if (ptr.call) { ptr.call = null; S.vel = [40 * (Math.random() - .5), 150, 0]; S.beatTo = 1; S.next = 2 } };
+  on(canvas, 'pointerdown', e => {
+    try { canvas.setPointerCapture(e.pointerId) } catch { } ptr.map.set(e.pointerId, xy(e)); S.idle = 0; S.goal = null; glideV = [0, 0]; canvas.classList.add('held');
+    if (ptr.map.size === 1) { ptr.moved = 0; ptr.turning = S.Z < 2.4; clearTimeout(ptr.timer); const p = xy(e); if (S.Z < 1.1) ptr.timer = setTimeout(() => { if (ptr.map.size === 1 && ptr.moved < 9 && S.life > .6) { ptr.call = [...ptr.map.values()][0]; ptr.turning = false; S.spin = [0, 0, 0] } }, 330) }
+    else { drop(); ptr.turning = false; pinch = ptr.map.size === 2 ? two() : null }
+  });
+  on(canvas, 'pointermove', e => {
+    const a = ptr.map.get(e.pointerId); if (!a) return; const b = xy(e), dx = b[0] - a[0], dy = b[1] - a[1]; ptr.map.set(e.pointerId, b); ptr.moved += Math.hypot(dx, dy);
+    const now = performance.now(), dt = clamp((now - lastMove) / 1000, .006, .05); lastMove = now;
+    if (ptr.map.size === 2 && pinch) { const n = two(); S.o[0] += n.x - pinch.x; S.o[1] += n.y - pinch.y; zoomAt(n.x, n.y, S.Z * n.d / pinch.d); if (S.Z < 2.4) { let r = n.a - pinch.a; r = Math.atan2(Math.sin(r), Math.cos(r)); S.q = norm(qmul(qrot([0, 0, 1], -r), S.q)) } pinch = n; if (S.Z > 2) did('zoom'); return }
+    if (ptr.map.size !== 1) return;
+    if (ptr.call) { ptr.call = b; return }
+    if (ptr.turning) { if (ptr.moved < 5) return; const g = 1 / (Math.min(W, H) * .36), w = [dy * g, dx * g, 0], l = Math.hypot(...w); if (l > 1e-6) { S.q = norm(qmul(qrot(w, l), S.q)); const v = w.map(x => clamp(x / dt, -14, 14)); S.spin = S.spin.map((x, i) => lerp(x, v[i], .45)); turned = now } if (ptr.moved > 130) did('turn') }
+    else { S.o[0] += dx; S.o[1] += dy; glideV = [lerp(glideV[0], dx / dt, .4), lerp(glideV[1], dy / dt, .4)] }
+  });
+  let turned = 0, out = 0;
+  const up = e => {
+    if (!ptr.map.has(e.pointerId)) return; const p = ptr.map.get(e.pointerId); ptr.map.delete(e.pointerId); if (pinch && S.Z < .8) leave(); pinch = null;
+    if (ptr.map.size) { ptr.turning = false; ptr.moved = 99; return }
+    canvas.classList.remove('held'); const called = !!ptr.call; if (called && S.perch > .8) did('hold'); drop(); if (performance.now() - turned > 70) S.spin = S.spin.map(x => x * .1); ptr.turning = false;
+    const now = e.timeStamp;
+    if (!called && ptr.moved < 9 && e.type === 'pointerup') { if (now - ptr.tap < 330 && Math.hypot(p[0] - ptr.tapAt[0], p[1] - ptr.tapAt[1]) < 34) { S.goal = { x: p[0], y: p[1], z: S.Z > 1.3 ? 1 : 9, rate: 5 }; ptr.tap = 0 } else { ptr.tap = now; ptr.tapAt = p } }
+  };
+  on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
+  on(canvas, 'wheel', e => { e.preventDefault(); const p = xy(e), z = S.goal ? S.goal.z : S.Z; if (z < 1.02 && e.deltaY > 0 && S.settle >= 1) { out += e.deltaY; if (out > 160) leave() } else out = 0; S.goal = { x: p[0], y: p[1], z: clamp(z * Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0022)), 1, maxz()), rate: 11 }; if (S.Z > 2) did('zoom') }, { passive: false });
+  for (const n of ['contextmenu', 'gesturestart', 'touchmove', 'selectstart']) on(document, n, e => { if (!e.target.closest?.('dialog')) e.preventDefault() }, { passive: false });
+
+  // ---------- Hatch: the year near one place ----------
+  let near = null, auto = !still, said = '', months = 'JFMAMJJASOND';
+  const year = $('year'), yc = year && year.getContext('2d'), LATELY = 21;
+  const seenOn = d => { if (!near) return false; for (let i = Math.max(1, Math.ceil(d) - LATELY + 1); i <= d; i++) if (near.per[i]) return true; return false };
+  function setDay(d) { S.day = clamp(d, 1, 365); S.seen = seenOn(S.day); label() }
+  const dateOf = d => new Date(Date.UTC(near.year, 0, Math.round(d))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  function label() {
+    if (!near || !$('date')) return; const a = dateOf(S.day), future = S.day > near.last, b = future ? 'still to come' : S.seen ? `photographed near ${near.place} lately` : `no photos near ${near.place} lately`;
+    if (a + b === said) return; said = a + b; $('date').textContent = a; $('what').textContent = b; year.setAttribute('aria-valuenow', Math.round(S.day)); year.setAttribute('aria-valuetext', `${a}, ${b}`); ribbon();
+  }
+  function ribbon() {
+    if (!near || !yc) return; const r = Math.min(devicePixelRatio || 1, 3), w = year.clientWidth, h = year.clientHeight; if (year.width !== Math.round(w * r)) { year.width = Math.round(w * r); year.height = Math.round(h * r) }
+    const g = yc, X = d => 6 + (w - 12) * (d - 1) / 364, y = h - 19; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = 'round';
+    g.strokeStyle = '#8d8788'; g.lineWidth = 1; g.beginPath(); for (let x = 6; x <= w - 6; x += 6) g.lineTo(x, y + Math.sin(x * .13) * .5 + Math.sin(x * .041) * .6); g.stroke();
+    g.font = '500 15px Caveat, cursive'; g.textAlign = 'center'; g.fillStyle = '#6d676b';
+    for (let m = 0; m < 12; m++) { const a = Date.UTC(near.year, m, 1), d = (a - Date.UTC(near.year, 0, 1)) / 864e5 + 1; g.fillText(months[m], X(d + 15), h - 3) }
+    g.strokeStyle = '#29262c'; const most = Math.max(...near.per);
+    near.per.forEach((n, d) => { if (!n) return; const x = X(d), l = 5 + 15 * Math.sqrt(n / most); g.lineWidth = 1.15; g.beginPath(); g.moveTo(x + Math.sin(d * 7) * .5, y + 1); g.lineTo(x + Math.sin(d * 3) * .7, y - l); g.stroke() });
+    const x = X(S.day); g.strokeStyle = '#d9691a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 3); g.lineTo(x + .5, y + 5); g.stroke(); g.fillStyle = '#d9691a'; g.beginPath(); g.arc(x, 5, 4.2, 0, 7); g.fill();
+  }
+  if (year) {
+    const slide = e => { const r = year.getBoundingClientRect(); auto = false; setDay(1 + 364 * clamp((e.clientX - r.left - 6) / (r.width - 12))) };
+    on(year, 'pointerdown', e => { year.setPointerCapture(e.pointerId); year.held = true; slide(e) }); on(year, 'pointermove', e => { if (year.held) slide(e) }); for (const n of ['pointerup', 'pointercancel']) on(year, n, () => { year.held = false });
+    on(year, 'keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -30, PageUp: 30 }[e.key]; if (k) { auto = false; setDay(S.day + k); e.preventDefault() } });
+  }
+
+  // ---------- the few words on the page ----------
+  const touch = matchMedia('(pointer: coarse)').matches, HINTS = [['turn', 'drag to turn it'], ['hold', touch ? 'now hold one finger still' : 'now press and hold still'], ['zoom', touch ? 'pinch in, and keep going' : 'scroll in, and keep going']];
+  const did = k => { if (!S.done[k]) { S.done[k] = true; S.quiet = S.t + 1.6 } };
+  let hinted = null;
+  function story(dt) {
+    if (auto && near && S.draw >= 1) { const end = 259; if (S.day < end) setDay(Math.min(end, S.day + dt * (S.day < 100 ? 30 : S.ink < .95 ? 14 : 46))); else auto = false }
+    const n = S.life > .97 && !auto && S.t > (S.quiet || 0) && S.Z < 1.2 && !ptr.call ? HINTS.find(([k]) => !S.done[k]) : null, el = $('hint');
+    if (el && hinted !== n) { hinted = n; if (n) el.textContent = n[1]; el.classList.toggle('on', !!n) }
+    const f = $('foot'), b = $('bar'), away = S.Z > 1.25; if (f) f.classList.toggle('away', away); for (const n of ['name', 'prev', 'next']) $(n)?.classList.toggle('away', away); if (b) { b.classList.toggle('on', away); if (away) scalebar() }
+  }
+  function scalebar() {
+    const mm = 1 / (fit * size * S.Z), steps = [10, 5, 2, 1, .5, .2, .1, .05, .02, .01], v = steps.find(x => x / mm < 130) || .01;
+    $('rule').style.width = (v / mm).toFixed(1) + 'px'; const t = v >= 10 ? '1 cm' : v >= .1 ? `${v} mm` : `${v} mm`; if ($('len').textContent !== t) $('len').textContent = t;
+  }
+
+  // ---------- arriving from the meadow, and going back ----------
+  async function enter(h) {
+    await load(h.species || species);
+    near = { ...h, per: h.per }; auto = false; said = ''; resize(); const z = clamp(h.screen.length / (104 * fit), .1, 6), o = [h.screen.x - W / 2, h.screen.y - H / 2];
+    Object.assign(S, { draw: 1, life: 0, beat: 0, beatTo: 1, next: 2.5, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: z, o: [...o], home: { z, o }, goal: null, leaving: false, settle: 0 });
+    setDay(h.day); S.ink = S.seen ? 1 : 0; ptr.map.clear(); ptr.call = null; ptr.turning = false; out = 0; if (!live && !manual) { live = true; last = 0; requestAnimationFrame(frame) } step(0); draw();
+  }
+  function leave() { if (!embedded || S.leaving) return; S.leaving = true; S.goal = null; drop(); ptr.map.clear(); ptr.turning = false; onLeave?.(S.day) }
+
+  // ---------- running ----------
+  function resize() { W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; px = Math.min(devicePixelRatio || 1, 2.5) * res; const w = Math.round(W * px), h = Math.round(H * px); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h } fit = Math.min(W / 109, H / 114) * (art?.near || 1); ribbon() }
+  on(window, 'resize', resize); resize();
+  let last = 0, slow = 0, count = 0, live = !embedded;
+  function frame(now) {
+    if (!live) return; requestAnimationFrame(frame); if (!art || document.hidden) { last = now; return }
+    const dt = last ? (now - last) / 1000 : .016; last = now;
+    if (dt < .2) { slow += dt; if (++count === 45) { if (slow / 45 > .021 && res > .5) { res *= .85; resize() } slow = count = 0 } }   // a phone that can't keep up gets fewer pixels, not fewer frames
+    step(dt); draw();
+  }
+  on(canvas, 'webglcontextlost', e => e.preventDefault()); on(canvas, 'webglcontextrestored', () => { art = P_ = null; made = ''; if (live) load(species) });
+  const ready = Promise.all([embedded ? null : load(species).then(resize), embedded ? null : json(species + 'near.json').then(d => { near = d; setDay(start || (still ? 259 : 60)); if (start) auto = false; if (still) { S.draw = S.ink = S.life = 1 } })]).then(() => { document.fonts?.ready.then(ribbon); ribbon(); if (!manual && live) requestAnimationFrame(frame) });
+  // where a point on the body (mm) sits on screen
+  const spot = p => { const v = apply(R, p).map((x, i) => x * size + P[i]), k = fit * S.Z * EYE / (EYE - v[2]); return [W / 2 + S.o[0] + v[0] * k, H / 2 + S.o[1] - v[1] * k] };
+  async function open(next, day = S.day) {
+    const [, d] = await Promise.all([load(next), embedded ? null : json(next + 'near.json')]); if (species !== next) return;
+    drop(); if (d) near = d; said = ''; Object.assign(S, { draw: 0, ink: 0, life: 0, beat: 0, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: 1, o: [0, 0], goal: null }); resize(); auto = false; setDay(day);
+  }
+  const best = () => { let b = 0, at = 200; for (let d = 1; d < near.per.length; d++) { let n = 0; for (let i = Math.max(1, d - 20); i <= d; i++) n += near.per[i] || 0; if (n > b) { b = n; at = d } } return at };   // the day with the most photos behind it
+  const face = (head, back) => { S.q = qmul(pose(head, back), FLY.map((x, i) => i < 3 ? -x : x)); S.spin = [0, 0, 0] };   // turn it to a chosen view
+  return { spot, face, open, best, stats, get art() { return art }, ready, step, draw, S, ptr, setDay, resize, enter, leave, load, stop() { live = false; scrap(art); art = null; made = drawn = '' }, close() { this.stop(); quit.abort() } };
+}

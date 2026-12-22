@@ -1,0 +1,8 @@
+[
+{"folder": "species/black-swallowtail/", "name": "Black swallowtail", "latin": "Papilio polyxenes", "family": "swallowtail", "atlas": 6, "taxon": 58523, "kb": 275, "credit": "Field Museum 124004, CC BY-NC"},
+{"folder": "species/buckeye/", "name": "Buckeye", "latin": "Junonia coenia", "family": "brushfoot", "atlas": 20, "taxon": 48505, "kb": 294, "credit": "Field Museum 124019, CC BY-NC"},
+{"folder": "species/cabbage-white/", "name": "Cabbage white", "latin": "Pieris rapae", "family": "white", "atlas": 13, "taxon": 55626, "kb": 212, "credit": "Field Museum 124049, CC BY-NC"},
+{"folder": "species/monarch/", "name": "Monarch", "latin": "Danaus plexippus", "family": "milkweed", "atlas": 0, "taxon": 48662, "kb": 406, "credit": "Field Museum 124007, CC BY-NC"},
+{"folder": "species/silver-spotted-skipper/", "name": "Silver-spotted skipper", "latin": "Epargyreus clarus", "family": "skipper", "atlas": 10, "taxon": 81559, "kb": 221, "credit": "Field Museum 124042, CC BY-NC"},
+{"folder": "species/tiger-swallowtail/", "name": "Tiger swallowtail", "latin": "Papilio glaucus", "family": "swallowtail", "atlas": 4, "taxon": 60551, "kb": 335, "credit": "Field Museum 124000, CC BY-NC"}
+]

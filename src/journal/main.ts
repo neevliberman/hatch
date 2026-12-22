@@ -1,0 +1,552 @@
+// Hatch in pencil and ink. Pencil: what should be out here today. Ink: what people photographed.
+//
+//   state.ts      what the page shows (day, spot, insect...); everything reads it, only `store.set` changes it
+//   rules/        how it behaves, as plain functions with tests: dates, places, zoom, who is out, spacing
+//   data/         the files, fetched a piece at a time
+//   map/ meadow/  drawing        ui/  words, buttons, the season ribbon        hands.ts  fingers, mouse and wheel
+//
+// This file joins them: it answers taps and pinches by changing the state, and runs the drawing loop.
+import './journal.css';
+import { dark, mix } from './art/pen.ts';
+import { Shelf } from './art/shelf.ts';
+import { CAST } from './art/species.ts';
+import { drawSun } from './art/sun.ts';
+import { Creature } from './creature/creature.ts';
+import { fromSite, Journal } from './data/journal.ts';
+import { TOWNS } from './data/towns.ts';
+import { cameraMatrix } from './gl/gl.ts';
+import { noiseTexture } from './gl/noise.ts';
+import { listen } from './hands.ts';
+import { DotLayer } from './map/dots.ts';
+import { type BaseMap, Ground } from './map/ground.ts';
+import { PenLines } from './map/pen.ts';
+import { Sky } from './map/sky.ts';
+import { Scene } from './meadow/scene.ts';
+import { clamp, follow, lerp } from './rules/maths.ts';
+import { busyness, dateOf, FIRST_DAY, LAST_DAY, pigment } from './rules/season.ts';
+import { between, clampToMap, HOME, landing, latOf, lngOf, nearest, placeName, type Point } from './rules/space.ts';
+import { fitDistance, FOV, isShort, type Level, phase, portraitDistance, pose, R_MEADOW, R_MIN_MAP, R_TILT, restAt, S, type Screen, unitsPerPixel, zoomFocus } from './rules/zoom.ts';
+import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from './state.ts';
+import { fillCard } from './ui/card.ts';
+import { $, say } from './ui/dom.ts';
+import { InsectLabels, TownLabels } from './ui/labels.ts';
+import { byWeek, cssColour, Ribbon, type Season } from './ui/ribbon.ts';
+import { openMissing, wireSheets } from './ui/sheets.ts';
+import type { View } from './view.ts';
+
+const OPENING = 171; // the season plays up to 20 June, then waits
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const slugs = CAST.map((s) => slugOf(s.name));
+
+async function start(): Promise<void> {
+  const canvas = $<HTMLCanvasElement>('view');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: false, stencil: false, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('no WebGL2');
+  // The graphics card can be taken away (a phone that slept). The link holds the whole state, so starting again loses nothing.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
+  });
+  const [journal, base] = await Promise.all([
+    Journal.open(fromSite),
+    fromSite('base.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as BaseMap),
+    Promise.race([document.fonts.load("600 15px 'Caveat'"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}),
+  ]);
+  const { meta } = journal;
+
+  // ---- the page's one state ----
+  const linked = fromLink(location.search, slugs);
+  if (linked.spot) linked.spot = landing(journal.cells, linked.spot.x, linked.spot.z);
+  const store = makeStore({ day: linked.spot || still ? OPENING : FIRST_DAY, spot: null, insect: null, follow: null, night: false, leaf: 0, ...linked });
+
+  // ---- drawing ----
+  const noise = noiseTexture(gl);
+  const shelf = new Shelf(gl, CAST);
+  const sky = new Sky(gl, noise);
+  const ground = new Ground(gl, noise, base, journal.cells);
+  const pen = new PenLines(gl, base);
+  const dots = new DotLayer(gl, CAST, meta.box);
+  const scene = new Scene(gl, noise, CAST, shelf, meta.lately, still);
+  const towns = new TownLabels(base.cities);
+  const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
+  const creature = new Creature(meta, () => store.get());
+
+  let screen: Screen = { w: innerWidth, h: innerHeight };
+  let ratio = Math.min(devicePixelRatio, 2);
+  let fit = fitDistance(screen);
+  let rest = fit; // where the map's own zoom rests
+  let R = linked.spot ? R_MEADOW : fit;
+  let focus: Point = HOME;
+  let playing: { to: number; speed: number } | null = null;
+  let pinch: { from: number; began: Level } | null = null;
+  let night = 0;
+  let following = 0;
+  let time = 0;
+  let way = 0; // which way along the meadow the last step went
+  let paintDay = -1;
+  let changed = true;
+  let v!: View;
+  let everywhere: { s: number; share: (cell: number, day: number) => number } | null = null;
+
+  /** Where the camera is heading: it follows from the level alone. */
+  const goal = (): number => {
+    const level = levelOf(store.get());
+    if (level === 'map') return rest;
+    const b = scene.find(store.get().insect);
+    return b ? portraitDistance(screen, b.length) : R_MEADOW;
+  };
+  const headerFoot = () => $('title').getBoundingClientRect().top + (isShort(screen) ? 0 : 92);
+
+  // ---- messages ----
+  let hush: ReturnType<typeof setTimeout>;
+  const tell = (text: string) => {
+    $('say').textContent = text;
+    $('say').classList.add('on');
+    clearTimeout(hush);
+    hush = setTimeout(() => $('say').classList.remove('on'), 3600);
+  };
+  let invited = false;
+  const invite = (on: boolean) => {
+    if (on && invited) return;
+    invited ||= !on;
+    $('hint').classList.toggle('on', on);
+  };
+
+  // ---- going places ----
+  const play = (to = LAST_DAY, speed = 14) => {
+    if (store.get().day >= to - 1) store.set({ day: FIRST_DAY });
+    playing = { to, speed };
+    showPlaying();
+  };
+  const pause = () => {
+    playing = null;
+    showPlaying();
+    remember();
+  };
+  const showPlaying = () => {
+    $('play').classList.toggle('on', playing !== null);
+    $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play the season');
+  };
+  const land = (x: number, z: number) => {
+    const spot = landing(journal.cells, x, z);
+    if (!spot) return tell('Hatch covers seven states so far. Tap inside them.');
+    invite(false);
+    store.set({ spot, insect: null, leaf: 0 });
+  };
+  const rise = () => {
+    rest = fit;
+    store.set({ spot: null });
+  };
+  const back = () => (store.get().insect === null ? rise() : store.set({ insect: null }));
+  const walk = (step: 1 | -1) => {
+    const s = store.get();
+    if (!scene.open || s.insect !== null || scene.leaves < 2) return;
+    pause();
+    way = step;
+    store.set({ leaf: (s.leaf + step + scene.leaves) % scene.leaves });
+    way = 0;
+  };
+  const pickUp = () => {
+    const b = scene.find(store.get().insect);
+    if (!b || !scene.open) return;
+    const p = scene.onScreen(b.now.x, b.now.y, b.now.z, v);
+    void creature.enter(b.s, {
+      x: p.x, y: p.y, length: (b.length * S) / unitsPerPixel(screen, R), place: placeName(TOWNS, v.spot.x, v.spot.z), days: scene.open.data.seen[b.s]!,
+    });
+  };
+
+  // ---- when the state changes ----
+  let opening: Point | null = null;
+  const openMeadow = async (spot: Point) => {
+    opening = spot;
+    try {
+      const data = await journal.meadow(spot);
+      if (opening !== spot) return; // somewhere else by now
+      scene.enter(spot, data, screen, headerFoot());
+      changed = true;
+    } catch {
+      if (opening !== spot) return;
+      tell('That meadow could not load. Check your connection and tap again.');
+      rise();
+    }
+  };
+  store.watch((now, was) => {
+    changed = true;
+    if (now.spot !== was.spot) {
+      opening = null;
+      if (now.spot) void openMeadow(now.spot);
+    }
+    if (now.insect !== null && now.insect !== was.insect) pause();
+    if (now.follow !== was.follow) {
+      dots.only = now.follow;
+      const s = now.follow;
+      if (s !== null && everywhere?.s !== s)
+        journal.everywhere(s).then(
+          (share) => {
+            everywhere = { s, share };
+            changed = true;
+          },
+          () => store.get().follow === s && tell('That map could not load. Check your connection and try again.'),
+        );
+    }
+    if (now.night !== was.night) showSun();
+    remember(now.spot !== null && was.spot === null);
+  });
+
+  // ---- the address bar ----
+  let saving: ReturnType<typeof setTimeout>;
+  let step = false;
+  /** Keep the link current. Going down into a meadow is a step the phone's Back button undoes. */
+  function remember(down = false): void {
+    step ||= down;
+    clearTimeout(saving);
+    saving = setTimeout(() => {
+      if (playing) return;
+      const link = toLink(store.get(), meta.year, slugs);
+      if (link !== location.search) history[step ? 'pushState' : 'replaceState'](null, '', link);
+      step = false;
+    }, 400);
+  }
+  addEventListener('popstate', () => {
+    clearTimeout(saving);
+    const to = fromLink(location.search, slugs);
+    if (!to.spot) rest = fit;
+    store.set({ spot: null, insect: null, follow: null, night: false, ...to });
+  });
+
+  // ---- words ----
+  const showSun = () => {
+    const on = store.get().night;
+    $('sun-drawing').replaceChildren(drawSun(on));
+    $('sun').setAttribute('aria-label', on ? 'Bring back the day' : 'Turn to night');
+  };
+  const words = () => {
+    const s = store.get();
+    const level = levelOf(s);
+    const inMeadow = level !== 'map';
+    const cl = document.body.classList;
+    cl.toggle('low', inMeadow);
+    cl.toggle('close', level === 'portrait');
+    cl.toggle('night', s.night);
+    cl.toggle('one', s.follow !== null);
+    say($('date'), dateOf(meta.year, s.day));
+    let line = '';
+    if (inMeadow) {
+      say($('where'), placeName(TOWNS, s.spot!.x, s.spot!.z));
+      if (scene.open) {
+        const all = scene.here.length;
+        const seen = scene.here.filter((k) => scene.inked(k, s.day)).length;
+        if (!all) line = s.night ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.';
+        else line = all > seen ? `${seen} of ${all} seen lately, ${all - seen} in pencil` : `All ${all} seen here lately`;
+      }
+    } else {
+      say($('where'), s.follow === null ? `Summer ${meta.year}` : CAST[s.follow]!.name);
+      if (s.follow !== null) line = 'Darker pencil, more expected.';
+    }
+    // while the season plays the count would be read out without end
+    $('line').setAttribute('aria-live', playing ? 'off' : 'polite');
+    say($('line'), line);
+    const missing = scene.open ? scene.open.data.likely.length + scene.open.data.rare.length : 0;
+    $('b-page').hidden = !(level === 'meadow' && missing);
+    say($('b-page'), `${missing} firsts to find here`);
+    $('more').hidden = !(level === 'meadow' && scene.leaves > 1);
+    say($('more-n'), `${s.leaf + 1} of ${scene.leaves}`);
+    $('unfollow').hidden = s.follow === null;
+    const card = level === 'portrait' && scene.open !== null;
+    if (card) {
+      fillCard(journal, CAST, scene, s.insect!, s.day);
+      $('c-pick').hidden = !creature.has(s.insect!);
+    }
+    $('card').hidden = !card;
+  };
+
+  const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), meta.year, {
+    drag(day) {
+      if (playing) pause();
+      store.set({ day });
+    },
+    nudge(days) {
+      pause();
+      store.set({ day: Math.round(store.get().day) + days });
+    },
+    drop: () => remember(),
+  });
+  const season = (s: State): Season => {
+    const open = s.spot ? scene.open : null;
+    const one = s.insect ?? s.follow;
+    const pale = s.night;
+    if (one === null) return { expected: null, photos: open ? byWeek(...open.data.seen) : [...meta.weeks, 0], colour: cssColour(pigment(s.day)), pale };
+    const f = CAST[one]!.f;
+    const colour = dark(f) < 0.16 ? mix(f, '#a89a7a', 0.5) : f;
+    if (open) return { expected: meta.days.map((d) => [d, open.data.share(one, d)]), photos: byWeek(open.data.seen[one]!), colour, pale };
+    const all = everywhere?.s === one ? everywhere.share : null;
+    return {
+      expected: all && meta.days.map((d) => [d, journal.cells.reduce((t, _, c) => (c % 9 ? t : t + all(c, d)), 0)]),
+      photos: dots.weeks(one),
+      colour,
+      pale,
+    };
+  };
+
+  // ---- hands ----
+  const groundAt = (x: number, y: number): Point => {
+    // the map is seen from straight above, or nearly: enough for a finger
+    const u = unitsPerPixel(screen, R);
+    return { x: focus.x + (x - screen.w / 2) * u, z: focus.z + (y - screen.h / 2) * u };
+  };
+  listen(canvas, groundAt, {
+    touch(x, y) {
+      const p = groundAt(x, y);
+      const spot = levelOf(store.get()) === 'map' ? landing(journal.cells, p.x, p.z) : null;
+      if (spot) journal.prefetch(spot);
+    },
+    tap(x, y) {
+      const s = store.get();
+      if (levelOf(s) === 'map') {
+        const p = groundAt(x, y);
+        return land(p.x, p.z);
+      }
+      const b = scene.open && scene.under(x, y, v);
+      if (s.insect === null) return b ? store.set({ insect: b.s }) : undefined;
+      if (b && b.s === s.insect) pickUp();
+      else store.set({ insect: null });
+    },
+    drag(dx, dy) {
+      if (store.get().spot) return;
+      const u = unitsPerPixel(screen, R);
+      focus = clampToMap(focus.x - dx * u, focus.z - dy * u);
+      if (rest === fit) rest = Math.min(fit, R * 0.999); // dragged on purpose: it need not drift home
+      changed = true;
+    },
+    swipe: walk,
+    pinchStart() {
+      pinch = { from: R, began: levelOf(store.get()) };
+      invite(false);
+      if (!store.get().spot) pause();
+    },
+    pinch({ ratio: by, under, x, y }) {
+      if (!pinch) return;
+      let to = clamp(pinch.from * by, 0.05, fit * 1.05);
+      const s = store.get();
+      if (s.spot && to > R_TILT * 0.7) store.set({ spot: null });
+      else if (!s.spot && to < R_TILT * 0.66) {
+        const spot = landing(journal.cells, under.x, under.z);
+        if (spot) store.set({ spot });
+        else to = R_TILT * 0.66;
+      } else if (!s.spot && to < R_TILT * 1.6) {
+        const spot = landing(journal.cells, under.x, under.z);
+        if (spot) journal.prefetch(spot);
+      }
+      if (to > R_TILT * 0.66 && !store.get().spot) focus = zoomFocus(focus, R, to, under, fit);
+      if (to < R_MEADOW * 0.8 && s.spot && s.insect === null) {
+        const b = scene.open && scene.under(x, y, v);
+        if (b) store.set({ insect: b.s });
+        else to = R_MEADOW * 0.8;
+      }
+      if (s.insect !== null && to > R_MEADOW * 0.95) store.set({ insect: null });
+      if (s.insect !== null && to < goal() * 0.6) pickUp();
+      R = to;
+      changed = true;
+    },
+    pinchEnd() {
+      if (!pinch) return;
+      const s = store.get();
+      const to = restAt(levelOf(s), R, R / pinch.from, pinch.began);
+      if (to === 'stay') rest = clamp(R, R_MIN_MAP, fit);
+      else if (to === 'map') {
+        rest = R > pinch.from ? fit : R_MIN_MAP;
+        store.set({ spot: null });
+      } else if (to === 'meadow') store.set({ insect: null });
+      pinch = null;
+      changed = true;
+    },
+  });
+  addEventListener('keydown', (e) => {
+    if ($<HTMLDialogElement>('sheet').open || creature.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && store.get().spot) back();
+    else if (e.key === 'ArrowRight') walk(1);
+    else if (e.key === 'ArrowLeft') walk(-1);
+  });
+  $('play').onclick = () => {
+    invite(false);
+    if (playing) pause();
+    else play(LAST_DAY, store.get().spot ? 9 : 14);
+  };
+  $('back').onclick = back;
+  $('sun').onclick = () => store.set({ night: !store.get().night, leaf: 0 });
+  $('prev').onclick = () => walk(-1);
+  $('next').onclick = () => walk(1);
+  $('c-close').onclick = () => store.set({ insect: null });
+  $('c-pick').onclick = pickUp;
+  $('c-map').onclick = () => {
+    rest = fit;
+    store.set({ spot: null, follow: store.get().insect });
+  };
+  $('unfollow').onclick = () => store.set({ follow: null });
+  $('b-page').onclick = () => openMissing(journal, CAST, scene);
+  wireSheets({
+    go: ({ x, z }) => land(x, z),
+    blank() {
+      // somewhere with little ink today and plenty of drawn insects still to be recorded
+      const ink = new Float32Array(journal.cells.length);
+      journal.inkOn(store.get().day, ink);
+      const order = journal.cells.map((_, c) => ({ c, v: ink[c]! + Math.random() * 30 })).sort((a, b) => a.v - b.v);
+      const { c } = order.find((o) => journal.firsts[o.c]! > 3) ?? order[0]!;
+      land(journal.cells[c]!.x, journal.cells[c]!.z);
+    },
+  });
+
+  // ---- the size of the screen ----
+  const resize = () => {
+    screen = { w: innerWidth, h: innerHeight };
+    const was = fit;
+    fit = fitDistance(screen);
+    if (rest === was || rest > fit) rest = fit;
+    if (R === was) R = fit;
+    canvas.width = Math.round(screen.w * ratio);
+    canvas.height = Math.round(screen.h * ratio);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (scene.open) scene.resize(screen, headerFoot());
+    changed = true;
+  };
+  addEventListener('resize', resize);
+
+  // ---- every frame ----
+  const seen = new Float32Array(journal.cells.length);
+  const expected = new Float32Array(journal.cells.length);
+  const refresh = () => {
+    const s = store.get();
+    journal.inkOn(s.day, seen);
+    const all = everywhere && everywhere.s === s.follow ? everywhere.share : null;
+    const top = s.follow === null ? 1 : journal.species[s.follow]!.top;
+    for (let c = 0; c < expected.length; c++) expected[c] = all ? 255 * clamp((all(c, s.day) / top) ** 0.8) : 0;
+    ground.paint(seen, expected);
+    if (scene.open && s.spot) {
+      const leaf = scene.gather(s, busyness(meta.weeks, s.day), screen, way);
+      if (leaf !== s.leaf) store.set({ leaf });
+    }
+    words();
+    ribbon.draw(s.day, season(s));
+    paintDay = s.day;
+    changed = false;
+  };
+
+  let idle = 0;
+  let pictured = '';
+  const frame = (dt: number) => {
+    time += dt;
+    if (playing) {
+      const day = Math.min(playing.to, store.get().day + playing.speed * dt);
+      store.set({ day });
+      if (playing && day >= playing.to) {
+        pause();
+        if (!store.get().spot) invite(true);
+      }
+    }
+    const s = store.get();
+    const to = goal();
+    if (!pinch && R !== to) {
+      const far = to < 1 !== R < 1 || Math.abs(Math.log(R / to)) > 1;
+      R = still ? to : Math.exp(lerp(Math.log(R), Math.log(to), follow(far ? 2.3 : 5, dt)));
+      if (Math.abs(R / to - 1) < 0.001) R = to;
+    }
+    // the season's look need not change on every frame while it plays
+    if (changed && (!playing || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
+    if (scene.open && !s.spot && R > 2.4) scene.leave();
+    const lit = Number(s.night);
+    night = still || Math.abs(lit - night) < 0.004 ? lit : lerp(night, lit, follow(2.4, dt));
+    const one = Number(s.follow !== null);
+    following = still || Math.abs(one - following) < 0.01 ? one : lerp(following, one, follow(4, dt));
+
+    const p = phase(R);
+    const spot = s.spot ?? scene.open?.spot ?? null;
+    if (spot) focus = between(focus, spot, p.hold);
+    else if (!pinch && rest === fit) focus = nearest([HOME], focus.x, focus.z).distance < 0.002 ? HOME : between(focus, HOME, still ? 1 : follow(3, dt));
+    const b = scene.find(s.insect);
+    const at = pose(R, focus, spot, b ? { ...b.now, distance: portraitDistance(screen, b.length) } : null, screen);
+    v = {
+      camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, R, tilt: p.tilt, dive: p.dive, rise: p.rise, time, day: s.day,
+      night: night * p.dive, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
+    };
+    if (scene.open) {
+      shelf.work(5, scene.needs);
+      scene.step(dt, s.day);
+    }
+    names.place(scene, v, s.day, s.insect !== null);
+    towns.place(v);
+    placeSun();
+
+    const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, screen.w, screen.h, ratio].join();
+    idle = scene.open || picture !== pictured ? 0 : idle + 1;
+    pictured = picture;
+    if (idle > 2) return;
+    if (p.tilt > 0.3) sky.draw(v);
+    ground.draw(v);
+    pen.draw(v);
+    dots.draw(v);
+    scene.draw(v, s.insect);
+  };
+  const placeSun = () => {
+    const el = $('sun');
+    const on = scene.grid && store.get().insect === null ? clamp(v.dive * 3 - 2) : 0;
+    el.style.opacity = String(on);
+    el.style.visibility = on > 0.05 ? 'visible' : 'hidden';
+    if (scene.grid) el.style.translate = `${scene.grid.sun[0] - 42}px ${scene.grid.sun[1] - 42}px`;
+  };
+
+  // a phone that cannot keep up gets a softer picture, not a jerky one
+  let pace = 16;
+  const watchPace = (ms: number) => {
+    if (idle > 2 || ms > 200) return;
+    pace = pace * 0.95 + ms * 0.05;
+    if (pace < 27 || ratio <= 1) return;
+    ratio = Math.max(1, ratio - 0.35);
+    pace = 16;
+    resize();
+  };
+  let last = 0;
+  const tick = (ms: number) => {
+    requestAnimationFrame(tick);
+    if (creature.covers) {
+      last = ms;
+      return; // one scene at a time: the phone never draws both
+    }
+    watchPace(ms - last);
+    frame(Math.min(0.05, (ms - last) / 1000 || 0));
+    last = ms;
+  };
+
+  showSun();
+  resize();
+  dots.only = store.get().follow;
+  const first = store.get();
+  if (first.spot) void openMeadow(first.spot);
+  if (first.follow !== null) store.set({ follow: null }), store.set({ follow: first.follow });
+  // the dots month by month, in the order the season plays them; a part that fails only leaves its weeks without dots
+  const loadDots = async () => {
+    for (let k = 0; k < meta.dots.length; k++) {
+      await journal.dots(k).then((d) => dots.add(d), () => {});
+      changed = true;
+    }
+  };
+  await Promise.race([loadDots(), new Promise((r) => setTimeout(r, 1200))]);
+  document.body.classList.add('ready');
+  creature.returned = (day) => {
+    pause();
+    store.set({ day });
+  };
+  if (!linked.spot && !linked.day && !linked.follow && !still) play(OPENING, 13);
+  else if (!store.get().spot) invite(true);
+
+  // for the browser tests and for stepping the page frame by frame
+  Object.assign(window, { journal: { store, frame, scene, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
+  if (!('HOLD' in window)) requestAnimationFrame(tick);
+}
+
+start().catch((e: unknown) => {
+  console.error(e);
+  const text = e instanceof Error && e.message === 'no WebGL2' ? 'This browser cannot draw the map. A newer one can.' : 'The season could not load.';
+  $('load-text').textContent = text;
+  $('load-again').hidden = false;
+  $('load-again').onclick = () => location.reload();
+});
