@@ -258,6 +258,12 @@ function play(to = D1, speed = 11) { if (day >= to - 1) day = D0; playing = spee
 function dive(x, z) { const [c, d] = cellAt(x, z); if (d > .55) return say('Hatch covers seven states so far. Tap inside them.'); if (d > .33) [x, z] = data.cells[c]; land(x, z); Rto = R_MEADOW; hint(0); }
 function rise() { close = null; $('card').hidden = true; Rto = Rfit; nightTo = 0; }
 function look(b) { close = b; Rto = closeR(); stop(); card(b); }
+/** Hand the close-up insect to the 3D creature: the same animal, place, day and pencil-or-ink. A listener for 'hatch:creature' that
+ *  takes it calls preventDefault(); with none, nothing happens. To come back, call journal.unlook(). */
+function handOver() {
+  const b = close, box = b.root.getWorldPosition(v3).project(camera), px = b.len * S * innerHeight / (2 * R * Math.tan(FOV * Math.PI / 360));
+  return !dispatchEvent(new CustomEvent('hatch:creature', { cancelable: true, detail: { atlas: b.sp.i, name: b.sp.name, latin: data.species[b.s].latin, lat: LAT(at.z), lng: LNG(at.x), place: meadow.place, day: Math.round(day), night: nightTo > .5, ink: lately(b.s) > 0, screen: { x: (box.x + 1) / 2 * innerWidth, y: (1 - box.y) / 2 * innerHeight, length: px } } }));
+}
 function unlook() { close = null; $('card').hidden = true; Rto = R_MEADOW; }
 function follow(s) { followed = s; world.drops.material.uniforms.uOnly.value = s; rise(); dirty = true; ribbon(); }
 let sayT; function say(t) { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 3600); }
@@ -379,13 +385,14 @@ function reach(r, mid, c) {
   if (r < R_TILT && !meadow) { if (cellAt(...mid)[1] > .55) r = R_TILT; else land(...mid); }
   if (r > R_TILT) { const k = 1 - r / R; if (!meadow && k > 0) { focus.x += (mid[0] - focus.x) * k; focus.z += (mid[1] - focus.z) * k; } else if (!meadow) { const back = ease(Rfit * .55, Rfit, r) * .15; focus.x = lerp(focus.x, .15, back); focus.z = lerp(focus.z, .1, back); } }
   if (r < R_MEADOW * .8 && meadow && !close) { const b = insectAt(...c); if (b) { close = b; card(b); } else r = R_MEADOW * .8; }
+  if (close && r < closeR() * .6) handOver();
   if (r > R_MEADOW * .95 && close) { close = null; $('card').hidden = true; }
   Rto = R = r;
 }
 function settle() { hands.pinch = false; if (Rto < 1) { if (close) Rto = closeR(); else Rto = R_MEADOW; } else if (Rto < R_TILT) Rto = meadow ? (Rto < 2 ? R_MEADOW : R_MIN_MAP) : R_MIN_MAP; dirty = true; }
 const up = (e) => {
   const had = hands.pts.delete(e.pointerId); if (hands.pinch) { if (hands.pts.size < 2) settle(); return; } if (!had || hands.moved > 9 || e.type === 'pointercancel') return;
-  if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (close) (b && b !== close ? look(b) : unlook()); else if (b) look(b); } else if (!meadow) dive(...under(e.clientX, e.clientY));
+  if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (close) b === close && handOver() || (b && b !== close ? look(b) : unlook()); else if (b) look(b); } else if (!meadow) dive(...under(e.clientX, e.clientY));
 };
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
 let wheelT; view.addEventListener('wheel', (e) => { e.preventDefault(); hint(0); reach(R * Math.exp(clamp(e.deltaY, -90, 90) * (e.ctrlKey ? .012 : .0032)), under(e.clientX, e.clientY), [e.clientX, e.clientY]); clearTimeout(wheelT); wheelT = setTimeout(settle, 220); }, { passive: false });

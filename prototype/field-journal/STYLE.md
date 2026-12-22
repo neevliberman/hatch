@@ -12,3 +12,6 @@ Colours: paper #fbf6ea, ink #29262c, soft ink #5b565c, night #28304f. Type: Cave
 4. Pinch out returns to the meadow.
 It needs only: species row, ink yes/no, lat/lng, day, night yes/no, on-screen centre and length in px. No separate loading screen or page.
 Scene here is three.js r128, `FOV` = 50 in `app.js`; load Exo's code when the meadow opens.
+
+**The hook, built.** Tap the insect in its close-up, or pinch past it, and `app.js` fires a `hatch:creature` event on `window` with
+`{atlas, name, latin, lat, lng, place, day, night, ink, screen: {x, y, length}}`. Call `preventDefault()` to take over; call `journal.unlook()` to return to the meadow.
