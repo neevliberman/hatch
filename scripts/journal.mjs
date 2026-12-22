@@ -227,18 +227,20 @@ const checks = {
     await page.goBack();
     await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
     await settled(page, 'portrait');
-
-    // the hasty: Back twice out of the creature, Back while it still loads, up and down again while the season plays
+  }],
+  // the hasty: Back twice out of the creature, Back while it still loads, up and down again while the season plays
+  hasty: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const p = await onMap(page, 43.07, -89.4);
     const upTo = (what) => until(page, what, () => !window.journal.store.get().spot && !history.state.meadow && !document.querySelector('#creature.on'));
     const card = async () => {
-      await page.goto(`${home}?date=2026-07-10`);
       await settled(page, 'map');
       await page.touchscreen.tap(p.x, p.y);
       await settled(page, 'meadow');
-      await page.evaluate((s) => window.journal.store.set({ insect: s }), monarch);
+      const tag = await page.locator('.tag.on', { hasText: 'Monarch' }).boundingBox();
+      await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
       await settled(page, 'portrait');
     };
-    const monarch = (await state(page)).insect;
     await card();
     await page.locator('#c-pick').click();
     await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
