@@ -184,17 +184,18 @@ class Insect {
     this.mats = []; const add = (a) => { const m = mk(a); this.mats.push(m.material); return m; };
     if (wing) { this.R = add(wing); this.L = add(wing); this.L.scale.x = -1; this.root.add(this.R, this.L); }
     this.B = add(body); this.root.add(this.B); if (this.sp.k === 'cicada') this.root.children.reverse();
-    this.len = (this.sp.k === 'fly' ? innerWidth < innerHeight ? .2 : .235 : .215) * (Math.min(this.sp.mm, 130) / 130) ** .27; // small ones are drawn larger than life
+    this.len = (this.sp.k === 'fly' ? innerWidth < innerHeight ? .2 : .235 : .215) * (this.sp.k === 'mantis' ? .82 : 1) * (Math.min(this.sp.mm, 130) / 130) ** .27; // small ones are drawn larger than life
     this.root.children.forEach((m, k) => { m.renderOrder = 20 + s * 4 + k; });
     patch.add(this.root); this.p = new THREE.Vector3(); this.face = (this.seed % 1 - .5) * 1.1;
     this.beat = this.sp.k === 'fly' ? (this.sp.mm > 60 ? 3.1 : 5.2) : 0;
   }
   step(dt, t, on, focusMe) {
+    const near = 1 - Math.exp(-dt * 4); for (const k of [0, 1]) this.at[k] += (this.slot.p[k] - this.at[k]) * near;
     this.life = clamp(this.life + (this.gone ? -dt * 1.6 : dt * 1.1)); this.ink += (on - this.ink) * (1 - Math.exp(-dt * 2.2));
-    const a = ease(0, 1, this.life) * U.uRise.value, [sx, sy] = this.slot.p, w = this.slot.fly ? 1 : 0, k = focusMe ? .12 : 1, q = this.seed;
-    const leave = this.gone ? (1 - this.life) ** 2 : (1 - ease(0, 1, this.life)) ** 2, side = sx > 0 ? 1 : -1, still = calm ? 0 : 1;
-    const wx = (Math.sin(t * .53 + q) * .03 + Math.sin(t * 1.31 + q * 2) * .012) * w * k * still, wy = (Math.sin(t * .71 + q * 3) * .026 + Math.sin(t * 1.9 + q) * .01) * w * k * still;
-    this.p.set(sx + wx + leave * side * w * .9, sy + wy + leave * w * .6, .02 * (this.s % 9));
+    const a = ease(0, 1, this.life) * U.uRise.value, [sx, sy] = this.at, w = this.slot.fly ? 1 : 0, k = focusMe ? .12 : 1, q = this.seed;
+    const leave = this.gone ? (1 - this.life) ** 2 : (1 - ease(0, 1, this.life)) ** 2, side = this.side || (sx > 0 ? 1 : -1), still = calm ? 0 : 1;
+    const wx = (Math.sin(t * .53 + q) * .014 + Math.sin(t * 1.31 + q * 2) * .006) * w * k * still, wy = (Math.sin(t * .71 + q * 3) * .014 + Math.sin(t * 1.9 + q) * .006) * w * k * still;
+    this.p.set(sx + wx + leave * side * (this.side ? .8 : w * .9), sy + wy + (this.side ? 0 : leave * w * .6), .02 * (this.s % 9));
     this.root.position.copy(this.p); this.root.scale.setScalar(this.len * (w ? 1 : lerp(.3, 1, ease(0, 1, this.life))));
     if (this.sp.k === 'fly') {
       const cyc = t * this.beat + q, glide = ease(.25, .75, .5 + .5 * Math.sin(t * .37 + q * 5)), amp = still * (focusMe ? .35 : lerp(1, .22, glide)), fl = .28 + amp * (.55 + .72 * Math.sin(cyc * 2.2));
@@ -210,11 +211,24 @@ class Insect {
 }
 
 // ------------------------------------------------------------------------------------------------ the meadow at one place
-function slots() {
-  const asp = innerWidth / innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), short = side0(), w = Math.min(half * asp, short ? 2.9 : 2.1), top = EYE + half * (1 - 2 * (short ? 66 : asp > 1 ? 150 : 148) / innerHeight) - .1, low = EYE - half * (1 - 2 * (short ? 112 : asp > 1 ? 300 : 296) / innerHeight) + .1;
-  const cols = clamp(Math.round(w * 2 / .5), 3, short ? 5 : 7), rows = short ? 2 : cols > 4 ? 3 : 4, out = [], cw = 2 * w / cols;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const j = Math.sin(r * 12.9 + c * 78.2) * 43758.5, f = j - Math.floor(j); out.push({ p: [(c - (cols - 1) / 2) * cw * .83 + (r % 2 ? .04 : -.04) * cw + (f - .5) * .03, lerp(top, low, rows === 4 ? [0, .37, .75, 1][r] : r / (rows - 1)) + ((f - .5) * .04 + (c % 2 ? -.04 : .03)) * (r < rows - 2 ? 1 : .5)], fly: r < rows - (rows > 3 ? 2 : 1), by: null }); }
-  const sun = [asp > 1 ? w * .82 : w * .66, top]; return out.filter((s) => !(short && s.p[1] > EYE && s.p[0] < -w * .45) && Math.hypot(s.p[0] - sun[0], s.p[1] - sun[1]) > (asp > 1 ? .36 : .24));
+/** The grid for this screen, worked out in pixels: how many columns and rows fit with room for every wing and name. Flyers get the
+ *  sky rows, crawlers the ground rows, and the sun takes the last place of the top row. One unit of the meadow is U pixels. */
+function grid() {
+  const w = innerWidth, h = innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), U = h / 2 / half, short = side0(), wide = w > h;
+  const least = .4 * U + 16, cols = clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7), cw = Math.min((w - 10) / cols, least * 1.3);
+  const top = $('title').getBoundingClientRect().top + (short ? 0 : 92), ground = h / 2 + EYE * U, room = ground - (short ? 14 : .195 * h - 10) - top, fp = .385 * U + 52, cp = .27 * U + 52;
+  const [f, c] = [[2, 2], [2, 1], [1, 1]].find(([f, c]) => (!wide || c === 1) && (f * fp + c * cp) * .87 <= room) || [1, 1], air = clamp(room / (f * fp + c * cp), .7, 1.18), size = Math.min(1, (air * fp - 52) / (fp - 52));
+  const rows = []; let y = top; for (let k = 0; k < f + c; k++) { const fly = k < f; rows.push({ fly, y: y + (fly ? .195 : .125) * U * Math.min(size * 1.02, 1) + (air > 1 ? (air - 1) * 30 : 0), n: k === 0 ? cols - 1 - (short ? Math.ceil((330 - (w - cols * cw) / 2) / cw) : 0) : cols, from: k === 0 && short ? Math.ceil((330 - (w - cols * cw) / 2) / cw) : 0 }); y += (fly ? fp : cp) * air; }
+  const X0 = (c) => (c - (cols - 1) / 2) * cw / U, Y0 = (y) => EYE + (h / 2 - y) / U; document.documentElement.style.setProperty('--cw', `${Math.round(cw - 6)}px`);
+  const cells = rows.flatMap((q) => Array.from({ length: q.n }, (_, c) => ({ p: [X0(c + q.from), Y0(q.y)] }))), room4 = (fly) => rows.filter((q) => q.fly === fly).reduce((t, q) => t + q.n, 0);
+  return { rows, cells, size, cw: cw / U, name: (.2 * U * size + 54) / U, flyers: room4(true), crawlers: room4(false), sun: [w / 2 + ((cols - 1) / 2) * cw, rows[0].y], X0, Y0, cols };
+}
+/** Where each of n insects goes: rows as even as they can be, each row centred, always the same distance apart. */
+function places(fly, n) {
+  const g = meadow.grid, rows = g.rows.filter((q) => q.fly === fly), out = [], count = rows.map(() => 0); let left = Math.min(n, rows.reduce((t, q) => t + q.n, 0));
+  while (left) { let b = -1; rows.forEach((q, k) => { if (count[k] < q.n && (b < 0 || count[k] <= count[b])) b = k; }); count[b]++; left--; }
+  rows.forEach((q, k) => { const full = q === g.rows[0], mid = full ? q.from + (q.n - 1) / 2 : (g.cols - 1) / 2; for (let c = 0; c < count[k]; c++) out.push([g.X0(mid + c - (count[k] - 1) / 2), g.Y0(q.y)]); });
+  return out;
 }
 function land(x, z) {
   const [cell] = cellAt(x, z); leaveMeadow(); at = { x, z }; U.uAt.value.set(x, z); patch.position.set(x, 0, z); patch.scale.setScalar(S);
@@ -223,8 +237,8 @@ function land(x, z) {
   const peak = CAST.map((_, s) => { let m = 0; for (const d of data.days) m = Math.max(m, share(s, cell, d)); return m; });
   let town = TOWNS[0], bd = 1e9; for (const t of TOWNS) { const d = Math.hypot(X(t[1]) - x, Z(t[2]) - z); if (d < bd) { bd = d; town = t; } }
   const mi = Math.round(bd * 69 / 5) * 5, dirs = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'], dir = dirs[(Math.round(Math.atan2(z - Z(town[2]), x - X(town[1])) / (Math.PI / 4)) + 8) % 8];
-  meadow = { cell, seen, peak, all: seen.flat().sort((a, b) => a - b), place: mi < 5 ? town[0] : `${mi} mi ${dir} of ${town[0]}`, slots: slots(), insects: [], plants: [], grown: '', page: pageAt(x, z) };
-  gather(true); grow();
+  meadow = { cell, seen, peak, all: seen.flat().sort((a, b) => a - b), place: mi < 5 ? town[0] : `${mi} mi ${dir} of ${town[0]}`, grid: grid(), leaf: 0, F: [], C: [], insects: [], plants: [], grown: '', page: pageAt(x, z) };
+  sun.style.left = `${meadow.grid.sun[0] - 42}px`; sun.style.top = `${meadow.grid.sun[1] - 42}px`; gather(true); grow();
 }
 const group = (s) => { const c = CAST[s]; return c.k === 'damsel' ? 'dragon' : c.k === 'beetle' ? c.b : c.k === 'fly' ? c.body || c.w : c.k; };
 const lately = (s) => { const l = meadow.seen[s]; let n = 0; for (const d of l) if (d <= day && d > day - data.lately) n++; return n; };
@@ -238,28 +252,44 @@ function pageAt(x, z) {
 const odds = (c) => (c > .94 ? 'almost certain' : c >= .15 ? `about ${Math.round(c * 10)} in 10` : `about 1 in ${Math.round(1 / c)}`);
 const inked = (s) => lately(s) > 0 && !meadow.page.first.has(s);           // a first for the page stays in pencil, even if the next town has one
 function gather(first) {
-  if (!meadow) return; const { cell, peak, slots } = meadow, dk = nightTo > .5;
+  if (!meadow) return; const { cell, peak, grid: g, page } = meadow, dk = nightTo > .5;
   const rank = CAST.map((sp, s) => ({ s, e: share(s, cell, day) })).filter(({ s, e }) => e > 1 / 4000 && e > .12 * peak[s] && (dk ? CAST[s].n : !CAST[s].n)).map((o) => ({ ...o, v: o.e * (o.e / peak[o.s]) ** .4 })).sort((a, b) => b.v - a.v);
-  const busy = clamp((data.weeks[clamp(Math.round(day / 7), 0, 51)] / Math.max(...data.weeks)) ** .45 + .12), flies = (s) => ['fly', 'bee', 'wasp', 'hover', 'dragon', 'damsel'].includes(CAST[s].k), want = new Set(); meadow.fits = new Map(rank.map((o) => [o.s, o.e]));
-  for (const f of [true, false]) { const n = Math.ceil(slots.filter((k) => k.fly === f).length * busy), l = rank.filter((o) => flies(o.s) === f), kinds = {}, open = l.filter((o) => meadow.page.first.has(o.s)).sort((a, b) => meadow.page.first.get(b.s) * b.e / peak[b.s] - meadow.page.first.get(a.s) * a.e / peak[a.s]).slice(0, Math.floor(n / 3));
-    for (const o of open) { l.splice(l.indexOf(o), 1); want.add(o.s); kinds[group(o.s)] = (kinds[group(o.s)] || 0) + 1; }
-    // a third of the places go to insects never recorded here; then the likeliest, but a second of the same kind has to be likelier
-    for (let k = open.length; k < n && l.length; k++) { let b = 0; l.forEach((o, j) => { if (o.v / (1 + .7 * (kinds[group(o.s)] || 0)) > l[b].v / (1 + .7 * (kinds[group(l[b].s)] || 0))) b = j; }); const [o] = l.splice(b, 1); want.add(o.s); kinds[group(o.s)] = (kinds[group(o.s)] || 0) + 1; } }
-  if (close) want.add(close.s);
-  for (const b of meadow.insects) if (!want.has(b.s) && !b.gone) { b.gone = true; b.slot.by = null; }
-  for (const { s } of rank) if (want.has(s) && !meadow.insects.some((b) => b.s === s && !b.gone)) {
-    const slot = slots.filter((k) => !k.by && k.fly === flies(s)).sort((a, b) => Math.abs(a.p[0]) - Math.abs(b.p[0]))[0] || slots.find((k) => !k.by && !k.fly === !flies(s)); if (!slot) continue;
-    const b = new Insect(s, slot); slot.by = b; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.ink = inked(s) ? 1 : 0; }
-    b.label = document.createElement('button'); b.label.className = meadow.page.first.has(s) ? 'tag first' : 'tag'; b.label.textContent = CAST[s].name; b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b);
+  const busy = clamp((data.weeks[clamp(Math.round(day / 7), 0, 51)] / Math.max(...data.weeks)) ** .45 + .12), flies = (s) => ['fly', 'bee', 'wasp', 'hover', 'dragon', 'damsel'].includes(CAST[s].k);
+  // Every insect out here today, in stretches of one screen each. In each stretch a third of the places go to insects never recorded
+  // here; then the likeliest come first, but a second of the same kind has to be likelier. Early and late in the year fewer are about.
+  const line = (f, per) => {
+    const l = rank.filter((o) => flies(o.s) === f), total = Math.ceil(l.length * busy ** 1.5), out = [];
+    while (out.length < total) {
+      const kinds = {}, take = (o) => { l.splice(l.indexOf(o), 1); out.push(o.s); kinds[group(o.s)] = (kinds[group(o.s)] || 0) + 1; }, end = Math.min(total, out.length + per), hope = (o) => page.first.get(o.s) * o.e / peak[o.s], worth = (o) => o.v / (1 + .7 * (kinds[group(o.s)] || 0));
+      l.filter((o) => page.first.has(o.s)).sort((a, b) => hope(b) - hope(a)).slice(0, Math.floor(per / 3)).forEach((o) => out.length < end && take(o));
+      while (out.length < end) take(l.reduce((a, b) => (worth(b) > worth(a) ? b : a)));
+    }
+    return out;
+  };
+  const F = line(true, g.flyers), C = line(false, g.crawlers); meadow.here = [...F, ...C]; meadow.leaves = Math.max(1, Math.ceil(F.length / g.flyers), Math.ceil(C.length / g.crawlers)); meadow.leaf = Math.min(meadow.leaf, meadow.leaves - 1);
+  for (const [key, l, per, fly] of [['F', F, g.flyers, true], ['C', C, g.crawlers, false]]) {
+    const want = l.slice(meadow.leaf * per, (meadow.leaf + 1) * per); if (close && !close.gone && flies(close.s) === fly && !want.includes(close.s)) { if (want.length >= per) want.pop(); want.push(close.s); }
+    const add = want.filter((s) => !meadow[key].some((b) => b.s === s)), row = [];                       // a newcomer takes the place of one that left
+    for (const b of meadow[key]) { if (want.includes(b.s)) row.push(b); else { b.gone = true; b.side = -meadow.way || 0; if (add.length) row.push(enter(add.shift(), fly, first)); } }
+    while (add.length) row.push(enter(add.shift(), fly, first));
+    meadow[key] = row; places(fly, row.length).forEach((p, k) => { row[k].slot.p = p; row[k].at ||= [...p]; });
   }
 }
+function enter(s, fly, first) {
+  const b = new Insect(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.ink = inked(s) ? 1 : 0; }
+  b.label = document.createElement('button'); b.label.className = meadow.page.first.has(s) ? 'tag first' : 'tag'; b.label.textContent = CAST[s].name; b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b;
+}
+/** Walk along the meadow: the next screenful of the insects that are out here today. */
+function walk(way) {
+  if (!meadow || close || meadow.leaves < 2) return; meadow.leaf = (meadow.leaf + way + meadow.leaves) % meadow.leaves; meadow.way = way; gather(); grow(); words(); meadow.way = 0; stop();
+}
 function grow() {                                                         // plants for the season; perched insects get a stem
-  if (!meadow) return; const kinds = GROWS(day), key = kinds.join(); if (key === meadow.grown) return; meadow.grown = key;
+  if (!meadow) return; const kinds = GROWS(day), key = kinds.join() + meadow.leaf; if (key === meadow.grown) return; meadow.grown = key;
   meadow.plants.forEach((m) => { patch.remove(m); m.geometry.dispose(); m.material.dispose(); }); meadow.plants = [];
   const add = (kind, n, x, z, h, order, a = 1) => { const p = plantOf(kind, n % 3), m = new THREE.Mesh(quad(p.box), inkMat(p.tex, p.tex, n)); m.material.uniforms.uInk.value = 1; m.material.uniforms.uSway.value = calm ? 0 : .02; m.material.uniforms.uRise = { value: 0 }; m.material.uniforms.uA.value = a; m.position.set(x, 0, z); m.scale.setScalar(h); m.renderOrder = order; m.userData.n = n; m.userData.a = a; patch.add(m); meadow.plants.push(m); };
-  const r = rng(Math.round((at.x + 9) * 97 + (at.z + 9) * 13) + key.length), W = Math.max(1.1, 1.75 * innerWidth / innerHeight);
+  const r = rng(Math.round((at.x + 9) * 97 + (at.z + 9) * 13) + key.length + meadow.leaf * 7919), W = Math.max(1.1, 1.75 * innerWidth / innerHeight);
   // Nothing grows over an insect or its name: a plant is kept only where its outline, as seen from the camera, is clear of every slot.
-  const D = R_MEADOW / S, clear = (x, z, h) => { const q = D / (D - z), cx = x * q, hw = .24 * h * q, lo = EYE - EYE * q, hi = EYE + (h - EYE) * q; return !meadow.slots.some(({ p }) => Math.abs(p[0] - cx) < hw + .2 && lo < p[1] + .2 && hi > p[1] - .36); };
+  const D = R_MEADOW / S, clear = (x, z, h) => { const q = D / (D - z), cx = x * q, hw = .24 * h * q, lo = EYE - EYE * q, hi = EYE + (h - EYE) * q; return !meadow.grid.cells.some(({ p }) => Math.abs(p[0] - cx) < hw + meadow.grid.cw * .47 && lo < p[1] + .17 && hi > p[1] - meadow.grid.name); };
   for (let k = 0, n = 0; k < 1500 && n < 110; k++) {
     const front = k % 5 > 0, z = front ? .2 - r() * 1.1 : -1 - 7 * r(), kind = kinds[n % kinds.length], x = (r() - .5) * 2.3 * W * (1 - z * .3), full = TALL[kind] * (.75 + r() * .6);
     const h = [1.12, 1, .88, .76, .66, .56, .47, .38].map((f) => f * full).find((v) => clear(x, z, v)); if (h) add(kind, n++, x, z, h, Math.round(z * 4) - 1, front ? .95 : lerp(.55, .3, -z / 8));
@@ -322,10 +352,11 @@ function ribbon() {
 function words() {
   const low = R < 1 && meadow; document.body.classList.toggle('low', !!(Rto < 1)); document.body.classList.toggle('close', !!close); document.body.classList.toggle('night', nightTo > .5 && Rto < 1);
   $('date').textContent = dateOf(day);
-  if (Rto < 1 && meadow) { const l = meadow.insects.filter((b) => !b.gone), n = l.filter((b) => inked(b.s)).length, m = l.length - n;
+  if (Rto < 1 && meadow) { const l = meadow.here, n = l.filter(inked).length, m = l.length - n;
     $('where').textContent = meadow.place; $('line').textContent = !l.length ? (nightTo > .5 ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.') : m ? `${n} of ${l.length} seen lately, ${m} in pencil` : `All ${l.length} seen here lately`; }
   else { $('where').textContent = followed >= 0 ? CAST[followed].name : 'Summer 2026'; $('line').textContent = followed >= 0 ? 'Darker pencil, more expected.' : ''; }
-  const open = meadow ? meadow.page.likely.length + meadow.page.rare.length : 0; $('b-page').hidden = !(Rto < 1 && open && !close); $('b-page').textContent = `${open} firsts to find here`;
+  const open = meadow ? meadow.page.likely.length + meadow.page.rare.length : 0; $('more').hidden = !(Rto < 1 && meadow && meadow.leaves > 1 && !close); if (meadow) $('more-n').textContent = `${meadow.leaf + 1} of ${meadow.leaves}`;
+  $('b-page').hidden = !(Rto < 1 && open && !close); $('b-page').textContent = `${open} firsts to find here`;
   document.body.classList.toggle('one', followed >= 0); $('unfollow').hidden = !(followed >= 0 && Rto > 1);
 }
 
@@ -374,7 +405,7 @@ function frame(dt) {
 }
 function tagAt(b, dive) {
   const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const seenN = inked(b.s) ? lately(b.s) : 0; if (b.seenN !== seenN) { b.seenN = seenN; if (seenN) b.label.dataset.n = `${seenN} photo${seenN > 1 ? "s" : ""}`; else delete b.label.dataset.n; } if (!shown) return;
-  v3.set(b.slot.p[0], b.slot.p[1] - b.len * (b.sp.k === 'fly' ? .74 : .8) - .035, 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-22%)`;
+  v3.set(b.at[0], b.at[1] - (b.slot.fly ? .185 : .16) * meadow.grid.size - .025, 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-22%)`;
 }
 let cityEls; function cities(dive) {
   if (!cityEls) cityEls = data.base.cities.filter((c) => !/St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Aurora/.test(c[0])).map(([n, a, b], k) => { const e = document.createElement('span'); e.textContent = n; e.className = 'city'; $('cities').append(e); return { e, x: X(a), z: Z(b), k }; });
@@ -389,9 +420,9 @@ function size() {
 // ------------------------------------------------------------------------------------------------ hands
 const hands = { pts: new Map(), pinch: false, scrub: false, moved: 0 };
 function under(cx, cy) { v3.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2, .5).unproject(camera).sub(camera.position); const k = -camera.position.y / v3.y; return [camera.position.x + v3.x * k, camera.position.z + v3.z * k]; }
-function insectAt(cx, cy) { let best = null, bd = 54; for (const b of meadow?.insects || []) { if (b.gone) continue; b.root.getWorldPosition(v3).project(camera); const d = Math.hypot((v3.x + 1) / 2 * innerWidth - cx, (1 - v3.y) / 2 * innerHeight - cy); if (d < bd) { bd = d; best = b; } } return best; }
+function insectAt(cx, cy) { let best = null, bd = 54; for (const b of meadow?.insects || []) { if (b.gone) continue; if (!close && b.label.classList.contains('on')) { const q = b.label.getBoundingClientRect(); if (cx > q.left && cx < q.right && cy > q.top && cy < q.bottom) return b; } b.root.getWorldPosition(v3).project(camera); const d = Math.hypot((v3.x + 1) / 2 * innerWidth - cx, (1 - v3.y) / 2 * innerHeight - cy); if (d < bd) { bd = d; best = b; } } return best; }
 const view = $('view');
-view.addEventListener('pointerdown', (e) => { view.setPointerCapture(e.pointerId); hands.pts.set(e.pointerId, [e.clientX, e.clientY]); if (hands.pts.size === 1) hands.moved = 0; if (hands.pts.size === 2) { const [a, b] = [...hands.pts.values()]; hands.pinch = true; hands.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); hands.R0 = R; hands.mid = under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); hands.c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; hint(0); if (!meadow) stop(); } });
+view.addEventListener('pointerdown', (e) => { view.setPointerCapture(e.pointerId); hands.pts.set(e.pointerId, [e.clientX, e.clientY]); if (hands.pts.size === 1) { hands.moved = 0; hands.at = [e.clientX, e.clientY]; } if (hands.pts.size === 2) { const [a, b] = [...hands.pts.values()]; hands.pinch = true; hands.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); hands.R0 = R; hands.from = close; hands.mid = under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); hands.c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; hint(0); if (!meadow) stop(); } });
 view.addEventListener('pointermove', (e) => {
   const p = hands.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; hands.moved += Math.hypot(dx, dy);
   if (hands.pinch && hands.pts.size > 1) { const [a, b] = [...hands.pts.values()]; reach(hands.R0 * hands.d0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), hands.mid, hands.c); }
@@ -407,19 +438,30 @@ function reach(r, mid, c) {
   if (r > R_MEADOW * .95 && close) { close = null; $('card').hidden = true; }
   Rto = R = r;
 }
-function settle() { hands.pinch = false; if (Rto < 1) { if (close) Rto = closeR(); else Rto = R_MEADOW; } else if (Rto < R_TILT) Rto = meadow ? (Rto < 2 ? R_MEADOW : R_MIN_MAP) : R_MIN_MAP; dirty = true; }
+/** Finish a pinch or a wheel turn in the direction it was going: outwards is up a level (portrait, meadow, map), inwards is down one. */
+function settle() {
+  const out = R / hands.R0; hands.pinch = false; hands.moved = 99; dirty = true;
+  if (R > R_TILT) return;
+  if (out > 1.08) { if (hands.from && R < R_MEADOW * 1.6) unlook(); else rise(); }
+  else if (out < .92 || R < 1) Rto = close ? closeR() : meadow ? R_MEADOW : R_MIN_MAP;
+  else Rto = meadow && R < 2 ? R_MEADOW : R_MIN_MAP;
+}
 const up = (e) => {
-  const had = hands.pts.delete(e.pointerId); if (hands.pinch) { if (hands.pts.size < 2) settle(); return; } if (!had || hands.moved > 9 || e.type === 'pointercancel') return;
+  const at0 = hands.at, had = hands.pts.delete(e.pointerId); if (hands.pinch) { if (hands.pts.size < 2) settle(); return; }
+  if (had && Rto < 1 && !close && e.type === 'pointerup' && Math.abs(e.clientX - at0[0]) > 44 && Math.abs(e.clientX - at0[0]) > 1.4 * Math.abs(e.clientY - at0[1])) return walk(e.clientX < at0[0] ? 1 : -1);
+  if (!had || hands.moved > 9 || e.type === 'pointercancel') return;
   if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (close) b === close && handOver() || (b && b !== close ? look(b) : unlook()); else if (b) look(b); } else if (!meadow) dive(...under(e.clientX, e.clientY));
 };
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
-let wheelT; view.addEventListener('wheel', (e) => { e.preventDefault(); hint(0); reach(R * Math.exp(clamp(e.deltaY, -90, 90) * (e.ctrlKey ? .012 : .0032)), under(e.clientX, e.clientY), [e.clientX, e.clientY]); clearTimeout(wheelT); wheelT = setTimeout(settle, 220); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS: the drawing zooms, never the page
+let wheelT; view.addEventListener('wheel', (e) => { e.preventDefault(); hint(0); if (!wheelT) { hands.R0 = R; hands.from = close; } reach(R * Math.exp(clamp(e.deltaY, -90, 90) * (e.ctrlKey ? .012 : .0032)), under(e.clientX, e.clientY), [e.clientX, e.clientY]); clearTimeout(wheelT); wheelT = setTimeout(() => { wheelT = 0; settle(); }, 220); }, { passive: false });
 const scrub = (e) => { const r = rib.getBoundingClientRect(); day = clamp(D0 + (e.clientX - r.left - 14) / (r.width - 28) * (D1 - D0), D0, D1); };
 rib.addEventListener('pointerdown', (e) => { rib.setPointerCapture(e.pointerId); hands.scrub = true; stop(); scrub(e); }); rib.addEventListener('pointermove', (e) => { if (hands.scrub) scrub(e); });
 for (const t of ['pointerup', 'pointercancel']) rib.addEventListener(t, () => { hands.scrub = false; dirty = true; });
 const nudge = (n) => { stop(); day = clamp(day + n, D0, D1); };
 rib.addEventListener('keydown', (e) => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -7, PageUp: 7 }[e.key]; if (k) { e.preventDefault(); nudge(k); } });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else if (close) unlook(); else if (Rto < 1) rise(); } });
+addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
+  if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else if (close) unlook(); else if (Rto < 1) rise(); } });
 $('play').onclick = () => { hint(0); playing ? stop() : play(D1, meadow ? 9 : 14); }; $('back').onclick = () => (close ? unlook() : rise()); $('c-x').onclick = unlook; $('c-map').onclick = () => follow(close.s);
 $('unfollow').onclick = () => { followed = -1; world.drops.material.uniforms.uOnly.value = -1; dirty = true; }; sun.onclick = () => { nightTo = nightTo > .5 ? 0 : 1; dirty = true; sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); drawSun(); };
 const wide = (p) => { $('sheet').hidden = false; $('find').hidden = p !== 'find'; $('about').hidden = p !== 'about'; $('page').hidden = p !== 'page'; };
@@ -437,7 +479,7 @@ function thumb(c, s) {
   const [body, wing] = artOf(s), g = c.getContext('2d'), y0 = Math.min(body.box.y, wing ? wing.box.y : 9), y1 = Math.max(body.box.y + body.box.h, wing ? wing.box.y + wing.box.h : -9), w = Math.max(body.box.x + body.box.w, wing ? wing.box.x + wing.box.w : 0), u = 108 / Math.max(y1 - y0, 2 * w), my = (y0 + y1) / 2;
   const put = (p, f) => { g.save(); g.translate(56, 56); if (f) g.scale(-1, 1); g.drawImage(p.pen.image, p.box.x * u, (my - p.box.y - p.box.h) * u, p.box.w * u, p.box.h * u); g.restore(); }; if (wing) { put(wing); put(wing, 1); } put(body);
 }
-$('b-page').onclick = openPage;
+$('b-page').onclick = openPage; $('next').onclick = () => walk(1); $('prev').onclick = () => walk(-1);
 $('b-find').onclick = () => { wide('find'); list(''); if (matchMedia('(pointer: fine)').matches) $('q').focus(); }; $('b-about').onclick = () => wide('about'); $('sheet').onclick = (e) => { if (e.target === $('sheet') || e.target.closest('.x')) $('sheet').hidden = true; };
 function list(q) { q = q.trim().toLowerCase(); $('towns').replaceChildren(...TOWNS.filter((t) => t[0].toLowerCase().includes(q)).sort((a, b) => a[0].localeCompare(b[0])).slice(0, 60).map((t) => { const b = document.createElement('button'); b.textContent = t[0]; b.onclick = () => go(X(t[1]), Z(t[2])); return b; })); if (!$('towns').children.length) $('towns').textContent = 'No town by that name here yet. Tap the map instead.'; }
 $('q').oninput = (e) => list(e.target.value);
