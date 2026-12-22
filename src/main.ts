@@ -1401,12 +1401,19 @@ function start() {
   if (!liveFirst) openIntro();
 
   // Everything above counts from the day the page opened (`clock`). An app left open on a phone wakes up days later, so
-  // coming back to it on another day, after at least an hour away, starts it afresh; the address bar keeps the view.
+  // coming back to it on another day, after at least an hour away, starts it afresh. The address bar keeps the
+  // view, except the live forecast's day: that goes to the newest one.
   let left = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return void (left = Date.now());
     const slept = left && Date.now() - left > 3_600_000 && new Date(clock).toDateString() !== new Date().toDateString();
-    if (slept && !todayParam && navigator.onLine) location.reload();
+    if (!slept || todayParam || !navigator.onLine) return;
+    if (picker.value === LIVE) {
+      const q = new URLSearchParams(location.search);
+      q.delete('date');
+      history.replaceState(null, '', `${location.pathname}?${q}`);
+    }
+    location.reload();
   });
 }
 

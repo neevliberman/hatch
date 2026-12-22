@@ -566,7 +566,7 @@ if (existsSync(join(distDir, 'radar'))) {
     try {
       await page.goto(`${origin}/?noauto&today=2027-01-15`);
       // season.bin asked for (the strips need it): the navigation lands while it is in flight.
-      const season = page.waitForRequest(/\/atlas\/season\.bin$/, { timeout: 20000 }).catch(() => fail('the species sheet never asked for season.bin'));
+      const season = page.waitForRequest(/\/atlas\/season\.bin(\?|$)/, { timeout: 20000 }).catch(() => fail('the species sheet never asked for season.bin'));
       await page.locator('#species').click({ timeout: 20000 });
       await page.waitForFunction(() => document.querySelector('#species-sheet') && !document.querySelector('#species-sheet').hidden, null, { timeout: 20000, polling: 250 });
       await season;

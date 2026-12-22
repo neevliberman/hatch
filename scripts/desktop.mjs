@@ -2848,10 +2848,12 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   const updateUnit = async (browser) => {
     const fail = (m) => problems.push(`update: ${m}`);
     let next = false;
+    let down = false;
     const html = readFileSync(join(distDir, 'index.html'), 'utf8');
     const stamp = html.match(/<meta name="hatch-build" content="([0-9a-f]{12})"/)?.[1];
     if (!stamp || !readFileSync(join(distDir, 'sw.js'), 'utf8').includes(`const VERSION = '${stamp}'`)) return fail(`the page's build stamp (${stamp}) is not the worker's version`);
     const site = createServer((req, res) => {
+      if (down) return req.socket.destroy();
       const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
       let f = join(distDir, path);
       if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
@@ -2867,7 +2869,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await ctx.route(PHOTOS, (r) => r.abort());
       const page = await ctx.newPage();
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
-      const top = async () => {
+      const top = async (page) => {
         await page.locator('#species').click({ timeout: 60000 });
         await page.locator('#sp-q').fill('boxelder bug');
         const row = page.locator('#sp-list .sp-row .sp-name', { hasText: 'Boxelder Bug' }).first(); // once the search lands
@@ -2880,7 +2882,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await navigator.serviceWorker.register('./sw.js');
         await ready;
       });
-      if (/Newer/.test(await top())) fail('the first deploy already has the second one\'s data');
+      if (/Newer/.test(await top(page))) fail('the first deploy already has the second one\'s data');
       // Another page of the site must not take Hatch's place in the offline copy.
       await page.evaluate(() => new Promise((r) => document.body.append(Object.assign(document.createElement('iframe'), { src: 'exo/index.html', onload: r }))));
       const kept = await page.evaluate(async () => (await (await caches.match('./')).text()).includes('hatch-build'));
@@ -2888,8 +2890,20 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       next = true;
       await page.reload();
       if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) fail('no offline worker after a reload');
-      const name = await top();
+      const name = await top(page);
       if (!/^Newer/.test(name)) fail(`after a deploy, a reload shows the old data ("${name}")`);
+      // The new worker takes over once the last old tab closes, and keeps the new data that tab had already fetched.
+      await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, null, { timeout: 30000, polling: 250 });
+      const blank = await ctx.newPage(); // the browser stays open with no Hatch tab
+      await page.close();
+      await blank.waitForTimeout(1500);
+      down = true;
+      const again = await ctx.newPage();
+      await again.goto(`http://127.0.0.1:${site.address().port}/?noauto`);
+      const offline = await top(again).catch(() => 'no list');
+      const names = await again.evaluate(() => caches.keys());
+      if (names.join() !== 'hatch-bbbbbbbbbbbb') fail(`after the last old tab closed, the caches are ${names.join(', ')}`);
+      if (!/^Newer/.test(offline)) fail(`offline after the update, the species list shows "${offline}"`);
     } catch (e) {
       fail(`stopped: ${e.message.split('\n')[0]}`);
     }

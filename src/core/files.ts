@@ -1,7 +1,7 @@
 /**
  * Where the page finds a data file that keeps its name across deploys (public/: atlas/, basemap/, fine/, species/...).
- * Each is asked for with the page's own build in the address ("atlas/species.json?v=ab12..."), so a page only ever
- * gets the files it was deployed with.
+ * Each is asked for with the page's own build in the address ("atlas/species.json?v=ab12..."), so a page never
+ * gets a file kept from an earlier deploy.
  *
  * Why: the offline worker (src/sw.js) serves these files from its cache, and a new worker waits until every old tab
  * has closed. The page itself always comes fresh from the network, so without the stamp a visitor who reloads after a

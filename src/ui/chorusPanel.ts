@@ -1,6 +1,7 @@
 import type { Chorus, Note } from '../chorus/synth';
 import type { Cast } from '../chorus/cast';
 import { hourWeight, tempo, toF } from '../chorus/songs';
+import { onTheme } from '../theme';
 import { tempAt, weather, type Day } from './weather';
 
 /**
@@ -221,6 +222,10 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
     root.querySelector<HTMLElement>('.ch-x')!.focus();
   });
   addEventListener('pagehide', () => clearInterval(timer));
+  // Paused, nothing redraws the roll by itself: a new size or theme does.
+  const still = () => void (playing || draw());
+  new ResizeObserver(still).observe(canvas);
+  onTheme(still);
 
   return {
     sync(hit, ms, card) {

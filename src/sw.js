@@ -20,10 +20,19 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map(req))));
 });
 
+// While this worker waited, the page may already have been this deploy's, and the old worker kept its data files
+// ("...?v=<this VERSION>", src/core/files.ts) in the old cache: move those over before that cache goes, or they would be
+// missing offline.
+const retire = async (old) => {
+  const from = await caches.open(old);
+  const mine = (await from.keys()).filter((r) => new URL(r.url).search === `?v=${VERSION}`);
+  await Promise.all(mine.map(async (r) => store(r, await from.match(r))));
+  await caches.delete(old);
+};
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hatch-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hatch-') && k !== CACHE).map(retire)))
       .then(() => self.clients.claim()),
   );
 });
