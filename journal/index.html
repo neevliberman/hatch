@@ -11,6 +11,7 @@
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or use Find a place."></canvas>
     <div id="cities" aria-hidden="true"></div>
     <div id="tags"></div>
@@ -75,6 +76,7 @@
         ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg></button
       ><canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="332"></canvas>
     </div>
+    </main>
     <dialog id="sheet">
       <div id="sheet-body">
         <button class="ib x" aria-label="Close">
@@ -119,7 +121,7 @@
         </div>
       </div>
     </dialog>
-    <div id="load"><b>Hatch</b><span id="load-text" role="status">Sharpening pencils</span><button id="load-again" hidden>Try again</button></div>
+    <div id="load" role="region" aria-label="Loading"><b>Hatch</b><span id="load-text" role="status">Sharpening pencils</span><button id="load-again" hidden>Try again</button></div>
 
     <script type="module" src="../src/journal/main.ts"></script>
   </body>

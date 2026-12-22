@@ -112,6 +112,9 @@ function plan(src, dest) {
       // Its manifest (a sha256 per file, ~80 KB gzipped) is for the checks above: visitors only read the facts.
       const { files: _, ...facts } = year;
       out.set(join(dest, f), Buffer.from(JSON.stringify(facts)));
+    } else if (f.startsWith('journal/')) {
+      // The pencil-and-ink page keeps its data beside itself: pipeline/journal/pack.py's files replace the ones it was built with.
+      out.set(join(dirname(dest), 'journal/data', f.slice('journal/'.length)), readFileSync(join(src, f)));
     } else out.set(join(dest, f), readFileSync(join(src, f)));
   }
   return { year, out };

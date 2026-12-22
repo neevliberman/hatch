@@ -56,3 +56,18 @@ def test_every_landing_spot_counts_every_photo_near_it():
         want = (P.dist2(lat, lng, la, lo) < P.NEAR ** 2).sum()
         assert abs((P.dist2(y, x, la, lo) < P.NEAR ** 2).sum() - want) <= max(2, 0.03 * want)
     assert a["count"].sum() == len(a["day"])
+
+
+def test_a_protected_species_is_never_predicted():
+    import numpy as np
+    import pytest
+
+    from pipeline.journal.pack import check
+
+    photos = {"row": np.array([0]), "lat": np.array([43.0]), "lng": np.array([-89.0]), "doy": np.array([190])}
+    pages = {"species": [[48662, "Danaus plexippus", "Monarch", 1]], "pages": [{"likely": [], "rare": [[0, 0.5]]}]}
+    check(pages, [0], [{}], photos, [])
+    with pytest.raises(ValueError, match="protected"):
+        check(pages, [0], [{}], photos, [48662])
+    with pytest.raises(ValueError, match="no day"):
+        check(pages, [0], [{}], {**photos, "doy": np.array([0])}, [])

@@ -17,6 +17,15 @@ export interface Art {
   wing: Part | null;
 }
 
+interface Sheet {
+  box: Box;
+  texture: WebGLTexture;
+}
+interface Drawn {
+  body: Sheet;
+  wing: Sheet | null;
+}
+
 const KEEP = 24; // about 4 MB each on the graphics card
 
 export class Shelf {
@@ -24,9 +33,16 @@ export class Shelf {
   private readonly cast: readonly Species[];
   private readonly ready = new Map<number, Art>();
   private queue: number[] = [];
+  private half: { s: number; ink: Drawn } | null = null;
   constructor(gl: WebGL2RenderingContext, cast: readonly Species[]) {
     this.gl = gl;
     this.cast = cast;
+  }
+
+  private draw(s: number, ink: boolean): Drawn {
+    const { body, wing } = drawInsect(this.cast[s]!, ink);
+    const sheet = (p: typeof body): Sheet => ({ box: p.box, texture: drawingTexture(this.gl, p.canvas) });
+    return { body: sheet(body), wing: wing && sheet(wing) };
   }
 
   /** The drawing, or null until it has been drawn. */
@@ -41,18 +57,21 @@ export class Shelf {
     return null;
   }
 
-  /** Draw what was asked for, for up to `ms`. `needed`: still wanted; the rest of the queue is dropped. */
+  /** Draw what was asked for, for up to `ms`: half an insect at the least. `needed`: still wanted; the rest of the queue is dropped. */
   work(ms: number, needed: (s: number) => boolean): void {
     this.queue = this.queue.filter(needed);
     const end = performance.now() + ms;
     while (this.queue.length && performance.now() < end) {
-      const s = this.queue.shift()!;
-      const [ink, pencil] = [drawInsect(this.cast[s]!, true), drawInsect(this.cast[s]!, false)];
-      const part = (a: typeof ink.body, b: typeof ink.body): Part => ({
-        box: a.box,
-        ink: drawingTexture(this.gl, a.canvas),
-        pencil: drawingTexture(this.gl, b.canvas),
-      });
+      const s = this.queue[0]!;
+      if (this.half?.s !== s) {
+        this.half = { s, ink: this.draw(s, true) };
+        continue;
+      }
+      const { ink } = this.half;
+      const pencil = this.draw(s, false);
+      this.half = null;
+      this.queue.shift();
+      const part = (a: Sheet, b: Sheet): Part => ({ box: a.box, ink: a.texture, pencil: b.texture });
       this.ready.set(s, { body: part(ink.body, pencil.body), wing: ink.wing && pencil.wing && part(ink.wing, pencil.wing) });
     }
     for (const [s, art] of this.ready) {

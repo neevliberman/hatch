@@ -92,11 +92,27 @@ def place(j, i, species, cell_lat, cell_lng, sp, lat, lng, doy, pages):
                 day=("d16", doy[k][o]), y=("u8", y[o]), x=("u8", x[o]))
 
 
-def main(src, out):
+def check(pages, rows, atlas, ph, protected):
+    """Refuse inputs that would put a wrong or a private thing on the map."""
+    named = {pages["species"][i][0] for p in pages["pages"] for part in ("likely", "rare") for i, _ in p[part]}
+    if bad := named & set(protected):
+        raise ValueError(f"protected species predicted for a place: {sorted(bad)}")
+    if missing := [r for r in rows if not 0 <= r < len(atlas)]:
+        raise ValueError(f"species rows not in the atlas: {missing}")
+    if unknown := set(np.unique(ph["row"]).tolist()) - set(rows):
+        raise ValueError(f"photos of species that are not drawn: {sorted(unknown)}")
+    if not len(ph["row"]) or not all(np.isfinite(ph[k]).all() for k in ("lat", "lng")) or not ((ph["doy"] >= 1) & (ph["doy"] <= 366)).all():
+        raise ValueError("photos are empty, or some have no place or no day")
+
+
+def build(src, out):
+    """Write the page's data files to the folder `out` from the four inputs in the folder `src`. Raises on bad input, before anything is replaced."""
+    src, out = Path(src), Path(out)
     e, ph = np.load(src / "expect.npz"), np.load(src / "photos.npz")
     q, days, cell_lat, cell_lng, rows = e["q"], e["days"], e["cell_lat"], e["cell_lng"], e["rows"].tolist()
     pages, man = json.loads((src / "pages.json").read_text()), json.loads((src / "manifest.json").read_text())
     atlas = json.loads((ROOT / "public/atlas/species.json").read_text())
+    check(pages, rows, atlas, ph, json.loads((Path(__file__).parent / "protected.json").read_text()))
     sp = np.array([rows.index(r) for r in np.unique(ph["row"])], int)[np.unique(ph["row"], return_inverse=True)[1]]
     lat, lng, doy = ph["lat"], ph["lng"], ph["doy"].astype(int)
 
@@ -142,9 +158,9 @@ def main(src, out):
     }
     step = 1 / 1000
     (out / "map.bin").write_bytes(pack(
-        meta, seen=("u8", seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy)), firsts=("u8", firsts),
+        meta, seen=("d8", seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy)), firsts=("u8", firsts),
         cell_y=("u16", np.round((cell_lat - BOX["s"]) / step)), cell_x=("u16", np.round((cell_lng - BOX["w"]) / step))))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "public/journal/data")
+    build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ROOT / "public/journal/data")

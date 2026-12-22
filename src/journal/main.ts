@@ -155,6 +155,25 @@ async function start(): Promise<void> {
     });
   };
 
+  // The dots, about a month at a time and only as far as the season has been played, since they are most of the download. A part that
+  // fails leaves its weeks without dots and is asked for again the next time that day comes round.
+  const asked = new Set<number>();
+  const wantDots = (day: number): Promise<unknown> => {
+    const ahead = day + 25; // about two seconds of the season playing
+    const parts = meta.dots.flatMap((from, k) => ((from <= ahead && (meta.dots[k + 1] ?? 999) > day - 22) || store.get().follow !== null) && !asked.has(k) ? [k] : []);
+    return Promise.all(
+      parts.map(async (k) => {
+        asked.add(k);
+        try {
+          dots.add(await journal.dots(k));
+          changed = true;
+        } catch {
+          asked.delete(k);
+        }
+      }),
+    );
+  };
+
   // ---- when the state changes ----
   let opening: Point | null = null;
   const openMeadow = async (spot: Point) => {
@@ -190,6 +209,7 @@ async function start(): Promise<void> {
         );
     }
     if (now.night !== was.night) showSun();
+    if (!now.spot && (now.day !== was.day || now.follow !== was.follow || was.spot)) void wantDots(now.day);
     remember(now.spot !== null && was.spot === null);
   });
 
@@ -237,7 +257,7 @@ async function start(): Promise<void> {
         const all = scene.here.length;
         const seen = scene.here.filter((k) => scene.inked(k, s.day)).length;
         if (!all) line = s.night ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.';
-        else line = all > seen ? `${seen} of ${all} seen lately, ${all - seen} in pencil` : `All ${all} seen here lately`;
+        else line = all > seen ? `${seen} of ${all} seen here lately` : `All ${all} seen here lately`;
       }
     } else {
       say($('where'), s.follow === null ? `Summer ${meta.year}` : CAST[s.follow]!.name);
@@ -522,15 +542,12 @@ async function start(): Promise<void> {
   const first = store.get();
   if (first.spot) void openMeadow(first.spot);
   if (first.follow !== null) store.set({ follow: null }), store.set({ follow: first.follow });
-  // the dots month by month, in the order the season plays them; a part that fails only leaves its weeks without dots
-  const loadDots = async () => {
-    for (let k = 0; k < meta.dots.length; k++) {
-      await journal.dots(k).then((d) => dots.add(d), () => {});
-      changed = true;
-    }
-  };
-  await Promise.race([loadDots(), new Promise((r) => setTimeout(r, 1200))]);
+  await Promise.race([wantDots(store.get().day), new Promise((r) => setTimeout(r, 1200))]);
   document.body.classList.add('ready');
+  setTimeout(() => $('load').remove(), 900); // faded out by now
+  // while the visitor looks at the map, get the meadow's shaders and plants ready, one between frames
+  const warm = () => void (scene.warm(OPENING) && setTimeout(warm, 120));
+  setTimeout(warm, 600);
   creature.returned = (day) => {
     pause();
     store.set({ day });
@@ -542,6 +559,10 @@ async function start(): Promise<void> {
   Object.assign(window, { journal: { store, frame, scene, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
   if (!('HOLD' in window)) requestAnimationFrame(tick);
 }
+
+// Offline, by the same worker as Hatch's home page (src/sw.js): it keeps each file this page asks for, so a place seen once opens without a signal.
+if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 
 start().catch((e: unknown) => {
   console.error(e);

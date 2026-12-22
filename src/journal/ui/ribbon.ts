@@ -140,7 +140,7 @@ export class Ribbon {
     g.stroke();
     g.font = "600 15px 'Caveat', cursive";
     g.fillStyle = line;
-    for (let m = 3; m <= 11; m++) g.fillText(MONTHS[m - 1]!, x(dayOf(this.year, m, 1)) + 1, h - 5);
+    for (let m = 3; m <= 11; m += w < 250 ? 2 : 1) g.fillText(MONTHS[m - 1]!, x(dayOf(this.year, m, 1)) + 1, h - 5);
 
     // the day
     const at = x(day);

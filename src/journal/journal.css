@@ -734,3 +734,8 @@ body.lifting #c-pick {
 #sheet:focus-visible {
   outline: none;
 }
+@media (max-width: 345px) {
+  #line {
+    font-size: 17px;
+  }
+}

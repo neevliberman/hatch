@@ -1,0 +1,287 @@
+// The pencil-and-ink page (journal/) in a real browser: fingers, links, the Back button, a lost connection, accessibility.
+// Usage: node scripts/journal.mjs [outDir] [only this engine]      builds dist/ if it is not there
+// Env: PLAYWRIGHT_PATH, CHROMIUM, ENGINES (default "chromium,webkit"), ONLY (one check by name)
+// What needs no browser (dates, spacing, who is out, links) is tested by `npm run unit` instead.
+import { execSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
+const require = createRequire(import.meta.url);
+const pw = require(process.env.PLAYWRIGHT_PATH ?? 'playwright');
+const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+const out = process.argv[2] ?? 'screenshots/journal';
+mkdirSync(out, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is already squeezed
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
+  const file = join('dist', path);
+  if (!existsSync(file)) return res.writeHead(404).end();
+  const body = readFileSync(file);
+  const ext = extname(file);
+  sent += ext === '.woff2' || ext === '.webp' ? body.length : gzipSync(body).length;
+  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body);
+});
+await new Promise((r) => server.listen(0, r));
+const home = `http://localhost:${server.address().port}/journal/`;
+const MADISON = '?at=43.07,-89.40&date=2026-07-10';
+
+const problems = [];
+const state = (page) => page.evaluate(() => window.journal.store.get());
+/** Wait until the page says so; slow machines draw slowly, so by what happened, never by the clock. */
+const until = (page, what, fn, arg) =>
+  page.waitForFunction(fn, arg, { timeout: 45000, polling: 100 }).catch(() => {
+    throw new Error(`never happened: ${what}`);
+  });
+const settled = (page, level) =>
+  until(page, `the ${level} settles`, (l) => {
+    if (!window.journal) return false; // a new page, still loading
+    const { store, scene, view } = window.journal;
+    const s = store.get();
+    const at = s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map';
+    const R = view()?.R;
+    const was = (window.lastR ??= []);
+    was.push(R);
+    return at === l && (l === 'map' ? R > 4 : scene.open && scene.insects.length && scene.insects.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
+  }, level);
+
+/** Two fingers moving apart (to > from) or together, about a point: real touches, through Chromium's own input path. */
+async function pinch(page, x, y, from, to) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (d) => [{ x: x - d / 2, y, id: 0 }, { x: x + d / 2, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+  for (let k = 1; k <= 8; k++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * k) / 8) });
+    await page.waitForTimeout(30);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+async function swipe(page, x0, x1, y) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+  for (let k = 1; k <= 5; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * k) / 5, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+const onMap = (page, lat, lng) =>
+  page.evaluate(([la, lo]) => {
+    const { at, view } = window.journal;
+    const v = view();
+    const u = (2 * v.R * Math.tan((25 * Math.PI) / 180)) / v.h;
+    return { x: v.w / 2 + ((lo - at().lng) * Math.cos((43.2 * Math.PI) / 180)) / u, y: v.h / 2 + (at().lat - la) / u };
+  }, [lat, lng]);
+const overlaps = (page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.tag.on')].map((e) => ({ n: e.textContent, r: e.getBoundingClientRect() }));
+    const bad = [];
+    boxes.forEach((a, k) => {
+      if (a.r.left < -1 || a.r.right > innerWidth + 1) bad.push(`${a.n} runs off the side`);
+      for (const b of boxes.slice(k + 1))
+        if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) bad.push(`${a.n} over ${b.n}`);
+    });
+    return { bad, names: boxes.length };
+  });
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const checks = {
+  // [who runs it, page options, query, steps]
+  opening: ['all', PHONE, '', async (page) => {
+    await until(page, 'the season starts by itself', () => window.journal.store.get().day > 62);
+    await page.locator('#play').click();
+    const kb = sent / 1024;
+    if (kb > 550) throw new Error(`first visit is ${kb.toFixed(0)} KB (limit 550)`);
+    return `${kb.toFixed(0)} KB before anything is tapped`;
+  }],
+  tap: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const p = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await settled(page, 'meadow');
+    if (!/Madison, WI/.test(await page.locator('#where').textContent())) throw new Error(`landed at ${await page.locator('#where').textContent()}`);
+    const { bad, names } = await overlaps(page);
+    if (bad.length || names < 8) throw new Error(`${names} names; ${bad.join('; ')}`);
+    await until(page, 'the link follows', () => /at=43\.\d\d,-89\.\d\d/.test(location.search));
+    const tag = await page.locator('.tag.on').first().boundingBox();
+    await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + tag.height / 2); // its name, not its wings
+    await settled(page, 'portrait');
+    await until(page, 'the card opens', () => !document.getElementById('card').hidden);
+    await page.goBack();
+    await settled(page, 'map');
+  }],
+  pinch: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const p = await onMap(page, 41.6, -93.6);
+    await pinch(page, p.x, p.y, 60, 340);
+    await until(page, 'the map comes closer', () => window.journal.view().R < 12);
+    await pinch(page, 195, 420, 60, 380);
+    await settled(page, 'meadow');
+    await pinch(page, 195, 420, 200, 160); // a small pinch out is enough to go up
+    await settled(page, 'map');
+  }],
+  portrait: ['chromium', PHONE, MADISON, async (page) => {
+    await settled(page, 'meadow');
+    const box = await page.evaluate(() => {
+      const { scene, view } = window.journal;
+      const b = scene.insects[1];
+      return scene.onScreen(b.now.x, b.now.y, 0, view());
+    });
+    await pinch(page, box.x, box.y, 60, 200);
+    await settled(page, 'portrait');
+    await pinch(page, 195, 300, 200, 150);
+    await settled(page, 'meadow');
+  }],
+  swipe: ['chromium', PHONE, MADISON, async (page) => {
+    await settled(page, 'meadow');
+    const names = () => page.evaluate(() => window.journal.scene.insects.filter((b) => !b.leaving).map((b) => b.s));
+    const first = await names();
+    const leaves = await page.evaluate(() => window.journal.scene.leaves);
+    const met = new Set(first);
+    for (let k = 1; k < leaves; k++) {
+      await swipe(page, 320, 90, 400);
+      await until(page, 'the next screenful', (n) => window.journal.store.get().leaf === n, k);
+      await page.evaluate(() => window.journal.frame(0.001));
+      for (const s of await names()) met.add(s);
+    }
+    const all = await page.evaluate(() => window.journal.scene.here.length);
+    if (met.size !== all) throw new Error(`walking the whole meadow met ${met.size} of ${all}`);
+    await swipe(page, 90, 320, 400);
+    await until(page, 'walking back', (n) => window.journal.store.get().leaf === n, leaves - 2);
+  }],
+  link: ['all', { viewport: { width: 1280, height: 800 } }, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    if ((await page.locator('#c-name').textContent()) !== 'Monarch') throw new Error('wrong card');
+    await page.keyboard.press('Escape');
+    await settled(page, 'meadow');
+    await page.locator('#ribbon').focus();
+    await page.keyboard.press('PageUp');
+    if ((await page.locator('#date').textContent()) !== 'Aug 27') throw new Error('a week on is not Aug 27');
+    await page.keyboard.press('Escape');
+    await settled(page, 'map');
+    await page.goto(`${home}?at=10,10&date=nonsense&insect=none`);
+    await settled(page, 'map');
+  }],
+  wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const p = await onMap(page, 40, -83);
+    await page.mouse.move(p.x, p.y);
+    for (let k = 0; k < 24 && !(await state(page)).spot; k++) await page.mouse.wheel(0, -90);
+    await settled(page, 'meadow');
+    for (let k = 0; k < 4; k++) await page.mouse.wheel(0, 90);
+    await settled(page, 'map');
+  }],
+  offline: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    await page.route(/data\/(place|cell)\//, (r) => r.abort());
+    const p = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, 'it says so', () => /could not load/.test(document.getElementById('say').textContent));
+    await settled(page, 'map');
+    await page.unroute(/data\/(place|cell)\//);
+    const q = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(q.x, q.y);
+    await settled(page, 'meadow');
+  }],
+  // a place seen once opens again with no signal at all
+  worker: ['chromium', PHONE, MADISON, async (page) => {
+    await settled(page, 'meadow');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); // the first visit is over before the worker is in place
+    await settled(page, 'meadow');
+    await page.waitForTimeout(1500); // it writes to its cache after answering
+    await page.context().setOffline(true);
+    await page.reload();
+    await settled(page, 'meadow');
+  }],
+  creature: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    await page.locator('#c-pick').click();
+    await until(page, 'the creature opens', () => document.querySelector('#creature.on'));
+    await page.screenshot({ path: `${out}/creature.png` });
+    await page.evaluate(() => document.getElementById('creature').shadowRoot.getElementById('back').click());
+    await until(page, 'and closes', () => !document.querySelector('#creature.on'));
+    await settled(page, 'portrait');
+  }],
+  sheets: ['all', PHONE, MADISON, async (page) => {
+    await settled(page, 'meadow');
+    await page.locator('#b-page').click();
+    if ((await page.locator('#p-likely a, #p-rare a').count()) < 5) throw new Error('the list of firsts is empty');
+    await page.locator('#sheet .x').click();
+    await page.locator('#b-find').click();
+    await page.locator('#q').fill('dulu');
+    await page.locator('#towns button').first().click();
+    await settled(page, 'meadow');
+    if (!/Duluth/.test(await page.locator('#where').textContent())) throw new Error('not in Duluth');
+  }],
+  turn: ['all', PHONE, MADISON, async (page) => {
+    await settled(page, 'meadow');
+    for (const [width, height] of [[844, 390], [320, 568], [820, 1180]]) {
+      await page.setViewportSize({ width, height });
+      await until(page, 'the grid is laid again', (w) => window.journal.view().w === w, width);
+      await settled(page, 'meadow');
+      const { bad, names } = await overlaps(page);
+      if (bad.length || names < 3) throw new Error(`${width}x${height}: ${names} names; ${bad.join('; ')}`);
+      await page.screenshot({ path: `${out}/turn-${width}.png` });
+    }
+  }],
+  access: ['chromium', { ...PHONE, reducedMotion: 'reduce' }, '', async (page) => {
+    await settled(page, 'map');
+    const day = (await state(page)).day;
+    const found = [];
+    const look = async (where) => {
+      await page.evaluate(axe);
+      const r = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
+      for (const v of r.violations) found.push(`${where}: ${v.id} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
+    };
+    await look('map');
+    await page.locator('#b-about').click();
+    await look('about');
+    await page.keyboard.press('Escape');
+    if ((await state(page)).day !== day) throw new Error('the season plays although less motion was asked for');
+    await page.goto(home + MADISON);
+    await settled(page, 'meadow');
+    await look('meadow');
+    if (found.length) throw new Error(found.join('; '));
+  }],
+};
+
+const engines = (process.env.ENGINES ?? 'chromium,webkit').split(',').filter((e) => !process.argv[3] || e === process.argv[3]);
+if (engines.length && !existsSync('dist/journal/index.html')) execSync('npx vite build', { stdio: 'inherit' }); // CI's WebKit job builds only the one-file page
+const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
+let turn = 0;
+for (const engine of engines) {
+  const browser = await pw[engine].launch(
+    engine === 'chromium' ? { executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {},
+  );
+  for (const [name, [who, options, query, steps]] of Object.entries(checks)) {
+    if ((who !== 'all' && who !== engine) || (process.env.ONLY && process.env.ONLY !== name)) continue;
+    if (turn++ % shards !== shard - 1) continue;
+    // no offline worker unless it is what is tested: it would answer in place of the test's broken connection
+    const context = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: name === 'worker' ? 'allow' : 'block', ...options });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && !((name === 'offline' || name === 'worker') && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
+    const began = Date.now();
+    try {
+      sent = 0;
+      await page.goto(home + query);
+      await until(page, 'the page is ready', () => document.body.classList.contains('ready'));
+      const note = await steps(page);
+      if (errors.length) throw new Error(errors.join(' | '));
+      console.log(`ok   ${engine} ${name}${note ? `: ${note}` : ''} (${((Date.now() - began) / 1000).toFixed(0)} s)`);
+    } catch (e) {
+      problems.push(`${engine} ${name}: ${e.message} ${errors.join(' | ')}`);
+      console.log(`FAIL ${problems.at(-1)}`);
+    }
+    await page.screenshot({ path: `${out}/${engine}-${name}.png` }).catch(() => {});
+    await context.close();
+  }
+  await browser.close();
+}
+server.close();
+if (problems.length) {
+  console.error(`${problems.length} failed`);
+  process.exit(1);
+}

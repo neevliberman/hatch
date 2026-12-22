@@ -1,5 +1,5 @@
 // The meadow at one spot: who is out, where they stand, and drawing them.
-import { GROWS } from '../art/plants.ts';
+import { GROWS, type PlantKind } from '../art/plants.ts';
 import type { Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { countLately, type Meadow } from '../data/journal.ts';
@@ -9,7 +9,7 @@ import { type Grid, makeGrid } from '../rules/grid.ts';
 import { clamp } from '../rules/maths.ts';
 import { flies, lineup } from '../rules/meadow.ts';
 import type { Point } from '../rules/space.ts';
-import { S, type Screen } from '../rules/zoom.ts';
+import { S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
 import type { State } from '../state.ts';
 import type { View } from '../view.ts';
 import { Insect } from './insect.ts';
@@ -44,6 +44,8 @@ export class Scene {
   private rows: { fliers: Insect[]; crawlers: Insect[] } = { fliers: [], crawlers: [] };
   private plants: Plant[] = [];
   private grown = '';
+  private drewPlant = false;
+  private warmed = false;
   private readonly plantArt = new Map<string, WebGLTexture>();
   private readonly gl: WebGL2RenderingContext;
   private readonly insect: Program;
@@ -169,15 +171,20 @@ export class Scene {
   /** Is this species' drawing still wanted? */
   needs = (s: number) => this.insects.some((b) => b.s === s);
 
-  /** The insect nearest a point on the screen, within a fingertip. */
+  /** The insect at a point on the screen: its whole place in the grid counts, name included, so a fingertip needs no aim. */
   under(x: number, y: number, v: View): Insect | null {
+    const { grid } = this;
+    if (!grid) return null;
+    const metre = S / unitsPerPixel(v, v.R); // pixels
     let best: Insect | null = null;
-    let nearest = 54;
+    let nearest = Infinity;
     for (const b of this.insects) {
       if (b.leaving) continue;
       const p = this.onScreen(b.now.x, b.now.y, b.now.z, v);
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (d < nearest) {
+      const [dx, dy] = [x - p.x, y - p.y];
+      const d = Math.hypot(dx, dy);
+      const inPlace = Math.abs(dx) < (grid.wide / 2) * metre && dy > -0.2 * metre && dy < grid.name * metre;
+      if ((inPlace || d < 40) && d < nearest) {
         nearest = d;
         best = b;
       }
@@ -189,14 +196,27 @@ export class Scene {
     return project(v.camera, spot.x + x * S, y * S, spot.z + z * S, v.w, v.h);
   }
 
-  private plantTexture(p: Plant): WebGLTexture {
-    const key = `${p.kind}${p.variant}`;
-    let t = this.plantArt.get(key);
-    if (!t) {
-      t = drawingTexture(this.gl, plantDrawing(p.kind, p.variant).canvas);
-      this.plantArt.set(key, t);
-    }
+  /** The plant's drawing; null until its turn, since each takes a while and one a frame is enough. */
+  private plantTexture(kind: PlantKind, variant: number): WebGLTexture | null {
+    const key = `${kind}${variant}`;
+    const have = this.plantArt.get(key);
+    if (have || this.drewPlant) return have ?? null;
+    this.drewPlant = true;
+    const t = drawingTexture(this.gl, plantDrawing(kind, variant).canvas);
+    this.plantArt.set(key, t);
     return t;
+  }
+  /** Get one thing ready before anyone goes down: the shaders, then the season's plants. False when there is nothing left to do. */
+  warm(day: number): boolean {
+    if (!this.warmed) {
+      this.plant.use();
+      this.insect.use();
+      this.warmed = true;
+      return true;
+    }
+    this.drewPlant = false;
+    for (const kind of new Set(GROWS(day))) for (const variant of [0, 1, 2]) if (!this.plantArt.has(`${kind}${variant}`)) return this.plantTexture(kind, variant) !== null;
+    return false;
   }
 
   /** `held`: the insect in the portrait; the rest fade back. */
@@ -206,12 +226,15 @@ export class Scene {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+    this.drewPlant = false;
     this.plant.use();
     this.plant.set({ uCam: v.camera, uNight: v.night, uT: v.time, uSway: this.still ? 0 : 0.02, uBox: [-0.42, -0.02, 0.84, 1.06], uInkT: 0 });
     for (const p of this.plants) {
       const rise = clamp(v.rise * 1.5 - (p.n % 7) * 0.07);
       if (rise <= 0) continue;
-      bind(gl, 0, this.plantTexture(p));
+      const t = this.plantTexture(p.kind, p.variant);
+      if (!t) continue;
+      bind(gl, 0, t);
       this.plant.set({ uModel: placeMatrix(open.spot.x + p.x * S, 0, open.spot.z + p.z * S, 0, 0, 0, p.height * S), uRise: rise, uA: p.alpha * (held === null ? 1 : 0.35) });
       this.square.draw();
     }
