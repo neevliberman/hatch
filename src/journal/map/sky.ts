@@ -16,8 +16,10 @@ void main(){vec2 p=vec2(vU.x*uAsp,vU.y);vec3 c=vec3(.972,.950,.902)+(.5-fbm(p*60
   vec3 nt=mix(vec3(.23,.27,.44),vec3(.10,.13,.27),vU.y);nt=mix(nt,nt*vec3(.72,.76,.92),clamp(L*.9,0.,1.))+(.5-fbm(p*50.))*.02;
   vec2 g=p*26.,id=floor(g);float s=h21(id);float st=smoothstep(.10,.0,length(fract(g)-.5-(vec2(h21(id+3.),h21(id+7.))-.5)*.6))*step(.93,s)*smoothstep(.42,.7,vU.y);
   nt+=st*(.55+.35*sin(uT*2.+s*90.));nt+=(1.-smoothstep(0.,.42,distance(p,vec2(uAsp*.82,.73))))*vec3(.14,.14,.13);
+  /* down to exactly what the far ground fades to (ground.ts), so the horizon is no line */
   c=mix(c,nt,uNight);
  }
+ c=mix(c,mix(vec3(.965,.945,.905),vec3(.213,.266,.45),uNight),1.-smoothstep(.53,.53+mix(.10,.3,uNight),vU.y));
  colour=vec4(mix(mix(vec3(.965,.945,.905),vec3(.23,.27,.44),uNight),c,uUp),1.);}`;
 
 export class Sky {

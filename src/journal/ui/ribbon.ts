@@ -34,7 +34,7 @@ export class Ribbon {
     let held = false;
     const drag = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
-      on.drag(FIRST_DAY + ((e.clientX - r.left - EDGE) / (r.width - 2 * EDGE)) * (LAST_DAY - FIRST_DAY));
+      on.drag(Math.round(FIRST_DAY + ((e.clientX - r.left - EDGE) / (r.width - 2 * EDGE)) * (LAST_DAY - FIRST_DAY))); // whole days: what the date says
     };
     el.addEventListener('pointerdown', (e) => {
       el.setPointerCapture(e.pointerId);

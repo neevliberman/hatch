@@ -32,6 +32,10 @@ export class Creature {
   covers = false;
   /** called with the day it was left on */
   returned: (day: number) => void = () => {};
+  /** called once it is on screen */
+  arrived: () => void = () => {};
+  /** called when it could not be fetched or drawn */
+  failed: () => void = () => {};
   private readonly meta: { year: number; last_day: number };
   private readonly state: () => State;
   private host: HTMLElement | null = null;
@@ -51,16 +55,30 @@ export class Creature {
     const root = host.attachShadow({ mode: 'open' }); // its own styles and ids: neither page can disturb the other
     root.innerHTML = shell; // our own file, fixed at build time
     document.body.append(host);
+    try {
+      this.exo = this.start(mount, host, root);
+    } catch (e) {
+      host.remove();
+      throw e;
+    }
     this.host = host;
-    this.exo = mount({
+    root.querySelector<HTMLElement>('#back')!.onclick = () => this.leave();
+    return this.exo;
+  }
+  private start(mount: typeof import('./exo/exo.js').mount, host: HTMLElement, root: ShadowRoot): Exo {
+    const exo = mount({
       canvas: root.querySelector('canvas')!,
       root,
       embedded: true,
       url: (path) => fileUrl(`exo/${path}`),
       onLeave: (day) => this.close(day),
     });
-    root.querySelector<HTMLElement>('#back')!.onclick = () => this.exo?.leave();
-    return this.exo;
+    if (!exo) throw new Error(`${host.id}: no second WebGL2`);
+    return exo;
+  }
+  /** Back to the meadow, as its own arrow does. */
+  leave(): void {
+    if (this.host?.classList.contains('on')) this.exo?.leave();
   }
 
   async enter(s: number, at: PickedUp): Promise<void> {
@@ -81,6 +99,7 @@ export class Creature {
       });
       if (this.state().insect !== s) return this.close(this.state().day); // closed while it loaded
       this.host!.classList.add('on');
+      this.arrived();
       root.querySelector<HTMLElement>('#back')!.focus({ preventScroll: true });
       setTimeout(() => {
         this.covers = this.open && !exo.S.leaving;
@@ -89,6 +108,7 @@ export class Creature {
       console.error(e);
       this.open = false;
       this.exo?.stop();
+      this.failed();
     } finally {
       document.body.classList.remove('lifting');
     }

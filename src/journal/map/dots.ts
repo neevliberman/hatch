@@ -76,7 +76,7 @@ export class DotLayer {
     this.prog.use();
     this.prog.set({
       uCam: v.camera, uBox: this.box, 'uCast[0]': this.colours, uDay: v.day, uOnly: this.only ?? -1, uA: 1 - v.dive,
-      uPx: v.ratio * clamp(3.1 * (30 / v.R) ** 0.55, 2.6, 9),
+      uPx: v.ratio * clamp(3.1 * (30 / v.R) ** 0.55, 2.6, 9) * clamp(v.h / 760, 0.62, 1),
     });
     // a part is about three weeks: only those with a drop still wet
     for (const p of this.parts) {

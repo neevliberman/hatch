@@ -63,6 +63,9 @@ void main(){
  }
  colour=vec4(c,1.);}`;
 
+/** Twice the area a ring goes round, negative for a lake's shore and positive for an island's. */
+const turns = (r: Ring) => r.reduce((t, [x, y], k) => t + (r[(k || r.length) - 1]![0] * y - x * r[(k || r.length) - 1]![1]), 0);
+
 /** Land in red, water in green. The pen lines go on top as real lines (pen.ts), so this can stay small. */
 function landPicture(gl: WebGL2RenderingContext, base: BaseMap): WebGLTexture {
   const k = 2048;
@@ -71,16 +74,23 @@ function landPicture(gl: WebGL2RenderingContext, base: BaseMap): WebGLTexture {
   const g = canvas.getContext('2d', { alpha: false })!;
   g.fillRect(0, 0, k, k);
   g.globalCompositeOperation = 'lighter';
+  const outline = (rings: Ring[]) => {
+    const path = new Path2D();
+    for (const ring of rings) ring.forEach(([lng, lat], n) => path[n ? 'lineTo' : 'moveTo']((xOf(lng) / MAP + 0.5) * k, (zOf(lat) / MAP + 0.5) * k));
+    return path;
+  };
   const fill = (rings: Ring[], colour: string) => {
     g.fillStyle = colour;
-    for (const ring of rings) {
-      g.beginPath();
-      for (const [lng, lat] of ring) g.lineTo((xOf(lng) / MAP + 0.5) * k, (zOf(lat) / MAP + 0.5) * k);
-      g.fill();
-    }
+    for (const ring of rings) g.fill(outline([ring]));
   };
   fill(base.core, '#f00');
-  fill(base.water, '#0f0');
+  // the borders are drawn more coarsely than the shores: a little extra land leaves no bare paper between the two
+  g.strokeStyle = '#f00';
+  g.lineWidth = (0.07 / MAP) * k;
+  g.stroke(outline(base.core));
+  fill(base.water.filter((r) => turns(r) < 0), '#0f0');
+  g.globalCompositeOperation = 'multiply'; // islands, listed among the waters but going round the other way
+  fill(base.water.filter((r) => turns(r) >= 0), '#f00');
   return drawingTexture(gl, canvas, true);
 }
 

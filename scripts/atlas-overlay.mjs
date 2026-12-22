@@ -48,8 +48,13 @@ export function mismatch(src, dest) {
   }
   const extra = walk(src).map((f) => rel(src, f)).filter((f) => f !== 'year.json' && !(f in files));
   if (extra.length) return `files not in the manifest: ${extra.slice(0, 3).join(', ')}`;
+  // The pencil-and-ink page's data must be for the insects it draws, in the same order.
+  const [theirs, ours] = [join(src, 'journal/map.bin'), join(dirname(dest), 'journal/data/map.bin')].map((f) => (existsSync(f) ? journalRows(readFileSync(f)) : null));
+  if (theirs && theirs !== ours) return "its journal/ files are for another set of drawn insects";
   return null;
 }
+/** The species rows named in the label of map.bin (pipeline/journal/box.py: 4 bytes, the label's length, the label). */
+const journalRows = (buf) => JSON.parse(buf.subarray(8, 8 + buf.readUInt32LE(4)).toString()).meta.species.map(([row]) => row).join();
 
 /** dots.py's <i>.bin: n rows as parallel little-endian arrays (u32 id, u16 doy, u16 lat, u16 lng, u8 year - 2000). */
 export function unpackDots(buf) {
@@ -86,7 +91,7 @@ export function restamp(swPath, atlasDir) {
   const m = sw.match(/const VERSION = '([0-9a-f]+)';/);
   if (!m) throw new Error(`${swPath} has no VERSION to restamp`);
   const h = createHash('sha256').update(m[1]);
-  for (const f of walk(atlasDir).sort()) h.update(rel(atlasDir, f)).update(readFileSync(f));
+  for (const dir of [atlasDir, join(dirname(swPath), 'journal')]) if (existsSync(dir)) for (const f of walk(dir).sort()) h.update(rel(dir, f)).update(readFileSync(f));
   const v = h.digest('hex').slice(0, 12);
   writeFileSync(swPath, sw.replace(m[0], `const VERSION = '${v}';`));
   // The pages ask for their data files by this stamp (src/core/files.ts).

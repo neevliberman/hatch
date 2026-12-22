@@ -156,7 +156,7 @@ const checks = {
     await settled(page, 'meadow');
     await page.locator('#ribbon').focus();
     await page.keyboard.press('PageUp');
-    if ((await page.locator('#date').textContent()) !== 'Aug 27') throw new Error('a week on is not Aug 27');
+    await until(page, 'a week on is Aug 27', () => document.getElementById('date').textContent === 'Aug 27');
     await page.keyboard.press('Escape');
     await settled(page, 'map');
     await page.goto(`${home}?at=10,10&date=nonsense&insect=none`);
@@ -203,6 +203,31 @@ const checks = {
     await until(page, 'and closes', () => !document.querySelector('#creature.on'));
     await settled(page, 'portrait');
   }],
+  // the phone's Back button: up from the meadow even while the opening season still plays, and out of the creature to its card
+  back: ['all', PHONE, '', async (page) => {
+    await until(page, 'the season plays', () => window.journal.store.get().day > 70);
+    const length = await page.evaluate(() => history.length);
+    await page.evaluate(() => document.getElementById('play').classList.contains('on') || Promise.reject(new Error('not playing')));
+    const p = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, 'going down', () => window.journal.store.get().spot);
+    await page.goBack();
+    await until(page, 'Back goes up to the map', () => !window.journal.store.get().spot);
+    await page.touchscreen.tap(p.x, p.y);
+    await settled(page, 'meadow');
+    await page.locator('#back').click(); // our own arrow is the same step
+    await settled(page, 'map');
+    await until(page, 'and leaves nothing to undo', () => !history.state.meadow);
+    if ((await page.evaluate(() => history.length)) > length + 1) throw new Error('extra steps in the history');
+    await page.goto(`${home}${MADISON}&insect=monarch`);
+    await settled(page, 'portrait');
+    await page.locator('#c-pick').click();
+    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
+    await page.waitForTimeout(600);
+    await page.goBack();
+    await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
+    await settled(page, 'portrait');
+  }],
   sheets: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
     await page.locator('#b-page').click();
@@ -212,7 +237,7 @@ const checks = {
     await page.locator('#q').fill('dulu');
     await page.locator('#towns button').first().click();
     await settled(page, 'meadow');
-    if (!/Duluth/.test(await page.locator('#where').textContent())) throw new Error('not in Duluth');
+    await until(page, 'it says Duluth', () => /Duluth/.test(document.getElementById('where').textContent) && /seen here/.test(document.getElementById('line').textContent));
   }],
   turn: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');

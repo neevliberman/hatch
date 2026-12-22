@@ -6,7 +6,7 @@ import { countLately, type Meadow } from '../data/journal.ts';
 import { bind, drawingTexture, placeMatrix, program, type Program, project, unitSquare } from '../gl/gl.ts';
 import { NOISE } from '../gl/noise.ts';
 import { type Grid, makeGrid } from '../rules/grid.ts';
-import { clamp } from '../rules/maths.ts';
+import { clamp, follow, lerp } from '../rules/maths.ts';
 import { flies, lineup } from '../rules/meadow.ts';
 import type { Point } from '../rules/space.ts';
 import { S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
@@ -44,6 +44,8 @@ export class Scene {
   private rows: { fliers: Insect[]; crawlers: Insect[] } = { fliers: [], crawlers: [] };
   private plants: Plant[] = [];
   private grown = '';
+  /** 0-1: how far the others have faded back for the insect in the portrait */
+  private apart = 0;
   private drewPlant = false;
   private warmed = false;
   private readonly plantArt = new Map<string, WebGLTexture>();
@@ -164,7 +166,9 @@ export class Scene {
 
   find = (s: number | null) => (s === null ? undefined : this.insects.find((b) => b.s === s && !b.leaving));
 
-  step(dt: number, day: number): void {
+  step(dt: number, day: number, held: number | null): void {
+    const alone = Number(held !== null);
+    this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
     for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || this.shelf.get(b.s) !== null, this.still);
     this.insects = this.insects.filter((b) => !(b.leaving && b.life <= 0));
   }
@@ -219,7 +223,7 @@ export class Scene {
     return false;
   }
 
-  /** `held`: the insect in the portrait; the rest fade back. */
+  /** `held`: the insect in the portrait; the rest fade away. */
   draw(v: View, held: number | null): void {
     const { gl, open } = this;
     if (!open || v.rise <= 0) return;
@@ -235,7 +239,7 @@ export class Scene {
       const t = this.plantTexture(p.kind, p.variant);
       if (!t) continue;
       bind(gl, 0, t);
-      this.plant.set({ uModel: placeMatrix(open.spot.x + p.x * S, 0, open.spot.z + p.z * S, 0, 0, 0, p.height * S), uRise: rise, uA: p.alpha * (held === null ? 1 : 0.35) });
+      this.plant.set({ uModel: placeMatrix(open.spot.x + p.x * S, 0, open.spot.z + p.z * S, 0, 0, 0, p.height * S), uRise: rise, uA: p.alpha * (1 - 0.75 * this.apart) });
       this.square.draw();
     }
 
@@ -243,7 +247,7 @@ export class Scene {
     this.insect.set({ uCam: v.camera, uNight: v.night, uSway: 0, uT: v.time, uRise: 1, uNoise: bind(gl, 0, this.noise), uInkT: 1, uPencil: 2 });
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const art = this.shelf.get(b.s);
-      const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (held !== null && b.s !== held ? 0.28 : 1);
+      const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (b.s === held ? 1 : 1 - this.apart);
       if (!art || alpha <= 0) continue;
       this.insect.set({ uInk: b.ink, uSeed: b.noise, uA: alpha });
       for (const q of b.quads(art, v.time, b.s === held, this.still, open.spot)) {

@@ -48,6 +48,8 @@ export class TownLabels {
 
 export class InsectLabels {
   private readonly box = $('tags');
+  /** the insect whose name takes the keyboard's place once it is back: the one just put down */
+  focusOn: number | null = null;
   private readonly made = new Map<Insect, HTMLButtonElement>();
   private readonly cast: readonly Species[];
   private readonly look: (s: number) => void;
@@ -74,6 +76,10 @@ export class InsectLabels {
       const on = v.dive > 0.92 && !b.leaving && b.life > 0.6 && !portrait;
       el.classList.toggle('on', on);
       el.disabled = !on;
+      if (on && b.s === this.focusOn) {
+        this.focusOn = null;
+        el.focus({ preventScroll: true });
+      }
       if (!on || !b.at) continue;
       const inked = scene.inked(b.s, day);
       el.classList.toggle('pencil', !inked);

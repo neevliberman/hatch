@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
-import { xOf, zOf } from '../rules/space.ts';
+import { latOf, lngOf, xOf, zOf } from '../rules/space.ts';
 import { openBox } from './box.ts';
 import { countLately, Journal } from './journal.ts';
 
@@ -47,6 +47,18 @@ test('a meadow in Chicago', async () => {
 test('every place people can land has its files', async () => {
   const j = await Journal.open(site);
   for (const c of j.cells.filter((_, k) => k % 40 === 0)) await j.meadow(c);
+  const has = new Set(j.meta.squares);
+  let landed = 0;
+  for (let lat = 36; lat < 50; lat += 0.05)
+    for (let lng = -98; lng < -79; lng += 0.05) {
+      const p = j.landing(xOf(lng), zOf(lat));
+      if (!p) continue;
+      landed++;
+      const [s, , w] = j.meta.box;
+      const square = `${Math.floor((latOf(p.z) - s) / j.meta.side)}_${Math.floor((lngOf(p.x) - w) / j.meta.side)}`;
+      assert.ok(has.has(square), `no file for ${lat.toFixed(2)}, ${lng.toFixed(2)}`);
+    }
+  assert.ok(landed > 10000);
   const dots = await j.dots(0);
   assert.equal(dots.day.length, dots.sp.length);
 });

@@ -29,7 +29,8 @@ export function fitDistance(s: Screen): number {
 }
 /** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
 export function portraitDistance(s: Screen, size: number): number {
-  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44)), 0.05, R_MEADOW * 0.72);
+  const free = isShort(s) ? 1 : (s.h - 367) / s.h; // between the header and the card, at their tallest on a small phone
+  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, free)), 0.05, R_MEADOW * 0.72);
 }
 /** Map units covered by one pixel at the centre of the screen. */
 export const unitsPerPixel = (s: Screen, R: number) => (2 * R * HALF) / s.h;
@@ -70,7 +71,7 @@ export function pose(R: number, focus: Point, spot: Point | null, portrait: Port
   if (portrait && spot) {
     const k = 1 - easeLog(portrait.distance, R_MEADOW, R);
     const m = R / S;
-    const lift = m * (s.h > s.w ? 0.17 : isShort(s) ? 0.02 : 0.15); // leaves room for the card below it, or beside it
+    const lift = m * (s.h > s.w ? (s.h < 640 ? 0.2 : 0.17) : isShort(s) ? 0.02 : 0.15); // leaves room for the card below it, or beside it
     const aside = isShort(s) ? m * 0.36 : 0;
     x = lerp(x, spot.x + (portrait.x + aside) * S, k);
     y = lerp(y, (portrait.y - lift) * S, k);

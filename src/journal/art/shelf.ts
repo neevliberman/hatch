@@ -39,6 +39,9 @@ export class Shelf {
     this.cast = cast;
   }
 
+  private drop(...sheets: (WebGLTexture | undefined)[]): void {
+    for (const t of sheets) if (t) this.gl.deleteTexture(t);
+  }
   private draw(s: number, ink: boolean): Drawn {
     const { body, wing } = drawInsect(this.cast[s]!, ink);
     const sheet = (p: typeof body): Sheet => ({ box: p.box, texture: drawingTexture(this.gl, p.canvas) });
@@ -60,10 +63,14 @@ export class Shelf {
   /** Draw what was asked for, for up to `ms`: half an insect at the least. `needed`: still wanted; the rest of the queue is dropped. */
   work(ms: number, needed: (s: number) => boolean): void {
     this.queue = this.queue.filter(needed);
+    if (this.half && this.half.s !== this.queue[0]) {
+      this.drop(this.half.ink.body.texture, this.half.ink.wing?.texture);
+      this.half = null;
+    }
     const end = performance.now() + ms;
     while (this.queue.length && performance.now() < end) {
       const s = this.queue[0]!;
-      if (this.half?.s !== s) {
+      if (!this.half) {
         this.half = { s, ink: this.draw(s, true) };
         continue;
       }
@@ -77,7 +84,7 @@ export class Shelf {
     for (const [s, art] of this.ready) {
       if (this.ready.size <= KEEP) break;
       if (needed(s)) continue;
-      for (const p of [art.body, art.wing]) if (p) for (const t of [p.ink, p.pencil]) this.gl.deleteTexture(t);
+      this.drop(art.body.ink, art.body.pencil, art.wing?.ink, art.wing?.pencil);
       this.ready.delete(s);
     }
   }

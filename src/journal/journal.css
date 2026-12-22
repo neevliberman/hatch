@@ -251,10 +251,10 @@ body.low h1 {
 }
 #key {
   display: flex;
-  gap: 14px;
+  gap: 3px 12px;
   font-size: 17px;
   font-weight: 600;
-  margin-top: 7px;
+  margin: 7px -112px 0 0; /* on under the buttons */
   flex-wrap: wrap;
 }
 #key span {
@@ -303,7 +303,7 @@ body.one #key span:nth-child(2) {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -9px;
+  bottom: -14px;
   font-size: 15px;
   font-weight: 600;
   text-align: center;
@@ -409,6 +409,9 @@ body.night #sun::after {
 #say.on {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+#say.on + #hint {
+  opacity: 0; /* one thing at a time */
 }
 #card {
   position: fixed;
@@ -537,9 +540,13 @@ dd {
     serif;
 }
 #sheet .x {
-  position: absolute;
-  right: 8px;
-  top: 18px;
+  position: sticky; /* there however far the sheet is scrolled */
+  float: right;
+  top: -6px;
+  margin: -6px -12px 0 0;
+  background: var(--paper);
+  border-radius: 12px;
+  z-index: 1;
 }
 #q {
   width: 100%;
@@ -681,7 +688,22 @@ dd {
     height: 44px;
   }
   #key {
-    display: none;
+    flex-direction: column;
+    margin-right: 0;
+  }
+  #hint,
+  #say {
+    left: 18px;
+    top: 150px;
+    bottom: auto;
+    width: 210px;
+    text-align: left;
+    transform: none;
+    font-size: 20px;
+  }
+  #hint.on,
+  #say.on {
+    transform: none;
   }
   #card {
     left: auto;
@@ -693,6 +715,7 @@ dd {
 }
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
 }
@@ -738,4 +761,46 @@ body.lifting #c-pick {
   #line {
     font-size: 17px;
   }
+}
+@media (max-height: 639px) and (orientation: portrait) {
+  /* the card and its insect share what a small phone has */
+  #card {
+    bottom: calc(92px + var(--b));
+    padding: 10px 14px 6px;
+  }
+  #card dl {
+    font-size: 18px;
+  }
+  #card #c-log {
+    font-size: 17px;
+    margin-top: 5px;
+  }
+  .row {
+    margin-top: 0;
+  }
+  body.close #line,
+  body.close #date {
+    display: none;
+  }
+}
+/* going down, the words wait until the map is out from under them */
+body.low #line,
+body.low #b-page,
+body.low #more {
+  animation: appear 0.4s 0.3s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* over the plants, words need paper under them */
+body.low #say {
+  width: min(84vw, 340px);
+  padding: 9px 14px;
+  background: var(--halo);
+  border: 1.6px solid var(--ink);
+  border-radius: 14px 11px 15px 10px;
+  font-size: 20px;
+  line-height: 1.15;
 }

@@ -24,7 +24,7 @@
         <h1 id="where">Hatch</h1>
         <p id="line" aria-live="polite"></p>
         <div id="key">
-          <span><i class="p"></i>expected</span><span><i class="i"></i>seen</span><span><i class="d"></i>one photo</span>
+          <span><i class="p"></i>pencil: expected</span><span><i class="i"></i>ink: seen</span><span><i class="d"></i>one photo</span>
         </div>
         <button id="b-page" hidden></button><button id="unfollow" hidden>Show every insect</button>
       </div>
@@ -41,9 +41,9 @@
         </svg>
       </button>
     </header>
-    <div id="hint">Tap anywhere to go down into it</div>
     <div id="say" role="status"></div>
-    <section id="card" hidden aria-label="Insect">
+    <div id="hint">Tap a place to go down into it</div>
+    <section id="card" tabindex="-1" hidden aria-labelledby="c-name">
       <button class="ib x" id="c-close" aria-label="Close">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
@@ -105,7 +105,7 @@
           <h2 id="about-title">Pencil is a promise. Ink is proof.</h2>
           <p>Hatch’s Atlas learned from ten years of insect photos which species should be out, where and when. That expectation is drawn in <b>pencil</b>.</p>
           <p>
-            When someone really photographs that insect within 25 miles, in the last three weeks, it turns to <b>ink</b> and colour. The map does the same for
+            When someone really photographs that insect within 25 miles, in the last three weeks, it turns to <b>ink</b> and color. The map does the same for
             the 16 likeliest insects at each spot.
           </p>
           <p>Pencil does not mean an insect is gone. It means nobody has photographed it here lately. That makes the pencil a to-do list.</p>

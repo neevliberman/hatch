@@ -37,7 +37,7 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
     $('c-log'),
     chance === undefined
       ? 'Spot one, log it on iNaturalist, and it gets inked in.'
-      : `The chance someone logs the first one here within two years is ${odds(chance)}. It could be you.`,
+      : `Someone logs the first one here within two years: ${odds(chance)}.`,
   );
   $('card').classList.toggle('pencil', !inked);
   $('c-log').hidden = inked;

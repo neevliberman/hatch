@@ -4,7 +4,7 @@ import { fileUrl } from '../../core/files.ts';
 import { between } from '../rules/season.ts';
 import { lerp } from '../rules/maths.ts';
 import { shareOf } from '../rules/meadow.ts';
-import { latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
+import { landing, latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
 import { type Box, openBox } from './box.ts';
 
 interface MapMeta {
@@ -78,6 +78,7 @@ export class Journal {
   /** drawn insects never recorded around each cell's centre */
   readonly firsts: Uint8Array;
   private readonly seen: Uint8Array;
+  private readonly squares: ReadonlySet<string>;
   private readonly get: Fetch;
   private readonly kept = new Map<string, Promise<ArrayBuffer>>();
 
@@ -87,6 +88,7 @@ export class Journal {
   private constructor(box: Box<MapMeta>, get: Fetch) {
     this.get = get;
     this.meta = box.meta;
+    this.squares = new Set(box.meta.squares);
     const [s, , w] = box.meta.box;
     const y = box.u16('cell_y');
     const x = box.u16('cell_x');
@@ -131,13 +133,20 @@ export class Journal {
     };
   }
 
+  /** Where a tap on the map lands, or null outside the seven states. Just past the last square of data, that is the nearest cell. */
+  landing(x: number, z: number): Point | null {
+    const at = landing(this.cells, x, z);
+    if (!at || this.squares.has(this.square(at))) return at;
+    return this.cells[nearest(this.cells, x, z).index]!;
+  }
+  private square(spot: Point): string {
+    const { box, side } = this.meta;
+    return `${Math.floor((latOf(spot.z) - box[0]) / side)}_${Math.floor((lngOf(spot.x) - box[2]) / side)}`;
+  }
+
   /** The two files a meadow needs, for asking early (a finger has just touched the map). */
   private paths(spot: Point): [cell: string, place: string] {
-    const { box, side } = this.meta;
-    const { index } = nearest(this.cells, spot.x, spot.z);
-    const j = Math.floor((latOf(spot.z) - box[0]) / side);
-    const i = Math.floor((lngOf(spot.x) - box[2]) / side);
-    return [`cell/${index}.bin`, `place/${j}_${i}.bin`];
+    return [`cell/${nearest(this.cells, spot.x, spot.z).index}.bin`, `place/${this.square(spot)}.bin`];
   }
   prefetch(spot: Point): void {
     for (const p of this.paths(spot)) this.file(p).catch(() => {});
