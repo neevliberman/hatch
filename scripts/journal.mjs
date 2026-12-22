@@ -227,6 +227,41 @@ const checks = {
     await page.goBack();
     await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
     await settled(page, 'portrait');
+
+    // the hasty: Back twice out of the creature, Back while it still loads, up and down again while the season plays
+    const upTo = (what) => until(page, what, () => !window.journal.store.get().spot && !history.state.meadow && !document.querySelector('#creature.on'));
+    const card = async () => {
+      await page.goto(`${home}?date=2026-07-10`);
+      await settled(page, 'map');
+      await page.touchscreen.tap(p.x, p.y);
+      await settled(page, 'meadow');
+      await page.evaluate((s) => window.journal.store.set({ insect: s }), monarch);
+      await settled(page, 'portrait');
+    };
+    const monarch = (await state(page)).insect;
+    await card();
+    await page.locator('#c-pick').click();
+    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
+    await page.waitForTimeout(600);
+    await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
+    await upTo('two quick Backs reach the map');
+    await card();
+    await page.route(/exo\/species/, (r) => setTimeout(() => r.continue().catch(() => {}), 3000));
+    await page.locator('#c-pick').click();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await upTo('Back while it loads reaches the map');
+    await page.waitForTimeout(3500);
+    await upTo('and it stays away');
+    await page.goto(home + MADISON);
+    await settled(page, 'meadow');
+    await page.locator('#play').click();
+    await page.locator('#back').click();
+    await settled(page, 'map');
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, 'down again', () => window.journal.store.get().spot);
+    await page.goBack();
+    await upTo('Back from a playing meadow reaches the map');
   }],
   sheets: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');

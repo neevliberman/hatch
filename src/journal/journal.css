@@ -804,3 +804,16 @@ body.low #say {
   font-size: 20px;
   line-height: 1.15;
 }
+body.close #say {
+  top: calc(84px + var(--t));
+  bottom: auto;
+  z-index: 2; /* over the card */
+}
+@media (max-height: 559px) {
+  body.low #say {
+    top: 98px;
+    width: 300px;
+    padding: 5px 10px;
+    font-size: 17px;
+  }
+}

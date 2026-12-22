@@ -140,6 +140,7 @@ async function start(): Promise<void> {
   const rise = () => {
     rest = fit;
     store.set({ spot: null });
+    record();
   };
   const back = () => (store.get().insect === null ? rise() : store.set({ insect: null }));
   const walk = (step: 1 | -1) => {
@@ -252,7 +253,7 @@ async function start(): Promise<void> {
     const down = store.get().spot !== null;
     if (down && !at.meadow) history.pushState({ meadow: true, stepped: true } satisfies Entry, '', link());
     else if (!down && at.meadow && at.stepped) stepBack();
-    else if (!playing && link() !== location.search) history.replaceState({ ...at, meadow: down }, '', link());
+    else if (at.meadow !== down || (!playing && link() !== location.search)) history.replaceState({ ...at, meadow: down }, '', link());
   }
   /** Back up by our own button: the same as the phone's, so its next press does not repeat it. */
   function stepBack(): void {
@@ -265,11 +266,11 @@ async function start(): Promise<void> {
       return record();
     }
     clearTimeout(saving);
-    if (creature.open) return creature.leave();
+    if (creature.leave()) return;
+    if (entry().creature) return stepBack(); // Forward, to an insect long since put down
     const to = fromLink(location.search, slugs);
     if (to.spot) to.spot = journal.landing(to.spot.x, to.spot.z);
     else rest = fit;
-    if (entry().creature) history.replaceState({ ...entry(), creature: false }, '');
     store.set({ spot: null, insect: null, follow: null, night: false, ...to });
   });
   if (!history.state) history.replaceState({ meadow: store.get().spot !== null, stepped: false } satisfies Entry, '');
@@ -431,6 +432,7 @@ async function start(): Promise<void> {
       } else if (to === 'meadow') store.set({ insect: null });
       pinch = null;
       changed = true;
+      record();
     },
   });
   addEventListener('keydown', (e) => {
@@ -453,6 +455,7 @@ async function start(): Promise<void> {
   $('c-map').onclick = () => {
     rest = fit;
     store.set({ spot: null, follow: store.get().insect });
+    record();
   };
   $('unfollow').onclick = () => store.set({ follow: null });
   $('b-page').onclick = () => openMissing(journal, CAST, scene);

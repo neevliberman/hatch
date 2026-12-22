@@ -76,9 +76,11 @@ export class Creature {
     if (!exo) throw new Error(`${host.id}: no second WebGL2`);
     return exo;
   }
-  /** Back to the meadow, as its own arrow does. */
-  leave(): void {
-    if (this.host?.classList.contains('on')) this.exo?.leave();
+  /** Back to the meadow, as its own arrow does. False when it is not up (still loading, or on its way out already). */
+  leave(): boolean {
+    if (!this.host?.classList.contains('on')) return false;
+    this.exo?.leave();
+    return true;
   }
 
   async enter(s: number, at: PickedUp): Promise<void> {
