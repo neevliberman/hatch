@@ -47,3 +47,15 @@ The Atlas's gate compared it with a calendar that knows a 2-degree latitude stri
 Same scorer, 2026 records, training states: shipped Atlas against that calendar and against a **local calendar** = the
 strip-week share x (the species' distance-weighted local share / its strip share), renormalised; its bandwidth and
 smoothing tuned on 2025 from records through 2024. No pass mark; it says how much of the 95% was the baseline.
+
+## Settings fixed on 2023-24, before 2025-26 was opened (22 Dec 2026)
+- **The bar got harder.** The best single-distance neighbour vote is share of species-hexagon pairs at 30 km for pages
+  (P@10 0.394) and at 120 km for species (AUC 0.868). A 60/40 blend (in log share) of 30 km and 120 km does better
+  on pages (0.400), so the page test is passed or failed against that blend. The 30 km vote is reported too.
+- **Candidate:** two neural nets on climate, elevation, plants and lat/lng (one trained on record shares, one on
+  species-hexagon pairs) and the lat/lng net pick 250 species per page; boosted trees (200 rounds, 31 leaves) then
+  re-order them; a logistic model scores the rest. Trained on 2023-24 outcomes, applied unchanged to pages as of 2024.
+- **What failed on the way:** one set of trees over all pairs did no better than the neighbours (0.403-0.407 against
+  0.409-0.414 on the same practice hexagons).
+- **Practice score** (hexagons in two held-out groups): pages 0.450 v 0.415 and 0.429 v 0.390; species 0.864 v 0.850
+  and 0.866 v 0.854. So the page bar (1.10 x) is expected to be close.
