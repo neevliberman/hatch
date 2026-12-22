@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf8><title>Contact sheet</title><style>body{margin:0;background:#f7f1e3;font:11px sans-serif;display:grid;grid-template-columns:repeat(12,1fr)}figure{margin:2px;text-align:center}canvas{width:100%}</style><body><script src=species.js></script><script src=insects.js></script><script>
+const from=+(new URLSearchParams(location.search).get('from')||0),pencil=location.search.includes('pencil');
+for(const sp of CAST.slice(from,from+72)){const d=drawInsect(sp,!pencil),c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');
+const put=(p,flip)=>{const b=p.box,s=sp.k==='fly'?105:112,oy=sp.k==='fly'?110:120;g.save();g.translate(120,oy);if(flip)g.scale(-1,1);g.drawImage(p.canvas,b.x*s,-(b.y+b.h)*s,b.w*s,b.h*s);g.restore()};
+if(d.wing&&sp.k==='cicada'){put(d.body)}if(d.wing){put(d.wing);put(d.wing,1)}if(sp.k!=='cicada')put(d.body);
+const f=document.createElement('figure');f.append(c,sp.name);document.body.append(f)}document.title='ok'</script>
