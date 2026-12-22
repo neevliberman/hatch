@@ -73,10 +73,14 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
     else if (t !== null && !cast.singers.some((s) => tempo(s.song, t) > 0 && hourWeight(s.song, h) > 0))
       noteEl.textContent = t < 12 ? 'Too cool for any of them to sing.' : 'Nobody sings at this hour. Try dusk or night.';
     else noteEl.textContent = 'Synthesised from song traits. Tempo follows the air temperature.';
+    if (!playing) draw();
   };
 
+  /** The roll moves only while it plays: paused, one frame is drawn when something changes. */
   const draw = () => {
-    raf = requestAnimationFrame(draw);
+    cancelAnimationFrame(raf);
+    if (root.hidden) return;
+    if (playing) raf = requestAnimationFrame(draw);
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
@@ -139,11 +143,19 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
       ctx = new AC();
       const { Chorus: Engine } = await import('../chorus/synth');
       chorus = new Engine(ctx);
-      timer = window.setInterval(() => chorus?.run(ctx!.currentTime + 1.2), 250);
     }
     await ctx.resume().catch(() => {});
+    if (!playing || root.hidden) return void ctx.suspend(); // paused or closed while it was loading
+    clearInterval(timer);
+    timer = window.setInterval(() => chorus?.run(ctx!.currentTime + 1.2), 250);
     if (cast) chorus!.setCast(cast.singers, ctx.currentTime);
     apply();
+  };
+
+  /** Silence, and no timer left running behind it. */
+  const hush = () => {
+    clearInterval(timer);
+    void ctx?.suspend();
   };
 
   const setPlay = (on: boolean) => {
@@ -152,7 +164,8 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
     playBtn.setAttribute('aria-label', on ? 'Pause the sound' : 'Play the sound');
     playBtn.textContent = on ? '❚❚' : '▶';
     if (on) void start();
-    else void ctx?.suspend();
+    else hush();
+    draw();
   };
 
   const load = async () => {
@@ -189,7 +202,7 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
 
   const close = () => {
     root.hidden = true;
-    void ctx?.suspend();
+    hush();
     opener?.isConnected ? opener.focus() : null;
     lastKey = '';
     cancelAnimationFrame(raf);
@@ -203,8 +216,6 @@ export function mountChorus(probeEl: HTMLElement): ChorusPanel {
     if (!(e.target as Element).closest('.ch-open')) return;
     opener = probeEl.querySelector('.ch-open');
     root.hidden = false;
-    cancelAnimationFrame(raf);
-    draw();
     setPlay(true);
     void load();
     root.querySelector<HTMLElement>('.ch-x')!.focus();

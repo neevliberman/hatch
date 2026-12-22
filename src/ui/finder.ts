@@ -1,5 +1,6 @@
 import { CITIES } from './explainer';
 import { stateCollection } from '../core/grid';
+import { fileUrl } from '../core/files';
 
 /** A town to jump to. `inside`: in one of the states the map forecasts. `tag`: its state, shown when the name repeats. */
 type Place = { name: string; lat: number; lng: number; pop: number; inside: boolean; tag?: string };
@@ -28,7 +29,7 @@ async function loadPlaces(): Promise<Place[]> {
   try {
     const parts = await Promise.all(
       ['overview', 'detail'].map((n) =>
-        fetch(new URL(`basemap/${n}.json`, document.baseURI).href).then((r) => (r.ok ? r.json() : { labels: [] })),
+        fetch(fileUrl(`basemap/${n}.json`)).then((r) => (r.ok ? r.json() : { labels: [] })),
       ),
     );
     // Both files can carry the same place: one entry per name and spot.

@@ -12,7 +12,7 @@ import { createMap, type Padding, type ProbeHit } from './map/map';
 import { theme } from './map/basemap';
 import { mountScrubber } from './ui/scrubber';
 import { mountCaveatDrawer } from './ui/caveatDrawer';
-import { mountLayerList, mountLegend, showProbe } from './ui/panels';
+import { mountLegend, showProbe } from './ui/panels';
 import { mountFinder } from './ui/finder';
 import { mountWarmSlider } from './ui/warmSlider';
 import { mountMarginNotes } from './ui/marginNotes';
@@ -224,8 +224,11 @@ function start() {
     map.setPicked(pinned && hit && (!hit.picked || isForecast(hit.picked.layerId)) ? hit.cell : null);
     placeProbe();
     followSpot(time.cursor);
-    exo?.sync(pinned && hit ? { lngLat: hit.lngLat as [number, number], label: hit.label } : null, time.cursor, probeEl);
-    chorus?.sync(pinned && hit ? { lngLat: hit.lngLat as [number, number], label: hit.label } : null, time.cursor, probeEl);
+    // Both ask a weather service about the place: they get the hexagon's centre, never the spot My area found.
+    const cell = pinned && hit && (exo || chorus) ? cur.cellAt(hit.lngLat) : null;
+    const spot = pinned && hit ? { lngLat: cell ? (cellToLatLng(cell).reverse() as [number, number]) : (hit.lngLat as [number, number]), label: hit.label } : null;
+    exo?.sync(spot, time.cursor, probeEl);
+    chorus?.sync(spot, time.cursor, probeEl);
     syncSoon();
   };
   /** A ?pin= the species on screen has no hexagon for, once that species has loaded: let it go, so it is neither carried
@@ -726,7 +729,6 @@ function start() {
     warmth.note(cur.warmthNote?.() ?? '');
     drawRibbon();
   };
-  mountLayerList($('layers'), registry);
   const toggleDrawer = mountCaveatDrawer($('info-btn'), $('drawer'), registry);
   // With nothing pinned, the panel's example is the area in view (once the map has left the whole-Midwest fit).
   followSpot = (t) => {
@@ -1165,7 +1167,7 @@ function start() {
         () => (surprising = false),
       );
     } else if (k === 'r') $('recenter').click();
-    else if (k === '?') $('action-msg').textContent = '/ species · S surprise · R recenter · Space play · ←→ day';
+    else if (k === '?') say('/ species · S surprise · R recenter · Space play · ←→ day');
   });
   // Capture phase, so this sees the About panel before its own Escape handler closes it: one Escape, one thing closed.
   window.addEventListener('keydown', (e) => {
@@ -1397,6 +1399,15 @@ function start() {
     for (const ev of ['pointerenter', 'pointerdown', 'focus', 'keydown'] as const) picker.addEventListener(ev, startLive, { once: true });
   }
   if (!liveFirst) openIntro();
+
+  // Everything above counts from the day the page opened (`clock`). An app left open on a phone wakes up days later, so
+  // coming back to it on another day, after at least an hour away, starts it afresh; the address bar keeps the view.
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return void (left = Date.now());
+    const slept = left && Date.now() - left > 3_600_000 && new Date(clock).toDateString() !== new Date().toDateString();
+    if (slept && !todayParam && navigator.onLine) location.reload();
+  });
 }
 
 start();

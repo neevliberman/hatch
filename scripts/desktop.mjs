@@ -1308,7 +1308,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // Both at once: the drawer's buttons stay in the page while it closes, so a second click still lands.
       await about();
       // The first click's frames: once they are in, that load finds it was overtaken.
-      const late = page.waitForEvent('requestfinished', { predicate: (r) => r.url().endsWith('/radar/karx-2014-07-20/frames.bin.gz'), timeout: 30000 }).catch(() => null);
+      const late = page.waitForEvent('requestfinished', { predicate: (r) => new URL(r.url()).pathname.endsWith('/radar/karx-2014-07-20/frames.bin.gz'), timeout: 30000 }).catch(() => null);
       await page.evaluate((ids) => ids.forEach((id) => document.querySelector(`#drawer .ex-radar[data-radar="${id}"]`).click()), ['karx-2014-07-20', ERIE]);
       if (!(await at(ERIE))) fail('of two quick clicks, the last did not open');
       // The first click's load has come back, unpacked its frames (a moment) and found it was overtaken; the page has
@@ -1726,10 +1726,10 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     seen.year = 2027;
     seen.so_far = true;
     seen.species[at('Poecilocapsus lineatus')] = [12, 9.4, null, null];
-    await ctx.route('**/atlas/year.json', (rt) => rt.fulfill({ contentType: 'application/json', body: JSON.stringify({ year: 2027, so_far: true, warm_through: 120 }) }));
-    await ctx.route('**/atlas/seen-2027.json', (rt) => rt.fulfill({ contentType: 'application/json', body: JSON.stringify(seen) }));
-    await ctx.route('**/atlas/seen-2027.bin', (rt) => rt.fulfill({ body: file('seen-2026.bin') }));
-    await ctx.route('**/atlas/ahead-2027.bin', (rt) => rt.fulfill({ body: file('ahead-2026.bin') }));
+    await ctx.route('**/atlas/year.json*', (rt) => rt.fulfill({ contentType: 'application/json', body: JSON.stringify({ year: 2027, so_far: true, warm_through: 120 }) }));
+    await ctx.route('**/atlas/seen-2027.json*', (rt) => rt.fulfill({ contentType: 'application/json', body: JSON.stringify(seen) }));
+    await ctx.route('**/atlas/seen-2027.bin*', (rt) => rt.fulfill({ body: file('seen-2026.bin') }));
+    await ctx.route('**/atlas/ahead-2027.bin*', (rt) => rt.fulfill({ body: file('ahead-2026.bin') }));
     try {
       await page.goto(`${origin}/?species=lycorma-delicatula&noauto&year=2027&date=09-10`);
       await isOn('lycorma-delicatula-atlas');
@@ -1794,12 +1794,12 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         if (scheme === 'dark') continue;
         // The first fetch of 2026's photos drops (as a reset connection would): the year asks again and still draws them.
         let dropped = 0;
-        await page.route('**/seen-2026.bin', (rt) => (dropped++ ? rt.continue() : rt.abort('connectionreset')));
+        await page.route('**/seen-2026.bin*', (rt) => (dropped++ ? rt.continue() : rt.abort('connectionreset')));
         await page.goto(`${origin}/?species=poecilocapsus-lineatus&noauto&year=2026&date=05-25`);
         await isOn('poecilocapsus-lineatus-atlas');
         await page.locator('#bar .ribbon .seen-only').waitFor({ state: 'attached', timeout: 60000 }).catch(() => fail(`2026 drew no photos seen (after ${dropped} tries)`));
         if (dropped < 2) fail(`the dropped fetch of 2026's photos was not tried again (${dropped} tries)`);
-        await page.unroute('**/seen-2026.bin');
+        await page.unroute('**/seen-2026.bin*');
         if (await page.locator('#bar .ribbon .range').count()) fail('2026 (expected vs seen) still draws the usual years\' band');
         if (await page.locator('#strip .range-note').isVisible()) fail('2026 still shows the band\'s key line');
         // A two-brood skipper: a shade for each brood, in order, never overlapping (overlaps merge, never darken).
@@ -2132,7 +2132,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     try {
       // The species list fails once, then loads.
       let block = true;
-      await page.route('**/atlas/species.json', (r) => (block ? r.abort() : r.continue()));
+      await page.route('**/atlas/species.json*', (r) => (block ? r.abort() : r.continue()));
       await page.goto(`${origin}/?noauto&today=2027-01-15`);
       await page.waitForTimeout(1500);
       await page.locator('#species').click();
@@ -2201,6 +2201,13 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     try {
+      // Still photographed when the Atlas season ends (31 Oct), and so once "Out now" all winter. Then its real season.
+      for (const [day, out] of [['2026-12-22', false], ['2027-01-15', false], ['2026-10-10', true]]) {
+        await page.goto(`${origin}/?noauto&species=harmonia-axyridis&today=${day}`);
+        await page.waitForFunction(() => window.__hatch?.current().id === 'harmonia-axyridis-atlas' && document.getElementById('countdown').textContent, null, { timeout: 60000, polling: 250 });
+        const said = await page.locator('#countdown').textContent();
+        if (/Out now/.test(said) !== out) fail(`on ${day} the Asian Lady Beetle's countdown reads "${said}"`);
+      }
       await page.goto(`${origin}/?noauto&today=2027-01-15`);
       await page.locator('#species').click({ timeout: 60000 });
       await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5, null, { timeout: 30000, polling: 250 });
@@ -2814,7 +2821,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // the Atlas arriving later changes nothing.
       let release = () => {};
       const held = new Promise((r) => (release = r));
-      await ctx.route('**/atlas/model.bin', async (r) => (await held, r.continue()));
+      await ctx.route('**/atlas/model.bin*', async (r) => (await held, r.continue()));
       await page.goto(origin + '/?noauto&today=2027-01-15&year=2019&date=06-02&radar=karx-2014-07-20');
       await page.waitForSelector('#radar', { timeout: 30000 });
       if ((await look()).species !== 'Giant Mayfly') fail('a replay from a link does not name the Giant Mayfly while the Atlas loads');
@@ -2823,7 +2830,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         document.getElementById('season').value === '2019' && new Date(window.__hatch.time.cursor).toISOString().slice(5, 10) === '06-02' &&
         window.__hatch.current().id === 'luna-replay' && window.__hatch.map.drawn().some((id) => id.startsWith('luna-forecast'));
       if (!(await poll(early, null, 30000))) fail(`closed before the Atlas came, the view is ${JSON.stringify(await look())}`);
-      const done = page.waitForEvent('requestfinished', { predicate: (r) => r.url().endsWith('/atlas/model.bin'), timeout: 60000 }).catch(() => null);
+      const done = page.waitForEvent('requestfinished', { predicate: (r) => new URL(r.url()).pathname.endsWith('/atlas/model.bin'), timeout: 60000 }).catch(() => null);
       release();
       await done;
       await page.waitForTimeout(2000); // nothing to poll for: it must change nothing
@@ -2833,6 +2840,62 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     }
     await ctx.close();
     console.log(`${tag}: checked`);
+  };
+  // A deploy while a tab stays open: reloading must bring the new page AND the new data, though the old deploy's offline
+  // worker (src/sw.js) still answers for that tab. Data addresses carry the page's build (src/core/files.ts) for this.
+  // Two "deploys" from one dist: the second has a new stamp, a new worker and a species list that says so. The app only
+  // registers its worker over https, so the test does it (a local address counts as secure). ONLY=update runs just this.
+  const updateUnit = async (browser) => {
+    const fail = (m) => problems.push(`update: ${m}`);
+    let next = false;
+    const html = readFileSync(join(distDir, 'index.html'), 'utf8');
+    const stamp = html.match(/<meta name="hatch-build" content="([0-9a-f]{12})"/)?.[1];
+    if (!stamp || !readFileSync(join(distDir, 'sw.js'), 'utf8').includes(`const VERSION = '${stamp}'`)) return fail(`the page's build stamp (${stamp}) is not the worker's version`);
+    const site = createServer((req, res) => {
+      const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+      let f = join(distDir, path);
+      if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
+      if (!f.startsWith(distDir) || !existsSync(f)) return res.writeHead(404).end();
+      let body = readFileSync(f);
+      if (next && /(^|[/\\])(index\.html|sw\.js)$/.test(f)) body = body.toString().replaceAll(stamp, 'bbbbbbbbbbbb');
+      if (next && path.endsWith('species.json')) body = body.toString().replaceAll('"common":"', '"common":"Newer ');
+      res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(body);
+    });
+    await new Promise((r) => site.listen(0, '127.0.0.1', r));
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      await ctx.route(PHOTOS, (r) => r.abort());
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
+      const top = async () => {
+        await page.locator('#species').click({ timeout: 60000 });
+        await page.locator('#sp-q').fill('boxelder bug');
+        const row = page.locator('#sp-list .sp-row .sp-name', { hasText: 'Boxelder Bug' }).first(); // once the search lands
+        await row.waitFor({ timeout: 30000 });
+        return row.innerText();
+      };
+      await page.goto(`http://127.0.0.1:${site.address().port}/?noauto`);
+      await page.evaluate(async () => {
+        const ready = new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+        await navigator.serviceWorker.register('./sw.js');
+        await ready;
+      });
+      if (/Newer/.test(await top())) fail('the first deploy already has the second one\'s data');
+      // Another page of the site must not take Hatch's place in the offline copy.
+      await page.evaluate(() => new Promise((r) => document.body.append(Object.assign(document.createElement('iframe'), { src: 'exo/index.html', onload: r }))));
+      const kept = await page.evaluate(async () => (await (await caches.match('./')).text()).includes('hatch-build'));
+      if (!kept) fail('opening exo/ replaced the offline copy of Hatch');
+      next = true;
+      await page.reload();
+      if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) fail('no offline worker after a reload');
+      const name = await top();
+      if (!/^Newer/.test(name)) fail(`after a deploy, a reload shows the old data ("${name}")`);
+    } catch (e) {
+      fail(`stopped: ${e.message.split('\n')[0]}`);
+    }
+    await ctx.close();
+    site.close();
+    console.log('update: checked');
   };
   const motionCases = [[1280, 800, false, true], [390, 844, true, true], [1280, 800, false, false], [390, 844, true, false]];
   const watchCases = [[1280, 800, false], [390, 844, true]];
@@ -2852,7 +2915,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     ...per(watchCases, 'near', [100, 155], nearUnit), ...per(watchCases, 'out', 80, outUnit), ...per(watchCases, 'track', [130, 140], trackUnit), W('ohio', 40, (b) => ohioUnit([1280, 800], b)),
     ...per(watchCases, 'early/late', [100, 160], earlyLateUnit), ...per(sharePinCases, 'share pin', [265, 130], sharePinUnit), W('evict', 100, evictUnit),
     ...motionCases.map((c) => W(`motion ${c[2] ? 'phone' : 'desktop'}${c[3] ? ' reduced' : ''}`, c[2] ? 35 : 15, (b) => motionUnit(c, b))),
-    ...cases.map((c) => W(`live ${c[0]}`, liveCost[c[0]] ?? 60, (b) => liveUnit(c, b))), W('no WebGL', 15, noWebglUnit),
+    ...cases.map((c) => W(`live ${c[0]}`, liveCost[c[0]] ?? 60, (b) => liveUnit(c, b))), W('no WebGL', 15, noWebglUnit), W('update', 40, updateUnit),
     ...screens.filter((s) => s[0] !== 'chromium').map((s) => W(`screen ${s.join(' ')}`, 90, (b) => screenUnit(s, s[0] === 'chromium' ? b : undefined))),
     W('radar mayfly', 75, radarMayflyUnit));
   if (process.env.ONLY === 'tree') units.splice(0, units.length, ...Object.values(browsers).flatMap((b) => watchCases.map((c) => () => treeUnit(c, b))));
@@ -2868,6 +2931,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   if (process.env.ONLY === 'empty') units.splice(0, units.length, ...watchCases.map((c) => (b) => emptyUnit(c, b)));
   if (process.env.ONLY === 'motion') units.splice(0, units.length, ...motionCases.map((c) => (b) => motionUnit(c, b)));
   if (process.env.ONLY === 'evict') units.splice(0, units.length, evictUnit);
+  if (process.env.ONLY === 'update') units.splice(0, units.length, updateUnit);
   if (process.env.ONLY === 'search') units.splice(0, units.length, searchUnit);
   if (process.env.ONLY === 'atlas') units.splice(0, units.length, atlasUnit);
   if (process.env.ONLY === 'big') units.splice(0, units.length, screenFor('chromium', 2560, 1440)); // the largest screen, first visit included

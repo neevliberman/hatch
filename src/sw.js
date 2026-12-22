@@ -34,14 +34,17 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
     // The page itself: network first, so a new deploy shows up at once; the cached copy when offline.
-    // Query strings (?date=, ?at=) all map to the one cached page.
+    // Query strings (?date=, ?at=) all map to the one cached page. Any other page here (exo/, which also opens in a
+    // frame inside this one) keeps its own copy, never Hatch's place.
+    const home = new URL('./', location.href).pathname;
+    const key = url.pathname === home || url.pathname === `${home}index.html` ? './' : url.pathname;
     e.respondWith(
       fetch(req)
         .then((res) => {
-          if (keepable(res)) e.waitUntil(store('./', res.clone()));
+          if (keepable(res)) e.waitUntil(store(key, res.clone()));
           return res;
         })
-        .catch(() => caches.match('./').then((hit) => hit ?? Response.error())),
+        .catch(() => caches.match(key).then((hit) => hit ?? Response.error())),
     );
     return;
   }

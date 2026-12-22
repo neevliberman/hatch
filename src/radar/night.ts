@@ -4,6 +4,7 @@
 // Loaded with the replay (radarReplay.ts); nothing here ships in the page.
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
 import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
+import { fileUrl } from '../core/files';
 
 type RGBA = [number, number, number, number];
 
@@ -24,7 +25,7 @@ export interface Wind {
 
 export async function loadWind(base: string): Promise<Wind | null> {
   try {
-    const res = await fetch(`${base}wind.json`);
+    const res = await fetch(fileUrl(`${base}wind.json`));
     if (!res.ok) return null;
     const w = (await res.json()) as { times: string[]; speed: number[]; from: number[] };
     if (w.times.length < 2) return null;

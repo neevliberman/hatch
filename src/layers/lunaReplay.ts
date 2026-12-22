@@ -883,7 +883,7 @@ export function createLunaLayer(initial: Mode = TYPICAL, onData: () => void = ()
             '.',
         );
       else if (yr) bullets.push(`${mode}: too few sightings to check (a strip needs 20).`);
-      return { title: 'Luna moth: fine print', severity: 'normal', bullets };
+      return { title: 'Luna moth: fine print', bullets };
     },
 
     explainer(): Explainer {

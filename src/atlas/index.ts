@@ -2,6 +2,7 @@
  * The Atlas's species list, on its own so the species picker can load it without the network (src/atlas/atlas.ts).
  */
 import type { Brood, Due } from '../core/layer';
+import { versioned } from '../core/files';
 
 /** One test against the species' own calendar: 1 the network beat it, 0 tied, -1 lost, null not tested. */
 export type Result = 1 | 0 | -1 | null;
@@ -100,7 +101,7 @@ export const SEASON = [60, 304] as const;
 export const STEP = 4;
 const STEPS = Math.floor((SEASON[1] - SEASON[0]) / STEP) + 1;
 
-export const atlasUrl = (f: string) => `${import.meta.env.BASE_URL}atlas/${f}`;
+export const atlasUrl = (f: string) => versioned(`${import.meta.env.BASE_URL}atlas/${f}`);
 export const json = <T>(f: string): Promise<T | null> =>
   fetch(atlasUrl(f)).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
 

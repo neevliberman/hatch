@@ -594,7 +594,7 @@ export function createOneGenerationLayer(
             '.',
         );
       else if (yr) bullets.push(`${mode}: too few sightings to check (a strip needs 20).`);
-      return { title: `${one}: fine print`, severity: 'normal', bullets };
+      return { title: `${one}: fine print`, bullets };
     },
 
     explainer(): Explainer {
