@@ -214,7 +214,7 @@ function slots() {
   const asp = innerWidth / innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), short = side0(), w = Math.min(half * asp, short ? 2.9 : 2.1), top = EYE + half * (1 - 2 * (short ? 66 : asp > 1 ? 150 : 148) / innerHeight) - .1, low = EYE - half * (1 - 2 * (short ? 112 : asp > 1 ? 300 : 296) / innerHeight) + .1;
   const cols = clamp(Math.round(w * 2 / .5), 3, short ? 5 : 7), rows = short ? 2 : cols > 4 ? 3 : 4, out = [], cw = 2 * w / cols;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const j = Math.sin(r * 12.9 + c * 78.2) * 43758.5, f = j - Math.floor(j); out.push({ p: [(c - (cols - 1) / 2) * cw * .83 + (r % 2 ? .04 : -.04) * cw + (f - .5) * .03, lerp(top, low, rows === 4 ? [0, .33, .74, 1][r] : r / (rows - 1)) + ((f - .5) * .04 + (c % 2 ? -.04 : .03)) * (r < rows - 2 ? 1 : .5)], fly: r < rows - (rows > 3 ? 2 : 1), by: null }); }
-  const sun = [asp > 1 ? w * .82 : w * .66, top]; return out.filter((s) => Math.hypot(s.p[0] - sun[0], s.p[1] - sun[1]) > (asp > 1 ? .36 : .24));
+  const sun = [asp > 1 ? w * .82 : w * .66, top]; return out.filter((s) => !(short && s.p[1] > EYE && s.p[0] < -w * .45) && Math.hypot(s.p[0] - sun[0], s.p[1] - sun[1]) > (asp > 1 ? .36 : .24));
 }
 function land(x, z) {
   const [cell] = cellAt(x, z); leaveMeadow(); at = { x, z }; U.uAt.value.set(x, z); patch.position.set(x, 0, z); patch.scale.setScalar(S);
