@@ -24,7 +24,7 @@ from scipy.spatial import cKDTree
 from sklearn.utils.extmath import randomized_svd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from pipeline.pages.config import BANDWIDTHS_KM, BOX, DATA, MIN_PAGES, MIN_TEST_RECORDS, folder  # noqa: E402
+from pipeline.pages.config import BANDWIDTHS_KM, BOX, DATA, MIN_PAGES, MIN_TEST_RECORDS, SHARED, folder  # noqa: E402
 
 WORLDCLIM = "https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_2.5m_{}.zip"
 ORDERS = (47157, 47208, 47201, 47822, 47792, 47744, 47651)  # Lepidoptera, Coleoptera, Hymenoptera, Diptera, ...
@@ -34,7 +34,7 @@ EARTH_KM = 6371
 def climate(ll):
     """[pages, 22] standardised: 19 climate averages, elevation, its roughness, and the share of the area at sea,
     each over the 5 x 5 WorldClim pixels (~20 km) around the page's centre."""
-    wc = DATA / "worldclim"
+    wc = SHARED / "worldclim"
     if not wc.exists():
         for kind in ("bio", "elev"):
             z, _ = urlretrieve(WORLDCLIM.format(kind))
@@ -164,7 +164,8 @@ def main(cut, end):
     save_log("cf", (u[graded] * s) @ v * np.sqrt(found + 5))
 
     # The land
-    y, x = (ll[:, 0] - 37) / 13, (ll[:, 1] + 95.5) / 29.5
+    y = (2 * ll[:, 0] - BOX["n"] - BOX["s"]) / (BOX["n"] - BOX["s"])  # -1 to 1 across the region
+    x = (2 * ll[:, 1] - BOX["e"] - BOX["w"]) / (BOX["e"] - BOX["w"])
     waves = [f(np.pi * k * z) for k in (0.5, 1, 2, 4, 8) for z in (y, x) for f in (np.sin, np.cos)]
     land = np.c_[climate(ll), plants(con, pages, cut), y, x]
     prior = found / found.sum()
@@ -173,7 +174,7 @@ def main(cut, end):
     save_log("envocc", network(land, present, prior, graded, seed=2))
 
     # Each species' and page's own facts
-    order = con.execute(f"""WITH a AS (SELECT id, unnest(string_split(ancestry, '/')) AS anc FROM '{DATA}/taxa.parquet'
+    order = con.execute(f"""WITH a AS (SELECT id, unnest(string_split(ancestry, '/')) AS anc FROM '{SHARED}/taxa.parquet'
                                        WHERE rank = 'species')
         SELECT id, max(try_cast(anc AS INT)) AS o FROM a WHERE anc IN {tuple(map(str, ORDERS))} GROUP BY 1
         """).df().set_index("id").o.reindex(ids).fillna(0).to_numpy()

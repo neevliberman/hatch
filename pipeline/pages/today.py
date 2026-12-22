@@ -21,7 +21,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from pipeline.pages import model as M  # noqa: E402
-from pipeline.pages.config import DATA, TEST  # noqa: E402
+from pipeline.pages.config import DATA, SHARED, TEST  # noqa: E402
 
 NOW = 2026
 MIDWEST = {"s": 36.5, "n": 49.5, "w": -97.5, "e": -80.5}
@@ -83,7 +83,7 @@ def main(path):
     chance = M.predict(M.fit(M.Pages(TEST[0])), data, pages)
 
     ids, found = data.load("species"), data.load("found")
-    latin = duckdb.sql(f"SELECT id, name FROM '{DATA}/taxa.parquet'").df().set_index("id").name.reindex(ids).to_numpy()
+    latin = duckdb.sql(f"SELECT id, name FROM '{SHARED}/taxa.parquet'").df().set_index("id").name.reindex(ids).to_numpy()
     risky = np.isin(latin, list(at_risk_names()))
     print(f"{len(pages):,} pages; {risky.sum()} at-risk species left out")
     chance[:, risky] = 0

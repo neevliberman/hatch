@@ -13,7 +13,7 @@ import duckdb
 import h3
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from pipeline.pages.config import BOX, DATA, MAX_BLUR_M, RES  # noqa: E402
+from pipeline.pages.config import BOX, DATA, MAX_BLUR_M, RES, SHARED  # noqa: E402
 
 BUCKET = "https://inaturalist-open-data.s3.amazonaws.com/"
 INSECTA, PLANTAE = 47158, 47126
@@ -21,7 +21,7 @@ PARTS = 16
 
 
 def download(name):
-    path = DATA / name
+    path = SHARED / name
     size = int(urllib.request.urlopen(urllib.request.Request(BUCKET + name, method="HEAD")).headers["Content-Length"])
     if path.exists() and path.stat().st_size == size:
         return path
@@ -61,7 +61,7 @@ def main():
                         ["DOUBLE", "DOUBLE"], "UBIGINT")
     con.execute(f"""CREATE TABLE taxa AS SELECT taxon_id::INT AS id, rank, name, ancestry
                     FROM read_csv('{taxa}', delim='\t', header=true, quote='', all_varchar=true)""")
-    con.execute(f"COPY taxa TO '{DATA}/taxa.parquet'")
+    con.execute(f"COPY taxa TO '{SHARED}/taxa.parquet'")
     # Every taxon with each of its ancestors, itself included: rolls a subspecies up to its species, and so on.
     con.execute("""CREATE TABLE up AS SELECT id, unnest(string_split(ancestry, '/') || [id::VARCHAR]) AS anc
                    FROM taxa WHERE ancestry IS NOT NULL""")
