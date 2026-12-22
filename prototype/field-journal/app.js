@@ -184,7 +184,7 @@ class Insect {
     this.mats = []; const add = (a) => { const m = mk(a); this.mats.push(m.material); return m; };
     if (wing) { this.R = add(wing); this.L = add(wing); this.L.scale.x = -1; this.root.add(this.R, this.L); }
     this.B = add(body); this.root.add(this.B); if (this.sp.k === 'cicada') this.root.children.reverse();
-    this.len = (this.sp.k === 'fly' ? innerWidth < innerHeight ? .212 : .235 : .215) * (Math.min(this.sp.mm, 130) / 130) ** .27; // small ones are drawn larger than life
+    this.len = (this.sp.k === 'fly' ? innerWidth < innerHeight ? .2 : .235 : .215) * (Math.min(this.sp.mm, 130) / 130) ** .27; // small ones are drawn larger than life
     this.root.children.forEach((m, k) => { m.renderOrder = 20 + s * 4 + k; });
     patch.add(this.root); this.p = new THREE.Vector3(); this.face = (this.seed % 1 - .5) * 1.1;
     this.beat = this.sp.k === 'fly' ? (this.sp.mm > 60 ? 3.1 : 5.2) : 0;
@@ -213,7 +213,7 @@ class Insect {
 function slots() {
   const asp = innerWidth / innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), short = side0(), w = Math.min(half * asp, short ? 2.9 : 2.1), top = EYE + half * (1 - 2 * (short ? 66 : asp > 1 ? 150 : 148) / innerHeight) - .1, low = EYE - half * (1 - 2 * (short ? 112 : asp > 1 ? 300 : 296) / innerHeight) + .1;
   const cols = clamp(Math.round(w * 2 / .5), 3, short ? 5 : 7), rows = short ? 2 : cols > 4 ? 3 : 4, out = [], cw = 2 * w / cols;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const j = Math.sin(r * 12.9 + c * 78.2) * 43758.5, f = j - Math.floor(j); out.push({ p: [(c - (cols - 1) / 2) * cw * .83 + (r % 2 ? .04 : -.04) * cw + (f - .5) * .03, lerp(top, low, rows === 4 ? [0, .33, .74, 1][r] : r / (rows - 1)) + ((f - .5) * .04 + (c % 2 ? -.04 : .03)) * (r < rows - 2 ? 1 : .5)], fly: r < rows - (rows > 3 ? 2 : 1), by: null }); }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const j = Math.sin(r * 12.9 + c * 78.2) * 43758.5, f = j - Math.floor(j); out.push({ p: [(c - (cols - 1) / 2) * cw * .83 + (r % 2 ? .04 : -.04) * cw + (f - .5) * .03, lerp(top, low, rows === 4 ? [0, .37, .75, 1][r] : r / (rows - 1)) + ((f - .5) * .04 + (c % 2 ? -.04 : .03)) * (r < rows - 2 ? 1 : .5)], fly: r < rows - (rows > 3 ? 2 : 1), by: null }); }
   const sun = [asp > 1 ? w * .82 : w * .66, top]; return out.filter((s) => !(short && s.p[1] > EYE && s.p[0] < -w * .45) && Math.hypot(s.p[0] - sun[0], s.p[1] - sun[1]) > (asp > 1 ? .36 : .24));
 }
 function land(x, z) {
@@ -260,9 +260,9 @@ function grow() {                                                         // pla
   const r = rng(Math.round((at.x + 9) * 97 + (at.z + 9) * 13) + key.length), W = Math.max(1.1, 1.75 * innerWidth / innerHeight);
   // Nothing grows over an insect or its name: a plant is kept only where its outline, as seen from the camera, is clear of every slot.
   const D = R_MEADOW / S, clear = (x, z, h) => { const q = D / (D - z), cx = x * q, hw = .24 * h * q, lo = EYE - EYE * q, hi = EYE + (h - EYE) * q; return !meadow.slots.some(({ p }) => Math.abs(p[0] - cx) < hw + .2 && lo < p[1] + .2 && hi > p[1] - .36); };
-  for (let k = 0, n = 0; k < 700 && n < 60; k++) {
-    const front = k % 4 > 0, z = front ? .12 - r() * .7 : -1 - 7 * r(), kind = kinds[n % kinds.length], x = (r() - .5) * 2.3 * W * (1 - z * .3), full = TALL[kind] * (.8 + r() * .4);
-    const h = [1, .85, .7, .58, .47, .38].map((f) => f * full).find((v) => clear(x, z, v)); if (h) add(kind, n++, x, z, h, Math.round(z * 4) - 1, front ? .95 : lerp(.55, .3, -z / 8));
+  for (let k = 0, n = 0; k < 1500 && n < 110; k++) {
+    const front = k % 5 > 0, z = front ? .2 - r() * 1.1 : -1 - 7 * r(), kind = kinds[n % kinds.length], x = (r() - .5) * 2.3 * W * (1 - z * .3), full = TALL[kind] * (.75 + r() * .6);
+    const h = [1.12, 1, .88, .76, .66, .56, .47, .38].map((f) => f * full).find((v) => clear(x, z, v)); if (h) add(kind, n++, x, z, h, Math.round(z * 4) - 1, front ? .95 : lerp(.55, .3, -z / 8));
   }
 }
 function leaveMeadow() { if (!meadow) return; close = null; meadow.insects.forEach((b) => b.free()); meadow.plants.forEach((m) => { patch.remove(m); m.geometry.dispose(); m.material.dispose(); }); meadow = null; $('card').hidden = true; night = nightTo = 0; }
@@ -373,7 +373,7 @@ function frame(dt) {
   if (still < 3 || !tick.on) renderer.render(scene, camera);
 }
 function tagAt(b, dive) {
-  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); if (!shown) return;
+  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const seenN = inked(b.s) ? lately(b.s) : 0; if (b.seenN !== seenN) { b.seenN = seenN; if (seenN) b.label.dataset.n = `${seenN} photo${seenN > 1 ? "s" : ""}`; else delete b.label.dataset.n; } if (!shown) return;
   v3.set(b.slot.p[0], b.slot.p[1] - b.len * (b.sp.k === 'fly' ? .74 : .8) - .035, 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-22%)`;
 }
 let cityEls; function cities(dive) {
