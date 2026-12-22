@@ -2145,10 +2145,14 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       };
       await tall(retry, '"Try again"');
       await shotE('1-list-failed');
+      // Typing after the failure still says it failed, with the way to try again.
+      await page.locator('#sp-q').fill('monarch');
+      if ((await page.locator('#sp-list .sp-row').count()) !== 1 || !(await retry.isVisible())) fail(`typing after a failed list shows "${await page.locator('#sp-list').innerText()}"`);
+      await page.locator('#sp-q').fill('');
       block = false;
       await retry.click();
       if (!(await page.evaluate(() => document.activeElement?.id === 'sp-q'))) fail('after "Try again" focus did not go to the search box');
-      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5 && !document.querySelector('[data-retry]'), null, { polling: 400, timeout: 20000 })
+      await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5 && !/Loading the rest/.test(document.getElementById('sp-list').textContent) && !document.querySelector('[data-retry]'), null, { polling: 400, timeout: 20000 })
         .catch(() => fail('"Try again" did not load the species list'));
       // Nothing watched: the strip says how to start.
       await page.locator('#sp-watch .sp-none').waitFor({ timeout: 15000 }).catch(() => fail('the empty watch list says nothing'));
