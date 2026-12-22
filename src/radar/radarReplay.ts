@@ -10,6 +10,7 @@ import { MOON } from './moon';
 import { EVENTS, type RadarEvent } from './events';
 import { createNight, glowRamp, loadWind, NIGHT_SKY, type Night } from './night';
 import './radar.css';
+import { fileUrl } from '../core/files';
 
 interface Meta {
   site: string;
@@ -167,11 +168,11 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export async function openRadar(id: string, host: RadarHost): Promise<Radar | null> {
   const ev = EVENTS[id];
   if (!ev) return null;
-  const base = `${import.meta.env.BASE_URL}radar/${id}/`;
+  const base = `radar/${id}/`;
   let meta: Meta;
   let frames: Uint8Array[];
   try {
-    const [m, f] = await Promise.all([fetch(`${base}meta.json`), fetch(`${base}frames.bin.gz`)]);
+    const [m, f] = await Promise.all([fetch(fileUrl(`${base}meta.json`)), fetch(fileUrl(`${base}frames.bin.gz`))]);
     if (!m.ok || !f.ok) return null;
     meta = (await m.json()) as Meta;
     frames = unpack(await gunzip(f), meta.polar.rays * meta.polar.gates, meta.times.length);

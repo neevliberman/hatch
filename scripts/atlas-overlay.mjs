@@ -79,7 +79,8 @@ export function swapYear(mainBuf, yearBuf, year) {
   return packDots(rows.map((r, k) => [r, k]).sort((a, b) => a[0].year - b[0].year || a[0].doy - b[0].doy || a[1] - b[1]).map(([r]) => r));
 }
 
-/** dist/sw.js's VERSION hashed again with every file now in the atlas folder, so the worker's cache rolls over. */
+/** dist/sw.js's VERSION hashed again with every file now in the atlas folder, so the worker's cache rolls over, and the
+ * page's build stamp with it, so a page never reads last week's files from an older worker's cache. */
 export function restamp(swPath, atlasDir) {
   const sw = readFileSync(swPath, 'utf8');
   const m = sw.match(/const VERSION = '([0-9a-f]+)';/);
@@ -88,6 +89,9 @@ export function restamp(swPath, atlasDir) {
   for (const f of walk(atlasDir).sort()) h.update(rel(atlasDir, f)).update(readFileSync(f));
   const v = h.digest('hex').slice(0, 12);
   writeFileSync(swPath, sw.replace(m[0], `const VERSION = '${v}';`));
+  // The page asks for its data files by this stamp (src/core/files.ts).
+  const page = join(dirname(swPath), 'index.html');
+  if (existsSync(page)) writeFileSync(page, readFileSync(page, 'utf8').replace(/(<meta name="hatch-build" content=")[^"]*/, `$1${v}`));
   return v;
 }
 
@@ -102,6 +106,10 @@ function plan(src, dest) {
       const at = join(dest, 'dots', f.slice('dots-year/'.length));
       const main = existsSync(at) ? readFileSync(at) : Buffer.alloc(0);
       out.set(at, swapYear(main, readFileSync(join(src, f)), year.year));
+    } else if (f === 'year.json') {
+      // Its manifest (a sha256 per file, ~80 KB gzipped) is for the checks above: visitors only read the facts.
+      const { files: _, ...facts } = year;
+      out.set(join(dest, f), Buffer.from(JSON.stringify(facts)));
     } else out.set(join(dest, f), readFileSync(join(src, f)));
   }
   return { year, out };

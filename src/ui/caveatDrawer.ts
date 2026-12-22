@@ -89,13 +89,12 @@ export function mountCaveatDrawer(btn: HTMLElement, drawer: HTMLElement, registr
           ? layers
               .map((l) => {
                 const c = l.caveats();
-                const ex = c.severity === 'synthetic' ? undefined : l.explainer?.();
+                const ex = l.explainer?.();
                 if (ex) {
                   explainers.set(l.id, ex);
                   return explainerHtml(l.id, ex, c);
                 }
-                return `<section class="cav ${c.severity}" data-why>
-                  ${c.severity === 'synthetic' ? '<div class="badge">SYNTHETIC DATA</div>' : ''}
+                return `<section class="cav" data-why>
                   <h3>${esc(c.title)}</h3>
                   ${c.record ? recordHtml(c.record) : ''}
                   ${c.trend ? trendHtml(c.trend) : ''}

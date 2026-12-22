@@ -3,6 +3,7 @@ its cache, the warmth clock, and a whole small run end to end on fixtures. No to
 import datetime as dt
 import io
 import json
+import re
 import shutil
 import struct
 import subprocess
@@ -426,6 +427,7 @@ def site_copy(tmp_path):
     for i in range(3):
         shutil.copy(OUT / "dots" / f"{i}.bin", site / "dots" / f"{i}.bin")
     (dist / "sw.js").write_text("const VERSION = 'abcdef012345';\nconst CACHE = `hatch-${VERSION}`;\n")
+    (dist / "index.html").write_text('<meta name="hatch-build" content="abcdef012345" />')
     return dist, site
 
 
@@ -486,6 +488,8 @@ def test_overlay_swaps_this_years_dots_and_restamps_the_worker(run_2026, tmp_pat
     assert now0 == DOTS.pack(want)
     assert (d[d.year < 2026].reset_index(drop=True) == main0[main0.year < 2026].reset_index(drop=True)).all().all()
     v = (dist / "sw.js").read_text()
+    assert re.search(r"VERSION = '(\w+)'", v)[1] == re.search(r'content="(\w+)"', (dist / "index.html").read_text())[1]   # the page asks for its own
+    assert "files" not in json.loads((site / "year.json").read_text())      # the manifest is for the overlay, not visitors
     assert "abcdef012345" not in v and "const VERSION = '" in v       # returning visitors get the new files
     # the same overlay again changes nothing but proves it is repeatable (dots swapped, not appended)
     overlay(node, out, site)

@@ -405,7 +405,9 @@ export function createAtlasLayer(atlas: Atlas, sp: AtlasSpecies, initial: Mode, 
     countdown(now) {
       const doy = dayOfYear(now);
       const c = curve(TYPICAL);
-      if (at(c, doy) > 0.25) return ['Out now', ''];
+      // The curve stops at the season's edges (at() holds its last value): winter is never "out now", however late the
+      // species was still being photographed (ladybirds coming indoors in October).
+      if (doy >= SEASON[0] && doy <= SEASON[1] && at(c, doy) > 0.25) return ['Out now', ''];
       // The season on screen's own peak: the same day as the time bar's note.
       const d = new Date(Date.UTC(new Date(now).getUTCFullYear(), 0, peakOf(mode) ?? peakDay(c)));
       return [`Peak: about ${d.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })}`, ''];
@@ -640,7 +642,6 @@ export function createAtlasLayer(atlas: Atlas, sp: AtlasSpecies, initial: Mode, 
         : undefined;
       return {
         title: `${name}: fine print`,
-        severity: 'normal',
         record,
         ...(trend ? { trend } : {}),
         bullets: [

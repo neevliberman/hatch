@@ -313,7 +313,6 @@ export function createFrontLayer(cfg: FrontConfig, file: FrontFile, initial: Mod
       const ys = file.years;
       return {
         title: `${cfg.name}: fine print`,
-        severity: 'normal',
         bullets: [
           `A tracker, not a forecast. ${cfg.name}s arrive from the south, so warmth does not set their date and Hatch makes no prediction.`,
           ...cfg.notes,

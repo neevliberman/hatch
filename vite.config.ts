@@ -31,8 +31,14 @@ function serviceWorker(): Plugin {
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
       // Not the radar replay's code (assets/radar*): few open it, so it is cached when it is, like its frames.
       const shell = files.filter((f) => /^assets\/|^(index\.html|manifest\.webmanifest|favicon[^/]*)$/.test(f) && !f.startsWith('assets/radar'));
+      const version = hash.digest('hex').slice(0, 12);
+      // The page's own build, which it asks for its data files by (src/core/files.ts).
+      const page = join(outDir, 'index.html');
+      const html = readFileSync(page, 'utf8');
+      if (!html.includes('<meta name="hatch-build" content=""')) throw new Error('index.html has no hatch-build meta to stamp');
+      writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`));
       const sw = src
-        .replace('__VERSION__', hash.digest('hex').slice(0, 12))
+        .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(['./', ...shell.filter((f) => f !== 'index.html')]));
       writeFileSync(join(outDir, 'sw.js'), sw);
     },

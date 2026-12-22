@@ -6,30 +6,6 @@ import { seasonLine } from './sparkline';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** Layer list. The label of a synthetic layer is shown prominently with a SYNTHETIC badge. */
-export function mountLayerList(root: HTMLElement, registry: LayerRegistry): void {
-  const render = () => {
-    root.innerHTML = registry
-      .all()
-      .map((l) => {
-        const synthetic = l.caveats().severity === 'synthetic';
-        return `<label class="layer ${synthetic ? 'synthetic' : ''}">
-          <input type="checkbox" data-id="${esc(l.id)}" ${registry.isActive(l.id) ? 'checked' : ''} />
-          <span class="name">${esc(l.title)}</span>
-          ${synthetic ? '<span class="badge">SYNTHETIC</span>' : ''}
-        </label>`;
-      })
-      .join('');
-  };
-  root.addEventListener('change', (e) => {
-    const el = e.target as HTMLInputElement;
-    if (el.dataset.id) registry.setActive(el.dataset.id, el.checked);
-  });
-  registry.subscribe(render);
-  render();
-  root.hidden = registry.all().length < 2; // one layer: a lone checkbox could only blank the map
-}
-
 const FOLD_KEY = 'hatch-legend-folded';
 
 /**

@@ -556,7 +556,7 @@ if (existsSync(join(distDir, 'radar'))) {
     const ctx = await settledContext(browsers[engine], { viewport: { width: pw0, height: ph0 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
     let release;
     const held = new Promise((r) => (release = r));
-    await ctx.route(/\/atlas\/(tree\.json|season\.bin)$/, async (r) => {
+    await ctx.route(/\/atlas\/(tree\.json|season\.bin)(\?|$)/, async (r) => {
       await held;
       await r.continue().catch(() => {}); // the page that asked is gone
     });
@@ -566,7 +566,7 @@ if (existsSync(join(distDir, 'radar'))) {
     try {
       await page.goto(`${origin}/?noauto&today=2027-01-15`);
       // season.bin asked for (the strips need it): the navigation lands while it is in flight.
-      const season = page.waitForRequest(/\/atlas\/season\.bin$/, { timeout: 20000 }).catch(() => fail('the species sheet never asked for season.bin'));
+      const season = page.waitForRequest(/\/atlas\/season\.bin(\?|$)/, { timeout: 20000 }).catch(() => fail('the species sheet never asked for season.bin'));
       await page.locator('#species').click({ timeout: 20000 });
       await page.waitForFunction(() => document.querySelector('#species-sheet') && !document.querySelector('#species-sheet').hidden, null, { timeout: 20000, polling: 250 });
       await season;
@@ -927,13 +927,13 @@ if (existsSync(join(distDir, 'radar'))) {
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     let release = () => {};
     const gate = new Promise((r) => (release = r));
-    await page.route('**/atlas/model.bin', async (route) => {
+    await page.route('**/atlas/model.bin*', async (route) => {
       await gate;
       await route.continue();
     });
     let releaseList = () => {};
     const listGate = new Promise((r) => (releaseList = r));
-    await page.route('**/atlas/species.json', async (route) => {
+    await page.route('**/atlas/species.json*', async (route) => {
       await listGate;
       await route.continue();
     });

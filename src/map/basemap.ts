@@ -6,6 +6,7 @@ import { stateCollection } from '../core/grid';
 import type { Theme } from '../core/layer';
 import { isDark, onTheme, palette, recoloured } from '../theme';
 import { unpackGeo } from './unpackGeo';
+import { fileUrl } from '../core/files';
 
 const P = palette;
 
@@ -67,7 +68,7 @@ function want(zoom: number) {
   for (const name of names) {
     if (asked.has(name)) continue;
     asked.add(name);
-    fetch(new URL(`basemap/${name}.json`, document.baseURI).href)
+    fetch(fileUrl(`basemap/${name}.json`))
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();

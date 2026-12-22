@@ -8,11 +8,12 @@
  * day was like for one monarch on one milkweed.
  */
 import { weather, type Day } from './weather';
+import { fileUrl } from '../core/files';
 
 /** The nearest town or city label on the basemap within ~40 km, for the caption ("Near Peoria"). */
 let towns: Promise<[string, number, number][]> | null = null;
 async function nearTown(lng: number, lat: number): Promise<string | undefined> {
-  towns ??= fetch(new URL('basemap/detail.json', document.baseURI).href)
+  towns ??= fetch(fileUrl('basemap/detail.json'))
     .then((r) => (r.ok ? r.json() : { labels: [] }))
     .then((j) => ((j.labels ?? []) as [string, number, number, number, string][]).filter((l) => l[4] === 'city' || l[4] === 'town').map((l) => [l[0], l[1], l[2]] as [string, number, number]))
     .catch(() => []);
@@ -59,7 +60,7 @@ let front: Promise<[number, number, number, number][]> | null = null;
 async function usualArrival(lat: number, lng: number): Promise<{ doy: number; years: number } | null> {
   // rows are [id, year, doy, lat, lng, flags]; unconfirmed rows (flag 4) never set a first date; day of year is
   // counted as in a non-leap year, so every year lines up; a failed read is tried again next time
-  front ??= fetch(new URL('species/monarch/front.json', document.baseURI).href)
+  front ??= fetch(fileUrl('species/monarch/front.json'))
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((j) => ((j.sightings ?? []) as number[][]).filter((s) => !(s[5]! & 4)).map((s) => [s[1]!, noLeap(s[1]!, s[2]!), s[3]!, s[4]!] as [number, number, number, number]))
     .catch(() => ((front = null), []));

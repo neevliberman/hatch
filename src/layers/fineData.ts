@@ -1,4 +1,5 @@
 import { cellToChildren, cellToParent, splitLongToH3Index } from 'h3-js';
+import { fileUrl } from '../core/files';
 
 /**
  * Finer forecast hexes (res 5 and 6) for zoomed-in views, built by pipeline/replay/build_fine.py into public/fine/.
@@ -51,14 +52,13 @@ export const fineAvailable = () => typeof location !== 'undefined' && /^https?:$
 
 /** One species' finer hexes, in a folder next to the page ('fine/' for luna, 'fine-firefly/' for the firefly). */
 export function fineSource(dir: string) {
-  const base = () => new URL(dir, document.baseURI).href;
   let manifest: Promise<Manifest | null> | null = null;
   const levels = new Map<number, Promise<FineLevel | null>>();
   const modes = new Map<string, Promise<Uint8Array | null>>();
 
   const get = async (path: string): Promise<ArrayBuffer | null> => {
     try {
-      const r = await fetch(base() + path);
+      const r = await fetch(fileUrl(dir + path));
       return r.ok ? await r.arrayBuffer() : null;
     } catch {
       return null;

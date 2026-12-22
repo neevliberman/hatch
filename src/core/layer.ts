@@ -9,8 +9,6 @@ export interface Theme {
 
 export interface CaveatCard {
   title: string;
-  /** 'synthetic' is rendered with a loud warning style; 'normal' is the default. */
-  severity: 'normal' | 'synthetic';
   bullets: string[];
   /** A track record drawn above the bullets: a stamp per test (beat, tied, lost or untested), what it was tested on,
    * and a plain count. Then `act`, what to do about a loss, and small `notes` (what the stamps are measured against). */

@@ -1,6 +1,7 @@
 import type { LunaLayer } from './layers/lunaReplay';
 import type { Mode } from './layers/replayData';
 import { whenFront, whenLive } from './layers/liveData';
+import { fileUrl } from './core/files';
 
 /**
  * Every species Hatch can show, in menu order: the one list the species menu, the ?species= link and the loading
@@ -30,7 +31,7 @@ export interface SpeciesEntry {
 const lazy = (config: () => Promise<{ config: import('./layers/oneGeneration').SpeciesConfig }>, file: string): SpeciesEntry['load'] =>
   __BASEMAP__
     ? async (mode, onData, onLive) => {
-        const url = `${import.meta.env.BASE_URL}${file}`;
+        const url = fileUrl(file);
         const json = fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         const [{ config: cfg }, gen, data] = await Promise.all([config(), import('./layers/oneGeneration'), json]);
         if (!gen.isReplay(data)) return null;
@@ -46,7 +47,7 @@ const lazy = (config: () => Promise<{ config: import('./layers/oneGeneration').S
 const tracker = (config: () => Promise<{ config: import('./layers/frontLayer').FrontConfig }>, file: string): SpeciesEntry['load'] =>
   __BASEMAP__
     ? async (mode, _onData, onLive) => {
-        const url = `${import.meta.env.BASE_URL}${file}`;
+        const url = fileUrl(file);
         const json = fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         const [{ config: cfg }, front, data] = await Promise.all([config(), import('./layers/frontLayer'), json]);
         if (!front.isFront(data)) return null;
