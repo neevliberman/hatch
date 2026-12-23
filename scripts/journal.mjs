@@ -15,6 +15,7 @@ const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const out = process.argv[2] ?? 'screenshots/journal';
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+let slow = null; // paths the server takes its time over. (Done here and not with page.route: WebKit crashes when it leaves a page whose requests were held.)
 let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is already squeezed
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
@@ -23,7 +24,7 @@ const server = createServer((req, res) => {
   const body = readFileSync(file);
   const ext = extname(file);
   sent += ext === '.woff2' || ext === '.webp' ? body.length : gzipSync(body).length;
-  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body);
+  setTimeout(() => res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body), slow?.test(path) ? 1500 : 0);
 });
 await new Promise((r) => server.listen(0, r));
 const home = `http://localhost:${server.address().port}/journal/`;
@@ -248,7 +249,7 @@ const checks = {
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo('two quick Backs reach the map');
     await card();
-    await page.route(/exo\/species/, (r) => setTimeout(() => r.continue().catch(() => {}), 1500));
+    slow = /exo\/species/;
     await page.locator('#c-pick').click();
     await page.waitForTimeout(300);
     await page.goBack();
@@ -256,7 +257,7 @@ const checks = {
     await until(page, 'it has finished loading', () => !document.body.classList.contains('lifting'));
     await page.waitForTimeout(500);
     await upTo('and it stays away');
-    await page.unroute(/exo\/species/);
+    slow = null;
     await page.goto(home + MADISON);
     await settled(page, 'meadow');
     await page.locator('#play').click();
@@ -330,6 +331,7 @@ for (const engine of engines) {
     const began = Date.now();
     try {
       sent = 0;
+      slow = null;
       await page.goto(home + query);
       await until(page, 'the page is ready', () => document.body.classList.contains('ready'));
       const note = await steps(page);
