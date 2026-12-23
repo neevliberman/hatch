@@ -1,6 +1,11 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, evening: ten more insects in 3D, among them the first beetles (PREVIEW ONLY until Neev has seen the beetles)
+- Exo v3.3: seven moths, and the ladybird, firefly and tiger beetle. `exo/beetle.js` is new and fetched only when a beetle opens. The eyed click beetle is left out: the meadow has no drawing of it.
+- `join.js`: ten new rows in `SIZE` and `LOW`, measured like the others. The ladybird's and firefly's are set by eye to match the drawn body, because the drawings' long legs threw the measurement off.
+- `exo/exo.js`, one change to v3.3: on a finger a beetle is drawn at .68 (`fam().plan === 'beetle'`), so it looks smaller than the finger it stands on and its feet stay near the fingertip. By eye.
+
 ## 23 December, at-risk insects: where to look (PREVIEW ONLY, do not port until Neev has seen it)
 `rare.js`, `build_rare.py`, and `data/rare.json`, which is git-ignored: without it the row in "Which insect?" stays hidden.
 - "Which insect?" has one new row, "At risk, worth looking for": 36 insects with a common name and at least one area in the seven states. Typing a name finds them too.
