@@ -146,7 +146,6 @@ async function start(): Promise<void> {
   const invite = (on: boolean) => {
     if (on && invited) return;
     invited ||= !on;
-    if (on) say($('hint'), today >= COLD ? 'Tap your town. See who is asleep.' : 'Tap your town. See what is flying.');
     $('hint').classList.toggle('on', on);
   };
 
@@ -425,6 +424,7 @@ async function start(): Promise<void> {
     $('line').setAttribute('aria-live', playing || intro ? 'off' : 'polite');
     say($('line'), line);
     $('key').hidden = !inMeadow && cold && !intro;
+    say($('hint'), cold ? 'Tap your town. See who is asleep.' : 'Tap your town. See what is flying.');
     const missing = open ? open.data.likely.length + open.data.rare.length : 0;
     $('b-firsts').hidden = !(level === 'meadow' && missing && !cold);
     say($('b-firsts'), `${missing} firsts`);
@@ -663,6 +663,7 @@ async function start(): Promise<void> {
 
   let idle = 0;
   let pictured = '';
+  let frames = 0;
   const frame = (dt: number) => {
     time += dt;
     let drawn = 1;
@@ -719,7 +720,8 @@ async function start(): Promise<void> {
       night: night * p.dive, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
       snow: snowOn(s.day), low: low(s.day), seed: skySeed(spot ?? focus), drawn,
     };
-    if (scene.open || parade.here) shelf.work(5, (n) => scene.needs(n) || parade.needs(n));
+    // beside the map there is no hurry: a picture every third frame keeps the season running smoothly
+    if (scene.open || (parade.here && ++frames % 3 === 0)) shelf.work(5, (n) => scene.needs(n) || parade.needs(n));
     if (scene.open) {
       const was = scene.life.moment;
       scene.step(dt, s.day, s.insect);
