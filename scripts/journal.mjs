@@ -3,7 +3,7 @@
 // Env: PLAYWRIGHT_PATH, CHROMIUM, ENGINES (default "chromium,webkit"), ONLY (one check by name)
 // What needs no browser (dates, spacing, who is out, links) is tested by `npm run unit` instead.
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
@@ -31,6 +31,20 @@ const home = `http://localhost:${server.address().port}/journal/`;
 const MADISON = '?at=43.07,-89.40&date=2026-07-10';
 
 const problems = [];
+/** The biggest process under this one, MB: the page's own, as a phone would count it. Linux only. */
+function biggest() {
+  const kids = new Map();
+  for (const pid of readdirSync('/proc').filter((d) => /^\d+$/.test(d)))
+    try {
+      const status = readFileSync(`/proc/${pid}/status`, 'utf8');
+      const of = (key) => status.match(new RegExp(`^${key}:\\s+(\\S+)`, 'm'))?.[1];
+      const parent = of('PPid');
+      kids.set(parent, [...(kids.get(parent) ?? []), { pid, name: of('Name'), mb: Math.round(Number(of('VmHWM') ?? 0) / 1024) }]);
+    } catch {} // it ended while we looked
+  const below = (pid) => (kids.get(String(pid)) ?? []).flatMap((k) => [k, ...below(k.pid)]);
+  const most = below(process.pid).sort((a, b) => b.mb - a.mb)[0];
+  return most ? `, ${most.name} ${most.mb} MB` : '';
+}
 const state = (page) => page.evaluate(() => window.journal.store.get());
 /** Wait until the page says so; slow machines draw slowly, so by what happened, never by the clock. */
 const until = (page, what, fn, arg) =>
@@ -43,9 +57,10 @@ const settled = (page, level) =>
     const { store, scene, view } = window.journal;
     const s = store.get();
     const at = s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map';
-    const R = view()?.R;
-    const was = (window.lastR ??= []);
-    was.push(R);
+    const { R, time } = view() ?? {};
+    const was = (window.lastR ??= []); // one entry a drawn frame: on a slow machine several looks can fall between two frames
+    if (time !== window.lastTime) was.push(R);
+    window.lastTime = time;
     return at === l && (l === 'map' ? R > 4 : scene.open && scene.insects.length && scene.insects.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
   }, level);
 
@@ -84,6 +99,23 @@ const overlaps = (page) =>
     });
     return { bad, names: boxes.length };
   });
+
+/** From the map down to the monarch's card, by touch. */
+async function monarch(page) {
+  await settled(page, 'map');
+  const p = await onMap(page, 43.07, -89.4);
+  await page.touchscreen.tap(p.x, p.y);
+  await settled(page, 'meadow');
+  const tag = await page.locator('.tag.on', { hasText: 'Monarch' }).boundingBox();
+  await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
+  await settled(page, 'portrait');
+}
+const upTo = (page, what) => until(page, what, () => !window.journal.store.get().spot && !history.state.meadow && !document.querySelector('#creature.on'));
+/** Leave, and arrive at a meadow by its link. */
+async function anew(page) {
+  await page.goto(home + MADISON);
+  await settled(page, 'meadow');
+}
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const checks = {
@@ -229,44 +261,40 @@ const checks = {
     await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
     await settled(page, 'portrait');
   }],
-  // the hasty: Back twice out of the creature, Back while it still loads, up and down again while the season plays
+  // Quick hands on the Back button. Each ends by leaving the page, which must go as smoothly as arriving.
   hasty: ['all', PHONE, '?date=2026-07-10', async (page) => {
-    await settled(page, 'map');
-    const p = await onMap(page, 43.07, -89.4);
-    const upTo = (what) => until(page, what, () => !window.journal.store.get().spot && !history.state.meadow && !document.querySelector('#creature.on'));
-    const card = async () => {
-      await settled(page, 'map');
-      await page.touchscreen.tap(p.x, p.y);
-      await settled(page, 'meadow');
-      const tag = await page.locator('.tag.on', { hasText: 'Monarch' }).boundingBox();
-      await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
-      await settled(page, 'portrait');
-    };
-    await card();
+    await monarch(page);
     await page.locator('#c-pick').click();
     await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
     await page.waitForTimeout(600);
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
-    await upTo('two quick Backs reach the map');
-    await card();
+    await upTo(page, 'two quick Backs reach the map');
+    await anew(page);
+  }],
+  sooner: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await monarch(page);
     slow = /exo\/species/;
     await page.locator('#c-pick').click();
     await page.waitForTimeout(300);
     await page.goBack();
-    await upTo('Back while it loads reaches the map');
+    await upTo(page, 'Back while the creature loads reaches the map');
     await until(page, 'it has finished loading', () => !document.body.classList.contains('lifting'));
     await page.waitForTimeout(500);
-    await upTo('and it stays away');
+    await upTo(page, 'and it stays away');
     slow = null;
-    await page.goto(home + MADISON);
+    await anew(page);
+  }],
+  playing: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
     await page.locator('#play').click();
     await page.locator('#back').click();
     await settled(page, 'map');
+    const p = await onMap(page, 43.07, -89.4);
     await page.touchscreen.tap(p.x, p.y);
     await until(page, 'down again', () => window.journal.store.get().spot);
     await page.goBack();
-    await upTo('Back from a playing meadow reaches the map');
+    await upTo(page, 'Back from a playing meadow reaches the map');
+    await anew(page);
   }],
   sheets: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
@@ -329,6 +357,8 @@ for (const engine of engines) {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && !((name === 'offline' || name === 'worker') && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
+    let memory = '';
+    const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;
     try {
       sent = 0;
       slow = null;
@@ -336,11 +366,12 @@ for (const engine of engines) {
       await until(page, 'the page is ready', () => document.body.classList.contains('ready'));
       const note = await steps(page);
       if (errors.length) throw new Error(errors.join(' | '));
-      console.log(`ok   ${engine} ${name}${note ? `: ${note}` : ''} (${((Date.now() - began) / 1000).toFixed(0)} s)`);
+      console.log(`ok   ${engine} ${name}${note ? `: ${note}` : ''} (${((Date.now() - began) / 1000).toFixed(0)} s${memory})`);
     } catch (e) {
-      problems.push(`${engine} ${name}: ${e.message} ${errors.join(' | ')}`);
+      problems.push(`${engine} ${name}: ${e.message} ${errors.join(' | ')}${memory}`);
       console.log(`FAIL ${problems.at(-1)}`);
     }
+    clearInterval(watch);
     await page.screenshot({ path: `${out}/${engine}-${name}.png` }).catch(() => {});
     await context.close();
   }
