@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, night: "I saw one" counts
+No new screen; it is all in the insect's own note (`card()`).
+- After "I saw one": "You saw it Dec 23." and "Post your photo and it can turn to ink for everyone." Buttons: Undo, **Post it on iNaturalist**, More. For a "Never recorded here" insect: "It would be a first here."
+- The button opens `https://www.inaturalist.org/observations/new?taxon_id=...&observed_on_string=YYYY-MM-DD`. Both names are read by `new` in iNaturalist's own `observations_controller.rb`. No place is sent, on purpose: we only know the meadow's middle, and the photo or the person knows better. Nothing is sent until the visitor taps.
+- After the tap (`kept.mine[].sent = 1`): "Once others agree on the name, it turns to ink for everyone. Hatch looks every Monday." That is what `pipeline/atlas/weekly.py` does: research grade and an open licence only. Hatch cannot tell whether they finished posting, so the button stays as "Open the form again".
+- "Which insect?" says how many of yours are "not posted yet".
+- Fixed: a find made in the evening was dated tomorrow, because the day was taken in UTC (`today()`).
+
 ## 23 December, evening: what Neev saw on their iPhone
 **1. Names over the note** (`cast()`, `footGap()`, `measure()`, `foot.y`). The map's insects were placed from `innerHeight - 158`, which left out the phone's bottom inset. They are now placed from the note's real top edge, measured when the foot changes size, the window does, or the note's words do. The meadow's grid takes the inset off too. Long insect names shrink a little sooner, to clear the sound button.
 

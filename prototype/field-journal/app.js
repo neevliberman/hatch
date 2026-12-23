@@ -381,6 +381,7 @@ function pageAt(x, z) {
 /** Never recorded on this page, as of the day shown. A prediction that came true stops being one on the day of the photo. */
 const unseen = (s) => meadow.page.first.has(s) && !(meadow.page.found.get(s)?.doy <= day);
 const odds = (c) => (c > .94 ? 'almost certain' : c >= .15 ? `about ${Math.round(c * 10)} in 10` : `about 1 in ${Math.round(1 / c)}`);
+const today = () => { const t = new Date(), p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`; }, dayOf = (on) => (new Date(on) - Date.UTC(2026, 0, 0)) / 864e5;      // the day where you are, not in Greenwich
 const yours = (s) => kept.mine.find((m) => m.i === CAST[s].i && (!meadow || Math.hypot(X(m.lng) - at.x, Z(m.lat) - at.z) < data.near_km / 111));
 const inked = (s) => !!yours(s) || (meadow.page.found.has(s) ? !unseen(s) : meadow.cold ? meadow.seen[s].length > 0 && WINTER[CAST[s].name].as !== 'away' : lately(s) > 0 && !unseen(s));           // a first for the page stays in pencil, even if the next town has one
 function gather(first) {
@@ -509,7 +510,10 @@ function card(b) {
   if (meadow.cold) { const w = WINTER[sp.name], d = wakes(s); $('c-seen').textContent = w.say; $('c-expect').textContent = d ? `Expected out again around ${dateOf(d + 365)}.` : ''; $('c-log').hidden = true; }
   const now = lived(b); $('c-life').hidden = !LIFE[sp.name] || !!kept.lived; if (now) { if (now.stage === 'adult' && !meadow.cold) $('c-expect').textContent = now.say; else { $('c-seen').textContent = now.say; if (!meadow.cold) $('c-expect').textContent = ''; $('c-log').hidden = true; } }
   if (true1) { $('c-log').textContent = true1; $('c-log').hidden = false; }
-  const my = yours(s); $('c-mine').textContent = my ? 'You saw it. Undo' : 'I saw one'; $('c-inat').hidden = !my; $('b-page').hidden = !chance || meadow.cold; $('c-more').textContent = $('card').classList.contains('open') ? 'Less' : 'More'; $('c-wake').hidden = !meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
+  // a find of yours: what you saw, and how it becomes ink for everyone. The form opens with the insect and the day filled in; the place is left to your photo, because the meadow's middle is only near it
+  const my = yours(s); $('c-mine').textContent = my ? 'Undo' : 'I saw one'; $('c-inat').hidden = !my; if (my) {
+    $('c-seen').textContent = `You saw it ${dateOf(dayOf(my.on))}.${chance ? ' It would be a first here.' : ''}`; $('c-expect').textContent = my.sent ? 'Once others agree on the name, it turns to ink for everyone. Hatch looks every Monday.' : 'Post your photo and it can turn to ink for everyone.'; $('c-log').hidden = true; $('c-life').hidden = true;
+    $('c-inat').textContent = my.sent ? 'Open the form again' : 'Post it on iNaturalist'; $('c-inat').href = `https://www.inaturalist.org/observations/new?${new URLSearchParams({ taxon_id: row.taxon, observed_on_string: my.on })}`; } $('b-page').hidden = !chance || meadow.cold; $('c-more').textContent = $('card').classList.contains('open') ? 'Less' : 'More'; $('c-wake').hidden = !meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
 }
 
 // ------------------------------------------------------------------------------------------------ the season ribbon
@@ -814,7 +818,8 @@ function listen() {
   Chorus.scene({ day: (Math.round(day) - 1) % 365 + 1, night: nightTo > .5 ? .55 + .45 * night : .5 * night, singers });
 }
 $('b-ear').onclick = async () => { if (Chorus.playing) Chorus.off(); else await Chorus.on(); listen(); };
-$('c-mine').onclick = () => { const s = close.s, m = yours(s); if (m) kept.mine.splice(kept.mine.indexOf(m), 1); else kept.mine.push({ i: CAST[s].i, lng: LNG(at.x), lat: LAT(at.z), on: new Date().toISOString().slice(0, 10) }); keep(); card(close); words(); };
+$('c-inat').addEventListener('click', () => { const m = yours(close.s); if (m) { m.sent = 1; keep(); setTimeout(() => close && card(close), 600); } });
+$('c-mine').onclick = () => { const s = close.s, m = yours(s); if (m) kept.mine.splice(kept.mine.indexOf(m), 1); else kept.mine.push({ i: CAST[s].i, lng: LNG(at.x), lat: LAT(at.z), on: today() }); keep(); card(close); words(); };
 /** Every insect, to write on the label. In ink: photographed lately (here, or anywhere in the Midwest from the map), or seen by you. */
 const pics = new Map(), wanted = new Set(); let eye;
 function openWhat() {
@@ -822,9 +827,9 @@ function openWhat() {
   if (!here) for (let k = 0; k < data.n; k++) if (data.doy[k] <= day && (cold || data.doy[k] > day - data.lately)) lately1.add(data.sp[k]);
   const now = (s) => (cold ? 0 : here ? share(s, meadow.cell, day) / Math.max(1e-6, meadow.peak[s]) > .12 ? share(s, meadow.cell, day) : 0 : data.regional[s][clamp(Math.round((day - data.days[0]) / 8), 0, data.days.length - 1)]), dark = nightTo > .5, out = CAST.map((c, s) => now(s) * (!dark || c.n ? 1 : .01)), got = (s) => mine.has(CAST[s].i) || (here ? inked(s) : lately1.has(s));
   const rank = CAST.map((_, s) => s).filter((s) => !q || `${CAST[s].name} ${data.species[s].latin}`.toLowerCase().includes(q)).sort((a, b) => mine.has(CAST[b].i) - mine.has(CAST[a].i) || out[b] - out[a] || CAST[a].name.localeCompare(CAST[b].name));
-  $('mine-n').textContent = mine.size ? `You have seen ${mine.size} of ${CAST.length}.` : ''; $('mine-n').hidden = !mine.size; $('every').hidden = !!q || !(close || followed >= 0); $('firsts').hidden = !!q || !here || meadow.cold || !meadow.page.first.size; if (here) $('firsts').firstChild.textContent = `Never recorded ${meadow.place}`;
+  const due = kept.mine.filter((m) => !m.sent).length; $('mine-n').textContent = mine.size ? `You have seen ${mine.size} of ${CAST.length}.${due ? ` ${due} not posted yet.` : ''}` : ''; $('mine-n').hidden = !mine.size; $('every').hidden = !!q || !(close || followed >= 0); $('firsts').hidden = !!q || !here || meadow.cold || !meadow.page.first.size; if (here) $('firsts').firstChild.textContent = `Never recorded ${meadow.place}`;
   eye ||= new IntersectionObserver((l) => l.forEach((e) => (e.isIntersecting ? wanted.add(e.target) : wanted.delete(e.target))), { root: $('page').parentNode, rootMargin: '200px' }); eye.disconnect(); wanted.clear();
-  $('mine-l').replaceChildren(...rank.map((s) => { const c = CAST[s], d = document.createElement('button'), k = document.createElement('canvas'), n = document.createElement('span'), m = mine.get(c.i); k.width = k.height = 150; d.dataset.s = s; d.className = `${got(s) ? 'own' : ''} ${out[s] || cold ? '' : 'off'}`; n.textContent = c.name; d.append(k, n); if (m) { const i = document.createElement('i'); i.textContent = `you, ${dateOf((new Date(m.on) - Date.UTC(2026, 0, 0)) / 864e5)}`; d.append(i); } d.onclick = () => choose(s); eye.observe(d); return d; }));
+  $('mine-l').replaceChildren(...rank.map((s) => { const c = CAST[s], d = document.createElement('button'), k = document.createElement('canvas'), n = document.createElement('span'), m = mine.get(c.i); k.width = k.height = 150; d.dataset.s = s; d.className = `${got(s) ? 'own' : ''} ${out[s] || cold ? '' : 'off'}`; n.textContent = c.name; d.append(k, n); if (m) { const i = document.createElement('i'); i.textContent = `you, ${dateOf(dayOf(m.on))}`; d.append(i); } d.onclick = () => choose(s); eye.observe(d); return d; }));
   if (!rank.length) $('mine-l').textContent = 'Not drawn yet.';
   const run = openWhat.run = {}, some = () => { if (openWhat.run !== run || $('mine').hidden || $('sheet').hidden) return; const t = performance.now(); for (const d of wanted) { wanted.delete(d); eye.unobserve(d); thumb(d.firstChild, +d.dataset.s, d.classList.contains('own')); if (performance.now() - t > 9) break; } setTimeout(some, 30); }; some();
 }
