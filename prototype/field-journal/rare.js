@@ -25,7 +25,7 @@ const Rare = {
   months() { const m = Rare.open.months, n = m.map((k) => MONTHS[k - 1]); return m.length === 1 ? n[0] : m.every((k, i) => !i || k === m[i - 1] + 1) ? `${n[0]} to ${n.at(-1)}` : `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`; },
   note() {
     const s = Rare.open, n = s.areas.length, a = s.areas[Rare.at];
-    if (Rare.how) return 'Each circle is about 30 miles wide. Darker ranks higher. When tested, 1 in 10 already had a museum or agency record. The rest are unknown, not empty.';
+    if (Rare.how) return 'Each circle is about 30 miles wide. Darker ranks higher. When tested, about 1 in 10 already had a museum or agency record. The rest are unknown, not empty.';
     if (a) return `Around ${Rare.town(a[0], a[1])}. ${a[2] ? `Last on record here in ${a[2]}, but not on iNaturalist.` : 'Not on iNaturalist here yet.'}`;
     return `At risk. ${n > 1 ? `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n]} areas` : 'One area'} worth a look, ${Rare.months()}.`;
   },
