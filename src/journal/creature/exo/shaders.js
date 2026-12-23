@@ -105,7 +105,7 @@ export const wingFS = HEAD+KIT+`
 in vec2 vF,vUV; in vec3 vN,vW,vT; out vec4 o;
 uniform sampler2D uPat,uTint; uniform int uK; uniform vec3 uEye,uSun; uniform float uPx,uInk,uDraw,uGlow,uTime,uWild,uToned,uHue,uRoot;   // uRoot: how dark the wing's root is hatched
       // uHue 1: lift the photo's colours without letting blue fade to grey. uWild 1: colours come straight from the traced photo; 0: the monarch's own hand-mixed inks
-uniform vec3 cPaper,cInk,cLead; uniform float uThin;      // wings with bare, see-through membrane: 1 draws their solid parts, 2 the clear ones
+uniform vec3 cPaper,cInk,cLead; uniform float uThin; uniform vec4 uShine; uniform float uSmoke;      // uShine: colour made by the shape of the scales, flashing where the light bounces to you; uSmoke: how much dark ground flashes too. wings with bare, see-through membrane: 1 draws their solid parts, 2 the clear ones
 const float ROW=.088, WID=.066; 
 // Photo colours, lifted a little for paper: warm ones and blue ones each keep their own hue.
 vec3 lift(vec3 t,float k){ if(uToned>.5){ float m=max(max(t.r,max(t.g,t.b)),.01); k*=mix(1.22,1.,smoothstep(.12,.5,m)); return min(mix(pow(t,vec3(.80,.82,.86)*k),t*pow(m,.82*k-1.),uHue)*1.10,1.); } return mix(pow(t,vec3(.74,.78,1.02)*k),pow(t,vec3(1.15,.86,.60)*k),smoothstep(0.,.07,t.b-t.r)); }
@@ -130,6 +130,8 @@ void main(){
   float gr=fbm(vF*.55+float(uK)*9.)-.5, fine=vn(vF*7.)-.5;
   float dens=clamp(.90+gr*.55+fine*.10+pool*.30+(1.-day)*.35,0.,1.5);
   vec3 wash=pow(max(tint,vec3(.02)),vec3(dens)); wash=mix(wash,mix(vec3(1.,.62,.16),wash*vec3(1.12,1.,.78),uWild),back*uGlow*.45*(1.-K));
+  float flash=0.; if(uShine.a>0.&&under<.5){ float nh=max(dot(N,H),0.),cool=smoothstep(.02,.22,(tint.b-tint.r)/(max(tint.b,.02))),dim=1.-smoothstep(.16,.42,max(tint.r,max(tint.g,tint.b))); flash=uShine.a*max(cool,uSmoke*dim)*pow(smoothstep(.62,1.,nh),2.);
+    wash=mix(wash,wash*vec3(.96,.86,1.),cool*uShine.a*smoothstep(.92,.6,nh)); wash=mix(wash,1.-(1.-wash)*(1.-uShine.rgb*.75),flash); }      // seen aslant, layered scales turn towards violet and dim
   // ink arrives from the body outward, along the veins. The last push takes it to the tips of a wing longer than 50 mm
   float front=uInk*1.55+.5*smoothstep(.8,1.,uInk)-.22-(vF.y/52.+(fbm(vF*.35)-.5)*.34);
   float ink=smoothstep(0.,.05,front), wet=smoothstep(-.02,.05,front)*(1.-smoothstep(.05,.22,front))*step(uInk,.999);
@@ -173,6 +175,7 @@ void main(){
         if(uWild>.5) tc=lift(texture(uTint,tile(clamp(vUV+toUV*(at+(vec2(a,b)-.5)*.09),.002,.998),under)).rgb,mix(1.1,.72,uToned));   // neighbours swap colours a little, so spots end in a scatter of scales
         vec3 kc=mix(vec3(.13,.105,.115),vec3(.30,.29,.36),sheen*.55+.20*a);
         vec3 bc=mix(mix(tc*mix(mix(vec3(.80,.72,.62),vec3(.80,.79,.79),uHue),vec3(1.10,1.13,1.2),a*a*.8+.2*b),vec3(.95,.93,.87)*(.93+.09*a),w),kc,k);
+        bc=1.-(1.-bc)*(1.-uShine.rgb*flash*(.45+.6*b));
         bc=mix(mix(cPaper,cLead,.10+.55*k+.1*a),bc,ink);
         float rd=smoothstep(3.,9.,WID/26.*pxmm), rb=smoothstep(1.6,4.,WID/9.*pxmm)*(1.-rd);
         float rid=abs(fract((f+.012*sin(y*90.+a*9.))*mix(9.,26.,step(.5,rd))+.5)-.5)*2.;

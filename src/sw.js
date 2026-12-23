@@ -18,11 +18,15 @@ self.addEventListener('install', (e) => {
   // right ones: take them from the browser's HTTP cache rather than download all ~500 KB a second time. The rest (the
   // page, manifest, tab icons) keep their names across deploys, and that cache may still hold the previous deploy's for
   // ~10 minutes: 'no-cache' asks the server first, and an unchanged file comes back as a few bytes of "not modified".
-  // Someone who had the forecast map offline keeps it across a deploy.
-  e.waitUntil(
-    Promise.all([caches.open(CACHE), caches.match('forecast.html')]).then(([c, had]) => c.addAll([...HOME, ...(had ? FORECAST : [])].map(fresh))),
-  );
+  e.waitUntil(Promise.all([caches.open(CACHE), hadForecast()]).then(([c, had]) => c.addAll([...HOME, ...(had ? FORECAST : [])].map(fresh))));
 });
+// Someone who had the forecast map offline keeps it across a deploy. It is the only page that needs deck.gl, and that also tells a
+// cache from when it was the home page.
+const hadForecast = async () => {
+  for (const name of await caches.keys())
+    if (name.startsWith('hatch-') && (await (await caches.open(name)).keys()).some((r) => r.url.includes('/assets/deck-'))) return true;
+  return false;
+};
 const fresh = (u) => new Request(u, { cache: /^assets\/|\?v=/.test(u) ? 'default' : 'no-cache' });
 
 // The forecast map (src/main.ts) says when it is open: from then on it works offline too, even if this was its first visit.

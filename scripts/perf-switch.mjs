@@ -313,7 +313,7 @@ const firstRun = async (kind) => {
     await cdp.send('Profiler.start');
   }
   const fid = `${FIRST}-forecast-r4`;
-  await page.goto(kind === 'link' ? `${origin}/forecast.html?species=${FIRST}&noauto&date=06-15` : `${origin}/`);
+  await page.goto(kind === 'link' ? `${origin}/forecast.html?species=${FIRST}&noauto&date=06-15` : `${origin}/forecast.html`);
   const at = kind === 'link' ? (id) => window.__perf.drawnAt[id] : () => window.__perf.hexAt;
   await page.waitForFunction(at, fid, { timeout: 180000, polling: 250 });
   // And the longest long task in the AFTER ms after it (the first moments a reader would try the map).

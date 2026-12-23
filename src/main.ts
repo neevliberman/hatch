@@ -1423,6 +1423,7 @@ start();
 if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
-    void navigator.serviceWorker.ready.then((r) => r.active?.postMessage('forecast')); // keep this page for offline too (src/sw.js)
+    // Keep this page for offline too (src/sw.js): in the worker at work, and in the next one if a deploy has one waiting.
+    void navigator.serviceWorker.ready.then((r) => [r.active, r.waiting, r.installing].forEach((w) => w?.postMessage('forecast')));
   });
 }
