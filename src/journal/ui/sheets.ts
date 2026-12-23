@@ -81,10 +81,11 @@ export function wireSheets(on: Places): void {
   };
   // Asked for only here, on a tap. The page keeps no more of it than a meadow's place, to about a kilometer, and sends it nowhere.
   let asked = 0;
+  box.addEventListener('close', () => asked++); // an answer that comes later has nobody waiting for it
   $('near').onclick = () => {
     const mine = ++asked;
     const tell = (text: string) => mine === asked && say($('near-say'), text);
-    const waiting = () => mine === asked && box.open && !$('find').hidden;
+    const waiting = () => mine === asked && !$('find').hidden;
     if (!('geolocation' in navigator)) return tell('This browser cannot tell. Type your town.');
     tell('Looking...');
     navigator.geolocation.getCurrentPosition(

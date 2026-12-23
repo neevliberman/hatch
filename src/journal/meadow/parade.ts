@@ -64,8 +64,8 @@ export class Parade {
     // Beside it on a wide screen.
     const few = tall && dock - Math.max(below, 0) <= ROOM;
     const places = few ? 2 : 3;
-    show &&= tall ? s.w > NARROW : s.w > 1000;
     const cold = day >= COLD;
+    show &&= tall ? s.w > NARROW && !(few && cold && s.w < 500) : s.w > 1000; // a winter bed is larger than its insect
     const was = this.chosen;
     if (show && (Math.abs(day - was.day) > 2 || cold !== was.day >= COLD || dark !== was.dark || places !== was.places)) this.choose(day, dark, places, s);
     this.big = 300 * (few && s.w < 500 ? 0.7 : Math.min(1, s.h / 800));

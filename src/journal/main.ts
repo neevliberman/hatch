@@ -18,7 +18,7 @@ import { CAST } from './art/species.ts';
 import { drawSun } from './art/sun.ts';
 import { WINTER } from './art/winter.ts';
 import { Creature } from './creature/creature.ts';
-import { clockOf, EVENINGS, hoursOf } from './data/evenings.ts';
+import { canReplay, clockOf, EVENINGS, hoursOf } from './data/evenings.ts';
 import { fromSite, Journal } from './data/journal.ts';
 import { TOWNS } from './data/towns.ts';
 import { cameraMatrix } from './gl/gl.ts';
@@ -145,7 +145,7 @@ async function start(): Promise<void> {
   let focus: Point = home;
   let waking = false;
   let playing: { to: number; speed: number } | null = null;
-  let pinch: { from: number; began: Level } | null = null;
+  let pinch: { from: number; began: Level; follow: number | null } | null = null;
   let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
   let running = false; // the evening on the label runs by itself
@@ -156,7 +156,6 @@ async function start(): Promise<void> {
   let paintDay = -1;
   let changed = true;
   let v!: View;
-  let everywhere: { s: number; share: (cell: number, day: number) => number } | null = null;
 
   /** Where the camera is heading: it follows from the level alone. */
   const goal = (): number => {
@@ -241,13 +240,32 @@ async function start(): Promise<void> {
   function trail(s: number): void {
     takeOver();
     rest = fit;
+    if (document.activeElement?.classList.contains('beside')) $('w-what').focus({ preventScroll: true }); // the name just pressed goes away
+    if (s === store.get().follow) wantMap(s); // asked for again: perhaps it failed before
     store.set({ follow: s, ...(store.get().day < COLD ? { night: Boolean(CAST[s]!.n) } : {}) });
   }
+  let everywhere: { s: number; share: (cell: number, day: number) => number } | null = null;
+  /** Fetch the insect's map, unless it is the one on show. */
+  const wantMap = (s: number) => {
+    if (everywhere?.s === s) return;
+    journal.everywhere(s).then(
+      (share) => {
+        if (store.get().follow !== s) return; // another insect by now
+        everywhere = { s, share };
+        changed = true;
+      },
+      () => store.get().follow === s && tell('That map could not load. Check your connection and choose it again.'),
+    );
+  };
   /** Find an insect in this meadow. If it is not out on this day, the season goes to its best day here. */
   const seek = (s: number) => {
     const open = meadow();
-    if (!open) return;
     takeOver();
+    if (!open) {
+      // still on its way: openMeadow finishes this
+      sought = s;
+      return store.set({ insect: s });
+    }
     const { day } = store.get();
     const sp = CAST[s]!;
     const peak = open.data.peak[s]!;
@@ -373,7 +391,9 @@ async function start(): Promise<void> {
     } catch {
       if (opening !== spot) return;
       tell('That meadow could not load. Check your connection and tap again.');
+      const { insect } = store.get();
       rise();
+      if (insect !== null) store.set({ follow: insect });
     }
   };
   /** Put the evening on the label at its beginning, once it is here. */
@@ -396,7 +416,7 @@ async function start(): Promise<void> {
     });
     if (store.get().evening === null || evening()) return;
     store.set({ evening: null });
-    tell('That evening could not load. Check your connection and try again.');
+    tell(canReplay() ? 'That evening could not load. Check your connection and try again.' : 'This browser is too old to show the radar.');
   };
   store.watch((now, was) => {
     changed = true;
@@ -409,16 +429,7 @@ async function start(): Promise<void> {
     if (now.insect !== null && !waking && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
     if (now.follow !== was.follow) {
       dots.only = now.follow;
-      const s = now.follow;
-      if (s !== null && everywhere?.s !== s)
-        journal.everywhere(s).then(
-          (share) => {
-            if (store.get().follow !== s) return; // another insect by now
-            everywhere = { s, share };
-            changed = true;
-          },
-          () => store.get().follow === s && tell('That map could not load. Check your connection and try again.'),
-        );
+      if (now.follow !== null) wantMap(now.follow);
     }
     if (now.night !== was.night || now.night) showSun();
     if (now.insect !== was.insect) more = false;
@@ -476,6 +487,7 @@ async function start(): Promise<void> {
     }
     takeOver();
     clearTimeout(saving);
+    if ($<HTMLDialogElement>('sheet').open) closeSheet(); // it was about the page we are leaving
     if (entry().meadow && creature.back()) return; // a second quick press is already at the map's entry, and goes there
     if (entry().deep) return stepBack(); // Forward, to a close look long since over
     const to = fromLink(location.search, slugs);
@@ -527,6 +539,7 @@ async function start(): Promise<void> {
     const cold = s.day >= COLD;
     const open = meadow();
     const cl = document.body.classList;
+    const held = document.activeElement;
     cl.toggle('low', inMeadow);
     cl.toggle('close', level === 'portrait');
     cl.toggle('night', s.night);
@@ -560,6 +573,8 @@ async function start(): Promise<void> {
       $('card').focus({ preventScroll: true });
     }
     $('card').hidden = !card;
+    // what the keyboard was on may have gone: it goes on from the insect, or from the label
+    if (held instanceof HTMLElement && held !== document.body && !held.getClientRects().length) $(card ? 'card' : 'w-what').focus({ preventScroll: true });
   };
   /** The one thing worth knowing on this screen. */
   const tip = (s: State): Tip | null => {
@@ -599,7 +614,7 @@ async function start(): Promise<void> {
       const cell = journal.cells[at]!;
       if (isOut({ s: k, now: most, peak: journal.species[k]!.top })) {
         const where = placeName(TOWNS, cell.x, cell.z);
-        return { text: Math.abs(s.day - today) < 1.5 ? `Likeliest today ${where}.` : `Likeliest ${where} on this day.`, act: { text: 'Go there', go: () => land(cell.x, cell.z) } };
+        return { text: `Likeliest ${where}.`, act: { text: 'Go there', go: () => land(cell.x, cell.z) } };
       }
       const day = bestDay((d) => journal.regional(k, d), meta.days, meta.weeks);
       return {
@@ -608,7 +623,7 @@ async function start(): Promise<void> {
           text: 'See it then',
           go() {
             takeOver();
-            store.set({ day });
+            store.set({ day, night: Boolean(CAST[k]!.n) });
           },
         },
       };
@@ -633,12 +648,13 @@ async function start(): Promise<void> {
       takeOver();
       const n = evening();
       if (n) hold(n, share * n.last);
-      else store.set({ day: Math.round(lerp(FIRST_DAY, LAST_DAY, share)) }); // whole days: what the date says
+      else if (store.get().evening === null) store.set({ day: Math.round(lerp(FIRST_DAY, LAST_DAY, share)) }); // whole days: what the date says
     },
     nudge(days) {
       takeOver();
       const n = evening();
       if (n) return hold(n, Math.round(clamp(n.k, 0, n.last)) + (Math.abs(days) > 99 ? days : Math.sign(days)));
+      if (store.get().evening !== null) return; // on its way
       store.set({ day: Math.round(store.get().day) + days });
     },
     drop: save,
@@ -707,7 +723,7 @@ async function start(): Promise<void> {
     },
     swipe: walk,
     pinchStart() {
-      pinch = { from: R, began: levelOf(store.get()) };
+      pinch = { from: R, began: levelOf(store.get()), follow: store.get().follow };
       aim = null;
       if (!store.get().spot) pause();
     },
@@ -715,7 +731,7 @@ async function start(): Promise<void> {
       if (!pinch) return;
       let to = clamp(pinch.from * by, 0.05, fit * 1.05);
       const s = store.get();
-      if (s.spot && to > R_TILT * 0.7) store.set({ spot: null });
+      if (s.spot && to > R_TILT * 0.7) store.set({ spot: null, follow: pinch.follow });
       else if (!s.spot && to < R_TILT * 0.66) {
         const spot = journal.landing(under.x, under.z);
         if (spot) {
@@ -1001,7 +1017,8 @@ async function start(): Promise<void> {
     marks.push(...glows.place(v, nights.list, above && s.follow === null && s.evening === null && night > 0.6));
     towns.place(v, marks, s.night && s.evening === null);
     const n = evening();
-    nights.step(dt, n, running, still);
+    const others = s.follow === null && above;
+    if (n || others) nights.step(dt, n, running, still);
     if (n && Math.round(n.k * 4) !== clockAt) {
       clockAt = Math.round(n.k * 4);
       say($('date'), clockOf(n.evening, n.sweeps, n.k));
@@ -1012,13 +1029,13 @@ async function start(): Promise<void> {
     idle = scene.open || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
     // with only the insects beside the map moving, or the radar's evenings, every other frame is enough, and spares the battery
-    const lively = still ? running && n !== null : parade.here || (above && night > 0 && nights.list.length > 0);
+    const lively = still ? running && n !== null : parade.here || (n ? running : others && night > 0 && nights.list.length > 0);
     if (idle > 2 && (!lively || idle % 2)) return;
     if (p.tilt > 0.3) sky.draw(v);
     ground.draw(v);
     pen.draw(v);
     if (s.evening === null) dots.draw(v);
-    nights.draw(v, n);
+    if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
     scene.draw(v, s.insect);
     creature.step(clock, embodied());
     parade.draw(painter, screen, time, night);
@@ -1052,6 +1069,7 @@ async function start(): Promise<void> {
   };
 
   showSun();
+  showPlaying();
   resize();
   dots.only = store.get().follow;
   const first = store.get();

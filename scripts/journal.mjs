@@ -557,6 +557,39 @@ const checks = {
     await settled(page, 'meadow');
     await until(page, 'it is Chicago', () => /Chicago/.test(document.getElementById('where').textContent) && /at=41\.\d\d,-87\.\d\d&/.test(location.search));
   }],
+  // a slow or broken connection: what was asked for still happens, once, and not after the visitor has moved on
+  patience: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const pick = async (open, field, text, list) => {
+      await page.locator(open).click();
+      await page.locator(field).fill(text);
+      await page.locator(`${list} button`).first().click();
+    };
+    await page.route(/data\/species\//, (r) => r.abort());
+    await pick('#w-what', '#w', 'monarch', '#cast-l');
+    await until(page, 'it says the map could not load', () => /could not load/.test(document.getElementById('say').textContent));
+    await page.unroute(/data\/species\//);
+    await pick('#w-what', '#w', 'monarch', '#cast-l');
+    await until(page, 'choosing it again loads it', () => /Likeliest/.test(document.getElementById('tip').textContent));
+    await page.locator('#back').focus();
+    await page.keyboard.press('Enter');
+    await until(page, 'the keyboard goes on from the label', () => document.activeElement.id === 'w-what');
+
+    slow = /data\/(place|cell)\//;
+    await pick('#w-where', '#q', 'dulu', '#towns');
+    await pick('#w-what', '#w', 'monarch', '#cast-l');
+    await settled(page, 'portrait');
+    if (!/Monarch.*Duluth/s.test(await page.locator('#title').textContent())) throw new Error('the insect chosen on the way was forgotten');
+    slow = null;
+
+    await page.evaluate(() => (navigator.geolocation.getCurrentPosition = (found) => (window.found = () => found({ coords: { latitude: 41.88, longitude: -87.63 } }))));
+    await page.locator('#w-where').click();
+    await page.locator('#near').click();
+    await page.keyboard.press('Escape');
+    await page.locator('#w-where').click();
+    await page.evaluate(() => window.found());
+    if (!(await page.locator('#find').isVisible()) || !/Duluth/.test(await page.locator('#where').textContent())) throw new Error('a late answer took the visitor away');
+  }],
   // the night side of the map, and an evening when radar saw mayflies: the same label, line and arrow
   night: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
@@ -653,7 +686,7 @@ for (const engine of engines) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(['offline', 'worker', 'first'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(['offline', 'patience', 'worker', 'first'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
     let memory = '';
     const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;

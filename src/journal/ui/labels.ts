@@ -41,7 +41,7 @@ export class TownLabels {
     this.towns.forEach((t, k) => {
       const { x, y } = project(v.camera, t.x, 0, t.z, v.w, v.h);
       const on =
-        k < most && x > 0 && x + t.wide < v.w && y > 90 && y < v.h - 100 &&
+        k < most && x > 0 && x + t.wide < v.w && y > 90 && y < v.h - (v.h > v.w ? 170 : 100) &&
         !taken.some((o) => x < o.x + o.wide && o.x < x + t.wide && Math.abs(o.y - y) < 20);
       if (on) taken.push({ x, y, wide: t.wide });
       t.el.style.opacity = on ? '1' : '0';

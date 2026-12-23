@@ -29,7 +29,7 @@ export function fitDistance(s: Screen): number {
 }
 /** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
 export function portraitDistance(s: Screen, size: number): number {
-  const free = isShort(s) ? 1 : (s.h - 367) / s.h; // between the header and the card, at their tallest on a small phone
+  const free = isShort(s) ? 1 : (s.h - 395) / s.h; // between the header and the card, at their tallest on a small phone
   return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, free)), 0.05, R_MEADOW * 0.72);
 }
 /** Map units covered by one pixel at the centre of the screen. */

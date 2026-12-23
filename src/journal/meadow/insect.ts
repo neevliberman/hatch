@@ -54,7 +54,7 @@ export class Insect {
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
     this.length = winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : length;
-    this.frame = winter ? 0.19 : this.length;
+    this.frame = winter ? 0.21 : this.length;
   }
 
   get noise(): number {

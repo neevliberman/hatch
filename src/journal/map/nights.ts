@@ -85,14 +85,11 @@ export class Nights {
     })();
     return this.asking;
   }
-  get complete(): boolean {
-    return this.list.length === EVENINGS.length;
-  }
 
-  /** `open`: the one on the label; it runs only when `playing`. */
+  /** `open`: the one on the label; it runs only when `playing`, and the others wait. */
   step(dt: number, open: Night | null, playing: boolean, still: boolean): void {
     for (const n of this.list) {
-      if (n === open ? !playing : still) continue;
+      if (open ? n !== open || !playing : still) continue;
       n.k += (dt * (n.last - n.sweeps.start)) / LOOP;
       if (n.k > n.last + REST) n.k = n.sweeps.start;
     }
