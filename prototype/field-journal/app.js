@@ -515,7 +515,7 @@ function words() {
   $('date').textContent = dateOf(day);
   if (Rto < 1 && meadow) { const l = meadow.here, n = l.filter(inked).length, m = l.length - n;
     $('where').textContent = meadow.place; $('line').textContent = meadow.cold ? `${l.length} asleep. Butterflies ${soon(firstWings())}.` : !l.length ? (nightTo > .5 ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.') : m ? `${n} of ${l.length} photographed lately` : `All ${l.length} photographed lately`; }
-  else { $('where').textContent = followed >= 0 ? CAST[followed].name : day >= COLD ? 'Asleep till spring' : 'Midwest insects'; $('line').textContent = day >= COLD && followed < 0 ? `${CAST.length} insects are hiding here.` : ''; }
+  else { $('where').textContent = followed >= 0 ? CAST[followed].name : day >= COLD ? 'Asleep till spring' : 'Midwest insects'; $('line').textContent = day >= COLD && followed < 0 ? `${CAST.filter((c) => WINTER[c.name].as !== 'away').length} insects are hiding here.` : ''; }
   const low1 = Rto < 1 && meadow, room = innerWidth - (low1 ? 186 : 188); $('where').style.fontSize = `${Math.min(low1 ? 27 : 31, room / $('where').textContent.length * 2.35).toFixed(1)}px`; $('key').hidden = !low1 && day >= COLD;
   $('more').hidden = !(Rto < 1 && meadow && meadow.leaves > 1 && !close); if (meadow) $('more-n').textContent = `${meadow.leaf + 1} of ${meadow.leaves}`;
    $('now').textContent = `back to ${dateOf(TODAY)}`; $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro; listen();
