@@ -269,6 +269,14 @@ const checks = {
     await page.waitForTimeout(600);
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo(page, 'two quick Backs reach the map');
+    await page.waitForTimeout(600); // the creature has faded and stopped; leaving in the middle of it is the next check
+    await anew(page);
+  }],
+  leaving: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await monarch(page);
+    await page.locator('#c-pick').click();
+    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
+    await page.waitForTimeout(600);
     await anew(page);
   }],
   sooner: ['all', PHONE, '?date=2026-07-10', async (page) => {

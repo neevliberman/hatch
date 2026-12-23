@@ -50,9 +50,11 @@ async function start(): Promise<void> {
   // Leaving: hand the graphics memory back at once. The browser may keep the page for its Back button, pictures and all, and a phone
   // has room for few of those. If it is brought back, it starts again from its link.
   let left = false;
+  let dropCreature = () => {};
   addEventListener('pagehide', () => {
     left = true;
-    for (const c of [canvas, document.getElementById('creature')?.shadowRoot?.querySelector('canvas')]) c?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    dropCreature();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   });
   addEventListener('pageshow', () => left && location.reload());
   const [journal, base] = await Promise.all([
@@ -78,6 +80,7 @@ async function start(): Promise<void> {
   const towns = new TownLabels(base.cities);
   const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
   const creature = new Creature(meta, () => store.get());
+  dropCreature = () => creature.drop();
 
   let screen: Screen = { w: innerWidth, h: innerHeight };
   let ratio = Math.min(devicePixelRatio, 2);

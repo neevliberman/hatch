@@ -83,6 +83,12 @@ export class Creature {
     return true;
   }
 
+  /** The page is being left: stop drawing and hand the graphics memory back, whatever it was in the middle of. */
+  drop(): void {
+    this.exo?.stop();
+    this.host?.shadowRoot?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
   async enter(s: number, at: PickedUp): Promise<void> {
     const body = BODIES.get(s);
     if (!body || this.open) return;
