@@ -92,6 +92,8 @@ export type Level = 'map' | 'meadow' | 'portrait';
 /** Where a finished pinch comes to rest: on in the direction it was going. `ratio` is the distance now over the distance when the
  *  fingers landed: above 1 they moved together (out, up a level). */
 export function restAt(level: Level, R: number, ratio: number, began: Level): Level | 'stay' {
+  // the map was as close as it goes, and they still went in: down, also by one notch of a wheel at a time
+  if (level === 'map' && ratio < 0.92 && R / ratio < R_MIN_MAP * 1.05) return 'meadow';
   if (R > R_TILT) return 'stay';
   if (ratio > 1.08) return began === 'portrait' && R < R_MEADOW * 1.6 ? 'meadow' : 'map';
   if (ratio < 0.92 || R < 1) return level === 'map' ? 'stay' : level;

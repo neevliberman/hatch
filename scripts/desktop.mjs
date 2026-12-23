@@ -2922,7 +2922,12 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, null, { timeout: 30000, polling: 250 });
       const blank = await ctx.newPage(); // the browser stays open with no Hatch tab
       await page.close();
-      await blank.waitForTimeout(1500);
+      // that takes a moment, longer on a slow machine: ask the workers themselves, as a page here would be one more tab
+      const caught = async () => {
+        for (const w of ctx.serviceWorkers()) if ((await w.evaluate(() => caches.keys()).catch(() => [])).join() === 'hatch-bbbbbbbbbbbb') return true;
+        return false;
+      };
+      for (let k = 0; k < 100 && !(await caught()); k++) await blank.waitForTimeout(300);
       down = true;
       const again = await ctx.newPage();
       await again.goto(`http://127.0.0.1:${site.address().port}/forecast.html?noauto`);

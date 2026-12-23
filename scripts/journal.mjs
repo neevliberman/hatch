@@ -366,6 +366,16 @@ const checks = {
     await settled(page, 'meadow');
     for (let k = 0; k < 4; k++) await page.mouse.wheel(0, 90);
     await settled(page, 'map');
+    // turned one notch at a time, it goes to the same meadow
+    const q = await onMap(page, 40, -83);
+    await page.mouse.move(q.x, q.y);
+    for (let k = 0; k < 12 && !(await state(page)).spot; k++) {
+      await page.mouse.wheel(0, -90);
+      await page.waitForTimeout(700);
+    }
+    await settled(page, 'meadow');
+    const { lat, lng } = await page.evaluate(() => window.journal.at());
+    if (Math.hypot(lat - 40, lng + 83) > 0.4) throw new Error(`notch by notch the map slid to ${lat.toFixed(2)}, ${lng.toFixed(2)}`);
   }],
   // The season line under a finger: like a video's, it moves from where it is.
   line: ['all', PHONE, '?date=2026-07-10', async (page) => {

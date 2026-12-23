@@ -67,6 +67,9 @@ test('the zoom is one smooth line from map to portrait', () => {
 
 test('a finished pinch goes on the way it was going', () => {
   assert.equal(restAt('map', 12, 1.4, 'map'), 'stay', 'the map rests anywhere');
+  assert.equal(restAt('map', 3.3, 0.75, 'map'), 'meadow', 'in, from as close as the map goes, is down: one notch of a wheel is enough');
+  assert.equal(restAt('map', 4.3, 0.98, 'map'), 'stay', 'a wobble there is not');
+  assert.equal(restAt('map', 3.5, 0.5, 'map'), 'stay', 'nor is a zoom that only just gets there');
   assert.equal(restAt('meadow', 0.5, 1.5, 'meadow'), 'map', 'any pinch out of a meadow goes up');
   assert.equal(restAt('portrait', 0.3, 1.5, 'portrait'), 'meadow', 'and out of a portrait to its meadow');
   assert.equal(restAt('meadow', 1.5, 0.5, 'map'), 'meadow');
