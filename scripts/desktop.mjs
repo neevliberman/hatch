@@ -1616,20 +1616,27 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await toWhole();
       }
       // A quick double tap on the picked group zooms into that group, once.
-      g = await pickGroup();
-      s0 = await scale();
       // Sent from inside the page (a driven tap can lag half a second in software GL): the first tap zooms into the
-      // picked group, the second lands on the first frame the view has moved, mid-flight.
-      await page.waitForTimeout(700);
-      await page.evaluate(([[x, y], type]) => new Promise((done) => {
-        const cv = document.querySelector('.tol-canvas');
-        const tap = () => ['pointerdown', 'pointerup'].forEach((t) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: type, isPrimary: true, bubbles: true, clientX: x, clientY: y })));
-        const s0 = Number(cv.dataset.scale);
-        tap();
-        let frames = 0;
-        const next = () => (Number(cv.dataset.scale) > s0 * 1.02 || ++frames > 120 ? (tap(), done()) : requestAnimationFrame(next));
-        requestAnimationFrame(next);
-      }), [g.at.map(Math.round), phone ? 'touch' : 'mouse']);
+      // picked group, the second lands on the first frame the view has moved, mid-flight. One drawn frame can take longer than
+      // a double tap lasts (320 ms); then these were two single taps, so try again.
+      for (let tries = 1; ; tries++) {
+        g = await pickGroup();
+        s0 = await scale();
+        await page.waitForTimeout(700);
+        const gap = await page.evaluate(([[x, y], type]) => new Promise((done) => {
+          const cv = document.querySelector('.tol-canvas');
+          const tap = () => ['pointerdown', 'pointerup'].forEach((t) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: type, isPrimary: true, bubbles: true, clientX: x, clientY: y })));
+          const s0 = Number(cv.dataset.scale);
+          const began = performance.now();
+          tap();
+          let frames = 0;
+          const next = () => (Number(cv.dataset.scale) > s0 * 1.02 || ++frames > 120 ? (tap(), done(performance.now() - began)) : requestAnimationFrame(next));
+          requestAnimationFrame(next);
+        }), [g.at.map(Math.round), phone ? 'touch' : 'mouse']);
+        if (gap < 300 || tries === 5) break;
+        await settle();
+        await toWhole();
+      }
       await zoomedFrom(s0, `a double tap on ${g.b}`);
       await settle();
       if ((await card()) !== g.b) fail(`a double tap on the picked ${g.b} went on to ${await card()}`);

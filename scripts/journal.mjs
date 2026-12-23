@@ -338,6 +338,8 @@ const checks = {
     await settled(page, 'portrait');
   }],
   // Quick hands on the Back button, and leaving the page in the middle of things.
+  // `hasty` does not go on to another page: Playwright's WebKit crashes on any page left after two quick Backs, a bare JSON file too
+  // (tried on GitHub, 23 December 2026).
   hasty: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
     await page.locator('#c-pick').click();
@@ -346,42 +348,6 @@ const checks = {
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo(page, 'two quick Backs reach the map');
   }],
-  // What takes WebKit down when a page is left after two quick Backs: ours or its own? Reported, not judged.
-  ...Object.fromEntries(Object.entries({
-    bare: async (page) => {
-      await page.goto(home + 'data/base.json');
-      await page.evaluate(() => (history.pushState(1, '', '?a'), history.pushState(2, '', '?b')));
-      await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
-      await page.waitForTimeout(1500);
-    },
-    still: async (page) => {
-      await settled(page, 'map');
-      await page.evaluate(() => (history.pushState(history.state, '', location.href), history.pushState(history.state, '', location.href)));
-      await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
-      await page.waitForTimeout(1500);
-    },
-    once: async (page) => {
-      await monarch(page);
-      await page.locator('#c-pick').click();
-      await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
-      await page.waitForTimeout(600);
-      await page.goBack();
-      await page.waitForTimeout(1500);
-    },
-    twice: async (page) => {
-      await monarch(page);
-      await page.locator('#c-pick').click();
-      await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
-      await page.waitForTimeout(600);
-      await page.goBack();
-      await page.waitForTimeout(1500);
-      await page.goBack();
-      await page.waitForTimeout(1500);
-    },
-  }).map(([name, steps]) => [`trial-${name}`, ['webkit', PHONE, '?date=2026-07-10', async (page) => {
-    await steps(page);
-    return anew(page).then(() => 'left well', (e) => `LEFT BADLY: ${e.message.split('\n')[0]}`);
-  }]])),
   leaving: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
     await page.locator('#c-pick').click();
