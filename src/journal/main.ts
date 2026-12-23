@@ -166,6 +166,8 @@ async function start(): Promise<void> {
   };
   /** Where the label starts, pixels. */
   const labelTop = () => $('title').getBoundingClientRect().top;
+  /** The phone's own margin at the foot, pixels. */
+  const footGap = () => parseFloat(getComputedStyle($('dock')).paddingBottom) - 8;
   /** The open meadow, if it is the one asked for: while the next one loads, the last is still on screen. */
   const meadow = () => (scene.open && scene.open.spot === store.get().spot ? scene.open : null);
   /** The evening on the label, once it is here. */
@@ -206,6 +208,7 @@ async function start(): Promise<void> {
 
   // ---- going places ----
   const play = (to = LAST_DAY, speed = 16) => {
+    gliding = null;
     playing = { to, speed };
     showPlaying();
   };
@@ -217,7 +220,15 @@ async function start(): Promise<void> {
   /** The visitor takes the season into their own hands: whatever was moving it stops. */
   const takeOver = () => {
     revealing = null;
+    gliding = null;
     if (playing) pause();
+  };
+  /** The season runs to a day by itself, in half a second. */
+  let gliding: number | null = null;
+  const glide = (day: number) => {
+    takeOver();
+    if (still) store.set({ day });
+    else gliding = day;
   };
   const showPlaying = () => {
     const one = store.get().evening !== null;
@@ -383,7 +394,7 @@ async function start(): Promise<void> {
     try {
       const data = await journal.meadow(spot);
       if (opening !== spot) return; // somewhere else by now
-      scene.enter(spot, data, screen, labelTop());
+      scene.enter(spot, data, screen, labelTop(), footGap());
       changed = true;
       if (sought !== null && sought === store.get().insect) seek(sought);
       sought = null;
@@ -647,9 +658,20 @@ async function start(): Promise<void> {
     changed = true;
     showPlaying();
   };
-  const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), meta.year, today, {
-    drag(share) {
+  const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), $('date'), meta.year, today, {
+    grab() {
       takeOver();
+      const n = evening();
+      if (n) hold(n, n.k);
+      changed = true; // the handle grows
+      return n ? clamp(n.k / n.last) : (store.get().day - FIRST_DAY) / (LAST_DAY - FIRST_DAY);
+    },
+    tap(share) {
+      const n = evening();
+      if (n) hold(n, share * n.last);
+      else if (store.get().evening === null) glide(Math.round(lerp(FIRST_DAY, LAST_DAY, share)));
+    },
+    drag(share) {
       const n = evening();
       if (n) hold(n, share * n.last);
       else if (store.get().evening === null) store.set({ day: Math.round(lerp(FIRST_DAY, LAST_DAY, share)) }); // whole days: what the date says
@@ -661,7 +683,10 @@ async function start(): Promise<void> {
       if (store.get().evening !== null) return; // on its way
       store.set({ day: Math.round(store.get().day) + days });
     },
-    drop: save,
+    drop() {
+      changed = true;
+      save();
+    },
   });
   const season = (s: State): Season => {
     const open = meadow();
@@ -844,8 +869,7 @@ async function start(): Promise<void> {
     if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
   };
   $('now').onclick = () => {
-    takeOver();
-    store.set({ day: today });
+    glide(today);
     $('ribbon').focus({ preventScroll: true }); // the button goes away
   };
   kept.watch(() => (changed = true));
@@ -897,7 +921,7 @@ async function start(): Promise<void> {
     if (rest === was || rest > fit) rest = fit;
     if (R === was) R = fit;
     sharpen();
-    if (scene.open) scene.resize(screen, labelTop());
+    if (scene.open) scene.resize(screen, labelTop(), footGap());
     changed = true;
   };
   /** As many dots as `ratio` says. */
@@ -907,6 +931,9 @@ async function start(): Promise<void> {
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
   addEventListener('resize', resize);
+  let foot = innerHeight; // where the note starts, from the top of the screen
+  const feet = new ResizeObserver(() => (foot = $('tip').getBoundingClientRect().top));
+  for (const id of ['tip', 'dock']) feet.observe($(id));
 
   // ---- every frame ----
   const seen = new Float32Array(journal.cells.length);
@@ -963,6 +990,15 @@ async function start(): Promise<void> {
       }
     }
     runReveal(dt);
+    if (gliding !== null) {
+      const day = lerp(store.get().day, gliding, follow(9, dt));
+      const there = Math.abs(day - gliding) < 0.4;
+      store.set({ day: there ? gliding : day });
+      if (there) {
+        gliding = null;
+        save();
+      }
+    }
     if (playing) {
       const day = Math.min(playing.to, store.get().day + playing.speed * clock);
       store.set({ day });
@@ -1015,11 +1051,12 @@ async function start(): Promise<void> {
     const above = !s.spot && !intro && p.dive < 0.05 && R > 2; // the map's own marks
     const wide = !scene.open && !s.spot && s.follow === null && s.evening === null && R > fit * (intro && screen.w > screen.h ? 0.88 : 0.8);
     const south = screen.h / 2 + (7 - home.z) / unitsPerPixel(screen, fit); // where Kentucky starts, with the map at rest
-    parade.step(dt, s.day, s.night, wide, screen, south);
+    parade.step(dt, s.day, s.night, wide, screen, south, foot);
     names.place(scene, v, s.day, s.insect !== null);
-    const marks = rings.place(v, s.day, above && s.follow === null && !s.night);
+    const marks = rings.place(v, s.day, above && s.follow === null && !s.night, foot);
     marks.push(...glows.place(v, nights.list, above && s.follow === null && s.evening === null && night > 0.6));
-    towns.place(v, marks, s.night && s.evening === null);
+    marks.push(...parade.taken());
+    towns.place(v, marks, s.night && s.evening === null, foot);
     const n = evening();
     const others = s.follow === null && above;
     if (n || others) nights.step(dt, n, running, still);

@@ -339,17 +339,26 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
 
   // ---------- how it holds itself ----------
   // Legs are directions, not points, so a joint can turn but nothing ever stretches. The shin's slope is solved so that every standing foot meets the ground.
-  const poses = F.legs.map(leg => { const ends = d => leg.parts.reduce((o, [L], j) => add(o, unit3(d[j]), L), leg.root), st = leg.stand.map(d => [...d]); let a = -4, b = 3; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; st[2][1] = m; ends(st)[1] < F.ground ? a = m : b = m } return { plate: leg.plate.map(unit3), fly: leg.fly.map(unit3), stand: st.map(unit3) } });
+  // A fingertip is narrower than the bee is long, so on it the legs draw in and clasp: `grip` is where each ankle goes, and which way the foot
+  // then lies along the skin. The joints between are found by reaching from both ends in turn, starting from how the leg stands on the flat.
+  const clasp = (leg, st) => {
+    const [ankle, foot] = leg.grip, L = leg.parts.map(p => p[0]), hip = add(leg.root, unit3(st[0]), L[0]), J = [hip]; for (let j = 1; j < 4; j++) J.push(add(J[j - 1], unit3(st[j]), L[j]));
+    for (let n = 0; n < 60; n++) { J[3] = ankle; for (let j = 2; j >= 0; j--) J[j] = add(J[j + 1], unit3(add(J[j], J[j + 1], -1)), L[j + 1]); J[0] = hip; for (let j = 1; j < 4; j++) J[j] = add(J[j - 1], unit3(add(J[j], J[j - 1], -1)), L[j]) }
+    return [unit3(st[0]), ...[1, 2, 3].map(j => unit3(add(J[j], J[j - 1], -1))), unit3(foot)];
+  };
+  const poses = F.legs.map(leg => { const ends = d => leg.parts.reduce((o, [L], j) => add(o, unit3(d[j]), L), leg.root), st = leg.stand.map(d => [...d]); let a = -4, b = 3; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; st[2][1] = m; ends(st)[1] < F.ground ? a = m : b = m } return { plate: leg.plate.map(unit3), fly: leg.fly.map(unit3), stand: leg.grip ? clasp(leg, st) : st.map(unit3) } });
   const V = { ph: 0, open: 0, breath: 0, t: 0, fold: 0, flex: [0, 0, 0, 0], feather: 0, idle: 0 }, bones = [new Float32Array(16 * BONES), new Float32Array(16 * BONES)], wm = [0, 1, 2, 3].map(() => new Float32Array(16));
   const blend = (a, b, t) => { const x = unit3(mix3(a.slice(0, 3), b.slice(0, 3), t)), z0 = mix3(a.slice(8, 11), b.slice(8, 11), t), z = unit3(add(z0, x, -dot(x, z0))); return frame(x, cross(z, x), z, mix3(a.slice(12, 15), b.slice(12, 15), t)) };
   const wingFrame = (span, lead, o) => { const x = unit3(span), z = unit3(add(lead, x, -dot(x, lead))); return frame(x, cross(z, x), z, o) };
   // The hooks tie the hindwing to the forewing's hind edge, so in the air the pair is one sheet: the hindwing is placed in the forewing's frame.
   const hooked = (() => { const [x, z, a] = W.hooked, c = Math.cos(a), s = Math.sin(a); return frame([c, 0, s], [0, 1, 0], [-s, 0, c], [x, -.03, z]) })();
 
+  const WASH = [[.4, -.6, .6], [.55, -.3, .8], [-.25, .35, .9], [-.3, .6, .6], [-.2, .3, .8]];
   function move(S, dt) {
     const life = ease(0, 1, S.life), sit = ease(0, 1, S.perch), t = V.t = S.t, calm = ease(1.06, 1.45, S.Z);
-    V.breath = .018 * Math.max(0, Math.sin(t * 3.4)) ** 2 * life * lerp(.35, 1, sit) * (1 - calm);                    // bees pump air by telescoping the abdomen
-    V.fold += (ease(.55, 1, S.perch) - V.fold) * (1 - Math.exp(-7 * dt)); const up = [0, Math.cos(W.plane), Math.sin(W.plane)], fwd = [0, -Math.sin(W.plane), Math.cos(W.plane)];
+    V.breath = lerp(.018, .045, sit) * Math.max(0, Math.sin(t * 3.4)) ** 2 * life * lerp(.35, 1, sit) * (1 - calm);                    // bees pump air by telescoping the abdomen
+    V.fold += (ease(.45, .95, S.perch) - V.fold) * (1 - Math.exp(-10 * dt)); const wash = sit * (1 - calm) * (1 - S.sip) * ease(.62, .8, Math.sin(S.held * 1.05 - 1.2));      // every few seconds the forelegs draw the antennae down and through their combs
+    const up = [0, Math.cos(W.plane), Math.sin(W.plane)], fwd = [0, -Math.sin(W.plane), Math.cos(W.plane)];
     for (const i of [0, 1]) {
       // One beat: the wing sweeps fore and aft in a tilted plane, and flips over at each end so that its front edge always leads (Dudley & Ellington 1990).
       const p = S.ph + i * .04, sw = W.middle + W.sweep / 2 * Math.cos(p), lift = W.lift + .07 * Math.cos(2 * p + .4), flip = Math.tanh(2.4 * Math.sin(p + W.early)) / Math.tanh(2.4), at = Math.PI / 2 + W.pitch * flip;
@@ -362,12 +371,12 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
     const nod = F.head.nod, headM = tilt(lerp(nod.plate, lerp(nod.fly, nod.stand, sit), life) + S.ant[1] * .12 + .02 * Math.sin(t * .9) * life * (1 - calm) - .12 * S.sip, F.head.at);
     [1, -1].forEach((s, i) => {
       const B = bones[i], at = (k, m) => B.set(m, 16 * k), A = F.antenna; at(THORAX, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0])); at(ABDOMEN, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0])); at(HEADB, headM);
-      const feel = (.10 * Math.sin(t * 2.1 + i * 1.7) + .06 * Math.sin(t * 4.7 + i * 3)) * life * (1 - calm), sc = along(put(headM, A.at), turn(headM, add(A.scapeDir, [S.antOpen * .05 + feel * .5, feel, -S.ant[1] * .4])), [0, 0, 1]), elbow = put(sc, [0, 0, A.scape - .02]); at(SCAPE, sc);
-      at(LASH, along(elbow, add(mix3(A.plate, A.whip, life), [feel - s * S.ant[0] * .5, S.ant[1] * .6 + feel, 0]), [0, 1, .2]));
+      const feel = (.10 * Math.sin(t * 2.1 + i * 1.7) + .06 * Math.sin(t * 4.7 + i * 3)) * life * (1 - calm) * (1 + 1.4 * sit), sc = along(put(headM, A.at), turn(headM, add(A.scapeDir, [S.antOpen * .05 + feel * .5, feel - .7 * wash, -S.ant[1] * .4])), [0, 0, 1]), elbow = put(sc, [0, 0, A.scape - .02]); at(SCAPE, sc);
+      at(LASH, along(elbow, add(mix3(A.plate, A.whip, life), [feel - s * S.ant[0] * .5, S.ant[1] * .6 + feel - (.75 + .2 * Math.sin(t * 8 + i)) * wash, 0]), [0, 1, .2]));
       at(JAW, times(headM, (a => frame([Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [0, 0, 0]))(.05 * S.sip)));
       const G = F.tongue, td = mix3(G.rest, G.sip, S.sip), tm = along(put(headM, G.at), turn(headM, td), turn(headM, [0, 0, 1])), slide = lerp(.1, G.out * (.8 + .2 * Math.sin(t * 9)), S.sip); at(TONGUE, tm); at(GLOSSA, times(tm, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, slide])));
       F.legs.forEach((leg, k) => { let o = leg.root; const q = poses[k]; leg.parts.forEach(([L], j) => {
-        let d = mix3(q.plate[j], q.fly[j], life); d = mix3(d, q.stand[j], S.stand); const w = (1 - S.stand) * life * (1 - calm) * .05 * j; d = unit3(add(d, [Math.sin(t * 1.3 + k * 2 + i) * w, Math.sin(t * 1.7 + k + i * 2) * w, Math.sin(t * 1.1 + k * 3) * w - S.ant[1] * .15 * (1 - S.stand)]));
+        let d = mix3(q.plate[j], q.fly[j], life); d = mix3(d, q.stand[j], S.stand); if (k === 0 && wash > 0) d = mix3(d, add(WASH[j], [0, 1, .5], j ? .22 * Math.sin(t * 8 + i) : 0), wash); const w = (1 - S.stand) * life * (1 - calm) * .05 * j; d = unit3(add(d, [Math.sin(t * 1.3 + k * 2 + i) * w, Math.sin(t * 1.7 + k + i * 2) * w, Math.sin(t * 1.1 + k * 3) * w - S.ant[1] * .15 * (1 - S.stand)]));
         const m = along(o, d, leg.face[j] || leg.face[0]); at(LEG + 5 * k + j, m); o = put(m, [0, 0, L]) }) });
     });
     V.belly = [lerp(0, lerp(-.10, -.05, sit), life) + S.wag * .35, clamp(S.ant[0] * .3, -.2, .2), V.breath, F.abdomen[0][0] + .3];

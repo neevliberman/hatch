@@ -70,12 +70,12 @@ export class Scene {
     this.life = new LifeStory(this.shelf, still);
   }
 
-  enter(spot: Point, data: Meadow, screen: Screen, top: number): void {
+  enter(spot: Point, data: Meadow, screen: Screen, top: number, gap: number): void {
     this.leave();
     const found = new Map(data.found.map((f) => [f.s, f]));
     const guesses = [...data.likely, ...data.rare, ...data.found].filter((o) => o.s >= 0);
     this.open = { spot, data, firsts: new Map(guesses.map((o) => [o.s, o.chance])), found };
-    this.resize(screen, top);
+    this.resize(screen, top, gap);
   }
   leave(): void {
     this.open = null;
@@ -83,8 +83,8 @@ export class Scene {
     this.leaves = 1;
     this.empty();
   }
-  resize(screen: Screen, top: number): void {
-    this.grid = makeGrid(screen, top);
+  resize(screen: Screen, top: number, gap: number): void {
+    this.grid = makeGrid(screen, top, gap);
     this.empty();
   }
   private empty(): void {

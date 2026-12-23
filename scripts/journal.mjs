@@ -357,6 +357,53 @@ const checks = {
     for (let k = 0; k < 4; k++) await page.mouse.wheel(0, 90);
     await settled(page, 'map');
   }],
+  // The season line under a finger: like a video's, it moves from where it is.
+  line: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const box = await page.locator('#ribbon').boundingBox();
+    const y = box.y + 40;
+    const day = () => page.evaluate(() => window.journal.store.get().day);
+    // synthetic, so that WebKit does it too: one finger, at a speed of our choosing
+    const drag = (on, from, by, steps, pause, end = 'pointerup') =>
+      page.evaluate(async ([on, from, by, y, steps, pause, end]) => {
+        const el = document.getElementById(on);
+        el.setPointerCapture = () => {};
+        const send = (type, x) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true }));
+        send('pointerdown', from);
+        for (let k = 1; k <= steps; k++) {
+          await new Promise((r) => setTimeout(r, pause));
+          send('pointermove', from + (by * k) / steps);
+        }
+        send(end, from + by);
+      }, [on, from, by, y, steps, pause, end]);
+    const start = await day();
+    await drag('ribbon', box.x + 300, 60, 12, 60);
+    const slow = (await day()) - start;
+    if (slow < 12 || slow > 55) throw new Error(`a slow drag of 60 pixels, begun far from the handle, went ${slow} days`);
+    await drag('ribbon', box.x + 300, -90, 3, 1);
+    const back = (await day()) - start - slow;
+    if (back > -35) throw new Error(`a quick drag back of 90 pixels went ${back} days`);
+    const was = await day();
+    await drag('date', box.x + 100, 40, 8, 20);
+    if ((await day()) <= was) throw new Error('the date cannot be dragged');
+    // "today", straight after a drag, and it takes the keyboard to the line
+    await page.locator('#now').click();
+    await until(page, 'it glides to today', (t) => document.getElementById('date').textContent === t, TODAY);
+    if (await page.evaluate(() => document.activeElement.id !== 'ribbon')) throw new Error('the keyboard was left on a button that went away');
+    // a tap goes to that day, by itself; a finger on the line stops it there
+    await page.touchscreen.tap(box.x + 14 + (box.width - 28) * 0.25, y);
+    await until(page, 'a tap glides there', () => Math.abs(window.journal.store.get().day - 151) < 1.6);
+    await page.waitForTimeout(700);
+    if (!Number.isInteger(await day())) throw new Error('it stopped between two days');
+    await until(page, 'the link follows', () => /date=2026-05-3|date=2026-06-0/.test(location.search));
+    // the date stands over the handle, and never on "today"
+    for (const d of ['2026-03-01', '2026-12-10', '2027-01-05', '2027-02-28']) {
+      await page.goto(`${home}?date=${d}`);
+      await settled(page, 'map');
+      const [at, now] = await Promise.all(['#at', '#now'].map((s) => page.locator(s).boundingBox()));
+      if (at.x < 0 || at.x + at.width > 392 || (now && at.x < now.x + now.width && now.x < at.x + at.width)) throw new Error(`${d}: the date and "today" meet, or run off the side`);
+    }
+  }],
   offline: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
     await page.route(/data\/(place|cell)\//, (r) => r.abort());

@@ -26,7 +26,7 @@ export class Rings {
     });
   }
   /** Returns the places they take, for the towns' names to give way to. */
-  place(v: View, day: number, show: boolean): Taken[] {
+  place(v: View, day: number, show: boolean, foot: number): Taken[] {
     const taken: Taken[] = [];
     const at: { x: number; y: number; el: HTMLElement }[] = [];
     for (const { el, f } of this.rings) {
@@ -39,9 +39,10 @@ export class Rings {
       taken.push({ x: x - 16, y, wide: 32 });
       at.push({ x, y, el });
     }
-    // one of them says what they are: the first with nothing close below it
-    const clear = at.find((a) => !at.some((b) => b !== a && Math.abs(b.x - a.x) < 84 && b.y > a.y - 12 && b.y < a.y + 52)) ?? at[0];
-    if (clear) {
+    // one of them says what they are: the first with nothing close below it, not even the note at the foot
+    const clear = at.find((a) => a.y + 40 < foot && !at.some((b) => b !== a && Math.abs(b.x - a.x) < 84 && b.y > a.y - 12 && b.y < a.y + 52)) ?? at[0];
+    this.note.hidden = !clear || clear.y + 40 > foot;
+    if (clear && !this.note.hidden) {
       if (this.note.parentElement !== clear.el) clear.el.append(this.note);
       taken.push({ x: clear.x - 62, y: clear.y + 24, wide: 124 });
     }

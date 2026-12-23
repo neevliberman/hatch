@@ -32,8 +32,9 @@ const CRAWLER = 0.27;
 
 const TIP = 206; // pixels at the foot of a tall screen for the note, the date and the season line
 
-/** `label`: where the label in the corner starts, pixels. The insects start under it, or beside it on a short screen. */
-export function makeGrid(s: Screen, label: number): Grid {
+/** `label`: where the label in the corner starts, pixels. The insects start under it, or beside it on a short screen.
+ *  `gap`: the phone's own margin at the foot. */
+export function makeGrid(s: Screen, label: number, gap = 0): Grid {
   const { w, h } = s;
   const short = isShort(s);
   const wide = w > h;
@@ -44,7 +45,7 @@ export function makeGrid(s: Screen, label: number): Grid {
   const column = Math.min((w - 10) / cols, least * 1.3);
 
   const ground = h / 2 + EYE * px;
-  const height = Math.min(ground - (short ? 74 : 0.18 * h - 10), wide ? Infinity : h - TIP) - top;
+  const height = Math.min(ground - (short ? 74 : 0.18 * h - 10), wide ? Infinity : h - TIP - gap) - top;
   const flier = FLIER * px + NAME;
   const crawler = CRAWLER * px + NAME;
   const mixes: [number, number][] = [[2, 2], [2, 1], [1, 1]];

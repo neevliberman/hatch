@@ -15,8 +15,9 @@ export const latOf = (z: number) => LAT0 - z;
 /** The map's opening centre: the middle of the seven states. */
 export const HOME = { x: 0.15, z: 0.1 };
 /** On a phone the map stands higher, with room under it for the insects of the season; on a small one, only a
- *  little. A tablet's map is so large that it needs the middle, clear of the label. */
-export const homeFor = (w: number, h: number): Point => (h > w && w < 600 ? { x: HOME.x, z: h < SMALL ? 1 : 2.4 } : HOME);
+ *  little. A tablet's map is so large that it needs the middle, clear of the label. On a
+ *  desktop it stands a little higher, clear of the note. */
+export const homeFor = (w: number, h: number): Point => (h > w && w < 600 ? { x: HOME.x, z: h < SMALL ? 1 : 2.4 } : w > h && h >= 560 ? { x: HOME.x, z: HOME.z + 0.5 } : HOME);
 /** A phone lower than this, pixels, has room for two insects under the map. */
 export const SMALL = 770;
 /** How far the map can be dragged. */

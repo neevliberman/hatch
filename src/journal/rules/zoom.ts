@@ -24,7 +24,7 @@ export const isShort = (s: Screen) => s.h < 560;
 
 /** The distance at which the seven states just fill the screen, clear of the header and the season ribbon. */
 export function fitDistance(s: Screen): number {
-  const chrome = isShort(s) ? 84 : 150;
+  const chrome = isShort(s) ? 84 : s.w > s.h ? 200 : 150;
   return Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - chrome / s.h));
 }
 /** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */

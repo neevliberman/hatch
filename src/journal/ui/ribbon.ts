@@ -1,8 +1,10 @@
 // The season ribbon: pencil for what is expected through the year, ink for what was photographed up to the day shown. It is also the
 // slider that sets the day. For an evening on radar it is that one evening long.
 import { rgba } from '../art/pen.ts';
+import { gain, isDrag, isTap, seats, tapped } from '../rules/line.ts';
 import { clamp, lerp } from '../rules/maths.ts';
 import { dateOf, dayOf, FIRST_DAY, LAST_DAY, MONTHS } from '../rules/season.ts';
+import { $ } from './dom.ts';
 
 export interface Season {
   /** expected, [day, amount]; without it the pencil line follows the ink */
@@ -23,6 +25,15 @@ export interface OneEvening {
   hours: readonly (readonly [hour: number, k: number])[];
   clock: string;
 }
+/** What the visitor does to the line. Shares are 0-1 along it. */
+export interface Hands {
+  /** taken hold of: whatever moved it stops. Says where it is. */
+  grab(): number;
+  drag(share: number): void;
+  tap(share: number): void;
+  nudge(days: number): void;
+  drop(): void;
+}
 const [INK, PALE] = ['#29262c', '#e6eaf6'];
 const EDGE = 14;
 const LAST_WEEK = 48; // the data ends in mid December; a half-filled week would look like a fall
@@ -40,26 +51,51 @@ export class Ribbon {
   private readonly year: number;
   private readonly today: number;
 
-  constructor(el: HTMLCanvasElement, year: number, today: number, on: { drag(share: number): void; nudge(days: number): void; drop(): void }) {
+  /** held by a finger or the mouse: where it is, 0-1, and how the finger got there */
+  private held: { share: number; x: number; from: number; at: number; since: number; speed: number; far: number } | null = null;
+
+  /** `date`: moves with the handle, and can be dragged like the line itself. */
+  constructor(el: HTMLCanvasElement, date: HTMLElement, year: number, today: number, on: Hands) {
     this.el = el;
     this.year = year;
     this.today = today;
-    let held = false;
-    const drag = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      on.drag(clamp((e.clientX - r.left - EDGE) / (r.width - 2 * EDGE)));
+    const width = () => el.clientWidth - 2 * EDGE;
+    const under = (e: PointerEvent) => clamp((e.clientX - el.getBoundingClientRect().left - EDGE) / width());
+    const start = (e: PointerEvent) => {
+      if (e.button) return;
+      const target = e.currentTarget as HTMLElement;
+      target.setPointerCapture(e.pointerId);
+      this.held = { share: on.grab(), x: e.clientX, from: e.clientX, at: e.timeStamp, since: e.timeStamp, speed: 0, far: 0 };
+      if (covers(e)) on.drag((this.held.share = under(e)));
     };
-    el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
-      held = true;
-      drag(e);
-    });
-    el.addEventListener('pointermove', (e) => held && drag(e));
-    for (const end of ['pointerup', 'pointercancel'] as const)
-      el.addEventListener(end, () => {
-        held = false;
-        on.drop();
-      });
+    // a mouse hides nothing: the handle goes right under it
+    const covers = (e: PointerEvent) => e.pointerType === 'mouse' && e.currentTarget === el;
+    const move = (e: PointerEvent) => {
+      const h = this.held;
+      if (!h) return;
+      const dx = e.clientX - h.x;
+      h.far = Math.max(h.far, Math.abs(e.clientX - h.from));
+      if (covers(e)) on.drag((h.share = under(e)));
+      else if (isDrag(h.far)) {
+        h.speed = lerp(h.speed, Math.abs(dx) / Math.max(1, e.timeStamp - h.at), 0.5);
+        on.drag((h.share = clamp(h.share + (dx / width()) * gain(h.speed))));
+      }
+      h.x = e.clientX;
+      h.at = e.timeStamp;
+    };
+    const end = (e: PointerEvent) => {
+      const h = this.held;
+      if (!h) return;
+      this.held = null;
+      if (e.type === 'pointerup' && e.currentTarget === el && !covers(e) && isTap(h.far, e.timeStamp - h.since)) on.tap(tapped(under(e), (today - FIRST_DAY) / (LAST_DAY - FIRST_DAY), width()));
+      on.drop();
+    };
+    for (const part of [el, date]) {
+      part.addEventListener('pointerdown', start);
+      part.addEventListener('pointermove', move);
+      part.addEventListener('pointerup', end);
+      part.addEventListener('pointercancel', end);
+    }
     el.addEventListener('keydown', (e) => {
       const days = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -999, End: 999 }[e.key];
       if (!days) return;
@@ -90,7 +126,7 @@ export class Ribbon {
     const at = this.clean();
     if (!at) return;
     const { g, w, h } = at;
-    const base = h - 20;
+    const base = h - 22;
     const height = base - 9;
     const line = s.pale ? PALE : INK;
     const pencil = s.pale ? [226, 232, 248] : [66, 62, 68];
@@ -160,13 +196,20 @@ export class Ribbon {
     g.moveTo(x(FIRST_DAY) - 6, base + 0.5);
     g.lineTo(x(LAST_DAY) + 6, base);
     g.stroke();
-    g.font = "600 15px 'Caveat', cursive";
+    // the months, each under its own stretch of the line; the one shown stands out
     g.fillStyle = line;
-    const narrow = w < 520; // room for initials only
+    g.textAlign = 'center';
     for (let m = 3; m <= 14; m++) {
-      const month = MONTHS[(m - 1) % 12]!;
-      g.fillText(narrow ? month[0]! : month, x(dayOf(this.year, m, 1)) + (narrow ? 7 : 1), h - 5);
+      const [from, to] = [dayOf(this.year, m, 1), dayOf(this.year, m + 1, 1)];
+      const here = Math.round(day) >= from && Math.round(day) < to;
+      g.font = `${here ? 700 : 500} ${w < 340 ? 13 : here ? 17 : 15}px 'Caveat', cursive`;
+      g.globalAlpha = here ? 1 : 0.75;
+      g.fillText(MONTHS[(m - 1) % 12]!, (x(from) + x(Math.min(LAST_DAY, to))) / 2, h - 4);
+      g.globalAlpha = 0.5;
+      if (m > 3) g.fillRect(x(from) - 0.5, base, 1, 4);
     }
+    g.globalAlpha = 1;
+    g.textAlign = 'left';
 
     // today
     g.beginPath();
@@ -177,7 +220,8 @@ export class Ribbon {
     g.stroke();
     g.strokeStyle = line;
 
-    knob(g, x(day), base, s.pale);
+    knob(g, x(day), base, s.pale, this.held !== null);
+    this.ride(x(day), x(this.today), w);
     this.tell('Day of the season', FIRST_DAY, LAST_DAY, Math.round(day), dateOf(this.year, day));
   }
 
@@ -185,7 +229,7 @@ export class Ribbon {
     const at = this.clean();
     if (!at) return;
     const { g, w, h } = at;
-    const base = h - 20;
+    const base = h - 22;
     const last = e.amounts.length - 1;
     const x = (k: number) => EDGE + ((w - 2 * EDGE) * k) / last;
     const k = clamp(e.k, 0, last);
@@ -218,8 +262,18 @@ export class Ribbon {
     g.textAlign = 'center';
     for (const [hour, i] of e.hours) g.fillText(String(hour), x(i), h - 5);
     g.textAlign = 'left';
-    knob(g, x(k), base, true);
+    knob(g, x(k), base, true, this.held !== null);
+    this.ride(x(k), 0, w);
     this.tell('Time of the evening', 0, last, Math.round(k), e.clock);
+  }
+
+  /** The date rides above the handle: when it is and what you hold are one thing. */
+  private ride(handle: number, mark: number, w: number): void {
+    const [at, now, more] = [$('at'), $('now'), $('more')];
+    const fixed = innerHeight <= 560 && innerWidth >= 760; // a phone held sideways: the note shares this row
+    const s = seats(handle, mark, at.offsetWidth, now.offsetWidth, w - more.offsetWidth, fixed);
+    at.style.transform = `translateX(${s.date.toFixed(1)}px)`;
+    now.style.transform = `translateX(${s.today.toFixed(1)}px)`;
   }
 
   private tell(label: string, from: number, to: number, now: number, text: string): void {
@@ -228,7 +282,7 @@ export class Ribbon {
 }
 
 /** Where the line is held. */
-function knob(g: CanvasRenderingContext2D, x: number, base: number, pale: boolean): void {
+function knob(g: CanvasRenderingContext2D, x: number, base: number, pale: boolean, held: boolean): void {
   g.strokeStyle = pale ? PALE : INK;
   g.beginPath();
   g.moveTo(x, 4);
@@ -236,7 +290,7 @@ function knob(g: CanvasRenderingContext2D, x: number, base: number, pale: boolea
   g.lineWidth = 1.6;
   g.stroke();
   g.beginPath();
-  g.arc(x, base - 1, 8.5, 0, 7);
+  g.arc(x, base - 1, held ? 11.5 : 8.5, 0, 7);
   g.fillStyle = pale ? '#1d2440' : '#fffaf0';
   g.fill();
   g.lineWidth = 2;

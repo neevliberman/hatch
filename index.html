@@ -88,7 +88,13 @@
         </div>
       </section>
       <div id="when">
-        <span id="date"></span><button id="now" class="act" hidden aria-label="Back to today">today</button>
+        <div id="at">
+          <button id="play" aria-label="Play the season">
+            <svg class="a" viewBox="0 0 24 24"><path d="M7 4.500c4.500 2.200 8.500 4.600 12.500 7.500-4 3-8 5.400-12.500 7.500.4-5 .4-10 0-15z" /></svg
+            ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg></button
+          ><span id="date"></span>
+        </div>
+        <button id="now" class="act" hidden aria-label="Back to today">today</button>
         <div id="more" hidden>
           <button class="ib" id="prev" aria-label="Back along the meadow">
             <svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500" /></svg></button
@@ -98,10 +104,7 @@
           </button>
         </div>
       </div>
-      <button id="play" aria-label="Play the season">
-        <svg class="a" viewBox="0 0 24 24"><path d="M7 4.500c4.500 2.200 8.500 4.600 12.500 7.500-4 3-8 5.400-12.500 7.500.4-5 .4-10 0-15z" /></svg
-        ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg></button
-      ><canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="424"></canvas>
+      <canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="424"></canvas>
     </div>
     </main>
     <dialog id="sheet">

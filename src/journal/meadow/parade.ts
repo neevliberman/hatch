@@ -8,6 +8,7 @@ import { COLD } from '../rules/season.ts';
 import { calledOn } from '../rules/winter.ts';
 import { FOV, S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
 import { $, make } from '../ui/dom.ts';
+import type { Taken } from '../ui/rings.ts';
 import { Insect } from './insect.ts';
 import type { Painter } from './painter.ts';
 
@@ -19,6 +20,8 @@ interface Performer {
   air: number;
   x: number;
   y: number;
+  /** its name on the screen, pixels: measured once, the page's font being there by then */
+  name: { wide: number; tall: number } | null;
 }
 const HERE = { x: 0, z: 0 };
 /** What three insects and their names need between the map and the season line, pixels. */
@@ -56,10 +59,11 @@ export class Parade {
     return this.list.some((p) => p.b.leaving || p.b.life < 1);
   }
 
-  /** `show`: the map is as wide as it goes. `below`: where the seven states end on the screen, pixels. */
-  step(dt: number, day: number, dark: boolean, show: boolean, s: Screen, below: number): void {
+  /** `show`: the map is as wide as it goes. `below`: where the seven states end on the screen; `foot`: where
+   *  the note under the map starts. Pixels. */
+  step(dt: number, day: number, dark: boolean, show: boolean, s: Screen, below: number, foot: number): void {
     const tall = s.h > s.w;
-    const dock = s.h - 158;
+    const dock = Math.min(foot, s.h - 158);
     // Under the map on a phone; with too little room there, two smaller ones in its empty lower corners, either side of Illinois.
     // Beside it on a wide screen.
     const few = tall && dock - Math.max(below, 0) <= ROOM;
@@ -74,6 +78,9 @@ export class Parade {
       const { place } = p.star;
       p.x = few ? (place ? s.w - Math.max(58, s.w * 0.13) : s.w * 0.16) : tall ? s.w * (0.18 + 0.32 * place) : Math.max(124, s.w / 2 - s.h * 0.78);
       p.y = few ? dock - 78 : tall ? Math.min((below + dock) / 2 - 14, dock - 84) : s.h * (0.29 + 0.21 * place);
+      const under = (p.b.winter ? 54 : tall ? 44 : 56) * (few ? 0.8 : 1); // its name
+      if (p.label.isConnected && !p.name?.tall) p.name = { wide: p.label.offsetWidth, tall: p.label.offsetHeight };
+      if (tall) p.y = Math.min(p.y, dock - 6 - under - (p.name?.tall ?? 0)); // a long name on three lines still ends above the note
       p.b.slot = [(p.x - s.w / 2) / big, (s.h / 2 - p.y) / big];
       p.air = this.still ? Number(show) : clamp(p.air + (show ? dt * 2.4 : -dt * 4));
       const free = p.b.leaving || !this.list.some((o) => o.b.leaving && o.star.place === place); // one at a time in each place
@@ -81,7 +88,7 @@ export class Parade {
       const on = show && !p.b.leaving && p.b.life > 0.5;
       p.label.classList.toggle('on', on);
       p.label.disabled = !on;
-      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + (p.b.winter ? 54 : tall ? 44 : 56) * (few ? 0.8 : 1)).toFixed(1)}px) translate(-50%,0)`;
+      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + under).toFixed(1)}px) translate(-50%,0)`;
     }
     for (const p of this.list) if (p.b.leaving && p.b.life <= 0) p.label.remove();
     this.list = this.list.filter((p) => !p.b.leaving || p.b.life > 0);
@@ -101,8 +108,20 @@ export class Parade {
       const label = make('button', calledOn(this.cast[star.s]!.name, day), 'tag beside');
       label.onclick = () => this.meet(star.s);
       $('tags').append(label);
-      this.list.push({ star, b, label, air: 0, x: 0, y: 0 });
+      this.list.push({ star, b, label, air: 0, x: 0, y: 0, name: null });
     }
+  }
+
+  /** Where they and their names stand, for whatever is written on the map. */
+  taken(): Taken[] {
+    return this.list.flatMap(({ b, air, x, y, name }) => {
+      if (b.leaving || air < 0.5) return [];
+      const wide = Math.max(name?.wide ?? 0, 72);
+      const last = y + 44 + (name?.tall ?? 17);
+      const rows: Taken[] = [];
+      for (let at = y - 24; at < last + 10; at += 20) rows.push({ x: x - wide / 2, y: at, wide });
+      return rows;
+    });
   }
 
   /** The one whose wings or name are at a point on the screen, if any. */
