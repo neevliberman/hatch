@@ -10,10 +10,11 @@ import ready from './exo/index.json';
 import shell from './shell.html?raw';
 import { SIZES } from './sizes.ts';
 
-/** By species line in the cast: its folder, and whose specimen it was drawn from. */
+/** By species line in the cast: its folder, and whose specimen it was drawn from. An animal that did not pass its accuracy check
+ *  (`pass` in Exo's index) is left out and stays a drawing. */
 const BODIES = new Map(ready.flatMap((r) => {
   const s = CAST.findIndex((c) => c.i === r.atlas);
-  return s < 0 || !SIZES[r.atlas] ? [] : [[s, { ...r, size: SIZES[r.atlas]! }] as const];
+  return s < 0 || !SIZES[r.atlas] || ('pass' in r && !r.pass) ? [] : [[s, { ...r, size: SIZES[r.atlas]! }] as const];
 }));
 const FADE = 0.24; // s, a little over #creature's in journal.css
 const AGAIN = 5; // s, before a download that failed is tried once more
