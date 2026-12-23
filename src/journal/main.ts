@@ -868,6 +868,11 @@ async function start(): Promise<void> {
     const { insect, spot } = store.get();
     if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
   };
+  $('c-inat').addEventListener('click', () => {
+    const { insect, spot } = store.get();
+    // once the form is open: a link that changes under the finger may not be followed
+    if (insect !== null && spot) setTimeout(() => kept.send(CAST[insect]!.i, spot, meta.near), 600);
+  });
   $('now').onclick = () => {
     glide(today);
     $('ribbon').focus({ preventScroll: true }); // the button goes away

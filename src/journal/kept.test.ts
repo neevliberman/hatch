@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Kept } from './kept.ts';
 import { xOf, zOf } from './rules/space.ts';
+import { formFor, yourWords } from './rules/yours.ts';
 
 const at = (lat: number, lng: number) => ({ x: xOf(lng), z: zOf(lat) });
 const MADISON = at(43.0731, -89.4012);
@@ -147,4 +148,23 @@ test('other keys are none of its business', () => {
   kept.lived = true;
   kept.lived = true;
   assert.equal(heard, 1, 'told once: it is set on every step of the season');
+});
+
+test('a find that went to be posted is remembered as such, and only that one', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.toggle(7, CHICAGO, REACH, DAY);
+  kept.send(7, MADISON, REACH);
+  const later = b.tab();
+  assert.equal(later.mine(7, MADISON, REACH)?.sent, 1);
+  assert.equal(later.mine(7, CHICAGO, REACH)?.sent, undefined);
+});
+
+test('the card says when it was seen, and the form gets the insect and the day but no place', () => {
+  assert.equal(yourWords({ on: '2026-12-23' }, true).seen, 'You saw it Dec 23. It would be a first here.');
+  assert.equal(yourWords({ on: '' }, false).seen, 'You saw it here.');
+  assert.notEqual(yourWords({ on: '', sent: 1 }, false).button, yourWords({ on: '' }, false).button);
+  assert.equal(formFor(48662, '2026-12-23'), 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23');
+  assert.equal(formFor(48662, ''), 'https://www.inaturalist.org/observations/new?taxon_id=48662');
 });

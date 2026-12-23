@@ -11,6 +11,8 @@ export interface Sighting {
   lat: number;
   /** "2026-12-23", or '' when that was lost */
   on: string;
+  /** the visitor opened iNaturalist's form for it; whether they posted it is theirs to know */
+  sent?: 1;
 }
 interface Contents {
   mine: Sighting[];
@@ -41,7 +43,7 @@ function understand(text: string | null): Contents {
   for (const m of Array.isArray(raw.mine) ? (raw.mine as unknown[]) : []) {
     if (!isRecord(m) || !Number.isInteger(m.i) || !isPlace(m.lng, m.lat)) continue;
     const on = typeof m.on === 'string' && /^\d{4}-\d\d-\d\d$/.test(m.on) ? m.on : '';
-    mine.push({ i: m.i as number, lng: coarse(m.lng as number), lat: coarse(m.lat as number), on });
+    mine.push({ i: m.i as number, lng: coarse(m.lng as number), lat: coarse(m.lat as number), on, ...(m.sent ? { sent: 1 as const } : {}) });
   }
   const out: Contents = { mine };
   const home: unknown[] = Array.isArray(raw.home) ? raw.home : [];
@@ -93,6 +95,11 @@ export class Kept {
     };
     // another tab may have been first
     this.change((c) => (c.mine.some((m) => m.i === i && isNear(m, spot, reach)) ? c : { ...c, mine: [...c.mine, seen] }));
+  }
+
+  /** They went to post it. */
+  send(i: number, spot: Point, reach: number): void {
+    this.change((c) => ({ ...c, mine: c.mine.map((m) => (m.i === i && isNear(m, spot, reach) ? { ...m, sent: 1 as const } : m)) }));
   }
 
   /** The last meadow. */

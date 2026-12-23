@@ -39,7 +39,8 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   const mine = new Map<number, Sighting>();
   for (const m of kept.all) mine.set(m.i, m); // seen in two places: the later one
   const seen = cast.filter((sp) => mine.has(sp.i)).length;
-  say($('cast-n'), `You have seen ${seen} of ${cast.length}.`);
+  const due = kept.all.filter((m) => !m.sent).length;
+  say($('cast-n'), `You have seen ${seen} of ${cast.length}.${due ? ` ${due} not posted yet.` : ''}`);
   const all = cast
     .map((sp, s) => ({ sp, s, seen: mine.get(sp.i), out: now.out(s), words: `${sp.name} ${journal.species[s]!.latin}`.toLowerCase() }))
     .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || a.sp.name.localeCompare(b.sp.name));

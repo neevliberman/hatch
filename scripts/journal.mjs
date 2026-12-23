@@ -205,13 +205,20 @@ const checks = {
     await page.locator('#c-mine').click();
     await page.reload();
     await settled(page, 'portrait');
-    await until(page, 'it remembers', () => /You saw it/.test(document.getElementById('c-mine').textContent));
+    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Dec 23.');
+    // and it can be posted for everyone: the form has the insect and the day, and no place
+    await page.context().route(/inaturalist\.org/, (r) => r.fulfill({ contentType: 'text/html', body: 'the form' }));
+    const [form] = await Promise.all([page.context().waitForEvent('page'), page.locator('#c-inat').click()]);
+    await form.waitForURL(/inaturalist\.org/);
+    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23') throw new Error(`the form is ${form.url()}`);
+    await form.close();
+    await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
     await page.goto(home + '?date=2026-07-10');
     await settled(page, 'map');
     await page.locator('#w-what').click();
     await until(page, 'the list of insects says when, first of all', () => {
       const [first] = document.querySelectorAll('#cast-l li');
-      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /You have seen 1 of \d+/.test(document.getElementById('cast-n').textContent);
+      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
     });
   }],
   // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
