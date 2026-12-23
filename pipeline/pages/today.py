@@ -1,12 +1,12 @@
-"""Today's Midwest pages: what to look for that nobody has recorded there yet -> a JSON file for the app's preview.
+"""Today's pages: what to look for that nobody has recorded there yet -> a JSON file for the journal.
 
 Trained on what turned up in 2025-26, applied to every record so far. A chance means "recorded there within about two
 years", judging by the last two. Two lists, because the likeliest insects are nearly all common ones:
 - likely: the best bets of any kind;
 - rare: the best bets among insects known from few US pages.
-At-risk species (NatureServe G1-G3 or possibly extinct, US listed or under review) are left out: a precise page could
-lead someone to them.
-  python3 pipeline/pages/features.py 2026 2026 && python3 pipeline/pages/today.py OUT.json
+Protected species (journal/protected.json) are left out: a precise page could lead someone to them.
+  python3 pipeline/pages/features.py 2026 2026 && python3 pipeline/pages/today.py OUT.json      # the journal's map
+  python3 pipeline/pages/today.py OUT.json us                                                   # the whole US
 """
 import json
 import sys
@@ -20,8 +20,9 @@ import h3
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from pipeline.journal.protected import protected  # noqa: E402
 from pipeline.pages import model as M  # noqa: E402
-from pipeline.pages.config import DATA, SHARED, TEST  # noqa: E402
+from pipeline.pages.config import BOX, DATA, SHARED, TEST  # noqa: E402
 
 NOW = 2026
 MIDWEST = {"s": 36.5, "n": 49.5, "w": -97.5, "e": -80.5}
@@ -75,17 +76,18 @@ def common_names(ids):
     return out
 
 
-def main(path):
+def main(path, area="midwest"):
     data = M.Pages(NOW)
     cells = [h3.int_to_str(int(p)) for p in data.load("page")]
     lat, lng = np.array([h3.cell_to_latlng(c) for c in cells]).T
-    pages = np.where((lat > MIDWEST["s"]) & (lat < MIDWEST["n"]) & (lng > MIDWEST["w"]) & (lng < MIDWEST["e"]))[0]
+    box = {"midwest": MIDWEST, "us": BOX}[area]
+    pages = np.where((lat > box["s"]) & (lat < box["n"]) & (lng > box["w"]) & (lng < box["e"]))[0]
     chance = M.predict(M.fit(M.Pages(TEST[0])), data, pages)
 
     ids, found = data.load("species"), data.load("found")
     latin = duckdb.sql(f"SELECT id, name FROM '{SHARED}/taxa.parquet'").df().set_index("id").name.reindex(ids).to_numpy()
-    risky = np.isin(latin, list(at_risk_names()))
-    print(f"{len(pages):,} pages; {risky.sum()} at-risk species left out")
+    risky = np.isin(ids, list(protected()))
+    print(f"{len(pages):,} pages; {risky.sum()} protected species left out")
     chance[:, risky] = 0
 
     def best(row, k):
@@ -104,4 +106,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])
