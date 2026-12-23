@@ -624,7 +624,7 @@ def build(year, today, out, cache_dir=CACHE, taxa=None, full=False, max_pages=No
         (out / "dots-year").mkdir(exist_ok=True)
         for i, b in dot_files.items():
             (out / "dots-year" / f"{i}.bin").write_bytes(b)
-        journal(photos, p, year, last_day, species, out)
+        journal(photos, p, year, last_day, species, out, today, None if pull["kind"] == "given" else cache_dir)
     files = sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())
     summary = {
         **head, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -647,14 +647,31 @@ def build(year, today, out, cache_dir=CACHE, taxa=None, full=False, max_pages=No
     return summary
 
 
-def journal(raw, p, year, last_day, species, out):
+def around(raw, year, since, today, cache_dir, pull=update_photos, getter=get):
+    """`raw` plus the photos of every other year since `since`, the last day the journal's predictions knew (ISO).
+    The site shows one year at a time, and keeps last year until mid-April, but a prediction may come true in any."""
+    first, parts = dt.date.fromisoformat(since), [raw]
+    for y in range(first.year, today.year + 1):
+        if y == year:
+            continue
+        if y == first.year:   # only its end, so no cache: weeks, not a year
+            q = {**query(y), "d1": since, "d2": min(today, dt.date(y, 12, 31)).isoformat()}
+            parts.append(pd.DataFrame(stream(q, Limiter(), getter=getter, year=y)[0], columns=COLUMNS))
+        else:
+            parts.append(pull(y, min(today, dt.date(y, 12, 31)), cache_dir)[0])
+    return pd.concat(parts, ignore_index=True)
+
+
+def journal(raw, p, year, last_day, species, out, today, cache_dir):
     """The pencil-and-ink page's files -> out/journal/, served from atlas/journal/. If they can't be made, the rest of
     the Atlas still goes out, and the page falls back to the copy built with the site."""
     try:
-        from pipeline.journal.refresh import refresh
+        from pipeline.journal.refresh import PAGES, refresh
+        if cache_dir:  # None: the photos were given, so nothing is fetched
+            raw = around(raw, year, json.loads(PAGES.read_text())["through"], today, cache_dir)
         kept = p[in_states(p.lat.to_numpy(), p.lng.to_numpy())]
         refresh(raw, kept, year, last_day, species, out / f"ahead-{year}.bin", out / "journal")
-    except Exception as e:  # noqa: BLE001  (any failure, same answer)
+    except (Exception, SystemExit) as e:  # noqa: BLE001  (any failure, same answer; update_photos stops with SystemExit)
         shutil.rmtree(out / "journal", ignore_errors=True)
         print(f"::warning::the journal page was not refreshed: {type(e).__name__}: {e}", flush=True)
 

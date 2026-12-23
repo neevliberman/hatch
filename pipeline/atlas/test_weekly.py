@@ -330,6 +330,33 @@ def test_label_photos_follows_the_rows_taxa():
     assert W.row_taxa(rows) == {58585: 0, 60607: 1, 1265201: 2, 141531: 2, 132227: 2}
 
 
+def test_the_journal_looks_for_finds_in_every_year_since_its_predictions(tmp_path):
+    asked, pulled = [], []
+
+    def getter(params, limiter):
+        asked.append((params["d1"], params["d2"]))
+        rows = [obs(7, day="2026-12-13")] if params["id_above"] == 0 else []
+        return {"total_results": 1, "results": rows}
+
+    def pull(y, until, cache):
+        pulled.append((y, until.isoformat()))
+        return pd.DataFrame([[y, f"{y}-02-02", 43.0, -89.4, 1, 10, 10.0, 10]], columns=W.COLUMNS), {}
+
+    def days(year, today):
+        asked.clear(), pulled.clear()
+        raw = pd.DataFrame([[1, f"{year}-05-05", 43.0, -89.4, 1, 10, 10.0, 10]], columns=W.COLUMNS)
+        return W.around(raw, year, "2026-11-27", today, tmp_path, pull=pull, getter=getter).day.tolist()
+
+    # winter: the site still shows 2026, but January's photos count
+    assert days(2026, dt.date(2027, 2, 8)) == ["2026-05-05", "2027-02-02"]
+    assert pulled == [(2027, "2027-02-08")] and not asked
+    # after the switch to 2027, last December's finds are still there
+    assert days(2027, dt.date(2027, 5, 10)) == ["2027-05-05", "2026-12-13"]
+    assert set(asked) == {("2026-11-27", "2026-12-31")} and not pulled
+    # and in the year the predictions were made, nothing extra is fetched
+    assert days(2026, dt.date(2026, 12, 21)) == ["2026-05-05"] and not asked and not pulled
+
+
 def fake_weather(as_of):
     def weather(year, cells, src):
         days = np.arange(365)
