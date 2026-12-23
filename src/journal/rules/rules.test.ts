@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
+import { EVENINGS } from '../data/evenings.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
-import { flies, group, lineup, odds, oneIn, shareOf } from './meadow.ts';
+import { bestDay, flies, group, isOut, lineup, odds, oneIn, shareOf } from './meadow.ts';
 import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
 import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
@@ -41,7 +42,7 @@ test('the season has a colour and a pace on every day', () => {
 test('places', () => {
   assert.ok(Math.abs(lngOf(xOf(-87.65)) + 87.65) < 1e-9);
   assert.equal(latOf(zOf(41.88)), 41.88);
-  assert.equal(placeName(TOWNS, xOf(-89.4), zOf(43.07)), 'Madison, WI');
+  assert.equal(placeName(TOWNS, xOf(-89.4), zOf(43.07)), 'near Madison, WI');
   assert.match(placeName(TOWNS, xOf(-89.4), zOf(43.07 + 15 / 69)), /^1[05] mi N of Madison, WI$|of /);
   const cells = [{ x: 0, z: 0 }];
   assert.deepEqual(landing(cells, 0.1, 0), { x: 0.1, z: 0 });
@@ -81,7 +82,7 @@ test('zooming keeps the ground under the fingers', () => {
 
 test('insects and their names never overlap, on any screen, in any number', () => {
   for (const s of screens) {
-    const g = makeGrid(s, 104);
+    const g = makeGrid(s, 18);
     assert.equal(g.room.fliers + g.room.crawlers, g.cells.length);
     for (const flying of [true, false]) {
       const room = flying ? g.room.fliers : g.room.crawlers;
@@ -115,6 +116,18 @@ test('who is out: nobody missing, nobody twice, firsts first', () => {
   assert.deepEqual(lineup({ cast: CAST, outlook: [], night: false, busy: 1, firsts, room: { fliers: 6, crawlers: 4 } }), { fliers: [], crawlers: [] });
 });
 
+test('out, and at its best', () => {
+  assert.ok(isOut({ s: 0, now: 0.01, peak: 0.02 }));
+  assert.ok(!isOut({ s: 0, now: 0.001, peak: 0.02 }), 'the tail of its season is not its season');
+  assert.ok(!isOut({ s: 0, now: 0.0001, peak: 0.0001 }), 'too rare to say');
+  const days = [60, 130, 200, 270];
+  const even = Array.from({ length: 53 }, () => 1);
+  assert.equal(bestDay((d) => (d === 200 ? 0.02 : 0.01), days, even), 200);
+  const spring = even.map((_, w) => (w < 20 ? 0.1 : 1));
+  assert.equal(bestDay((d) => (d === 130 ? 0.05 : 0.01), days, spring), 200, 'a big share of very few photos is few photos');
+  assert.equal(bestDay(() => 0, days, even), 0);
+});
+
 test('chances in words', () => {
   assert.equal(odds(0.97), 'almost certain');
   assert.equal(odds(0.32), 'about 3 in 10');
@@ -125,7 +138,7 @@ test('chances in words', () => {
   assert.ok(Math.abs(shareOf(255) - 1) < 1e-9);
 });
 
-const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0 };
+const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null };
 const slugs = CAST.map((s) => slugOf(s.name));
 
 test('one state: impossible pages cannot be asked for', () => {
@@ -134,7 +147,13 @@ test('one state: impossible pages cannot be asked for', () => {
   store.set({ spot: { x: 0, z: 0 }, insect: 4 });
   assert.equal(levelOf(store.get()), 'portrait');
   store.set({ spot: null });
-  assert.deepEqual(store.get(), base);
+  assert.deepEqual(store.get(), { ...base, night: true }, 'night comes along to the map');
+  store.set({ evening: EVENINGS[0]!.id });
+  store.set({ follow: 3 });
+  assert.equal(store.get().evening, null, 'one insect or one evening');
+  store.set({ follow: null, evening: EVENINGS[0]!.id });
+  store.set({ night: false });
+  assert.equal(store.get().evening, null, 'by day there is no evening');
   store.set({ day: 999 });
   assert.equal(store.get().day, LAST_DAY);
 });
@@ -158,5 +177,8 @@ test('a link reopens the same page', () => {
   const back = { ...base, ...fromLink(link, slugs) };
   assert.equal(toLink(back, 2026, slugs), link);
   assert.match(link, /^\?at=43\.07,-89\.40&date=2026-06-20&night=1&insect=/);
-  assert.deepEqual(fromLink('?at=here&date=never&insect=dragon&night=no', slugs), {});
+  assert.deepEqual(fromLink('?at=here&date=never&insect=dragon&night=no&evening=never', slugs), {});
+  const night = { ...base, night: true, evening: EVENINGS[1]!.id };
+  assert.deepEqual({ ...base, ...fromLink(toLink(night, 2026, slugs), slugs) }, night);
+  assert.equal(fromLink(`?evening=${night.evening}`, slugs).night, true, 'an evening is always at night');
 });

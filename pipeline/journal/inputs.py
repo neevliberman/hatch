@@ -36,6 +36,11 @@ def cast_rows(text=None):
     return [int(m) for m in re.findall(r"^  \{ i: (\d+),", text or CAST.read_text(), re.M)]
 
 
+def night_lines(text=None):
+    """Which lines of that list fly at night (`n: 1`)."""
+    return [k for k, m in enumerate(re.findall(r"^  \{ i: \d+,.*", text or CAST.read_text(), re.M)) if ", n: 1," in m]
+
+
 def _inside(lng, lat, ring):
     x, y = np.asarray(ring, float).T
     x2, y2 = np.roll(x, -1), np.roll(y, -1)

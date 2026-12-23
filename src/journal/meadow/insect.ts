@@ -33,6 +33,11 @@ export class Insect {
   /** 0 not here yet, 1 here */
   life = 0;
   leaving = false;
+  /** its 3D body lies over it (creature/creature.ts), so it is not drawn */
+  covered = false;
+  /** it spreads its wings flat, the pose in which it and its body in three dimensions are the same picture */
+  lying = false;
+  private flat = 0;
   /** which side it comes and goes by when walking along the meadow; 0: the nearer one */
   side = 0;
   /** where it is drawn this frame, metres from the spot */
@@ -49,7 +54,7 @@ export class Insect {
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
     this.length = winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : length;
-    this.frame = winter ? 0.19 : this.length;
+    this.frame = winter ? 0.21 : this.length;
   }
 
   get noise(): number {
@@ -67,6 +72,7 @@ export class Insect {
     this.at[1] += (this.slot[1] - this.at[1]) * near;
     const arrive = ready ? dt * 1.1 : 0;
     this.life = still && ready && !this.leaving ? 1 : clamp(this.life + (this.leaving ? -dt * 1.6 : arrive), -1);
+    this.flat += (Number(this.lying) - this.flat) * (still ? 1 : follow(this.lying ? 18 : 5, dt));
     this.ink += (Number(inked) - this.ink) * (still ? 1 : follow(2.2, dt));
   }
 
@@ -108,6 +114,8 @@ export class Insect {
       roll = sp.k === 'hopper' || sp.k === 'mantis' ? face * 0.2 : face * 0.7 + Math.sin(t * 0.4 + q) * 0.02;
     }
 
+    const pose = 1 - this.flat;
+    [open, tip, roll, bob] = [open * pose, tip * pose, roll * pose, bob * pose];
     const scale = S * this.length * (this.winter ? lerp(0.6, 1, come) : this.flying ? 1 : lerp(0.3, 1, come));
     const body = placeMatrix(spot.x + now.x * S, (now.y + bob) * S, spot.z + now.z * S, 0, tip, roll, scale);
     const quads: Quad[] = [];

@@ -97,6 +97,9 @@ export class Journal {
   /** [species, known day]: each one's expected share across the seven states */
   readonly regional: (s: number, day: number) => number;
   private readonly seen: Uint8Array;
+  /** the same for the insects of the night, and their photos per week, once `dark` has fetched them */
+  private seenDark: Uint8Array | null = null;
+  weeksDark: number[] | null = null;
   private readonly squares: ReadonlySet<string>;
   private readonly get: Fetch;
   private readonly kept = new Map<string, Promise<ArrayBuffer>>();
@@ -137,11 +140,21 @@ export class Journal {
     return p;
   }
 
-  /** Per cell, 0-255: of the insects most expected there, the part photographed lately. */
-  inkOn(day: number, out: Float32Array): void {
+  /** Per cell, 0-255: of the insects most expected there (by day: hardly any fly at night; by night: only those), the part photographed
+   *  lately. */
+  inkOn(day: number, night: boolean, out: Float32Array): void {
+    const seen = night ? this.seenDark : this.seen;
+    if (!seen) return void out.fill(0); // not here yet: pencil
     const { index, t } = between(this.meta.days, day);
     const C = this.cells.length;
-    for (let c = 0; c < C; c++) out[c] = lerp(this.seen[index * C + c]!, this.seen[(index + 1) * C + c]!, t);
+    for (let c = 0; c < C; c++) out[c] = lerp(seen[index * C + c]!, seen[(index + 1) * C + c]!, t);
+  }
+  /** Fetch what the map needs after dark. */
+  async dark(): Promise<void> {
+    if (this.seenDark) return;
+    const box = openBox<{ weeks: number[] }>(await this.file('night.bin'));
+    this.seenDark = box.u8('seen');
+    this.weeksDark = box.meta.weeks;
   }
 
   async dots(part: number): Promise<Dots> {

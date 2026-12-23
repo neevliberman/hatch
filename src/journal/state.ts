@@ -2,6 +2,7 @@
 // change it only through `set`, so they cannot disagree. (Today's Hatch keeps these in some 80 variables inside main.ts.)
 //
 // The camera's distance is not here: it is on its way to whatever `level` says, and only the drawing loop cares.
+import { EVENINGS } from './data/evenings.ts';
 import { clampDay, dayFromIso, isoOf } from './rules/season.ts';
 import { latOf, lngOf, type Point, xOf, zOf } from './rules/space.ts';
 import type { Level } from './rules/zoom.ts';
@@ -18,6 +19,8 @@ export interface State {
   night: boolean;
   /** which screenful of the meadow */
   leaf: number;
+  /** the radar evening open on the night map (data/evenings.ts), or null */
+  evening: string | null;
 }
 
 export const levelOf = (s: State): Level => (s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map');
@@ -29,11 +32,11 @@ export interface Store {
   watch(fn: Listener): void;
 }
 
-/** Keeps the parts consistent, whatever was asked for: no portrait, night or leaf without a meadow. */
+/** Keeps the parts consistent, whatever was asked for: no portrait or leaf without a meadow, no radar evening but on the night map. */
 export function settleState(s: State): State {
   const out = { ...s, day: clampDay(s.day) };
-  if (!out.spot) return { ...out, insect: null, night: false, leaf: 0 };
-  return { ...out, follow: null };
+  if (out.spot) return { ...out, follow: null, evening: null };
+  return { ...out, insect: null, leaf: 0, evening: out.night && out.follow === null ? out.evening : null };
 }
 
 export function makeStore(first: State): Store {
@@ -68,6 +71,7 @@ export function toLink(s: State, year: number, slugs: readonly string[]): string
   if (s.night) q.set('night', '1');
   if (s.insect !== null) q.set('insect', slugs[s.insect]!);
   if (s.follow !== null) q.set('follow', slugs[s.follow]!);
+  if (s.evening !== null) q.set('evening', s.evening);
   return `?${q.toString().replace('%2C', ',')}`;
 }
 
@@ -83,6 +87,8 @@ export function fromLink(search: string, slugs: readonly string[]): Partial<Stat
   const named = (key: string) => slugs.indexOf(q.get(key) ?? '');
   if (named('insect') >= 0) out.insect = named('insect');
   if (named('follow') >= 0) out.follow = named('follow');
+  const evening = EVENINGS.find((e) => e.id === q.get('evening'));
+  if (evening) [out.evening, out.night] = [evening.id, true];
   return out;
 }
 

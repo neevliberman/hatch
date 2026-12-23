@@ -1,0 +1,192 @@
+{
+ "specimen": {
+  "credit": "Field Museum 3741864, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/2823491459",
+  "date": "2003-06",
+  "place": "Lake Forest, Skokie River Nature Preserve, Shaw Prairie, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "Solid black borders; a female's have pale spots.",
+ "form": "Early brood (June 2003, day not recorded), looks between cool-season and summer: orange kept to patches on yellow",
+ "living": [
+  "https://www.inaturalist.org/observations/380521050",
+  "https://www.inaturalist.org/observations/384121469",
+  "https://www.inaturalist.org/observations/373231570",
+  "https://www.inaturalist.org/observations/319481948",
+  "https://www.inaturalist.org/observations/106223932",
+  "https://www.inaturalist.org/observations/260699230",
+  "https://www.inaturalist.org/observations/188041661",
+  "https://www.inaturalist.org/observations/376615543",
+  "https://www.inaturalist.org/observations/197918495",
+  "https://www.inaturalist.org/observations/226283782",
+  "https://www.inaturalist.org/observations/406832498",
+  "https://www.inaturalist.org/observations/140442965",
+  "https://www.inaturalist.org/observations/356349509",
+  "https://www.inaturalist.org/observations/361305357",
+  "https://www.inaturalist.org/observations/321671854",
+  "https://www.inaturalist.org/observations/321671862",
+  "https://www.inaturalist.org/observations/370691945",
+  "https://www.inaturalist.org/observations/316357705",
+  "https://www.inaturalist.org/observations/412236617",
+  "https://www.inaturalist.org/observations/182089171",
+  "https://www.inaturalist.org/observations/137791199",
+  "https://www.inaturalist.org/observations/61803962",
+  "https://www.inaturalist.org/observations/147260503",
+  "https://www.inaturalist.org/observations/16833927",
+  "https://www.inaturalist.org/observations/333116796",
+  "https://www.inaturalist.org/observations/226283782",
+  "https://www.inaturalist.org/observations/399954"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369",
+    "https://doi.org/10.1016/j.jinsphys.2005.11.002"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2005.11.002",
+    "https://images.peabody.yale.edu/lepsoc/jls/2000s/2001/2001-55(2)74-Lund.pdf"
+   ],
+   "alive": "orange sulphur about 6,600 per eye (eye area divided by lens area, my sum); a Mexican pierid 6,648 to 7,781 counted"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm",
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/89851227",
+    "https://www.inaturalist.org/observations/301558463"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "uv sheen",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12204629"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/83976107",
+    "https://www.inaturalist.org/observations/89851227"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm"
+   ]
+  },
+  {
+   "what": "foreleg brush",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html"
+   ],
+   "alive": "sulphurs have a well-developed scale brush on the front leg; Pieris little or none"
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm",
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Orange cell spot is a faint blurred smudge (upper hindwing)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "24e568ad26ba818c"
+}

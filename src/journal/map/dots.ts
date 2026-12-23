@@ -7,10 +7,10 @@ import { clamp, ease } from '../rules/maths.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
 
-const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform float uDay,uPx;uniform int uOnly;out vec3 vC;out float vA,vS;
-void main(){int s=int(dot_.w);float jit=fract(float(gl_VertexID)*.618),age=uDay-float(dot_.z)-jit;bool on=age>=0.&&age<21.&&(uOnly<0||s==uOnly);
+const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform float uDay,uPx,uNight;uniform int uOnly;out vec3 vC;out float vA,vS;
+void main(){int s=int(dot_.w&255u);bool dark=dot_.w>255u;float jit=fract(float(gl_VertexID)*.618),age=uDay-float(dot_.z)-jit;bool on=age>=0.&&age<21.&&(uOnly==-1||s==uOnly||(uOnly==-2&&dark));
  if(!on){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=0.;return;}
- vC=mix(vec3(.867,.455,.200),(s&1)==1?vec3(.725,.314,.165):vec3(.914,.627,.290),mod(float(s)*.37,.5));vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*.72;
+ vC=mix(vec3(.867,.455,.200),(s&1)==1?vec3(.725,.314,.165):vec3(.914,.627,.290),mod(float(s)*.37,.5));vC=mix(vC,vec3(1.,.88,.58),uNight*.72);vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*.72;
  vec2 p=uBox.xy+vec2(dot_.xy)/4095.*uBox.zw;gl_Position=uCam*vec4(p.x,0.,p.y,1.);
  gl_PointSize=uPx*(.65+vS*.8)*(1.+1.3*exp(-age*1.6))*(uOnly<0?1.:1.7);}`;
 const FRAGMENT = `uniform float uA;in vec3 vC;in float vA,vS;
@@ -24,12 +24,16 @@ export class DotLayer {
   private readonly parts: { array: WebGLVertexArrayObject; count: number; from: number; to: number }[] = [];
   /** the one species to show, or null for all */
   only: number | null = null;
+  /** only the insects that fly at night */
+  dark = false;
   /** photos per week, by species */
   private readonly byWeek: Uint16Array[];
+  private readonly cast: readonly Species[];
 
   constructor(gl: WebGL2RenderingContext, cast: readonly Species[], box: readonly [s: number, n: number, w: number, e: number]) {
     this.gl = gl;
     this.prog = program(gl, VERTEX, FRAGMENT);
+    this.cast = cast;
     const [s, n, w, e] = box;
     this.byWeek = cast.map(() => new Uint16Array(53));
     this.box = [xOf(w), zOf(s), xOf(e) - xOf(w), zOf(n) - zOf(s)];
@@ -44,7 +48,7 @@ export class DotLayer {
       packed[4 * k] = d.x[k]!;
       packed[4 * k + 1] = d.y[k]!;
       packed[4 * k + 2] = d.day[k]!;
-      packed[4 * k + 3] = d.sp[k]!;
+      packed[4 * k + 3] = d.sp[k]! + (this.cast[d.sp[k]!]!.n ? 256 : 0);
       this.byWeek[d.sp[k]!]![Math.floor(d.day[k]! / 7)]!++;
     }
     const array = gl.createVertexArray();
@@ -72,7 +76,7 @@ export class DotLayer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.prog.use();
     this.prog.set({
-      uCam: v.camera, uBox: this.box, uDay: v.day, uOnly: this.only ?? -1, uA: alpha,
+      uCam: v.camera, uBox: this.box, uDay: v.day, uOnly: this.only ?? (this.dark ? -2 : -1), uNight: v.night, uA: alpha,
       uPx: v.ratio * clamp(3.1 * (30 / v.R) ** 0.55, 2.6, 9) * clamp(v.h / 760, 0.62, 1),
     });
     // a part is about three weeks: only those with a drop still wet

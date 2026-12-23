@@ -1,0 +1,181 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124006, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346326",
+  "date": "2004-08-14",
+  "place": "Jonesboro, Trail of Tears State Forest, North Campsite access road, Camp N9, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "Record has no sex. Hindwing cloud is blue-green, not iridescent blue: the male mark.",
+ "form": "Male, August. Southern Illinois",
+ "living": [
+  "https://www.inaturalist.org/observations/383411761",
+  "https://www.inaturalist.org/observations/365401469",
+  "https://www.inaturalist.org/observations/240605310",
+  "https://www.inaturalist.org/observations/301558465",
+  "https://www.inaturalist.org/observations/366826867",
+  "https://www.inaturalist.org/observations/285296448",
+  "https://www.inaturalist.org/observations/256446085",
+  "https://www.inaturalist.org/observations/133722209",
+  "https://www.inaturalist.org/observations/55214440",
+  "https://www.inaturalist.org/observations/362914400",
+  "https://www.inaturalist.org/observations/382237470",
+  "https://www.inaturalist.org/observations/378799096",
+  "https://www.inaturalist.org/observations/308233754",
+  "https://www.inaturalist.org/observations/316796405",
+  "https://www.inaturalist.org/observations/386721762",
+  "https://www.inaturalist.org/observations/182472698",
+  "https://www.inaturalist.org/observations/321490059",
+  "https://www.inaturalist.org/observations/305053218",
+  "https://www.inaturalist.org/observations/18528323",
+  "https://www.inaturalist.org/observations/128957040",
+  "https://www.inaturalist.org/observations/302849066",
+  "https://www.inaturalist.org/observations/14576907",
+  "https://www.inaturalist.org/observations/95489058",
+  "https://www.inaturalist.org/observations/55177716",
+  "https://www.inaturalist.org/observations/47672843",
+  "https://www.inaturalist.org/observations/90422156",
+  "https://www.inaturalist.org/observations/14361552"
+ ],
+ "parts": [
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm",
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "eye shine",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ],
+   "alive": "no mirror layer: tapetum absent in swallowtails"
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/7000565"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00359-014-0901-7",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4657377"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "82c7bdc69bb9791e"
+}

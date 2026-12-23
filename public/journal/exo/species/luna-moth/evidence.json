@@ -1,0 +1,169 @@
+{
+ "specimen": {
+  "credit": "Natural History Museum of Utah, UMNH.ent.0017739, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1457659315",
+  "date": "1950-06-10",
+  "place": "Saginaw, Michigan"
+ },
+ "sex": "male",
+ "sexFrom": "Record gives no sex. Museum antennae are broad and feathery; sources say male antennae are much wider and longer. Drawn as male, correctly.",
+ "form": "Early-season male from Michigan; the 1950 specimen has faded, so its green comes from living moths",
+ "living": [
+  "https://www.inaturalist.org/observations/255234335",
+  "https://www.inaturalist.org/observations/79067249",
+  "https://www.inaturalist.org/observations/54587753",
+  "https://www.inaturalist.org/observations/128501587",
+  "https://www.inaturalist.org/observations/112923794",
+  "https://www.inaturalist.org/observations/81682734",
+  "https://www.inaturalist.org/observations/358815241",
+  "https://www.inaturalist.org/observations/390445005",
+  "https://www.inaturalist.org/observations/91553559",
+  "https://www.inaturalist.org/observations/74002022",
+  "https://www.inaturalist.org/observations/224614105",
+  "https://www.inaturalist.org/observations/211227395",
+  "https://www.inaturalist.org/observations/31138960",
+  "https://www.inaturalist.org/observations/270724352",
+  "https://www.inaturalist.org/observations/53304904",
+  "https://www.inaturalist.org/observations/10651782",
+  "https://www.inaturalist.org/observations/244985575",
+  "https://www.inaturalist.org/observations/217395553",
+  "https://www.inaturalist.org/observations/54954673",
+  "https://www.inaturalist.org/observations/216981832",
+  "https://www.inaturalist.org/observations/74002022",
+  "https://www.inaturalist.org/observations/17177863",
+  "https://www.inaturalist.org/observations/255234335",
+  "https://www.inaturalist.org/observations/241974310",
+  "https://www.inaturalist.org/observations/220466425",
+  "https://www.inaturalist.org/observations/52099098",
+  "https://www.inaturalist.org/observations/76934061"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm",
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "face",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://www.zobodat.at/pdf/Galathea_12_Supp_0027-0051.pdf"
+   ]
+  },
+  {
+   "what": "antenna comb",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf",
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12381587"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "2f2dee066723ea3e"
+}

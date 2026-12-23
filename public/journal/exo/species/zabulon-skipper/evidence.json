@@ -1,0 +1,192 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124103, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346409",
+  "date": "1920-08",
+  "place": "Orange Mountain, New Jersey"
+ },
+ "sex": "male",
+ "sexFrom": "The museum record says male; the extensive orange agrees.",
+ "form": "Male, August. Collected in New Jersey in 1920",
+ "living": [
+  "https://www.inaturalist.org/observations/385775451",
+  "https://www.inaturalist.org/observations/200640209",
+  "https://www.inaturalist.org/observations/77562940",
+  "https://www.inaturalist.org/observations/198072923",
+  "https://www.inaturalist.org/observations/117357631",
+  "https://www.inaturalist.org/observations/146240819",
+  "https://www.inaturalist.org/observations/396910985",
+  "https://www.inaturalist.org/observations/393878727",
+  "https://www.inaturalist.org/observations/387864298",
+  "https://www.inaturalist.org/observations/130242505",
+  "https://www.inaturalist.org/observations/388000416",
+  "https://www.inaturalist.org/observations/163982176",
+  "https://www.inaturalist.org/observations/127984344",
+  "https://www.inaturalist.org/observations/383018205",
+  "https://www.inaturalist.org/observations/92740381",
+  "https://www.inaturalist.org/observations/13955927",
+  "https://www.inaturalist.org/observations/386558383",
+  "https://www.inaturalist.org/observations/363144861",
+  "https://www.inaturalist.org/observations/234013303",
+  "https://www.inaturalist.org/observations/195151272",
+  "https://www.inaturalist.org/observations/58038451",
+  "https://www.inaturalist.org/observations/234584644",
+  "https://www.inaturalist.org/observations/129309620",
+  "https://www.inaturalist.org/observations/288156142",
+  "https://www.inaturalist.org/observations/15428191",
+  "https://www.inaturalist.org/observations/129711593",
+  "https://www.inaturalist.org/observations/91044173"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10985371"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye optics",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://link.springer.com/article/10.1007/s00359-025-01751-8",
+    "https://openresearch-repository.anu.edu.au/items/caf63330-6738-4319-85b8-a9086a275ca6"
+   ],
+   "alive": "skipper eyes pool light across many lenses (superposition), giving a glowing patch instead"
+  },
+  {
+   "what": "eye size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13043916"
+   ]
+  },
+  {
+   "what": "eye surface",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/288156142"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8813864"
+   ],
+   "alive": "blunt or rounded, some paddle-like"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "club",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/skippers",
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1998/1998-52(3)277-Macneill.pdf"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4412924"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/56992880",
+    "https://www.inaturalist.org/observations/288156142"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://publications.iowa.gov/49931/1/hesperioidea_america_north_of_mexico_1921_OCR_.pdf"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1997/1997-51(4)316-Austin.pdf",
+    "https://publications.iowa.gov/49931/1/hesperioidea_america_north_of_mexico_1921_OCR_.pdf"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/138/1/271/2639188/jexbio_138_1_271.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/skippers",
+    "https://www.inaturalist.org/observations/30519358"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "dc24f5d234dd9caf"
+}

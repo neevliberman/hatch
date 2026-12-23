@@ -1,0 +1,222 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124084, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346392",
+  "date": "1999-07-24",
+  "place": "Lake Bluff, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "Blue to the edge with only a thin black border; the female has a wide dark one.",
+ "form": "Summer brood male with whitish hindwing",
+ "living": [
+  "https://www.inaturalist.org/observations/226827602",
+  "https://www.inaturalist.org/observations/380861361",
+  "https://www.inaturalist.org/observations/7273253",
+  "https://www.inaturalist.org/observations/380489041",
+  "https://www.inaturalist.org/observations/230895260",
+  "https://www.inaturalist.org/observations/72216082",
+  "https://www.inaturalist.org/observations/362186919",
+  "https://www.inaturalist.org/observations/389155968",
+  "https://www.inaturalist.org/observations/228140106",
+  "https://www.inaturalist.org/observations/248811066",
+  "https://www.inaturalist.org/observations/65303536",
+  "https://www.inaturalist.org/observations/396273851",
+  "https://www.inaturalist.org/observations/409663320",
+  "https://www.inaturalist.org/observations/329138567",
+  "https://www.inaturalist.org/observations/375941283",
+  "https://www.inaturalist.org/observations/241324824",
+  "https://www.inaturalist.org/observations/50721638",
+  "https://www.inaturalist.org/observations/373649294",
+  "https://www.inaturalist.org/observations/127926036",
+  "https://www.inaturalist.org/observations/167533954",
+  "https://www.inaturalist.org/observations/225649337",
+  "https://www.inaturalist.org/observations/230102290",
+  "https://www.inaturalist.org/observations/14501115",
+  "https://www.inaturalist.org/observations/149480422",
+  "https://www.inaturalist.org/observations/222116166",
+  "https://www.inaturalist.org/observations/181484900",
+  "https://www.inaturalist.org/observations/89179921"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10985371"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/celastri.htm",
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf"
+   ]
+  },
+  {
+   "what": "eye rim",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/celastri.htm",
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/222116166"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.nanotechnology.hu/reprint/arthropod_53_100887_dorylas2020.pdf",
+    "https://link.springer.com/article/10.1007/s42235-024-00560-0"
+   ]
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "male scent scales",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf",
+    "https://link.springer.com/article/10.1007/s42235-024-00560-0"
+   ],
+   "alive": "male blues have small battledore scent scales in rows alternating with ordinary ones"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1016/j.asd.2026.101558"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432280",
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf"
+   ],
+   "alive": "a related blue 30 to 35, last 12 the club; tribes run about 30 to 48"
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432280"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/57406299",
+    "https://www.inaturalist.org/observations/314590720"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1980s/1986/1986-40(3)138-Robbins.pdf"
+   ]
+  },
+  {
+   "what": "male front foot",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1980s/1986/1986-40(3)138-Robbins.pdf"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "27b936f9d9e6f22a"
+}

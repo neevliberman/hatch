@@ -1,0 +1,178 @@
+{
+ "specimen": {
+  "credit": "© President and Fellows of Harvard College, Museum of Comparative Zoology, MCZ:Ent:640264, CC BY-NC-SA",
+  "record": "https://www.gbif.org/occurrence/1978370842",
+  "date": "1982-09-12",
+  "place": "Provincetown, Massachusetts"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record says indeterminate. no source found on colour differences between sexes.",
+ "form": "Usual form",
+ "living": [
+  "https://www.inaturalist.org/observations/181534647",
+  "https://www.inaturalist.org/observations/191512817",
+  "https://www.inaturalist.org/observations/205555148",
+  "https://www.inaturalist.org/observations/234839644",
+  "https://www.inaturalist.org/observations/140661298",
+  "https://www.inaturalist.org/observations/284745658",
+  "https://www.inaturalist.org/observations/10310115",
+  "https://www.inaturalist.org/observations/111742948",
+  "https://www.inaturalist.org/observations/31036678",
+  "https://www.inaturalist.org/observations/138262818",
+  "https://www.inaturalist.org/observations/186240646",
+  "https://www.inaturalist.org/observations/298958389",
+  "https://www.inaturalist.org/observations/249926040",
+  "https://www.inaturalist.org/observations/163767170",
+  "https://www.inaturalist.org/observations/124816808",
+  "https://www.inaturalist.org/observations/343562429",
+  "https://www.inaturalist.org/observations/7577578",
+  "https://www.inaturalist.org/observations/96974659",
+  "https://www.inaturalist.org/observations/179074643",
+  "https://www.inaturalist.org/observations/185955374",
+  "https://www.inaturalist.org/observations/9455485",
+  "https://www.inaturalist.org/observations/89571744",
+  "https://www.inaturalist.org/observations/97039471",
+  "https://www.inaturalist.org/observations/34814020",
+  "https://www.inaturalist.org/observations/186676783",
+  "https://www.inaturalist.org/observations/138262818",
+  "https://www.inaturalist.org/observations/136731022"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye size number",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.2108/zs210031"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://experts.arizona.edu/en/publications/structure-and-development-of-antennae-in-a-moth-manduca-sexta/"
+   ]
+  },
+  {
+   "what": "antenna surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://experts.arizona.edu/en/publications/structure-and-development-of-antennae-in-a-moth-manduca-sexta/"
+   ]
+  },
+  {
+   "what": "antenna shape",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm",
+    "https://uwm.edu/field-station/bug-of-the-week/clearwing-moth/"
+   ]
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1997/1997-51(1)9-Miller.pdf"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://uwm.edu/field-station/bug-of-the-week/clearwing-moth/"
+   ],
+   "alive": "feeds hovering with a long tongue"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  }
+ ],
+ "notes": [
+  "Paired black spots with white between them fade to vague brown after the first two segments (upper abdomen, segments 3 to 6)",
+  "White brow stripe is only a thin scrap at the antenna base; brown fur meets the eye below it (face view, inner edge of each eye)",
+  "Underside fur is greyish brown with dark V and blotches (thorax and abdomen from below)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "7530bfeee7276175"
+}

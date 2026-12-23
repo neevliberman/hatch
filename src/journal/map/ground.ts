@@ -32,7 +32,7 @@ float hatch(vec2 p,float px){float per=px*7.,l=log2(per),f=fract(l),a=exp2(floor
  return mix(1.-smoothstep(px*.35,px*1.1,la),1.-smoothstep(px*.35,px*1.1,lb),smoothstep(.55,.95,f));}
 void main(){
  vec2 w=vW,uv=w/${MAP.toFixed(1)}+.5;float px=length(fwidth(w))*.7+1e-6;
- vec3 paper=vec3(.972,.950,.902)+(.5-fbm(w*9.))*.022;vec3 c=paper;
+ float lamp=0.;vec3 paper=vec3(.972,.950,.902)+(.5-fbm(w*9.))*.022;vec3 c=paper;
  vec2 m=(w-uAt)/${S.toFixed(2)};float g=fbm(m*vec2(.5,1.1)+3.)+.22*fbm(m*2.3),far=smoothstep(7.,26.,length(m*vec2(1.,.8))+g*6.);
  /* the map shows until the meadow has covered it, and beyond the meadow, out to the horizon */
  if((uDive<1.||far>0.)&&all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))){
@@ -58,7 +58,7 @@ void main(){
   /* ink: washes laid one over another as more of what is expected is photographed */
   float v=ink+(n-.5)*.34+(n2-.5)*.1;vec3 p2=mix(uPig,uPig*uPig,.55);
   float L=wash(v,.16)*.26+wash(v,.36)*.24+wash(v,.56)*.26+wash(v,.76)*.3;
-  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)*pencil),land);
+  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)*pencil),land);lamp=clamp(L,0.,1.)*land*pencil*(1.-uSnow)*(1.-uDive);
   /* snow: from the north, in patches with a dried edge, blue in its hollows; ice on the lakes */
   if(uSnow>0.){
    float lies=smoothstep(-.05,.05,uSnow*1.7-.45*(w.y+7.)/14.-.12-n*.75-n2*.3)*pencil;
@@ -75,9 +75,10 @@ void main(){
    gr=mix(gr,white,smoothstep(-.04,.04,uSnow*1.25-g*.72-.18)*.96);
   }
   c=mix(c,gr,uDive*(1.-far));
-  c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);
-  c=mix(c,uHaze,smoothstep(uFar*.25,uFar,length(w-uAt))*uDive);
  }
+ /* night: the map's ink is lamplight */
+ c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07)+vec3(.38,.27,.10)*lamp,uNight);
+ if(uDive>0.)c=mix(c,uHaze,smoothstep(uFar*.25,uFar,length(w-uAt))*uDive);
  colour=vec4(c,1.);}`;
 
 /** Twice the area a ring goes round, negative for a lake's shore and positive for an island's. */

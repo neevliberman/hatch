@@ -1,0 +1,117 @@
+// "Which insect?": every drawn insect, to write on the label. The ones the visitor saw come first, then those out now, then the rest.
+// In ink: photographed lately (here, or anywhere in the seven states from the map), or seen by the visitor.
+import type { Species } from '../art/species.ts';
+import type { Journal } from '../data/journal.ts';
+import type { Kept, Sighting } from '../kept.ts';
+import { dateOf, dayOf } from '../rules/season.ts';
+import { $, make, say } from './dom.ts';
+import { openSheet } from './sheets.ts';
+import { thumbnail } from './thumbnail.ts';
+
+const PICTURE = 150; // pixels; shown at half that (journal.css)
+/** Drawing time at a go, ms: under a frame, so the sheet still scrolls. */
+const SPELL = 9;
+
+export interface Present {
+  /** how much of it is about, on the day and at the hour shown: 0, not out */
+  out(s: number): number;
+  inked(s: number): boolean;
+  /** winter: everyone is asleep, so nobody is more so than another */
+  cold: boolean;
+  /** on a meadow with insects never recorded there: what it is called */
+  firsts: string | null;
+  /** an insect is on the label already */
+  one: boolean;
+}
+
+/** "Jun 20", with its year once that has passed. */
+function when(on: string): string {
+  const [y, m, d] = on.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const date = dateOf(y, dayOf(y, m, d));
+  return y === new Date().getFullYear() ? date : `${date}, ${y}`;
+}
+
+/** Stops the drawing of the list as it last was. */
+let stop = () => {};
+
+export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept, now: Present, choose: (s: number) => void): void {
+  const mine = new Map<number, Sighting>();
+  for (const m of kept.all) mine.set(m.i, m); // seen in two places: the later one
+  const seen = cast.filter((sp) => mine.has(sp.i)).length;
+  say($('cast-n'), `You have seen ${seen} of ${cast.length}.`);
+  const all = cast
+    .map((sp, s) => ({ sp, s, seen: mine.get(sp.i), out: now.out(s), words: `${sp.name} ${journal.species[s]!.latin}`.toLowerCase() }))
+    .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || a.sp.name.localeCompare(b.sp.name));
+
+  const box = $<HTMLInputElement>('w');
+  const list = () => {
+    const want = box.value.trim().toLowerCase();
+    $('cast-n').hidden = !seen || want !== '';
+    $('every').hidden = !now.one || want !== '';
+    $('firsts').hidden = now.firsts === null || want !== '';
+    say($('firsts-where'), `Never recorded ${now.firsts}`);
+    show(all.filter((o) => o.words.includes(want)));
+  };
+  const show = (rows: typeof all) => {
+    stop();
+    // A picture takes a few milliseconds and there are 148, so only those in view are drawn, a few at a time.
+    const wanted = new Map<Element, () => void>();
+    const undrawn = new Map<Element, () => void>();
+    let due: ReturnType<typeof setTimeout> | undefined;
+    const draw = () => {
+      due = undefined;
+      const began = performance.now();
+      for (const [row, picture] of wanted) {
+        wanted.delete(row);
+        undrawn.delete(row);
+        eye.unobserve(row);
+        picture();
+        if (performance.now() - began > SPELL) break;
+      }
+      if (wanted.size) due = setTimeout(draw, 30);
+    };
+    const eye = new IntersectionObserver(
+      (changes) => {
+        for (const { target, isIntersecting } of changes) {
+          const picture = undrawn.get(target);
+          if (isIntersecting && picture) wanted.set(target, picture);
+          else wanted.delete(target); // scrolled past before its turn
+        }
+        due ??= setTimeout(draw);
+      },
+      { root: $('sheet-body'), rootMargin: '200px' },
+    );
+    const ul = $('cast-l');
+    ul.replaceChildren(
+      ...rows.map(({ sp, s, seen, out }) => {
+        const row = make('li');
+        const ink = seen !== undefined || now.inked(s);
+        const b = make('button', '', [ink ? 'own' : '', out || now.cold ? '' : 'off'].join(' ').trim());
+        b.append(make('span', sp.name));
+        if (seen) b.append(make('i', `you, ${when(seen.on)}`));
+        b.onclick = () => choose(s);
+        row.append(b);
+        undrawn.set(row, () => b.prepend(thumbnail(sp, { ink, size: PICTURE })));
+        return row;
+      }),
+    );
+    if (!rows.length) ul.append(make('li', 'Not drawn yet.', 'none'));
+    for (const row of undrawn.keys()) eye.observe(row);
+    stop = () => {
+      stop = () => {};
+      eye.disconnect();
+      clearTimeout(due);
+      for (const c of ul.querySelectorAll('canvas')) c.width = c.height = 0; // a phone frees them only when told
+      ul.replaceChildren();
+    };
+  };
+  box.value = '';
+  box.oninput = list;
+  box.onkeydown = (e) => {
+    if (e.key === 'Enter') $('cast-l').querySelector('button')?.click();
+  };
+  openSheet('cast', box);
+  list();
+  $('sheet').addEventListener('close', () => stop(), { once: true });
+}

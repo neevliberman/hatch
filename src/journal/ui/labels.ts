@@ -31,17 +31,18 @@ export class TownLabels {
         return { el, x: xOf(lng), z: zOf(lat), wide: 8 + 6.7 * name.length };
       });
   }
-  /** `taken`: places already spoken for. */
-  place(v: View, before: readonly Taken[]): void {
+  /** `before`: places already spoken for. `faint`: by night, when the glows matter more. `foot`: where
+   *  the note starts. */
+  place(v: View, before: readonly Taken[], faint: boolean, foot: number): void {
     const show = v.dive < 0.05 && v.R > 2 && v.drawn === 1;
-    this.box.style.opacity = show ? '1' : '0';
+    this.box.style.opacity = show ? (faint ? '0.45' : '1') : '0';
     if (!show) return;
     const most = v.R > 22 ? 6 : v.R > 12 ? 14 : 40;
     const taken = [...before];
     this.towns.forEach((t, k) => {
       const { x, y } = project(v.camera, t.x, 0, t.z, v.w, v.h);
       const on =
-        k < most && x > 0 && x + t.wide < v.w && y > 90 && y < v.h - 100 &&
+        k < most && x > 0 && x + t.wide < v.w && y > 90 && y < foot - 12 &&
         !taken.some((o) => x < o.x + o.wide && o.x < x + t.wide && Math.abs(o.y - y) < 20);
       if (on) taken.push({ x, y, wide: t.wide });
       t.el.style.opacity = on ? '1' : '0';

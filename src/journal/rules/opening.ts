@@ -11,8 +11,6 @@ export interface Scene {
   day: number;
   R: number;
   focus: Point;
-  /** how many lines of the key are up */
-  key: number;
   done: boolean;
 }
 const LAKE: Point = { x: 1.35, z: 0.5 }; // Lake Michigan, where the pen starts
@@ -24,7 +22,6 @@ export function openingAt(t: number, back: boolean, today: number, fit: number, 
     day: back ? today : lerp(FIRST_DAY, today, clamp((t - 2) / 7.4)),
     R: fit * lerp(s.h > s.w ? 0.56 : 0.74, 1, far),
     focus: { x: lerp(LAKE.x, home.x, far), z: lerp(LAKE.z, home.z, far) },
-    key: back ? 3 : [1.2, 2.6, 3.6].filter((from) => t > from).length,
     done: t > (back ? 1.9 : 9.5),
   };
 }

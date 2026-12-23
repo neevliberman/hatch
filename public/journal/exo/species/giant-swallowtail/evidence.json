@@ -1,0 +1,181 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124003, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346340",
+  "date": "2003-08-18",
+  "place": "Lake Bluff, 1955 Shore Acres Road, 100 m W of Lake Michigan, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record says indeterminate; no source found for a wing mark that settles it.",
+ "form": "One form",
+ "living": [
+  "https://www.inaturalist.org/observations/238495381",
+  "https://www.inaturalist.org/observations/285370435",
+  "https://www.inaturalist.org/observations/302027290",
+  "https://www.inaturalist.org/observations/90845471",
+  "https://www.inaturalist.org/observations/330672952",
+  "https://www.inaturalist.org/observations/264965817",
+  "https://www.inaturalist.org/observations/334860236",
+  "https://www.inaturalist.org/observations/302420445",
+  "https://www.inaturalist.org/observations/334235782",
+  "https://www.inaturalist.org/observations/55535313",
+  "https://www.inaturalist.org/observations/37108505",
+  "https://www.inaturalist.org/observations/178625801",
+  "https://www.inaturalist.org/observations/383435447",
+  "https://www.inaturalist.org/observations/257518977",
+  "https://www.inaturalist.org/observations/391618265",
+  "https://www.inaturalist.org/observations/361305383",
+  "https://www.inaturalist.org/observations/329137073",
+  "https://www.inaturalist.org/observations/330181747",
+  "https://www.inaturalist.org/observations/246675209",
+  "https://www.inaturalist.org/observations/129055560",
+  "https://www.inaturalist.org/observations/381779340",
+  "https://www.inaturalist.org/observations/49760996",
+  "https://www.inaturalist.org/observations/127723831",
+  "https://www.inaturalist.org/observations/25913363",
+  "https://www.inaturalist.org/observations/131223038",
+  "https://www.inaturalist.org/observations/57328050",
+  "https://www.inaturalist.org/observations/307548479"
+ ],
+ "parts": [
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm",
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "eye shine",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ],
+   "alive": "no mirror layer: tapetum absent in swallowtails"
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/7000565"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00359-014-0901-7",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4657377"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "0f6007aaaa862845"
+}

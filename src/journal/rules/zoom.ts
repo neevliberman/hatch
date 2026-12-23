@@ -20,16 +20,16 @@ export interface Screen {
   h: number;
 }
 /** A phone on its side: too short for cards under the picture. */
-export const isShort = (s: Screen) => s.h < 560;
+export const isShort = (s: Screen) => s.h < 560 && s.w > s.h;
 
 /** The distance at which the seven states just fill the screen, clear of the header and the season ribbon. */
 export function fitDistance(s: Screen): number {
-  const chrome = isShort(s) ? 84 : 150;
+  const chrome = isShort(s) ? 84 : s.w > s.h ? 200 : 150;
   return Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - chrome / s.h));
 }
 /** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
 export function portraitDistance(s: Screen, size: number): number {
-  const free = isShort(s) ? 1 : (s.h - 367) / s.h; // between the header and the card, at their tallest on a small phone
+  const free = isShort(s) ? 1 : (s.h - 395) / s.h; // between the header and the card, at their tallest on a small phone
   return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, free)), 0.05, R_MEADOW * 0.72);
 }
 /** Map units covered by one pixel at the centre of the screen. */

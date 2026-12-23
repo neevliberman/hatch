@@ -1,0 +1,207 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124007, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346328",
+  "date": "2002-08-03",
+  "place": "Lake Forest, Lake Forest Open Lands, Shaw Prairie, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "The museum photo shows the black scent spot on a vein of each hindwing and thin veins. The record gives no sex.",
+ "form": "Summer male",
+ "living": [
+  "https://www.inaturalist.org/observations/6158148",
+  "https://www.inaturalist.org/observations/171417090",
+  "https://www.inaturalist.org/observations/55336920",
+  "https://www.inaturalist.org/observations/409590187",
+  "https://www.inaturalist.org/observations/96438576",
+  "https://www.inaturalist.org/observations/180191278",
+  "https://www.inaturalist.org/observations/417359560",
+  "https://www.inaturalist.org/observations/395007947",
+  "https://www.inaturalist.org/observations/6061006",
+  "https://www.inaturalist.org/observations/302393469",
+  "https://www.inaturalist.org/observations/397321928",
+  "https://www.inaturalist.org/observations/16589909",
+  "https://www.inaturalist.org/observations/15288941",
+  "https://www.inaturalist.org/observations/356347495",
+  "https://www.inaturalist.org/observations/32417385",
+  "https://www.inaturalist.org/observations/37174476",
+  "https://www.inaturalist.org/observations/320078727",
+  "https://www.inaturalist.org/observations/323109829",
+  "https://www.inaturalist.org/observations/196364226",
+  "https://www.inaturalist.org/observations/313236988",
+  "https://www.inaturalist.org/observations/6158148",
+  "https://www.inaturalist.org/observations/314264695",
+  "https://www.inaturalist.org/observations/33538694",
+  "https://www.inaturalist.org/observations/314901524",
+  "https://www.inaturalist.org/observations/302393469",
+  "https://www.inaturalist.org/observations/305355198",
+  "https://www.inaturalist.org/observations/171417090"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/danaus.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00441-009-0886-7"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://aip.brightspotcdn.com/PTO.v76.i9.54_1.online.pdf"
+   ]
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "scale laying",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://aip.brightspotcdn.com/PTO.v76.i9.54_1.online.pdf"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466"
+   ]
+  },
+  {
+   "what": "club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/danaus.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue width",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/danaus.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/danaus.htm",
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/danaus.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm",
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm",
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7328400"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/6158148",
+    "https://www.inaturalist.org/observations/302393469"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "white hatching turns black to mid grey (wing borders, veins, body from above)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "a03f8a4d6e366d28"
+}

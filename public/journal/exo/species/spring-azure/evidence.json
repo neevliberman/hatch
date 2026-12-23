@@ -1,0 +1,185 @@
+{
+ "specimen": {
+  "credit": "Florida Museum of Natural History UF 214557, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/6407160412",
+  "date": "1961-03-29",
+  "place": "Old Fort Mountain, Chatsworth, Murray County, Georgia"
+ },
+ "sex": "male",
+ "sexFrom": "the handwritten label in the photo (GBIF has no sex); narrow dark border agrees",
+ "form": "First spring brood. The museum names it only to genus; Celastrina ladon is our reading of place, date and pattern",
+ "living": [
+  "https://www.inaturalist.org/observations/202855823",
+  "https://www.inaturalist.org/observations/206676629",
+  "https://www.inaturalist.org/observations/21211064",
+  "https://www.inaturalist.org/observations/150026611",
+  "https://www.inaturalist.org/observations/112660266",
+  "https://www.inaturalist.org/observations/41332064"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10985371"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/celastri.htm",
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf"
+   ]
+  },
+  {
+   "what": "eye rim",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/celastri.htm",
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.nanotechnology.hu/reprint/arthropod_53_100887_dorylas2020.pdf",
+    "https://link.springer.com/article/10.1007/s42235-024-00560-0"
+   ]
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "male scent scales",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf",
+    "https://link.springer.com/article/10.1007/s42235-024-00560-0"
+   ],
+   "alive": "male blues have small battledore scent scales in rows alternating with ordinary ones"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432280",
+    "https://archive.org/download/biostor-86088/biostor-86088.pdf"
+   ],
+   "alive": "a related blue 30 to 35, last 12 the club; tribes run about 30 to 48"
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432280"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/57406299",
+    "https://www.inaturalist.org/observations/314590720"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1980s/1986/1986-40(3)138-Robbins.pdf"
+   ]
+  },
+  {
+   "what": "male front foot",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1980s/1986/1986-40(3)138-Robbins.pdf"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lycaenid.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "0c82dfa677a3de44"
+}

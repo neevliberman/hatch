@@ -14,8 +14,12 @@ export const latOf = (z: number) => LAT0 - z;
 
 /** The map's opening centre: the middle of the seven states. */
 export const HOME = { x: 0.15, z: 0.1 };
-/** On a tall screen the map stands higher, with room under it for three insects. */
-export const homeFor = (tall: boolean): Point => (tall ? { x: HOME.x, z: 1.5 } : HOME);
+/** On a phone the map stands higher, with room under it for the insects of the season; on a small one, only a
+ *  little. A tablet's map is so large that it needs the middle, clear of the label. On a
+ *  desktop it stands a little higher, clear of the note. */
+export const homeFor = (w: number, h: number): Point => (h > w && w < 600 ? { x: HOME.x, z: h < SMALL ? 1 : 2.4 } : w > h && h >= 560 ? { x: HOME.x, z: HOME.z + 0.5 } : HOME);
+/** A phone lower than this, pixels, has room for two insects under the map. */
+export const SMALL = 770;
 /** How far the map can be dragged. */
 export const clampToMap = (x: number, z: number) => ({ x: clamp(x, -6.6, 6.6), z: clamp(z, -6.4, 6.6) });
 
@@ -50,12 +54,12 @@ export function landing(cells: readonly Point[], x: number, z: number): Point | 
 const MILES = 69; // to a degree of latitude
 const COMPASS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
 export type Town = readonly [name: string, lng: number, lat: number];
-/** What the page calls a spot: "Madison, WI", or "15 mi NW of Madison, WI". */
+/** What the label calls a spot: "near Madison, WI", or "15 mi NW of Madison, WI". */
 export function placeName(towns: readonly Town[], x: number, z: number): string {
   const { index, distance } = nearest(towns.map(([, lng, lat]) => ({ x: xOf(lng), z: zOf(lat) })), x, z);
   const [name, lng, lat] = towns[index]!;
   const miles = Math.round((distance * MILES) / 5) * 5;
-  if (miles < 5) return name;
+  if (miles < 5) return `near ${name}`;
   const turn = Math.round(Math.atan2(z - zOf(lat), x - xOf(lng)) / (Math.PI / 4));
   return `${miles} mi ${COMPASS[(turn + 8) % 8]} of ${name}`;
 }

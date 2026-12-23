@@ -1,0 +1,191 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124032, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390316",
+  "date": "2001-08-18",
+  "place": "Sand Ridge State Forest, County Road 2300E, 0.7 mi E of Pine Camp, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record says indeterminate; no source found for a wing mark that settles it.",
+ "form": "One form; migrant that recolonises Illinois each year",
+ "living": [
+  "https://www.inaturalist.org/observations/29930000",
+  "https://www.inaturalist.org/observations/7277138",
+  "https://www.inaturalist.org/observations/60061735",
+  "https://www.inaturalist.org/observations/193816410",
+  "https://www.inaturalist.org/observations/124784798",
+  "https://www.inaturalist.org/observations/416832055",
+  "https://www.inaturalist.org/observations/386019387",
+  "https://www.inaturalist.org/observations/402633555",
+  "https://www.inaturalist.org/observations/271921411",
+  "https://www.inaturalist.org/observations/55408047",
+  "https://www.inaturalist.org/observations/32593977",
+  "https://www.inaturalist.org/observations/33648887",
+  "https://www.inaturalist.org/observations/33502581",
+  "https://www.inaturalist.org/observations/401947230",
+  "https://www.inaturalist.org/observations/240005640",
+  "https://www.inaturalist.org/observations/240005738",
+  "https://www.inaturalist.org/observations/183159128",
+  "https://www.inaturalist.org/observations/390303683",
+  "https://www.inaturalist.org/observations/409590361",
+  "https://www.inaturalist.org/observations/418534097",
+  "https://www.inaturalist.org/observations/406821823",
+  "https://www.inaturalist.org/observations/407125446",
+  "https://www.inaturalist.org/observations/67685805",
+  "https://www.inaturalist.org/observations/335184676",
+  "https://www.inaturalist.org/observations/29776403",
+  "https://www.inaturalist.org/observations/105209219",
+  "https://www.inaturalist.org/observations/33022181"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "estimated",
+   "links": [
+    "https://archive.org/download/biostor-243401/biostor-243401.pdf",
+    "https://doi.org/10.1016/j.asd.2008.08.003"
+   ]
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/cynthia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/aglais.htm",
+    "https://www.delta-intkey.com/britin/pap/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "tongue thickness",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "e61120d06478da95"
+}

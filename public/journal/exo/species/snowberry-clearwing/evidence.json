@@ -1,0 +1,178 @@
+{
+ "specimen": {
+  "credit": "Entomological Collection, ETH Zürich, AZ12-1028, CC BY",
+  "record": "https://www.gbif.org/occurrence/5761443024",
+  "date": "2006-06-01/2006-06-30",
+  "place": "Blount Co., Tennessee"
+ },
+ "sex": "male",
+ "sexFrom": "Record says male. No visible mark used; no source found for telling sexes by colour.",
+ "form": "Usual form, abdomen rubbed",
+ "living": [
+  "https://www.inaturalist.org/observations/295661183",
+  "https://www.inaturalist.org/observations/350958769",
+  "https://www.inaturalist.org/observations/127370263",
+  "https://www.inaturalist.org/observations/26701101",
+  "https://www.inaturalist.org/observations/296106613",
+  "https://www.inaturalist.org/observations/221222600",
+  "https://www.inaturalist.org/observations/177549720",
+  "https://www.inaturalist.org/observations/309807846",
+  "https://www.inaturalist.org/observations/125680997",
+  "https://www.inaturalist.org/observations/298300438",
+  "https://www.inaturalist.org/observations/306281178",
+  "https://www.inaturalist.org/observations/224975764",
+  "https://www.inaturalist.org/observations/126234189",
+  "https://www.inaturalist.org/observations/232416656",
+  "https://www.inaturalist.org/observations/87973614",
+  "https://www.inaturalist.org/observations/385271673",
+  "https://www.inaturalist.org/observations/133854784",
+  "https://www.inaturalist.org/observations/379769111",
+  "https://www.inaturalist.org/observations/88755576",
+  "https://www.inaturalist.org/observations/232470581",
+  "https://www.inaturalist.org/observations/11263830",
+  "https://www.inaturalist.org/observations/389657539",
+  "https://www.inaturalist.org/observations/66898579",
+  "https://www.inaturalist.org/observations/97871776",
+  "https://www.inaturalist.org/observations/86041995",
+  "https://www.inaturalist.org/observations/4103640",
+  "https://www.inaturalist.org/observations/154195849"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.2108/zs210031"
+   ]
+  },
+  {
+   "what": "clear wing pits",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.2108/zs210031"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://experts.arizona.edu/en/publications/structure-and-development-of-antennae-in-a-moth-manduca-sexta/"
+   ]
+  },
+  {
+   "what": "antenna surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://experts.arizona.edu/en/publications/structure-and-development-of-antennae-in-a-moth-manduca-sexta/"
+   ]
+  },
+  {
+   "what": "antenna shape",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm",
+    "https://uwm.edu/field-station/bug-of-the-week/clearwing-moth/"
+   ]
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1997/1997-51(1)9-Miller.pdf"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://uwm.edu/field-station/bug-of-the-week/clearwing-moth/"
+   ],
+   "alive": "feeds hovering with a long tongue"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "simplified",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf"
+   ],
+   "alive": "62 Hz, sweep 91 degrees"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/sphingid.htm"
+   ]
+  }
+ ],
+ "notes": [
+  "Crown between and just ahead of the antennae is blackish brown (head from above and top of face)",
+  "Black stripe from the eye down the side of the thorax is a soft grey-brown smudge"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "00cbd916969e2e13"
+}

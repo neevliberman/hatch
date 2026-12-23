@@ -70,12 +70,12 @@ export class Scene {
     this.life = new LifeStory(this.shelf, still);
   }
 
-  enter(spot: Point, data: Meadow, screen: Screen, top: number): void {
+  enter(spot: Point, data: Meadow, screen: Screen, top: number, gap: number): void {
     this.leave();
     const found = new Map(data.found.map((f) => [f.s, f]));
     const guesses = [...data.likely, ...data.rare, ...data.found].filter((o) => o.s >= 0);
     this.open = { spot, data, firsts: new Map(guesses.map((o) => [o.s, o.chance])), found };
-    this.resize(screen, top);
+    this.resize(screen, top, gap);
   }
   leave(): void {
     this.open = null;
@@ -83,8 +83,8 @@ export class Scene {
     this.leaves = 1;
     this.empty();
   }
-  resize(screen: Screen, top: number): void {
-    this.grid = makeGrid(screen, top);
+  resize(screen: Screen, top: number, gap: number): void {
+    this.grid = makeGrid(screen, top, gap);
     this.empty();
   }
   private empty(): void {
@@ -111,6 +111,19 @@ export class Scene {
     if (open.firsts.has(s)) return !this.unseen(s, day);
     if (day >= COLD) return open.data.seen[s]!.length > 0 && WINTER[this.cast[s]!.name]?.as !== 'away';
     return this.photosLately(s, day) > 0;
+  }
+
+  /** Insects worth looking for here on this day: an easy one, a harder one, and one nobody has ever recorded here. */
+  picks(day: number): { why: string; s: number }[] {
+    const { open, here } = this;
+    if (!open) return [];
+    const now = (s: number) => open.data.share(s, day);
+    const best = (list: number[], worth: (s: number) => number) => list.filter((s) => !this.isYours(s)).reduce((a, s) => (a < 0 || worth(s) > worth(a) ? s : a), -1);
+    return [
+      { why: 'Easy to find', s: best(here.filter((s) => this.inked(s, day)), now) },
+      { why: 'Harder', s: best(here.filter((s) => !this.inked(s, day) && !this.unseen(s, day)), now) },
+      { why: 'Never recorded here', s: best(here.filter((s) => this.unseen(s, day)), (s) => (open.firsts.get(s)! * now(s)) / open.data.peak[s]!) },
+    ].filter((o) => o.s >= 0);
   }
 
   /** Everyone here on the day, in the order they line up. */
@@ -264,7 +277,9 @@ export class Scene {
       const art = this.shelf.get(b.s, b.look);
       const mine = b.s === held;
       const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (mine ? this.life.itself : 1 - this.apart);
-      if (art && alpha > 0) painter.draw(b.quads(art, v.time, mine, this.still, open.spot), b.ink, b.noise, alpha);
+      if (!art || alpha <= 0) continue;
+      const quads = b.quads(art, v.time, mine, this.still, open.spot); // this moves it, too
+      if (!b.covered) painter.draw(quads, b.ink, b.noise, alpha);
     }
     this.life.draw(painter, open.spot, v.rise);
   }
