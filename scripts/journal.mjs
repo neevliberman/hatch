@@ -15,13 +15,25 @@ const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const out = process.argv[2] ?? 'screenshots/journal';
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+let spring = false; // the map as it will be on 5 March 2027: last year still on show, and its newest find made on 2 March
+/** The same file, with the last find moved to that day. */
+function inSpring(raw) {
+  const long = raw.readUInt32LE(4);
+  const head = JSON.parse(raw.toString('utf8', 8, 8 + long));
+  head.meta.found.at(-1)[4] = 426;
+  const start = Buffer.from(raw.subarray(0, 8));
+  const json = Buffer.from(JSON.stringify(head));
+  const label = Buffer.concat([json, Buffer.alloc(-json.length & 3, ' ')]); // the numbers after it start on a multiple of 4
+  start.writeUInt32LE(label.length, 4);
+  return Buffer.concat([start, label, raw.subarray(8 + long)]);
+}
 let slow = null; // paths the server takes its time over. (Done here and not with page.route: WebKit crashes when it leaves a page whose requests were held.)
 let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is already squeezed
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
   const file = join('dist', path);
   if (!existsSync(file)) return res.writeHead(404).end();
-  const body = readFileSync(file);
+  const body = spring && path.endsWith('map.bin') ? inSpring(readFileSync(file)) : readFileSync(file);
   const ext = extname(file);
   sent += ext === '.woff2' || ext === '.webp' ? body.length : gzipSync(body).length;
   setTimeout(() => res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body), slow?.test(path) ? 1500 : 0);
@@ -30,8 +42,8 @@ await new Promise((r) => server.listen(0, r));
 const home = `http://localhost:${server.address().port}/journal/`;
 const MADISON = '?at=43.07,-89.40&date=2026-07-10';
 const TODAY = 'Dec 23'; // the page always believes it is 23 December 2026, or its checks would change with the seasons
-const calendar = () => {
-  const now = new Date('2026-12-23T12:00:00').getTime();
+const calendar = (today = '2026-12-23') => {
+  const now = new Date(`${today}T12:00:00`).getTime();
   window.Date = class extends Date {
     constructor(...given) {
       given.length ? super(...given) : super(now);
@@ -197,6 +209,24 @@ const checks = {
     await page.locator('#b-find').click();
     await page.locator('#hits').click();
     await until(page, 'its page opens and says so', () => window.journal.store.get().spot && /A guess came true: \w/.test(document.getElementById('say').textContent));
+  }],
+  // a guess that came true this March, while last year is still on show
+  spring: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    spring = true;
+    try {
+      await page.addInitScript(calendar, '2027-03-05');
+      await page.goto(`${home}?date=2027-03-05`);
+      await settled(page, 'map');
+      await until(page, 'every find so far is on the map', () => {
+        const rings = [...document.querySelectorAll('.ring')];
+        return rings.length > 1 && rings.every((r) => r.classList.contains('on'));
+      });
+      await page.evaluate(() => [...document.querySelectorAll('.ring')].at(-1).click());
+      await until(page, 'its page says so', () => window.journal.store.get().spot && /A guess came true: \w/.test(document.getElementById('say').textContent));
+      await until(page, 'its label has the date', () => [...document.querySelectorAll('.tag')].some((t) => t.dataset.n === 'first here, Mar\u00a02,\u00a02027'));
+    } finally {
+      spring = false;
+    }
   }],
   tap: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');

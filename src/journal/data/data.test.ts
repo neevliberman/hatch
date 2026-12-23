@@ -31,6 +31,43 @@ test('the shipped data and the drawn cast are the same list', async () => {
   assert.ok(j.cells.length > 500);
 });
 
+test('a find keeps its place in the season, whichever year is on show', async () => {
+  // the shipped map, with other finds: [where, who, chance, day counted from 1 January of the year on show]
+  const withFinds = (year: number, days: number[], now: Date) =>
+    Journal.open(async (path) => {
+      const raw = Buffer.from(await site(path));
+      const long = raw.readUInt32LE(4);
+      const head = JSON.parse(raw.toString('utf8', 8, 8 + long));
+      head.meta.year = year;
+      head.meta.found = days.map((d) => [43, -89, 0, 10, d]);
+      const text = Buffer.from(JSON.stringify(head));
+      const json = Buffer.concat([text, Buffer.alloc(-text.length & 3, ' ')]);
+      const start = Buffer.from(raw.subarray(0, 8));
+      start.writeUInt32LE(json.length, 4);
+      return bytes(new Uint8Array(Buffer.concat([start, json, raw.subarray(8 + long)])));
+    }, now);
+  // 5 March 2027, last year still on show: June's find, January's and Tuesday's
+  let [june, january, tuesday] = (await withFinds(2026, [171, 385, 426], new Date(2027, 2, 5))).found;
+  assert.deepEqual([june, january, tuesday].map((f) => [f!.day, f!.date]), [[171, 'Jun 20'], [385, 'Jan 20, 2027'], [61, 'Mar 2, 2027']]);
+  assert.deepEqual([60, 61, 64].map(tuesday!.by), [false, true, true]);
+  assert.ok(june!.by(64) && january!.by(64), 'both are behind us today');
+  assert.deepEqual([120, 170, 171].map(june!.by), [false, false, true]);
+  // in December nothing changes
+  [june] = (await withFinds(2026, [171], new Date(2026, 11, 23))).found;
+  assert.deepEqual([60, 170, 171, 400].map(june!.by), [false, false, true, true]);
+  // once 2027 is on show, all of 2026 is known from its first day
+  [june, january] = (await withFinds(2027, [171 - 365, 20], new Date(2027, 3, 20))).found;
+  assert.deepEqual([june!.day, june!.date, june!.by(60)], [171, 'Jun 20, 2026', true]);
+  assert.deepEqual([january!.day, january!.date, january!.by(60)], [385, 'Jan 20', true]);
+  // 29 February counts as the 28th
+  const [leap] = (await withFinds(2027, [425], new Date(2028, 2, 5))).found;
+  assert.deepEqual([leap!.day, leap!.date], [424, 'Feb 29, 2028']);
+  assert.deepEqual([60, 100, 423, 424].map(leap!.by), [true, false, false, true]);
+  // and on that day itself the season is not over
+  [june] = (await withFinds(2027, [171], new Date(2028, 1, 29))).found;
+  assert.equal(june!.by(60), false);
+});
+
 test('a meadow in Chicago', async () => {
   const j = await Journal.open(site);
   const m = await j.meadow({ x: xOf(-87.65), z: zOf(41.88) });

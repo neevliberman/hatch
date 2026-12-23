@@ -33,7 +33,7 @@ import { Scene } from './meadow/scene.ts';
 import { clamp, ease, follow, lerp } from './rules/maths.ts';
 import { openingAt } from './rules/opening.ts';
 import { low, moonPhase, skySeed, snowOn } from './rules/outdoors.ts';
-import { busyness, COLD, dateOf, FIRST_DAY, LAST_DAY, pigment, todayIs } from './rules/season.ts';
+import { anyDay, busyness, COLD, dateOf, FIRST_DAY, LAST_DAY, pigment, todayIs } from './rules/season.ts';
 import { between, clampToMap, homeFor, latOf, lngOf, nearest, placeName, type Point } from './rules/space.ts';
 import { firstWings } from './rules/winter.ts';
 import { fitDistance, FOV, isShort, type Level, phase, portraitDistance, pose, R_MEADOW, R_MIN_MAP, R_TILT, restAt, S, type Screen, unitsPerPixel, zoomFocus } from './rules/zoom.ts';
@@ -100,7 +100,7 @@ async function start(): Promise<void> {
   const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), outdoors }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined);
   const parade = new Parade(CAST, shelf, journal.regional, meta.days, still, meet);
   const towns = new TownLabels(base.cities);
-  const names = new InsectLabels(CAST, meta.year, (s) => store.set({ insect: s }));
+  const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
   const rings = new Rings(journal.found, CAST, reveal);
   const creature = new Creature(meta, () => store.get());
   dropCreature = () => creature.drop();
@@ -218,7 +218,7 @@ async function start(): Promise<void> {
     shown = k;
     takeOver();
     rest = fit;
-    store.set({ follow: null, insect: null, night: false, day: still ? f.day : f.day < COLD ? f.day - 6 : Math.max(COLD, f.day - 7) });
+    store.set({ follow: null, insect: null, night: false, day: still ? f.day : f.day < COLD ? Math.max(FIRST_DAY, f.day - 6) : Math.max(COLD, f.day - 7) });
     land(f.spot.x, f.spot.z);
     // what was pressed to get here has gone; the way back up takes its place
     setTimeout(() => document.activeElement === document.body && $('back').focus({ preventScroll: true }), 60);
@@ -235,7 +235,7 @@ async function start(): Promise<void> {
     else if (v.wait > 0) {
       // once the meadow has settled
       if (meadow() && R < 0.5) v.wait -= dt;
-      if (v.wait <= 0) play(v.day < COLD ? Math.min(COLD - 0.5, v.day + 1) : v.day + 1, 2.4);
+      if (v.wait <= 0) play(v.day < COLD ? Math.min(COLD - 0.5, v.day + 1) : Math.min(LAST_DAY, v.day + 1), 2.4);
     } else if (s.day >= v.day) {
       tell(cheer(v.s));
       revealing = null;
@@ -632,10 +632,12 @@ async function start(): Promise<void> {
     reveal((shown + 1) % journal.found.length);
   };
   const [came, made] = meta.score;
+  // the day the score is up to: the last photo of the year on show, or a find made since
+  const until = anyDay(meta.year, Math.max(meta.last_day, ...meta.found.map((f) => f[4]))).date;
   const through = new Date(`${meta.pages_through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   say(
     $('about-score'),
-    `The guesses use records up to ${through}. By ${dateOf(meta.year, meta.last_day)}, ${came.toLocaleString('en-US')} of ${made.toLocaleString('en-US')} had been photographed for the first time.`,
+    `The guesses use records up to ${through}. By ${until}, ${came.toLocaleString('en-US')} of ${made.toLocaleString('en-US')} had been photographed for the first time.`,
   );
   for (const el of document.querySelectorAll('.year')) el.textContent = String(meta.year);
   wireSheets({

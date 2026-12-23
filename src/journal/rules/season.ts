@@ -37,6 +37,27 @@ export function dayFromIso(iso: string): number | null {
 /** Today by the visitor's own calendar. */
 export const todayIs = (now = new Date()) => clampDay(inSeason(now.getFullYear(), now.getMonth() + 1, now.getDate()));
 
+/** `day` counted on from 1 January of `year`, however far: the day it has in its own season, and its date, with the year when that is
+ *  another one. A season has no 29 February; `on` is `day`, or the day before for that one. */
+export function anyDay(year: number, day: number): { on: number; inSeason: number; date: string } {
+  const t = new Date(Date.UTC(year, 0, day));
+  const y = t.getUTCFullYear();
+  const leap = t.getUTCMonth() === 1 && t.getUTCDate() === 29 ? 1 : 0;
+  return {
+    on: day - leap,
+    inSeason: inSeason(y, t.getUTCMonth() + 1, t.getUTCDate() - leap),
+    date: dateOf(year, day) + (y === year ? '' : `, ${y}`),
+  };
+}
+/** The site goes on showing last year from March until mid-April, when this year has photos enough. Until then the days up to today
+ *  are this year's, and the rest last year's. Returns how long after 1 January of `year` a day on the page really is. */
+export function calendar(year: number, now = new Date()): (day: number) => number {
+  const today = todayIs(now);
+  const over = now >= new Date(year + 1, 2, 1);
+  const long = dayOf(year, 12, 31);
+  return (day) => (over && day <= today + 1 ? day + long : day);
+}
+
 /** A value known only every few days (`days`, evenly spaced), read on any day in between. */
 export function between(days: readonly number[], day: number): { index: number; t: number } {
   const step = days[1]! - days[0]!;

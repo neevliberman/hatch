@@ -29,7 +29,7 @@ export class Rings {
     const taken: Taken[] = [];
     const at: { x: number; y: number; el: HTMLElement }[] = [];
     for (const { el, f } of this.rings) {
-      const on = show && day >= f.day;
+      const on = show && f.by(day);
       el.classList.toggle('on', on);
       el.disabled = !on;
       if (!on) continue;
