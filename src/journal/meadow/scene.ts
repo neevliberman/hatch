@@ -147,7 +147,8 @@ export class Scene {
     const first = !this.insects.length;
     const cold = state.day >= COLD;
     const held = this.find(state.insect);
-    if (this.cold !== null && this.cold !== cold) {
+    const turned = this.cold !== null && this.cold !== cold;
+    if (turned) {
       // everyone goes to bed, or gets up; the insect in the portrait goes on through it, in the same place
       for (const b of this.insects) b.leaving = true;
       if (held) this.insects.splice(this.insects.indexOf(held), 1);
@@ -155,7 +156,8 @@ export class Scene {
     }
     this.cold = cold;
     const bed = (s: number) => (cold || (open.found.has(s) && state.day > 320)) && WINTER[this.cast[s]!.name]?.as !== 'away';
-    const heldFlies = held ? held.flying : state.insect !== null && flies(this.cast[state.insect]!);
+    // its row in winter is where it sleeps, which says nothing about whether it flies
+    const heldFlies = held && !(turned && !cold) ? held.flying : state.insect !== null && flies(this.cast[state.insect]!);
 
     for (const [key, line, per] of [['fliers', fliers, grid.room.fliers], ['crawlers', crawlers, grid.room.crawlers]] as const) {
       const flying = key === 'fliers';

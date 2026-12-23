@@ -236,6 +236,18 @@ const checks = {
     await pinch(page, 195, 300, 200, 150);
     await settled(page, 'meadow');
   }],
+  // the insects beside the map have room on common screens, and are in nobody's way
+  beside: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    for (const [width, height, least] of [[390, 844, 3], [390, 664, 2], [375, 667, 2], [768, 1024, 2], [1280, 800, 3]]) {
+      await page.setViewportSize({ width, height });
+      await until(page, `${least} insects beside the map at ${width}x${height}`, ([w, n]) => window.journal.view().w === w && document.querySelectorAll('.tag.beside.on').length >= n, [width, least]);
+      const { bad } = await overlaps(page);
+      if (bad.length) throw new Error(`${width}x${height}: ${bad.join('; ')}`);
+    }
+    const name = await page.locator('.tag.beside.on').first().boundingBox();
+    await page.touchscreen.tap(name.x + name.width / 2, name.y + 8);
+    await until(page, 'its own map', () => window.journal.store.get().follow !== null);
+  }],
   swipe: ['chromium', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
     const names = () => page.evaluate(() => window.journal.scene.insects.filter((b) => !b.leaving).map((b) => b.s));

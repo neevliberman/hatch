@@ -21,12 +21,16 @@ interface Performer {
   y: number;
 }
 const HERE = { x: 0, z: 0 };
-/** What an insect and its name need between the map and the season line, pixels. */
+/** What three insects and their names need between the map and the season line, pixels. */
 const ROOM = 112;
+/** With less than that and more than this, two smaller ones stand in the map's empty lower corners, either side of Illinois. */
+const CORNERS = 40;
 
 export class Parade {
   private list: Performer[] = [];
   private chosen = -99;
+  /** pixels to the metre */
+  private big = 300;
   private readonly cast: readonly Species[];
   private readonly shelf: Shelf;
   private readonly regional: Regional;
@@ -57,22 +61,26 @@ export class Parade {
     const tall = s.h > s.w;
     const dock = s.h - 118;
     // under the map on a phone, if there is room; beside it on a wide screen
-    show &&= tall ? dock - Math.max(below, 0) > ROOM : s.w > 1000;
+    const room = dock - Math.max(below, 0);
+    show &&= tall ? room > CORNERS : s.w > 1000;
+    const few = tall && room <= ROOM;
     const cold = day >= COLD;
     if (show && (Math.abs(day - this.chosen) > 2 || cold !== this.chosen >= COLD)) this.choose(day, s);
-    const big = 300 * Math.min(1, s.h / 800); // pixels to the metre
+    this.big = 300 * Math.min(1, s.h / 800) * (few && s.w < 500 ? 0.85 : 1);
+    const { big } = this;
     for (const p of this.list) {
       const { place } = p.star;
+      const up = show && !(few && place === 1);
       p.x = tall ? s.w * (0.18 + 0.32 * place) : s.w / 2 + Math.min(s.w * 0.42, s.h * 0.78) * (place === 1 ? 1 : -1);
-      p.y = tall ? clamp((below + dock) / 2 - 14, 0, dock - 76) : s.h * (0.3 + 0.2 * place);
+      p.y = few ? dock - 74 : tall ? clamp((below + dock) / 2 - 14, 0, dock - 76) : s.h * (0.3 + 0.2 * place);
       p.b.slot = [(p.x - s.w / 2) / big, (s.h / 2 - p.y) / big];
-      p.air = this.still ? Number(show) : clamp(p.air + (show ? dt * 2.4 : -dt * 4));
+      p.air = this.still ? Number(up) : clamp(p.air + (up ? dt * 2.4 : -dt * 4));
       const free = p.b.leaving || !this.list.some((o) => o.b.leaving && o.star.place === place); // one at a time in each place
       p.b.step(dt, true, p.b.life > 0 || (free && this.shelf.get(p.b.s, p.b.look) !== null), this.still);
-      const on = show && !p.b.leaving && p.b.life > 0.5;
+      const on = up && !p.b.leaving && p.b.life > 0.5;
       p.label.classList.toggle('on', on);
       p.label.disabled = !on;
-      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + (p.b.winter ? 54 : 44)).toFixed(1)}px) translate(-50%,0)`;
+      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + (p.b.winter ? 54 : 44) * (few ? 0.86 : 1)).toFixed(1)}px) translate(-50%,0)`;
     }
     for (const p of this.list) if (p.b.leaving && p.b.life <= 0) p.label.remove();
     this.list = this.list.filter((p) => !p.b.leaving || p.b.life > 0);
@@ -104,7 +112,7 @@ export class Parade {
 
   draw(painter: Painter, s: Screen, time: number): void {
     if (!this.here) return;
-    const big = 300 * Math.min(1, s.h / 800);
+    const { big } = this;
     // straight ahead, from where a metre is `big` pixels
     const z = S / big / unitsPerPixel(s, 1);
     painter.begin(cameraMatrix(FOV, s.w / s.h, 0.008, 10, { x: 0, y: 0, z, pitch: 0 }), 0);
