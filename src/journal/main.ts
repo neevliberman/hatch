@@ -24,6 +24,7 @@ import { DotLayer } from './map/dots.ts';
 import { type BaseMap, Ground } from './map/ground.ts';
 import { PenLines } from './map/pen.ts';
 import { Sky } from './map/sky.ts';
+import { stageOn } from './meadow/life.ts';
 import { Outdoors } from './meadow/outdoors.ts';
 import { Painter } from './meadow/painter.ts';
 import { Parade } from './meadow/parade.ts';
@@ -111,6 +112,7 @@ async function start(): Promise<void> {
   let rest = fit; // where the map's own zoom rests
   let R = linked.spot ? R_MEADOW : fit;
   let focus: Point = home;
+  let waking = false;
   let playing: { to: number; speed: number } | null = null;
   let pinch: { from: number; began: Level } | null = null;
   let night = 0;
@@ -312,7 +314,7 @@ async function start(): Promise<void> {
     }
     if (now.insect !== null && now.insect !== was.insect) pause();
     // most insects cannot be followed into winter: their meadow goes to sleep around them
-    if (now.insect !== null && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
+    if (now.insect !== null && !waking && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
     if (now.follow !== was.follow) {
       dots.only = now.follow;
       const s = now.follow;
@@ -449,6 +451,7 @@ async function start(): Promise<void> {
     const card = level === 'portrait' && open !== null;
     if (card) {
       fillCard(journal, CAST, scene, kept, s.insect!, s.day);
+      $('c-wake').hidden = !cold;
       $('c-pick').hidden = !creature.has(s.insect!) || cold;
     }
     if (card && $('card').hidden) {
@@ -590,6 +593,21 @@ async function start(): Promise<void> {
   $('next').onclick = () => walk(1);
   $('c-close').onclick = () => store.set({ insect: null });
   $('c-pick').onclick = pickUp;
+  $('c-wake').onclick = () => {
+    // from its winter bed to its best day of the year here
+    const { insect } = store.get();
+    const open = meadow();
+    if (insect === null || !open) return;
+    takeOver();
+    const { days, weeks } = meta;
+    // grown and here, that is: in between it may be an egg again
+    const grown = (d: number) => (stageOn(CAST[insect]!.name, d)?.moment.stage ?? 'adult') === 'adult';
+    const worth = days.map((d) => (d < COLD && grown(d) ? open.data.share(insect, d) * weeks[Math.min(weeks.length - 1, Math.floor(d / 7))]! : 0));
+    waking = true;
+    store.set({ day: days[worth.indexOf(Math.max(...worth))]!, night: Boolean(CAST[insect]!.n) });
+    waking = false;
+    $('card').focus({ preventScroll: true });
+  };
   $('c-map').onclick = () => {
     rest = fit;
     store.set({ spot: null, follow: store.get().insect });

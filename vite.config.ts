@@ -64,6 +64,7 @@ const chunkOf = (id: string): string | undefined => {
   // pencil-and-ink page would download all of that for them.
   if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
   // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
+  if (id.endsWith('/src/journal/creature/exo/jointed.js')) return 'journal-bee'; // another body plan, for one species so far
   if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
   // Drawings and sounds the page asks for only when they are needed (src/journal/art/later.ts, ui/ear.ts).
   if (id.endsWith('/src/journal/art/hides.ts')) return 'journal-winter';

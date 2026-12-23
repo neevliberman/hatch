@@ -7,12 +7,13 @@ import type { State } from '../state.ts';
 import ready from './exo/index.json';
 import type { Exo } from './exo/exo.js';
 import shell from './shell.html?raw';
+import { SIZES } from './sizes.ts';
 
 const FADE = 380; // ms, as in shell.html
 /** By species line in the cast: its folder and whose specimen it was drawn from. */
 const BODIES = new Map(ready.flatMap((r) => {
   const s = CAST.findIndex((c) => c.i === r.atlas);
-  return s < 0 ? [] : [[s, r] as const];
+  return s < 0 || !SIZES[r.atlas] ? [] : [[s, { ...r, size: SIZES[r.atlas]! }] as const];
 }));
 
 export interface PickedUp {
@@ -49,6 +50,8 @@ export class Creature {
 
   private async mount(): Promise<Exo> {
     if (this.exo) return this.exo;
+    // other body plans than a butterfly's, each fetched with the first animal that has it
+    Object.assign(globalThis, { EXO_PLANS: { jointed: () => import('./exo/jointed.js') } });
     const { mount } = await import('./exo/exo.js');
     const host = document.createElement('div');
     host.id = 'creature';
@@ -107,11 +110,11 @@ export class Creature {
       const root = this.host!.shadowRoot!;
       root.querySelector('small')!.textContent = `Drawn from ${body.credit}. Sightings: iNaturalist.`;
       root.querySelector('canvas')!.setAttribute('aria-label', `${CAST[s]!.name} in three dimensions. Drag to turn it, hold still to call it to your finger, pinch to look closer.`);
-      await exo.enter({
+      const came = await exo.enter({
         species: body.folder, per, day: Math.round(this.state().day), last: this.meta.last_day, year: this.meta.year, place: at.place,
-        screen: { x: at.x, y: at.y, length: at.length },
+        screen: { x: at.x, y: at.y, length: at.length * body.size },
       });
-      if (this.state().insect !== s) return this.close(this.state().day); // closed while it loaded
+      if (came === false || this.state().insect !== s) return this.close(this.state().day); // closed while it loaded
       this.host!.classList.add('on');
       this.arrived();
       root.querySelector<HTMLElement>('#back')!.focus({ preventScroll: true });

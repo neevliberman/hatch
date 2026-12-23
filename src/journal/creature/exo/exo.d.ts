@@ -12,7 +12,7 @@ export interface ExoEntry {
 export interface Exo {
   ready: Promise<unknown>;
   load(species: string): Promise<unknown>;
-  /** done once the first picture is drawn */
+  /** done once the first picture is drawn; false when someone left before that */
   enter(e: ExoEntry): Promise<unknown>;
   leave(): void;
   stop(): void;

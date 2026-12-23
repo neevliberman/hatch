@@ -9,14 +9,16 @@ if (!from) throw new Error('usage: node scripts/take-exo.mjs <exo folder>');
 const code = 'src/journal/creature/exo';
 const data = 'public/journal/exo';
 mkdirSync(code, { recursive: true });
-for (const f of ['exo.js', 'creature.js', 'shaders.js']) cpSync(join(from, f), join(code, f));
+for (const f of ['exo.js', 'creature.js', 'shaders.js', 'jointed.js']) cpSync(join(from, f), join(code, f));
 cpSync(join(from, 'species/index.json'), join(code, 'index.json'));
 rmSync(data, { recursive: true, force: true });
 mkdirSync(join(data, 'species'), { recursive: true });
 cpSync(join(from, 'families.json'), join(data, 'families.json'));
-for (const { folder, name } of JSON.parse(readFileSync(join(code, 'index.json'), 'utf8'))) {
+const sizes = readFileSync('src/journal/creature/sizes.ts', 'utf8');
+for (const { folder, name, atlas } of JSON.parse(readFileSync(join(code, 'index.json'), 'utf8'))) {
   if (!/^species\/[a-z0-9-]+\/$/.test(folder)) throw new Error(`odd folder name: ${folder}`);
-  // the thumbnails belong to Exo's own drawer, which Hatch does not show
-  cpSync(join(from, folder), join(data, folder), { recursive: true, filter: (f) => !f.endsWith('thumb.webp') });
+  // left behind: the thumbnails of Exo's own drawer, its photo days (Hatch hands over the meadow's), and notes for its makers
+  cpSync(join(from, folder), join(data, folder), { recursive: true, filter: (f) => !/(thumb\.webp|near\.json|tones\.json)$/.test(f) });
+  if (!sizes.includes(` ${atlas}: `)) console.warn(`${name} (${atlas}) needs its number in src/journal/creature/sizes.ts, or it cannot be picked up`);
   console.log(name, statSync(join(data, folder, 'geo.json')).size >> 10, 'KB of lines');
 }

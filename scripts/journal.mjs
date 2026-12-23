@@ -160,6 +160,8 @@ const checks = {
     await settled(page, 'portrait');
     await until(page, 'the card says it is asleep', () => /A sleeping adult/.test(document.getElementById('c-seen').textContent));
     if (await page.locator('#c-pick').isVisible()) throw new Error('a sleeping insect can be picked up');
+    await page.locator('#c-wake').click();
+    await until(page, 'it wakes on its best day, still open', () => window.journal.store.get().day < 338 && window.journal.store.get().insect !== null && /Photographed/.test(document.getElementById('c-seen').textContent));
     await page.evaluate(() => window.journal.store.set({ insect: null, day: 190 }));
     await until(page, 'they wake', () => window.journal.scene.insects.some((b) => !b.winter));
     await page.locator('#now').click();
