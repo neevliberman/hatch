@@ -80,14 +80,15 @@ export function ell(x: number, y: number, rx: number, ry: number, rotation = 0):
 }
 
 export class Pen {
-  readonly box: Box;
+  /** What the sheet covers. A pen that draws one thing inside another changes it on the way (hides.ts). */
+  box: Box;
   readonly ink: boolean;
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   /** The next number of this drawing's own random stream, 0 to 1. */
   readonly random: () => number;
   /** Weight of the ink lines. */
-  private readonly nib: number;
+  protected nib: number;
 
   /** A blank sheet covering `box`, its longer side `pixels` long. */
   constructor(box: Box, pixels: number, ink: boolean, seed: number, nib = 1) {
