@@ -29,6 +29,18 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, r));
 const home = `http://localhost:${server.address().port}/journal/`;
 const MADISON = '?at=43.07,-89.40&date=2026-07-10';
+const TODAY = 'Dec 23'; // the page always believes it is 23 December 2026, or its checks would change with the seasons
+const calendar = () => {
+  const now = new Date('2026-12-23T12:00:00').getTime();
+  window.Date = class extends Date {
+    constructor(...given) {
+      given.length ? super(...given) : super(now);
+    }
+    static now() {
+      return now;
+    }
+  };
+};
 
 const problems = [];
 /** The biggest process under this one, MB: the page's own, as a phone would count it. Linux only. */
@@ -122,10 +134,67 @@ const checks = {
   // [who runs it, page options, query, steps]
   opening: ['all', PHONE, '', async (page) => {
     await until(page, 'the season starts by itself', () => window.journal.store.get().day > 62);
-    await page.locator('#play').click();
+    await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && !document.getElementById('hint').hidden, TODAY);
     const kb = sent / 1024;
-    if (kb > 550) throw new Error(`first visit is ${kb.toFixed(0)} KB (limit 550)`);
-    return `${kb.toFixed(0)} KB before anything is tapped`;
+    if (kb > 900) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 900)`);
+    await page.reload();
+    await until(page, 'it plays again', () => window.journal?.store.get().day > 80);
+    const p = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, 'a tap ends it', (today) => document.getElementById('date').textContent === today, TODAY);
+    if ((await state(page)).spot) throw new Error('the tap that ended the opening also went down to a meadow');
+    await settled(page, 'map');
+    const q = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(q.x, q.y);
+    await settled(page, 'meadow');
+    return `${kb.toFixed(0)} KB with the whole year played`;
+  }],
+  // what sleeps where: every name readable, a card that says how, and spring only a drag away
+  winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
+    await settled(page, 'meadow');
+    if (!/^\d+ asleep\. Butterflies in \d+ weeks\.$/.test(await page.locator('#line').textContent())) throw new Error(await page.locator('#line').textContent());
+    const { bad, names } = await overlaps(page);
+    if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
+    const tag = await page.locator('.tag.on', { hasText: 'Mourning Cloak' }).boundingBox();
+    await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
+    await settled(page, 'portrait');
+    await until(page, 'the card says it is asleep', () => /A sleeping adult/.test(document.getElementById('c-seen').textContent));
+    if (await page.locator('#c-pick').isVisible()) throw new Error('a sleeping insect can be picked up');
+    await page.evaluate(() => window.journal.store.set({ insect: null, day: 190 }));
+    await until(page, 'they wake', () => window.journal.scene.insects.some((b) => !b.winter));
+    await page.locator('#now').click();
+    await until(page, 'back to today', (today) => document.getElementById('date').textContent === today, TODAY);
+  }],
+  // "I saw one" is kept on this device, and found again after a reload
+  mine: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    await settled(page, 'portrait');
+    await page.locator('#c-mine').click();
+    await page.reload();
+    await settled(page, 'portrait');
+    await until(page, 'it remembers', () => /You saw it/.test(document.getElementById('c-mine').textContent));
+    await page.goto(home + '?date=2026-07-10');
+    await settled(page, 'map');
+    await page.locator('#b-mine').click();
+    await until(page, 'the journal lists it', () => /Monarch/.test(document.getElementById('sheet').textContent));
+  }],
+  // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
+  life: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    await settled(page, 'portrait');
+    const told = new Set();
+    for (let day = 130; day <= 250; day += 4) {
+      await page.evaluate((d) => window.journal.store.set({ day: d }), day);
+      await page.waitForTimeout(120);
+      told.add(await page.evaluate(() => window.journal.scene.life.moment?.say ?? ''));
+    }
+    if ((await state(page)).insect === null) throw new Error('its page closed');
+    if (told.size < 4) throw new Error(`only ${told.size} moments: ${[...told].join(' / ')}`);
+  }],
+  // a guess that came true, from the Find sheet: its page, and the season running through the day
+  rings: ['all', PHONE, '?date=2026-12-20', async (page) => {
+    await settled(page, 'map');
+    await page.locator('#b-find').click();
+    await page.locator('#hits').click();
+    await until(page, 'its page opens and says so', () => window.journal.store.get().spot && /A guess came true: \w/.test(document.getElementById('say').textContent));
   }],
   tap: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
@@ -238,9 +307,12 @@ const checks = {
     await page.locator('#c-pick').click();
     await until(page, 'it can be picked up again', () => document.querySelector('#creature.on'));
   }],
-  // the phone's Back button: up from the meadow even while the opening season still plays, and out of the creature to its card
+  // the phone's Back button: up from the meadow even while the season still plays, and out of the creature to its card
   back: ['all', PHONE, '', async (page) => {
-    await until(page, 'the season plays', () => window.journal.store.get().day > 70);
+    await page.keyboard.press('Escape'); // past the opening
+    await settled(page, 'map');
+    await page.locator('#play').click();
+    await until(page, 'the season plays', () => window.journal.store.get().day > 62 && window.journal.store.get().day < 300);
     const length = await page.evaluate(() => history.length);
     await page.evaluate(() => document.getElementById('play').classList.contains('on') || Promise.reject(new Error('not playing')));
     const p = await onMap(page, 43.07, -89.4);
@@ -308,14 +380,14 @@ const checks = {
   }],
   sheets: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
-    await page.locator('#b-page').click();
+    await page.locator('#b-firsts').click();
     if ((await page.locator('#p-likely a, #p-rare a').count()) < 5) throw new Error('the list of firsts is empty');
     await page.locator('#sheet .x').click();
     await page.locator('#b-find').click();
     await page.locator('#q').fill('dulu');
     await page.locator('#towns button').first().click();
     await settled(page, 'meadow');
-    await until(page, 'it says Duluth', () => /Duluth/.test(document.getElementById('where').textContent) && /seen here/.test(document.getElementById('line').textContent));
+    await until(page, 'it says Duluth', () => /Duluth/.test(document.getElementById('where').textContent) && /photographed lately/.test(document.getElementById('line').textContent));
   }],
   turn: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
@@ -345,6 +417,9 @@ const checks = {
     await page.goto(home + MADISON);
     await settled(page, 'meadow');
     await look('meadow');
+    await page.goto(`${home}?at=43.07,-89.40`);
+    await settled(page, 'meadow');
+    await look('winter');
     if (found.length) throw new Error(found.join('; '));
   }],
 };
@@ -362,6 +437,7 @@ for (const engine of engines) {
     if (turn++ % shards !== shard - 1) continue;
     // no offline worker unless it is what is tested: it would answer in place of the test's broken connection
     const context = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: name === 'worker' ? 'allow' : 'block', ...options });
+    await context.addInitScript(calendar);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

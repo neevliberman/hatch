@@ -6,7 +6,7 @@ import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
 import { flies, group, lineup, odds, oneIn, shareOf } from './meadow.ts';
-import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, pigment, todayIs } from './season.ts';
+import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
 import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
 
@@ -136,7 +136,7 @@ test('one state: impossible pages cannot be asked for', () => {
   store.set({ spot: null });
   assert.deepEqual(store.get(), base);
   store.set({ day: 999 });
-  assert.equal(store.get().day, 332);
+  assert.equal(store.get().day, LAST_DAY);
 });
 
 test('listeners hear every change in order, also one made by a listener', () => {

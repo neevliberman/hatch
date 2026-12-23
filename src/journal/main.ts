@@ -176,7 +176,6 @@ async function start(): Promise<void> {
 
   // ---- going places ----
   const play = (to = LAST_DAY, speed = 16) => {
-    if (store.get().day >= to - 1) store.set({ day: FIRST_DAY });
     playing = { to, speed };
     showPlaying();
   };
@@ -226,7 +225,7 @@ async function start(): Promise<void> {
     else if (v.wait > 0) {
       // once the meadow has settled
       if (scene.open && R < 0.5) v.wait -= dt;
-      if (v.wait <= 0) play(v.day + 1, 2.4);
+      if (v.wait <= 0) play(v.day < COLD ? Math.min(COLD - 0.5, v.day + 1) : v.day + 1, 2.4);
     } else if (s.day >= v.day) {
       tell(cheer(v.s));
       revealing = null;
@@ -567,7 +566,10 @@ async function start(): Promise<void> {
   $('play').onclick = () => {
     invite(false);
     if (playing) pause();
-    else play(LAST_DAY, store.get().spot ? 9 : 16);
+    else {
+      if (store.get().day >= COLD) store.set({ day: FIRST_DAY }); // out of winter, into spring
+      play(LAST_DAY, store.get().spot ? 9 : 16);
+    }
   };
   $('back').onclick = back;
   $('sun').onclick = () => store.set({ night: !store.get().night, leaf: 0 });
