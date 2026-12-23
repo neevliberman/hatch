@@ -213,6 +213,9 @@ const checks = {
     if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23') throw new Error(`the form is ${form.url()}`);
     await form.close();
     await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
+    // it still has a life to follow
+    await page.evaluate(() => window.journal.store.set({ day: 165 }));
+    await until(page, 'its story goes on', () => /jade/.test(document.getElementById('c-seen').textContent) && document.getElementById('c-mine').textContent === 'Undo');
     await page.goto(home + '?date=2026-07-10');
     await settled(page, 'map');
     await page.locator('#w-what').click();

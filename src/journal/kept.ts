@@ -52,7 +52,16 @@ function understand(text: string | null): Contents {
   return out;
 }
 
-const isNear = (m: Sighting, spot: Point, reach: number) => Math.hypot(xOf(m.lng) - spot.x, zOf(m.lat) - spot.z) < reach;
+/** The visitor's find of insect `i` within `reach` of here. Two meadows' finds can both be: the nearest, and of those the first. */
+function nearest(all: readonly Sighting[], i: number, spot: Point, reach: number): Sighting | undefined {
+  let best: Sighting | undefined;
+  let least = reach;
+  for (const m of all) {
+    const far = m.i === i ? Math.hypot(xOf(m.lng) - spot.x, zOf(m.lat) - spot.z) : reach;
+    if (far < least) [best, least] = [m, far];
+  }
+  return best;
+}
 
 export class Kept {
   private readonly storage: () => KeptStorage;
@@ -79,12 +88,15 @@ export class Kept {
   }
   /** Did the visitor see insect `i` (Species.i) within `reach` of here? */
   mine(i: number, spot: Point, reach: number): Sighting | undefined {
-    return this.now.mine.find((m) => m.i === i && isNear(m, spot, reach));
+    return nearest(this.now.mine, i, spot, reach);
   }
   /** "I saw one", and its undo. */
   toggle(i: number, spot: Point, reach: number, today = new Date()): void {
     if (this.mine(i, spot, reach)) {
-      this.change((c) => ({ ...c, mine: c.mine.filter((m) => m.i !== i || !isNear(m, spot, reach)) }));
+      this.change((c) => {
+        const it = nearest(c.mine, i, spot, reach);
+        return { ...c, mine: c.mine.filter((m) => m !== it) };
+      });
       return;
     }
     const seen: Sighting = {
@@ -94,12 +106,15 @@ export class Kept {
       on: isoOf(today.getFullYear(), (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(today.getFullYear(), 0, 0)) / 864e5),
     };
     // another tab may have been first
-    this.change((c) => (c.mine.some((m) => m.i === i && isNear(m, spot, reach)) ? c : { ...c, mine: [...c.mine, seen] }));
+    this.change((c) => (nearest(c.mine, i, spot, reach) ? c : { ...c, mine: [...c.mine, seen] }));
   }
 
   /** They went to post it. */
   send(i: number, spot: Point, reach: number): void {
-    this.change((c) => ({ ...c, mine: c.mine.map((m) => (m.i === i && isNear(m, spot, reach) ? { ...m, sent: 1 as const } : m)) }));
+    this.change((c) => {
+      const it = nearest(c.mine, i, spot, reach);
+      return { ...c, mine: c.mine.map((m) => (m === it ? { ...m, sent: 1 as const } : m)) };
+    });
   }
 
   /** The last meadow. */

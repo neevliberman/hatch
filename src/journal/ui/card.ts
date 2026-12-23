@@ -9,7 +9,7 @@ import type { Scene } from '../meadow/scene.ts';
 import { odds, oneIn } from '../rules/meadow.ts';
 import { COLD, dateOf } from '../rules/season.ts';
 import { calledOn, wakes } from '../rules/winter.ts';
-import { formFor, yourWords } from '../rules/yours.ts';
+import { formFor, tellsYours, yourWords } from '../rules/yours.ts';
 import { $, say } from './dom.ts';
 
 function size(sp: Species): string {
@@ -71,20 +71,26 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   const facts = journal.species[s]!;
   const words = cardWords(journal, cast, scene, s, day);
   const yours = kept.mine(sp.i, scene.open.spot, journal.meta.near);
-  const mine = yours && yourWords(yours, scene.open.firsts.has(s));
+  const { firsts, found } = scene.open;
+  const mine = yours && yourWords(yours, firsts.has(s) && !found.has(s));
+  const grown = scene.life.moment?.stage === 'adult' && day < COLD; // what it does then goes with "You saw it"
+  const story = !grown && (scene.life.moment !== null || day >= COLD);
+  const told = yours && tellsYours(yours.on, journal.meta.year, day, story) ? mine : undefined;
   $('card').setAttribute('aria-label', calledOn(sp.name, day));
   say($('c-latin'), facts.latin);
   say($('c-size'), size(sp));
-  say($('c-seen'), mine?.seen ?? words.seen);
-  say($('c-expect'), mine?.expect ?? words.expect);
+  say($('c-seen'), told?.seen ?? words.seen);
+  say($('c-expect'), told && !grown ? told.expect : words.expect);
   say($('c-best'), words.best);
-  say($('c-log'), mine ? '' : words.log);
+  say($('c-log'), told && !found.has(s) ? '' : words.log);
   $('c-life').hidden = !hasLife(sp.name) || kept.lived || more || mine !== undefined;
   $('c-rest').hidden = !more;
   $('c-taxon').hidden = !more;
   say($('c-more'), more ? 'Less' : 'More');
   $('c-more').setAttribute('aria-expanded', String(more));
   say($('c-mine'), mine ? 'Undo' : 'I saw one');
+  if (mine) $('c-mine').setAttribute('aria-label', 'You saw it. Undo');
+  else $('c-mine').removeAttribute('aria-label');
   $('c-inat').hidden = !mine;
   if (mine) {
     say($('c-inat'), mine.button);
