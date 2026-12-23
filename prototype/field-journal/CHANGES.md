@@ -1,6 +1,9 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, night: the open insect drifted into a corner (bug, Neev's iPhone)
+Open an insect in its winter bed, then drag the season until it is awake: the bed and the animal differ in size, but the camera stayed at the bed's distance, so the insect ended up small and off to one side. Small ones (lady beetle) went furthest. `gather()`: when the open insect is handed over between bed and body (`meadow.held`), `Rto = closeR()` again, unless fingers are pinching. Checked for all 16 insects with a drawn year, at seven dates each: 25 of 112 were off centre, now none.
+
 ## 23 December, evening: ten more insects in 3D, among them the first beetles (PREVIEW ONLY until Neev has seen the beetles)
 - Exo v3.3: seven moths, and the ladybird, firefly and tiger beetle. `exo/beetle.js` is new and fetched only when a beetle opens. The eyed click beetle is left out: the meadow has no drawing of it.
 - `join.js`: ten new rows in `SIZE` and `LOW`, measured like the others. The ladybird's and firefly's are set by eye to match the drawn body, because the drawings' long legs threw the measurement off.

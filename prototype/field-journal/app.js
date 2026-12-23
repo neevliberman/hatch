@@ -411,7 +411,7 @@ function gather(first) {
     while (add.length) row.push(enter(add.shift(), fly, first));
     meadow[key] = row; places(fly, row.length).forEach((p, k) => { row[k].slot.p = p; row[k].at ||= [...p]; });
   }
-  if (meadow.held) { const o = meadow.held, b = [...meadow.F, ...meadow.C].find((b) => b.s === o.s); meadow.held = null; close = b; b.at = [...o.at]; b.life = 1; b.ink = o.ink; b.side = 0; o.life = 0; } // the open insect goes on through the turn of the season
+  if (meadow.held) { const o = meadow.held, b = [...meadow.F, ...meadow.C].find((b) => b.s === o.s); meadow.held = null; close = b; b.at = [...o.at]; b.life = 1; b.ink = o.ink; b.side = 0; o.life = 0; if (!hands.pinch && Rto < R_MEADOW * .8) Rto = closeR(); } // its bed and its body differ in size, so the camera moves with it; the open insect goes on through the turn of the season
 }
 /** Winter: twigs and bark go in the upper rows, soil, litter and water in the lower ones. Those that leave for the south are only counted. */
 function asleep() {
