@@ -1,6 +1,17 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, last: one small set of type, color and buttons
+Nothing moves or behaves differently; this is how the words and controls look. Tokens are at the top of `index.html`.
+- **Four text sizes** (there were about 15): `--xl` 30, `--l` 22, `--m` 19, `--s` 16. The only other size is the insect's big initial.
+- **Each font has one job.** Instrument Serif (`--print`) is what is known: names, facts, places, dates, months, buttons. Caveat (`--hand`) is a note in the margin: "Tap your town", "drag to turn it", "Easy to find". Caveat is never smaller than `--m`.
+- **One main action.** `.act` is a quiet filled pill with no outline; `.act.main` is solid ink. At most one is main: "I saw one", then "Post it on iNaturalist", or "See it awake" in winter. `card()` sets it.
+- **`--now`** (replaces `--rust`; `#b04a1c` day, `#ffb27a` night) means only this day, or something waiting for you. The orange photo dots on the map stay: they are data.
+- **A small arrow** after the insect's name and the place says "tap to change". It replaces the dashed underline, so "dashed line = blank" and "outlined pill = action" in the older rules no longer hold.
+- Touch: buttons look 40 px high and take a tap over at least 44 (`::after`, and `::before` on the place).
+- Map names stay 66 px from the sides (`b.label` in `cast()`). Thumbnails in "Not recorded here yet" are a proper grid again.
+- `nights.js` and `join.js` use the same tokens and sizes.
+
 ## 23 December, late: moths sit on the finger like the monarch (replaces `HAND` below)
 Neev: the landing did not look natural beside the monarch, which "looks like it's sitting on my finger". Facing the viewer was the wrong fix: seen head-on and from above, a moth looks as if it is diving.
 - `exo.js`: on a finger a moth is now seen from the side with its weight over its feet. Kinds that rest with spread wings (`rest.flap[0] > -.2`: luna, cecropia, polyphemus, imperial) take the butterflies' `PERCH` and hold their wings `RAISED`. Kinds that fold them take `ROOF`. A family can override with `rest.hand` ([head, back]).

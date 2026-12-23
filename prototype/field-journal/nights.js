@@ -47,7 +47,7 @@ void main(){vec2 p=vP*uKm;float g=(length(p)-uBin.x)/uBin.y;if(g<0.||g>=uBin.z)d
   line(g, w, h, base, H, inkC) {
     const n = Nights.open, d = n.d, last = d.amt.length - 1, top = Math.max(...d.amt), x = (k) => 14 + (w - 28) * k / last, xk = x(clamp(n.k, 0, last)), curve = () => { g.beginPath(); g.moveTo(x(0), base); d.amt.forEach((v, k) => g.lineTo(x(k), base - H * v / top)); g.lineTo(x(last), base); g.closePath(); };
     curve(); g.strokeStyle = 'rgba(226,232,248,.5)'; g.lineWidth = 1; g.stroke(); g.save(); g.beginPath(); g.rect(0, 0, xk, h); g.clip(); curve(); g.fillStyle = 'rgba(244,222,160,.85)'; g.fill(); g.restore();
-    g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, base); g.lineTo(w - 8, base); g.stroke(); g.fillStyle = inkC; g.font = '600 15px Caveat, cursive'; g.textAlign = 'center';
+    g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, base); g.lineTo(w - 8, base); g.stroke(); g.fillStyle = inkC; g.font = '16px Instrument Serif, Georgia, serif'; g.textAlign = 'center';
     for (let k = 1; k <= last; k++) { const a = d.min[k - 1], b = d.min[k] + (d.min[k] < a ? 1440 : 0), q = Math.ceil((a + .01) / 60) * 60; if (q <= b) g.fillText(`${(q / 60) % 12 || 12}`, x(k - 1 + (q - a) / (b - a)), h - 5); }
     return xk;
   },

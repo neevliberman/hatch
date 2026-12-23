@@ -511,7 +511,7 @@ function card(b) {
   const now = lived(b); $('c-life').hidden = !LIFE[sp.name] || !!kept.lived; if (now) { if (now.stage === 'adult' && !meadow.cold) $('c-expect').textContent = now.say; else { $('c-seen').textContent = now.say; if (!meadow.cold) $('c-expect').textContent = ''; $('c-log').hidden = true; } }
   if (true1) { $('c-log').textContent = true1; $('c-log').hidden = false; }
   // a find of yours: what you saw, and how it becomes ink for everyone. The form opens with the insect and the day filled in; the place is left to your photo, because the meadow's middle is only near it
-  const my = yours(s); $('c-mine').textContent = my ? 'Undo' : 'I saw one'; $('c-inat').hidden = !my; if (my) {
+  const my = yours(s); $('c-mine').textContent = my ? 'Undo' : 'I saw one'; $('c-mine').classList.toggle('main', !my && !meadow.cold); $('c-wake').classList.toggle('main', !my && meadow.cold); $('c-inat').classList.toggle('main', !!my && !my.sent); $('c-inat').hidden = !my; if (my) {
     $('c-seen').textContent = `You saw it ${dateOf(dayOf(my.on))}.${chance ? ' It would be a first here.' : ''}`; $('c-expect').textContent = my.sent ? 'Once others agree on the name, it turns to ink for everyone. Hatch looks every Monday.' : 'Post your photo and it can turn to ink for everyone.'; $('c-log').hidden = true; $('c-life').hidden = true;
     $('c-inat').textContent = my.sent ? 'Open the form again' : 'Post it on iNaturalist'; $('c-inat').href = `https://www.inaturalist.org/observations/new?${new URLSearchParams({ taxon_id: row.taxon, observed_on_string: my.on })}`; } $('b-page').hidden = !chance || meadow.cold; $('c-more').textContent = $('card').classList.contains('open') ? 'Less' : 'More'; $('c-wake').hidden = !meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
 }
@@ -528,8 +528,8 @@ function ride(x = ride.x, w = ride.w) {
 }
 function ribbon() {
   const w = rib.clientWidth, h = rib.clientHeight, dp = Math.min(devicePixelRatio, 2); if (!w || !data) return; if (rib.width !== Math.round(w * dp)) { rib.width = w * dp; rib.height = h * dp; } ribW = w;
-  const g = rc, pale = nightTo > .5; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h); const base = h - 20, H = base - 9, s = close ? close.s : !meadow || Rto > 1 ? followed : -1, inkC = pale ? '#e6eaf6' : '#29262c', pc = pale ? 'rgba(226,232,248,.75)' : 'rgba(66,62,68,.75)';
-  const knob = (x) => { ride(x, w);  g.beginPath(); g.moveTo(x, 4); g.lineTo(x, base); g.strokeStyle = inkC; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x, base - 1, hands.scrub ? 11.5 : 8.5, 0, 7); g.fillStyle = pale ? '#1d2440' : '#fffaf0'; g.fill(); g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, base - 1, 3, 0, 7); g.fillStyle = '#d8622a'; g.fill(); };
+  const g = rc, pale = nightTo > .5; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h); const base = h - 25, H = base - 9, s = close ? close.s : !meadow || Rto > 1 ? followed : -1, inkC = pale ? '#f1efe6' : '#29262c', warm = pale ? '#ffb27a' : '#b04a1c', pc = pale ? 'rgba(226,232,248,.75)' : 'rgba(66,62,68,.75)';
+  const knob = (x) => { ride(x, w);  g.beginPath(); g.moveTo(x, 4); g.lineTo(x, base); g.strokeStyle = inkC; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x, base - 1, hands.scrub ? 11.5 : 8.5, 0, 7); g.fillStyle = pale ? '#1d2440' : '#fffaf0'; g.fill(); g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, base - 1, 3, 0, 7); g.fillStyle = warm; g.fill(); };
   if (Nights.open) return knob(Nights.line(g, w, h, base, H, inkC));
   // pencil: expected; ink: photographed, up to today
   let want, have; const hist = (l) => { const o = new Float32Array(53); for (const d of l) o[d / 7 | 0]++; return o; };
@@ -547,8 +547,8 @@ function ribbon() {
   g.strokeStyle = pc; g.lineWidth = 1; g.beginPath(); want.forEach(([d, v], k) => { const y = base - H * (v / wt) ** .8; k ? g.lineTo(ribX(d), y) : g.moveTo(ribX(d), y); }); g.stroke();
   g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ribX(D0) - 6, base + .5); g.lineTo(ribX(D1) + 6, base); g.stroke();
   const year = (m) => (Date.UTC(2026, m, 1) - Date.UTC(2026, 0, 0)) / 864e5; g.fillStyle = inkC; g.textAlign = 'center';
-  for (let m = 2; m < 14; m++) { const here = day >= year(m) - .5 && day < year(m + 1) - .5; g.font = `${here ? 700 : 500} ${w < 340 ? 13 : here ? 17 : 15}px Caveat, cursive`; g.globalAlpha = here ? 1 : .72; g.fillText(MONTHS[m % 12], (ribX(year(m)) + ribX(Math.min(D1, year(m + 1)))) / 2, h - 4); if (m > 2) { g.globalAlpha = .5; g.fillRect(ribX(year(m)) - .5, base, 1, 4); } } g.globalAlpha = 1;
-  const now = ribX(TODAY); g.beginPath(); g.moveTo(now, base - 1); g.lineTo(now, base - 13); g.strokeStyle = '#d8622a'; g.lineWidth = 2; g.stroke(); g.strokeStyle = inkC;
+  for (let m = 2; m < 14; m++) { const here = day >= year(m) - .5 && day < year(m + 1) - .5; g.font = `${w < 340 ? 14 : 16}px Instrument Serif, Georgia, serif`; g.globalAlpha = here ? 1 : .74; g.fillText(MONTHS[m % 12], (ribX(year(m)) + ribX(Math.min(D1, year(m + 1)))) / 2, h - 4); if (m > 2) { g.globalAlpha = .5; g.fillRect(ribX(year(m)) - .5, base, 1, 4); } } g.globalAlpha = 1;
+  const now = ribX(TODAY); g.beginPath(); g.moveTo(now, base - 1); g.lineTo(now, base - 13); g.strokeStyle = warm; g.lineWidth = 2; g.stroke(); g.strokeStyle = inkC;
   knob(ribX(day));
   rib.setAttribute('aria-valuenow', Math.round(day)); rib.setAttribute('aria-valuetext', dateOf(day));
 }
@@ -561,7 +561,7 @@ function words() {
   const low = Rto < 1 && meadow, n = Nights.open, cl = document.body.classList, dark = nightTo > .5; cl.toggle('low', !!low); cl.toggle('close', !!close); cl.toggle('night', dark); cl.toggle('one', followed >= 0 && !low); cl.toggle('evening', !!n);
   const what = n ? 'Mayflies' : close ? calledNow(close.s) : !low && followed >= 0 ? CAST[followed].name : dark ? 'Every night insect' : 'Every insect';
   $('where').textContent = what; $('place').textContent = n ? `near ${n.near}` : low ? meadow.place : 'in the Midwest';
-  $('where').style.fontSize = `${Math.min(29, (innerWidth - 160) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(21, (innerWidth - 160) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n);
+  $('where').style.fontSize = `${Math.min(30, (innerWidth - 178) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(22, (innerWidth - 178) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n);
   if (!n) $('date').textContent = dateOf(day); $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro || !!n;
   // the key is part of the label: how much of what is expected has been photographed
   const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || (low ? meadow.cold || !l.length : day >= COLD);
@@ -639,7 +639,7 @@ function cast(dt) {
   const low = innerHeight / 2 + 7.1 * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)) - (REST.z - .1) * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)), dock = foot.y;
   for (const b of parade) {
     const [x, y] = small ? [innerWidth * (b.k ? .87 : .16), dock - (cold ? 76 : 92)] : tall ? [innerWidth * (.18 + .32 * b.k), Math.min((low + dock) / 2 - 14, dock - 84)] : [Math.max(124, innerWidth / 2 - innerHeight * .78), innerHeight * (.29 + .21 * b.k)]; b.slot.p = [(x - innerWidth / 2) / big, (innerHeight / 2 - y) / big]; b.xy = [x, y]; b.at ||= [...b.slot.p];
-    b.air = clamp(b.air + (show ? dt * 2.4 : -dt * 4)); b.step(dt, clock, 1, false); b.label.classList.toggle('on', show && !b.gone && b.life > .5); b.label.style.setProperty('--cw', '122px'); b.label.style.transform = `translate(${x.toFixed(1)}px,${(y + (tall ? 44 : 56)).toFixed(1)}px) translate(-50%,0)`;
+    b.air = clamp(b.air + (show ? dt * 2.4 : -dt * 4)); b.step(dt, clock, 1, false); b.label.classList.toggle('on', show && !b.gone && b.life > .5); b.label.style.setProperty('--cw', '122px'); b.label.style.transform = `translate(${clamp(x, 66, innerWidth - 66).toFixed(1)}px,${(y + (tall ? 44 : 56)).toFixed(1)}px) translate(-50%,0)`;
   }
   for (let k = parade.length - 1; k >= 0; k--) if (parade[k].gone && parade[k].life <= 0) { parade[k].free(); parade.splice(k, 1); }
 }
