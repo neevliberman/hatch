@@ -4,6 +4,7 @@ import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
 import type { Journal } from '../data/journal.ts';
 import type { Kept } from '../kept.ts';
+import { bestHere } from '../meadow/best.ts';
 import type { Scene } from '../meadow/scene.ts';
 import { odds, oneIn } from '../rules/meadow.ts';
 import { COLD, dateOf } from '../rules/season.ts';
@@ -15,9 +16,9 @@ function size(sp: Species): string {
   return `${sp.k === 'fly' ? 'wingspan' : 'length'} ${length}`;
 }
 
-/** "Photographed 3 times within 25 miles in 3 weeks." and its quieter cousins. */
+/** "Photographed 3 times nearby in the last 3 weeks." and its quieter cousins. */
 export function sightings(seen: Uint16Array, lately: number, day: number, year: number): string {
-  if (lately) return `Photographed ${lately === 1 ? 'once' : lately === 2 ? 'twice' : `${lately.toLocaleString('en-US')} times`} within 25 miles in 3 weeks.`;
+  if (lately) return `Photographed ${lately === 1 ? 'once' : lately === 2 ? 'twice' : `${lately.toLocaleString('en-US')} times`} nearby in the last 3 weeks.`;
   const before = seen.filter((d) => d <= day);
   if (before.length) return `Last photographed near here ${dateOf(year, before[before.length - 1]!)}.`;
   return seen.length ? `Not seen yet. It turned up ${dateOf(year, seen[0]!)}.` : `Nobody photographed it near here in ${year}.`;
@@ -27,6 +28,7 @@ export interface Words {
   seen: string;
   expect: string;
   log: string;
+  best: string;
 }
 /** What the card says. */
 export function cardWords(journal: Journal, cast: readonly Species[], scene: Scene, s: number, day: number): Words {
@@ -36,7 +38,9 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   const inked = scene.inked(s, day);
   const unseen = scene.unseen(s, day);
   const chance = firsts.get(s);
+  const best = bestHere(journal, cast, data, s);
   const out: Words = {
+    best: best ? `At its best here around ${dateOf(year, best)}.` : '',
     seen: unseen ? 'Never recorded within about 5 miles.' : sightings(data.seen[s]!, scene.photosLately(s, day), day, year),
     expect: inked ? '' : `Expected: about ${oneIn(data.share(s, day))} insect photos here.`,
     log: unseen && !inked ? `Chance of a first here within two years: ${odds(chance!)}.` : '',
@@ -59,23 +63,29 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   return out;
 }
 
-export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number): void {
+/** `more`: with everything on it. */
+export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, more: boolean): void {
   if (!scene.open) return;
   const sp = cast[s]!;
   const facts = journal.species[s]!;
   const words = cardWords(journal, cast, scene, s, day);
   const yours = scene.isYours(s);
-  say($('c-name'), calledOn(sp.name, day));
+  $('card').setAttribute('aria-label', calledOn(sp.name, day));
   say($('c-latin'), facts.latin);
   say($('c-size'), size(sp));
   say($('c-seen'), words.seen);
   say($('c-expect'), words.expect);
+  say($('c-best'), words.best);
   say($('c-log'), words.log);
-  $('c-log').hidden = !words.log;
-  $('c-life').hidden = !hasLife(sp.name) || kept.lived;
+  $('c-life').hidden = !hasLife(sp.name) || kept.lived || more;
+  $('c-rest').hidden = !more;
+  $('c-taxon').hidden = !more;
+  say($('c-more'), more ? 'Less' : 'More');
+  $('c-more').setAttribute('aria-expanded', String(more));
   say($('c-mine'), yours ? 'You saw it. Undo' : 'I saw one');
   $('c-inat').hidden = !yours;
-  $('b-page').hidden = !scene.unseen(s, day) || day >= COLD;
+  $('c-wake').hidden = day < COLD;
+  $('b-page').hidden = !more || !scene.unseen(s, day) || day >= COLD;
   $('card').classList.toggle('pencil', !scene.inked(s, day));
   $<HTMLAnchorElement>('c-taxon').href = `https://www.inaturalist.org/taxa/${facts.taxon}`;
 }

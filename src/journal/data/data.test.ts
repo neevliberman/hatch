@@ -99,3 +99,15 @@ test('every place people can land has its files', async () => {
   const dots = await j.dots(0);
   assert.equal(dots.day.length, dots.sp.length);
 });
+
+test('after dark only what flies by night is in ink', async () => {
+  const j = await Journal.open(site);
+  const [day, night] = [new Float32Array(j.cells.length), new Float32Array(j.cells.length)];
+  j.inkOn(190, false, day);
+  j.inkOn(190, true, night);
+  assert.ok(day.some((v) => v > 0.3) && night.every((v) => v === 0), 'until its file is here the night map is all pencil');
+  await j.dark();
+  j.inkOn(190, true, night);
+  assert.ok(night.some((v) => v > 0.3), 'July nights are lit');
+  assert.ok(Math.max(...j.weeksDark!.slice(24, 34)) > 5 * Math.max(...j.weeksDark!.slice(0, 8), 1e-9), 'a season of its own');
+});

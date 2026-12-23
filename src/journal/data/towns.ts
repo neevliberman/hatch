@@ -1,4 +1,4 @@
-// Towns people can jump to, which also name a spot ("15 mi NW of Madison, WI").
+// Towns people can jump to, which also name a spot ("near Madison, WI", "15 mi NW of Madison, WI").
 import type { Town } from '../rules/space.ts';
 
 export const TOWNS: readonly Town[] = [

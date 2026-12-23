@@ -113,6 +113,19 @@ export class Scene {
     return this.photosLately(s, day) > 0;
   }
 
+  /** Insects worth looking for here on this day: an easy one, a harder one, and one nobody has ever recorded here. */
+  picks(day: number): { why: string; s: number }[] {
+    const { open, here } = this;
+    if (!open) return [];
+    const now = (s: number) => open.data.share(s, day);
+    const best = (list: number[], worth: (s: number) => number) => list.filter((s) => !this.isYours(s)).reduce((a, s) => (a < 0 || worth(s) > worth(a) ? s : a), -1);
+    return [
+      { why: 'Easy to find', s: best(here.filter((s) => this.inked(s, day)), now) },
+      { why: 'Harder', s: best(here.filter((s) => !this.inked(s, day) && !this.unseen(s, day)), now) },
+      { why: 'Never recorded here', s: best(here.filter((s) => this.unseen(s, day)), (s) => (open.firsts.get(s)! * now(s)) / open.data.peak[s]!) },
+    ].filter((o) => o.s >= 0);
+  }
+
   /** Everyone here on the day, in the order they line up. */
   private lineup(state: State, busy: number): { fliers: number[]; crawlers: number[] } {
     const { data, firsts, found } = this.open!;

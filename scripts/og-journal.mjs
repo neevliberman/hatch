@@ -24,7 +24,7 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.goto(`http://localhost:${server.address().port}/?at=41.88,-87.65&date=2026-07-10`);
 await page.waitForFunction(() => document.querySelectorAll('.tag.on').length > 6, null, { timeout: 60000 });
 await page.addStyleTag({
-  content: `#dock, #sun, header, #hint, #say { display: none !important }
+  content: `#dock, #sun, header, #say { display: none !important }
     #title-card { position: fixed; left: 44px; bottom: 14px; display: flex; align-items: baseline; gap: 26px; color: #29262c; font: 600 38px Caveat, cursive }
     #title-card b { font: 400 96px/1 'Instrument Serif', serif }`,
 });

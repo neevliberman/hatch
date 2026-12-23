@@ -1,7 +1,8 @@
-// Rings on the map where a guess came true, from the day it did.
+// Marks on the map: by day a ring where a guess came true, from the day it did; by night a glow where radar saw insects rise.
 import type { Species } from '../art/species.ts';
 import type { CameTrue } from '../data/journal.ts';
 import { project } from '../gl/gl.ts';
+import type { Night } from '../map/nights.ts';
 import type { View } from '../view.ts';
 import { $, make } from './dom.ts';
 
@@ -43,6 +44,33 @@ export class Rings {
     if (clear) {
       if (this.note.parentElement !== clear.el) clear.el.append(this.note);
       taken.push({ x: clear.x - 62, y: clear.y + 24, wide: 124 });
+    }
+    return taken;
+  }
+}
+
+export class Glows {
+  private readonly made = new Map<Night, HTMLButtonElement>();
+  private readonly open: (n: Night) => void;
+  constructor(open: (n: Night) => void) {
+    this.open = open;
+  }
+  place(v: View, nights: readonly Night[], show: boolean): Taken[] {
+    const taken: Taken[] = [];
+    for (const n of nights) {
+      let el = this.made.get(n);
+      if (!el) {
+        el = make('button', `mayflies, ${n.evening.year}`, 'glow');
+        el.onclick = () => this.open(n);
+        $('glows').append(el);
+        this.made.set(n, el);
+      }
+      el.classList.toggle('on', show);
+      el.disabled = !show;
+      if (!show) continue;
+      const { x, y } = project(v.camera, n.spot.x, 0, n.spot.z, v.w, v.h);
+      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-31px)`;
+      taken.push({ x: x - 48, y: y - 18, wide: 96 }, { x: x - 16, y, wide: 32 });
     }
     return taken;
   }

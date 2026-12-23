@@ -22,8 +22,6 @@ export interface Grid {
   /** how far below an insect its name reaches, metres */
   name: number;
   room: { fliers: number; crawlers: number };
-  /** the sun's place, pixels */
-  sun: [x: number, y: number];
   /** Slots for n insects: rows as even as they can be, each centred, always the same distance apart. */
   places(flying: boolean, n: number): Slot[];
 }
@@ -32,32 +30,36 @@ const NAME = 52; // pixels a name needs, two lines and a count
 const FLIER = 0.385; // metres a flying insect needs top to bottom, wings open
 const CRAWLER = 0.27;
 
-/** `top`: where the picture may start, pixels (under the title). */
-export function makeGrid(s: Screen, top: number): Grid {
+const TIP = 206; // pixels at the foot of a tall screen for the note, the date and the season line
+
+/** `label`: where the label in the corner starts, pixels. The insects start under it, or beside it on a short screen. */
+export function makeGrid(s: Screen, label: number): Grid {
   const { w, h } = s;
   const short = isShort(s);
+  const wide = w > h;
+  const top = label + (short ? 0 : wide ? 116 : 104);
   const px = h / 2 / (3.35 * Math.tan((FOV * Math.PI) / 360)); // pixels to a metre
   const least = 0.4 * px + 16;
   const cols = clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7);
   const column = Math.min((w - 10) / cols, least * 1.3);
 
   const ground = h / 2 + EYE * px;
-  const height = ground - (short ? 14 : 0.195 * h - 10) - top;
+  const height = Math.min(ground - (short ? 74 : 0.18 * h - 10), wide ? Infinity : h - TIP) - top;
   const flier = FLIER * px + NAME;
   const crawler = CRAWLER * px + NAME;
   const mixes: [number, number][] = [[2, 2], [2, 1], [1, 1]];
-  const [up, down] = mixes.find(([f, c]) => (w <= h || c === 1) && (f * flier + c * crawler) * 0.87 <= height) ?? [1, 1];
+  const [up, down] = mixes.find(([f, c]) => (!wide || c === 1) && (!short || f === 1) && (f * flier + c * crawler) * (h < 700 ? 0.85 : 0.92) <= height) ?? [1, 1];
   const air = clamp(height / (up * flier + down * crawler), 0.7, 1.18);
   const size = Math.min(1, (air * flier - NAME) / (flier - NAME));
 
-  // the top row gives up its last place to the sun and, on a short screen, its first ones to the title
+  // on a short screen the top row gives up its first places to the label
   const titled = short ? Math.max(0, Math.ceil((330 - (w - cols * column) / 2) / column)) : 0;
   const rows: Row[] = [];
   let y = top;
   for (let k = 0; k < up + down; k++) {
     const flying = k < up;
     const middle = (flying ? 0.195 : 0.125) * px * Math.min(size * 1.02, 1) + Math.max(0, air - 1) * 30;
-    rows.push({ flying, y: y + middle, n: Math.max(1, k ? cols : cols - 1 - titled), from: k ? 0 : titled });
+    rows.push({ flying, y: y + middle, n: Math.max(1, k ? cols : cols - titled), from: k ? 0 : titled });
     y += (flying ? flier : crawler) * air;
   }
 
@@ -71,7 +73,6 @@ export function makeGrid(s: Screen, top: number): Grid {
     wide: column / px,
     name: (0.2 * px * size + NAME + 2) / px,
     room: { fliers: roomFor(true), crawlers: roomFor(false) },
-    sun: [w / 2 + ((cols - 1) / 2) * column, rows[0]!.y],
     places(flying, n) {
       const mine = rows.filter((r) => r.flying === flying);
       const count = mine.map(() => 0);

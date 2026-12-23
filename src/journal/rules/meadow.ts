@@ -22,6 +22,21 @@ export interface Outlook {
   /** and on its best day of the year here */
   peak: number;
 }
+/** Is it about at all, as far as Hatch can tell? */
+export const isOut = (o: Outlook) => o.now > 1 / 4000 && o.now > 0.12 * o.peak;
+
+/** The day of the year when most of them are photographed, going by its share of the photos and how many are taken; 0: it is not expected
+ *  at all. `days`: those the shares are known for. */
+export function bestDay(share: (day: number) => number, days: readonly number[], weeks: readonly number[]): number {
+  let most = 0;
+  let best = 0;
+  for (const d of days) {
+    const v = share(d) * weeks[Math.min(weeks.length - 1, Math.floor(d / 7))]!;
+    if (v > most) [most, best] = [v, d];
+  }
+  return best;
+}
+
 export interface Lineup {
   cast: readonly Species[];
   outlook: readonly Outlook[];
@@ -39,7 +54,7 @@ export interface Lineup {
  *  about. */
 export function lineup(l: Lineup): { fliers: number[]; crawlers: number[] } {
   const out = l.outlook
-    .filter((o) => o.now > 1 / 4000 && o.now > 0.12 * o.peak && Boolean(l.cast[o.s]!.n) === l.night)
+    .filter((o) => isOut(o) && Boolean(l.cast[o.s]!.n) === l.night)
     .map((o) => ({ ...o, worth: o.now * (o.now / o.peak) ** 0.4 }))
     .sort((a, b) => b.worth - a.worth);
 

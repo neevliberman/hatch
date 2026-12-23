@@ -17,9 +17,9 @@ void main(){
  /* the opening: the pen starts at Lake Michigan and works outwards, further ahead in some places than in others */
  if(uDraw<1.)vA*=1.-smoothstep(-.5,.3,length((vW-vec2(1.3,-.2))*vec2(.85,1.))+sin(vW.x*1.7+1.)*sin(vW.y*1.9)-uDraw*17.);
  gl_Position=vec4(p.xy+off*p.w,p.zw);}`;
-const FRAGMENT = `uniform float uA;in float vA,vSide,vHalf,vLake;in vec2 vW;
+const FRAGMENT = `uniform float uA,uNight;in float vA,vSide,vHalf,vLake;in vec2 vW;
 /* the drawing stops at the edge of the sheet, and the eastern lakes fade out before it */
-void main(){if(abs(vW.y)>7.3||abs(vW.x)>7.3)discard;float a=vA*uA*(1.-vLake*smoothstep(6.05,6.55,vW.x))*(1.-smoothstep(vHalf-.5,vHalf+.7,abs(vSide)));colour=vec4(vec3(.13,.12,.15)*a,a);}`;
+void main(){if(abs(vW.y)>7.3||abs(vW.x)>7.3)discard;float a=vA*uA*(1.-vLake*smoothstep(6.05,6.55,vW.x))*(1.-smoothstep(vHalf-.5,vHalf+.7,abs(vSide)));a*=1.-.3*uNight;colour=vec4(mix(vec3(.13,.12,.15),vec3(.70,.76,.92),uNight)*a,a);}`;
 
 type Stroke = [lines: [number, number][][], width: number, dark: number, shift: number, closed: boolean];
 
@@ -70,7 +70,7 @@ export class PenLines {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.prog.use();
-    this.prog.set({ uCam: v.camera, uHalf: [(v.w * v.ratio) / 2, (v.h * v.ratio) / 2], uThick: v.ratio * 0.62 * Math.min(2, (30 / v.R) ** 0.35), uA: 1 - v.dive, uDraw: v.drawn });
+    this.prog.set({ uCam: v.camera, uHalf: [(v.w * v.ratio) / 2, (v.h * v.ratio) / 2], uThick: v.ratio * 0.62 * Math.min(2, (30 / v.R) ** 0.35), uA: 1 - v.dive, uNight: v.night, uDraw: v.drawn });
     gl.bindVertexArray(this.array);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
   }

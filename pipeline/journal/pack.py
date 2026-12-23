@@ -4,6 +4,7 @@
 
 OUT/ (all in box.py's format)
   map.bin             the species, cells and days, and per day and cell how much of what is expected was photographed lately
+  night.bin           the same "photographed lately" for the insects of the night, for the map after dark
   dots/<k>.bin        the photos as dots on the map, about a month each, so the season starts playing before all are here
   species/<s>.bin     one insect's expected share, every day and cell: "follow this insect"
   cell/<c>.bin        one cell (about 45 km across): every species' expected share, day by day
@@ -25,10 +26,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from pipeline.journal.box import pack  # noqa: E402
+from pipeline.journal.inputs import night_lines  # noqa: E402
 
 KX = float(np.cos(np.radians(43.2)))     # space.ts KX
 BOX = dict(s=36.5, n=49.5, w=-97.5, e=-80.5)
 NEAR_KM, LATELY, TOP = 40.0, 21, 16
+NIGHT_TOP, NIGHT_LEAST, NIGHT_FEW = 12, 72, 3   # by night: fewer insects, only those over 1 in 4,000 photos (72, stored), and three of them at least
 NEAR = NEAR_KM / 111                     # in degrees of latitude
 SIDE = 0.5                               # a place file's side, degrees
 REACH = 0.55                             # the page lets you land this far from a cell's centre
@@ -41,8 +44,9 @@ def dist2(lat, lng, lat0, lng0):
     return (lat - lat0) ** 2 + ((lng - lng0) * KX) ** 2
 
 
-def seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy):
-    """[day, cell] 0-255: of the TOP species most expected there that day, the part photographed within NEAR in the past LATELY days."""
+def seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy, most=TOP, least=0, few=1):
+    """[day, cell] 0-255: of the `most` species most expected there that day, the part photographed within NEAR in the past LATELY days.
+    Species expected less than `least` (as stored) do not count, and with under `few` left there is nothing to say: 0."""
     S, T, C = q.shape
     order = np.argsort(doy, kind="stable")
     last, at, out = np.full((C, S), -999.0), 0, np.zeros((T, C), np.uint8)
@@ -51,9 +55,20 @@ def seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy):
             k = order[at]
             last[dist2(lat[k], lng[k], cell_lat, cell_lng) < NEAR ** 2, sp[k]] = doy[k]
             at += 1
-        top = np.argsort(-q[:, t].T.astype(int), 1, kind="stable")[:, :TOP]
-        out[t] = np.round((np.take_along_axis(last, top, 1) > d - LATELY).mean(1) * 255)
+        top = np.argsort(-q[:, t].T.astype(int), 1, kind="stable")[:, :most]
+        counts = np.take_along_axis(q[:, t].T, top, 1) >= least
+        n = counts.sum(1)
+        share = (counts & (np.take_along_axis(last, top, 1) > d - LATELY)).sum(1) / np.maximum(n, 1)
+        out[t] = np.round(np.where(n >= few, share, 0) * 255)
     return out
+
+
+def after_dark(q, days, cell_lat, cell_lng, sp, lat, lng, doy, night):
+    """night.bin: `seen_lately` for the lines in `night` alone, and their photos per week."""
+    mine = np.isin(sp, night)
+    line = np.searchsorted(night, sp[mine])
+    seen = seen_lately(q[night], days, cell_lat, cell_lng, line, lat[mine], lng[mine], doy[mine], NIGHT_TOP, NIGHT_LEAST, NIGHT_FEW)
+    return pack({"weeks": np.histogram(doy[mine], np.arange(1, 367, 7))[0].tolist()}, seen=("d8", seen))
 
 
 def grid(v, a, b, top):
@@ -175,6 +190,7 @@ def build(src, out):
         "species": [[r, atlas[r]["name"], atlas[r]["taxon"], int(c), int(t)] for r, c, t in zip(rows, count, q.reshape(len(rows), -1).max(1))],
         "others": others, "pages_through": pages["through"], "found": found, "score": score,
     }
+    (out / "night.bin").write_bytes(after_dark(q, days, cell_lat, cell_lng, sp, lat, lng, doy, np.array(night_lines())))
     step = 1 / 1000
     (out / "map.bin").write_bytes(pack(
         meta, seen=("d8", seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy)), firsts=("u8", firsts), regional=("d8", regional(q)),

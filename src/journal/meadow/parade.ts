@@ -1,4 +1,4 @@
-// The three insects beside the map. They fly in their own small space in front of it, so zooming the map does not move them.
+// The insects beside the map: three, or two on a small phone. They fly in their own small space in front of it, so zooming the map does not move them.
 import type { Species } from '../art/species.ts';
 import type { Shelf } from '../art/shelf.ts';
 import { cameraMatrix } from '../gl/gl.ts';
@@ -23,12 +23,12 @@ interface Performer {
 const HERE = { x: 0, z: 0 };
 /** What three insects and their names need between the map and the season line, pixels. */
 const ROOM = 112;
-/** With less than that and more than this, two smaller ones stand in the map's empty lower corners, either side of Illinois. */
-const CORNERS = 40;
+/** On a screen narrower than this even two would stand on the map. */
+const NARROW = 350;
 
 export class Parade {
   private list: Performer[] = [];
-  private chosen = -99;
+  private chosen = { day: -99, dark: false, places: 3 };
   /** pixels to the metre */
   private big = 300;
   private readonly cast: readonly Species[];
@@ -57,41 +57,42 @@ export class Parade {
   }
 
   /** `show`: the map is as wide as it goes. `below`: where the seven states end on the screen, pixels. */
-  step(dt: number, day: number, show: boolean, s: Screen, below: number): void {
+  step(dt: number, day: number, dark: boolean, show: boolean, s: Screen, below: number): void {
     const tall = s.h > s.w;
-    const dock = s.h - 118;
-    // under the map on a phone, if there is room; beside it on a wide screen
-    const room = dock - Math.max(below, 0);
-    show &&= tall ? room > CORNERS : s.w > 1000;
-    const few = tall && room <= ROOM;
+    const dock = s.h - 158;
+    // Under the map on a phone; with too little room there, two smaller ones in its empty lower corners, either side of Illinois.
+    // Beside it on a wide screen.
+    const few = tall && dock - Math.max(below, 0) <= ROOM;
+    const places = few ? 2 : 3;
+    show &&= tall ? s.w > NARROW : s.w > 1000;
     const cold = day >= COLD;
-    if (show && (Math.abs(day - this.chosen) > 2 || cold !== this.chosen >= COLD)) this.choose(day, s);
-    this.big = 300 * Math.min(1, s.h / 800) * (few && s.w < 500 ? 0.85 : 1);
+    const was = this.chosen;
+    if (show && (Math.abs(day - was.day) > 2 || cold !== was.day >= COLD || dark !== was.dark || places !== was.places)) this.choose(day, dark, places, s);
+    this.big = 300 * (few && s.w < 500 ? 0.7 : Math.min(1, s.h / 800));
     const { big } = this;
     for (const p of this.list) {
       const { place } = p.star;
-      const up = show && !(few && place === 1);
-      p.x = tall ? s.w * (0.18 + 0.32 * place) : s.w / 2 + Math.min(s.w * 0.42, s.h * 0.78) * (place === 1 ? 1 : -1);
-      p.y = few ? dock - 74 : tall ? clamp((below + dock) / 2 - 14, 0, dock - 76) : s.h * (0.3 + 0.2 * place);
+      p.x = few ? (place ? s.w - Math.max(58, s.w * 0.13) : s.w * 0.16) : tall ? s.w * (0.18 + 0.32 * place) : Math.max(124, s.w / 2 - s.h * 0.78);
+      p.y = few ? dock - 78 : tall ? Math.min((below + dock) / 2 - 14, dock - 84) : s.h * (0.29 + 0.21 * place);
       p.b.slot = [(p.x - s.w / 2) / big, (s.h / 2 - p.y) / big];
-      p.air = this.still ? Number(up) : clamp(p.air + (up ? dt * 2.4 : -dt * 4));
+      p.air = this.still ? Number(show) : clamp(p.air + (show ? dt * 2.4 : -dt * 4));
       const free = p.b.leaving || !this.list.some((o) => o.b.leaving && o.star.place === place); // one at a time in each place
       p.b.step(dt, true, p.b.life > 0 || (free && this.shelf.get(p.b.s, p.b.look) !== null), this.still);
-      const on = up && !p.b.leaving && p.b.life > 0.5;
+      const on = show && !p.b.leaving && p.b.life > 0.5;
       p.label.classList.toggle('on', on);
       p.label.disabled = !on;
-      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + (p.b.winter ? 54 : 44) * (few ? 0.86 : 1)).toFixed(1)}px) translate(-50%,0)`;
+      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + (p.b.winter ? 54 : tall ? 44 : 56) * (few ? 0.8 : 1)).toFixed(1)}px) translate(-50%,0)`;
     }
     for (const p of this.list) if (p.b.leaving && p.b.life <= 0) p.label.remove();
     this.list = this.list.filter((p) => !p.b.leaving || p.b.life > 0);
   }
 
-  private choose(day: number, s: Screen): void {
-    this.chosen = day;
+  private choose(day: number, dark: boolean, places: number, s: Screen): void {
+    this.chosen = { day, dark, places };
     const cold = day >= COLD;
     const on = this.list.filter((p) => !p.b.leaving);
     const were = on.filter((p) => p.b.winter === cold).map((p) => p.star);
-    const stars = choose(this.cast, were, (n) => score(this.cast[n]!, n, day, this.regional, this.peaks[n]!));
+    const stars = choose(this.cast, were, places, (n) => score(this.cast[n]!, n, day, dark, this.regional, this.peaks[n]!));
     for (const p of on) if (!stars.includes(p.star)) p.b.leaving = true;
     for (const star of stars) {
       if (were.includes(star)) continue;
@@ -104,21 +105,21 @@ export class Parade {
     }
   }
 
-  /** The one at a point on the screen, if any. */
+  /** The one whose wings or name are at a point on the screen, if any. */
   under(x: number, y: number): number | null {
-    const p = this.list.find((o) => !o.b.leaving && o.air > 0.5 && Math.hypot(o.x - x, o.y + 14 - y) < 50);
+    const p = this.list.find((o) => !o.b.leaving && o.air > 0.5 && Math.abs(o.x - x) < 52 && y > o.y - 44 && y < o.y + 92);
     return p ? p.b.s : null;
   }
 
-  draw(painter: Painter, s: Screen, time: number): void {
+  draw(painter: Painter, s: Screen, time: number, night: number): void {
     if (!this.here) return;
     const { big } = this;
     // straight ahead, from where a metre is `big` pixels
     const z = S / big / unitsPerPixel(s, 1);
-    painter.begin(cameraMatrix(FOV, s.w / s.h, 0.008, 10, { x: 0, y: 0, z, pitch: 0 }), 0);
+    painter.begin(cameraMatrix(FOV, s.w / s.h, 0.008, 10, { x: 0, y: 0, z, pitch: 0 }), night);
     for (const { b, air } of this.list) {
       const art = this.shelf.get(b.s, b.look);
-      const alpha = b.opacity(time, false) * air;
+      const alpha = b.opacity(time, night > 0.5) * air;
       if (art && alpha > 0) painter.draw(b.quads(art, time, false, this.still, HERE), 1, b.noise, alpha);
     }
   }

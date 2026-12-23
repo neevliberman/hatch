@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from pipeline.journal import pack as P  # noqa: E402
 from pipeline.journal.box import pack, unpack  # noqa: E402
-from pipeline.journal.inputs import cast_rows  # noqa: E402
+from pipeline.journal.inputs import cast_rows, night_lines  # noqa: E402
 
 DATA = ROOT / "public/journal/data"
 
@@ -31,11 +31,23 @@ def test_seen_lately_counts_only_near_and_recent():
     assert hit[:, 0].tolist() == [round(255 / 16), 0]  # one of sixteen near, one too far, one not expected; three weeks on, none
 
 
+def test_after_dark_only_the_night_insects_count():
+    q = np.zeros((6, 2, 1), np.uint8)
+    q[:4] = 200
+    q[4] = 10  # hardly expected at all
+    # photographed: a day insect, two of the three likely night insects, and the unlikely one
+    raw = P.after_dark(q, [100, 130], np.array([43.0]), np.array([-89.0]), np.array([0, 1, 3, 4]), np.full(4, 43.1), np.full(4, -89.0), np.full(4, 95), np.array([1, 2, 3, 4]))
+    meta, a = unpack(raw)
+    assert a["seen"].tolist() == [round(255 * 2 / 3), 0] and sum(meta["weeks"]) == 3
+    assert unpack(P.after_dark(q[:, :1], [100], np.array([43.0]), np.array([-89.0]), np.array([1]), np.array([43.1]), np.array([-89.0]), np.array([95]), np.array([1, 2])))[1]["seen"].tolist() == [0]
+
+
 def test_shipped_files_are_whole():
     meta, a = unpack((DATA / "map.bin").read_bytes())
     S, T, C = len(meta["species"]), len(meta["days"]), len(a["cell_y"])
     assert [s[0] for s in meta["species"]] == cast_rows()
     assert len(a["seen"]) == T * C and len(a["firsts"]) == C
+    assert len(unpack((DATA / "night.bin").read_bytes())[1]["seen"]) == T * C
     assert len(list((DATA / "cell").iterdir())) == C and len(list((DATA / "species").iterdir())) == S
     assert sorted(p.stem for p in (DATA / "place").iterdir()) == sorted(meta["squares"])
     assert len(list((DATA / "dots").iterdir())) == len(meta["dots"])

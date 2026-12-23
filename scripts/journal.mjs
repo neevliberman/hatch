@@ -72,8 +72,8 @@ function biggest() {
 const state = (page) => page.evaluate(() => window.journal.store.get());
 /** Wait until the page says so; slow machines draw slowly, so by what happened, never by the clock. */
 const until = (page, what, fn, arg) =>
-  page.waitForFunction(fn, arg, { timeout: 45000, polling: 100 }).catch(() => {
-    throw new Error(`never happened: ${what}`);
+  page.waitForFunction(fn, arg, { timeout: 45000, polling: 100 }).catch((e) => {
+    throw new Error(`never happened: ${what}${/Timeout/.test(e.message) ? '' : ` (${e.message})`}`);
   });
 const settled = (page, level) =>
   until(page, `the ${level} settles`, (l) => {
@@ -156,7 +156,7 @@ const checks = {
   // [who runs it, page options, query, steps]
   opening: ['all', PHONE, '', async (page) => {
     await until(page, 'the season starts by itself', () => window.journal.store.get().day > 62);
-    await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && !document.getElementById('hint').hidden, TODAY);
+    await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && /^\d+ insects are asleep out there\. Tap your town\.$/.test(document.getElementById('tip').textContent), TODAY);
     const kb = sent / 1024;
     if (kb > 900) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 900)`);
     await page.reload();
@@ -174,7 +174,8 @@ const checks = {
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
     await settled(page, 'meadow');
-    if (!/^\d+ wintering here\. Butterflies in \d+ weeks\.$/.test(await page.locator('#line').textContent())) throw new Error(await page.locator('#line').textContent());
+    const tip = await page.locator('#tip').textContent();
+    if (!/^\d+ asleep here\. Butterflies in \d+ weeks\.$/.test(tip)) throw new Error(tip);
     const { bad, names } = await overlaps(page);
     if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
     const tag = await page.locator('.tag.on', { hasText: 'Mourning Cloak' }).boundingBox();
@@ -199,8 +200,11 @@ const checks = {
     await until(page, 'it remembers', () => /You saw it/.test(document.getElementById('c-mine').textContent));
     await page.goto(home + '?date=2026-07-10');
     await settled(page, 'map');
-    await page.locator('#b-mine').click();
-    await until(page, 'the journal lists it', () => /Monarch/.test(document.getElementById('sheet').textContent));
+    await page.locator('#w-what').click();
+    await until(page, 'the list of insects says when, first of all', () => {
+      const [first] = document.querySelectorAll('#cast-l li');
+      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /You have seen 1 of \d+/.test(document.getElementById('cast-n').textContent);
+    });
   }],
   // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
   life: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
@@ -214,10 +218,10 @@ const checks = {
     if ((await state(page)).insect === null) throw new Error('its page closed');
     if (told.size < 4) throw new Error(`only ${told.size} moments: ${[...told].join(' / ')}`);
   }],
-  // a guess that came true, from the Find sheet: its page, and the season running through the day
+  // a guess that came true, from the list of places: its page, and the season running through the day
   rings: ['all', PHONE, '?date=2026-12-20', async (page) => {
     await settled(page, 'map');
-    await page.locator('#b-find').click();
+    await page.locator('#w-where').click();
     await page.locator('#hits').click();
     await until(page, 'its page opens and says so', () => window.journal.store.get().spot && /A guess came true: \w/.test(document.getElementById('say').textContent));
   }],
@@ -281,7 +285,7 @@ const checks = {
   beside: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
     for (const [width, height, least] of [[390, 844, 3], [390, 664, 2], [375, 667, 2], [768, 1024, 2], [1280, 800, 3]]) {
       await page.setViewportSize({ width, height });
-      await until(page, `${least} insects beside the map at ${width}x${height}`, ([w, n]) => window.journal.view().w === w && document.querySelectorAll('.tag.beside.on').length >= n, [width, least]);
+      await until(page, `${least} insects beside the map at ${width}x${height}`, ([w, n]) => window.journal.view()?.w === w && document.querySelectorAll('.tag.beside.on').length >= n, [width, least]);
       const { bad } = await overlaps(page);
       if (bad.length) throw new Error(`${width}x${height}: ${bad.join('; ')}`);
     }
@@ -308,7 +312,7 @@ const checks = {
   }],
   link: ['all', { viewport: { width: 1280, height: 800 } }, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
     await settled(page, 'portrait');
-    if ((await page.locator('#c-name').textContent()) !== 'Monarch') throw new Error('wrong card');
+    if ((await page.locator('#what').textContent()) !== 'Monarch') throw new Error('wrong insect');
     await page.keyboard.press('Escape');
     await settled(page, 'meadow');
     await page.locator('#ribbon').focus();
@@ -332,8 +336,8 @@ const checks = {
     await page.goBack(); // to the forecast map, and from there by its own way home
     await page.locator('#home').click({ timeout: 60000 });
     await settled(page, 'map');
-    await page.locator('#b-find').click();
-    await page.locator('#find a').click();
+    await page.locator('#w-what').click();
+    await page.locator('#atlas').click();
     await page.waitForURL(/forecast\.html$/, { waitUntil: 'commit' });
   }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
@@ -414,7 +418,7 @@ const checks = {
     await pinch(page, 195, 300, 200, 170, 260); // a little closed, then opened again: nothing may be left hanging
     await page.keyboard.press('Escape');
     await until(page, 'back to the whole animal', () => !document.body.classList.contains('deep'));
-    if ((await state(page)).insect !== null) await page.locator('#c-close').click();
+    if ((await state(page)).insect !== null) await page.locator('#back').click();
     await settled(page, 'meadow');
     await page.evaluate(() => window.journal.store.set({ insect: 0 }));
     await settled(page, 'portrait');
@@ -492,16 +496,96 @@ const checks = {
     await upTo(page, 'Back from a playing meadow reaches the map');
     await anew(page);
   }],
-  sheets: ['all', PHONE, MADISON, async (page) => {
+  // the label: each blank can be rewritten, and the others stay as they were
+  label: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
-    await page.locator('#b-firsts').click();
-    if ((await page.locator('#p-likely a, #p-rare a').count()) < 5) throw new Error('the list of firsts is empty');
+    const reads = (what, where) =>
+      until(page, `the label reads "${what}", "${where}"`, ([a, b]) => document.getElementById('what').textContent === a && new RegExp(b).test(document.getElementById('where').textContent), [what, where]);
+    await page.locator('#w-what').click();
+    await page.locator('#firsts').click();
+    if ((await page.locator('#p-likely > *, #p-rare > *').count()) < 5) throw new Error('the list of firsts is empty');
     await page.locator('#sheet .x').click();
-    await page.locator('#b-find').click();
+    await page.locator('#w-what').click();
+    await page.locator('#w').fill('danaus');
+    await page.locator('#cast-l button').first().click();
+    await settled(page, 'portrait');
+    await reads('Monarch', '^near Madison, WI$');
+    await page.locator('#w-where').click();
     await page.locator('#q').fill('dulu');
     await page.locator('#towns button').first().click();
+    await reads('Monarch', '^near Duluth, MN$'); // the same insect, somewhere else
+    await settled(page, 'portrait');
+    await page.locator('#w-where').click();
+    await page.locator('#all').click();
+    await reads('Monarch', '^in the Midwest$'); // its whole map
+    await settled(page, 'map');
+    await until(page, 'the note says where it is likeliest', () => /^Likeliest .*Go there$/.test(document.getElementById('tip').textContent));
+    await page.locator('#tip .act').click();
+    await settled(page, 'portrait');
+    await reads('Monarch', '^(near|\\d+ mi)');
+    await page.locator('#back').click(); // one step at a time
     await settled(page, 'meadow');
-    await until(page, 'it says Duluth', () => /Duluth/.test(document.getElementById('where').textContent) && /photographed lately/.test(document.getElementById('line').textContent));
+    await reads('Every insect', '^(near|\\d+ mi)');
+    await page.locator('#back').click();
+    await settled(page, 'map');
+    await reads('Every insect', '^in the Midwest$');
+    if (await page.locator('#back').isVisible()) throw new Error('an arrow that goes nowhere');
+    // out of season: the day changes, not the insect
+    await page.goto(`${home}?at=43.07,-89.40`);
+    await settled(page, 'meadow');
+    await page.locator('#w-what').click();
+    await page.locator('#w').fill('luna moth');
+    await page.locator('#cast-l button').first().click();
+    await reads('Luna Moth', 'Madison');
+    await until(page, 'at night, on its best day', () => window.journal.store.get().night && window.journal.store.get().day < 338 && /best day here is about/.test(document.getElementById('say').textContent));
+  }],
+  // "Near me" asks only when tapped, says so when it cannot tell, and never puts more than about a kilometer in the link
+  near: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    await page.locator('#w-where').click();
+    await page.context().grantPermissions(['geolocation']);
+    const stand = async (latitude, longitude) => {
+      await page.context().setGeolocation({ latitude, longitude });
+      await page.locator('#near').click();
+    };
+    await stand(10, 10);
+    await until(page, 'it says it is outside', () => /Outside/.test(document.getElementById('near-say').textContent));
+    await page.reload(); // the browser may keep the last place for some minutes
+    await settled(page, 'map');
+    await page.locator('#w-where').click();
+    await stand(41.878113, -87.629799);
+    await settled(page, 'meadow');
+    await until(page, 'it is Chicago', () => /Chicago/.test(document.getElementById('where').textContent) && /at=41\.\d\d,-87\.\d\d&/.test(location.search));
+  }],
+  // the night side of the map, and an evening when radar saw mayflies: the same label, line and arrow
+  night: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    await page.locator('#sun').click();
+    await until(page, 'three glows on a dark map', () => document.querySelectorAll('.glow.on').length === 3 && document.getElementById('what').textContent === 'Every night insect');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${out}/night.png` });
+    await page.locator('.glow.on', { hasText: '2014' }).click();
+    await until(page, 'that evening runs', () => /^Jul 20, 2014, \d+:\d\d pm$/.test(document.getElementById('date').textContent) && document.getElementById('play').classList.contains('on') && /evening=karx/.test(location.search));
+    const at = await page.locator('#date').textContent();
+    await until(page, 'its clock moves', (was) => document.getElementById('date').textContent !== was, at);
+    await page.locator('#play').click();
+    await page.locator('#ribbon').focus();
+    await page.keyboard.press('Home');
+    const first = await page.locator('#date').textContent();
+    await page.keyboard.press('ArrowRight');
+    await until(page, 'the arrow keys move it by a sweep', (was) => document.getElementById('date').textContent !== was, first);
+    if ((await state(page)).day !== 191) throw new Error('the season moved with the evening');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${out}/evening.png` });
+    await page.reload();
+    await until(page, 'its link opens it', () => /^Jul 20, 2014/.test(document.getElementById('date')?.textContent));
+    await page.locator('#back').click();
+    await until(page, 'back on the night map', () => window.journal.store.get().night && !window.journal.store.get().evening && document.querySelectorAll('.glow.on').length === 3);
+    await settled(page, 'map');
+    const p = await onMap(page, 43.07, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await settled(page, 'meadow');
+    if (!(await state(page)).night) throw new Error('day broke on the way down');
   }],
   turn: ['all', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
@@ -524,8 +608,16 @@ const checks = {
       for (const v of r.violations) found.push(`${where}: ${v.id} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
     };
     await look('map');
-    await page.locator('#b-about').click();
+    await page.locator('#w-where').click();
+    await page.locator('#find .how').click();
     await look('about');
+    await page.keyboard.press('Escape');
+    await page.locator('#w-what').click();
+    await until(page, 'the insects are listed', () => document.querySelectorAll('#cast-l canvas').length > 5);
+    await look('insects');
+    await page.keyboard.press('Escape');
+    await page.locator('#w-where').click();
+    await look('places');
     await page.keyboard.press('Escape');
     if ((await state(page)).day !== day) throw new Error('the season plays although less motion was asked for');
     await page.goto(home + MADISON);
@@ -534,6 +626,12 @@ const checks = {
     await page.goto(`${home}?at=43.07,-89.40`);
     await settled(page, 'meadow');
     await look('winter');
+    await page.goto(`${home}?date=2026-07-10&night=1`);
+    await until(page, 'the glows', () => document.querySelectorAll('.glow.on').length === 3);
+    await look('night');
+    await page.goto(`${home}?evening=karx-2014-07-20`);
+    await until(page, 'the evening', () => /pm$/.test(document.getElementById('date').textContent));
+    await look('evening');
     if (found.length) throw new Error(found.join('; '));
   }],
 };

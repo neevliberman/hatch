@@ -31,10 +31,10 @@ export class TownLabels {
         return { el, x: xOf(lng), z: zOf(lat), wide: 8 + 6.7 * name.length };
       });
   }
-  /** `taken`: places already spoken for. */
-  place(v: View, before: readonly Taken[]): void {
+  /** `before`: places already spoken for. `faint`: by night, when the glows matter more. */
+  place(v: View, before: readonly Taken[], faint: boolean): void {
     const show = v.dive < 0.05 && v.R > 2 && v.drawn === 1;
-    this.box.style.opacity = show ? '1' : '0';
+    this.box.style.opacity = show ? (faint ? '0.45' : '1') : '0';
     if (!show) return;
     const most = v.R > 22 ? 6 : v.R > 12 ? 14 : 40;
     const taken = [...before];

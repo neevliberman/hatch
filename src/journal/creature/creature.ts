@@ -171,10 +171,10 @@ export class Creature {
 
   private measure(): void {
     if (this.deep || performance.now() / 1000 - this.room.measured < 0.3) return;
-    const card = document.getElementById('card')!.getBoundingClientRect();
+    const card = document.getElementById('card')!.getBoundingClientRect(); // it has no box while it is hidden
     if (!card.width) return;
     const beside = card.left > innerWidth * 0.4; // on a wide, low screen
-    const top = document.getElementById('line')!.getBoundingClientRect().bottom + 6;
+    const top = document.getElementById('w-where')!.getBoundingClientRect().bottom;
     const bottom = beside ? card.bottom : card.top - 38; // its hint has a line of its own
     this.room = { top, bottom, width: (beside ? card.left : innerWidth) - 20, measured: performance.now() / 1000 };
     this.host!.shadowRoot!.getElementById('hint')!.style.cssText = beside ? `right:${innerWidth - card.left}px;top:${card.bottom - 22}px` : `top:${card.top - 38}px`;
