@@ -1,0 +1,162 @@
+// Run with `npm run unit`: plain Node, no browser, under a second.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CAST } from '../art/species.ts';
+import { TOWNS } from '../data/towns.ts';
+import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
+import { makeGrid } from './grid.ts';
+import { flies, group, lineup, odds, oneIn, shareOf } from './meadow.ts';
+import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
+import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
+import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
+
+test('days and dates agree both ways, leap years included', () => {
+  assert.equal(dateOf(2026, 1), 'Jan 1');
+  assert.equal(dateOf(2026, 171), 'Jun 20');
+  assert.equal(dayOf(2026, 6, 20), 171);
+  assert.equal(dayOf(2028, 6, 20), 172);
+  for (let d = 60; d <= 424; d++) assert.equal(dayFromIso(isoOf(2026, d)), d);
+  assert.equal(dayFromIso('2026-02-31'), null);
+  assert.equal(dayFromIso('June'), null);
+  assert.equal(isoOf(2026, 370), '2027-01-05');
+  assert.equal(dayFromIso('2026-01-05'), 370, 'January ends the season, whatever the year');
+  assert.equal(todayIs(new Date(2026, 11, 23)), 357);
+  assert.equal(todayIs(new Date(2028, 1, 29)), 424, 'a leap day is the last');
+});
+
+test('a value between two known days', () => {
+  const days = [60, 68, 76];
+  assert.deepEqual(between(days, 64), { index: 0, t: 0.5 });
+  assert.equal(between(days, 10).index, 0);
+  assert.equal(between(days, 400).index, 1, 'never reads past the last step');
+});
+
+test('the season has a colour and a pace on every day', () => {
+  for (let d = 60; d <= 424; d++) for (const c of pigment(d)) assert.ok(c > 0 && c < 1);
+  const weeks = Array.from({ length: 52 }, (_, w) => Math.max(0, 100 - 8 * Math.abs(w - 28)));
+  assert.equal(busyness(weeks, 28 * 7), 1);
+  assert.ok(busyness(weeks, 60) > 0, 'spring is never quite empty');
+});
+
+test('places', () => {
+  assert.ok(Math.abs(lngOf(xOf(-87.65)) + 87.65) < 1e-9);
+  assert.equal(latOf(zOf(41.88)), 41.88);
+  assert.equal(placeName(TOWNS, xOf(-89.4), zOf(43.07)), 'Madison, WI');
+  assert.match(placeName(TOWNS, xOf(-89.4), zOf(43.07 + 15 / 69)), /^1[05] mi N of Madison, WI$|of /);
+  const cells = [{ x: 0, z: 0 }];
+  assert.deepEqual(landing(cells, 0.1, 0), { x: 0.1, z: 0 });
+  assert.deepEqual(landing(cells, 0.4, 0), { x: 0, z: 0 }, 'just off the coast: the nearest cell');
+  assert.equal(landing(cells, 0.6, 0), null);
+});
+
+const phone = { w: 390, h: 844 };
+const screens = [phone, { w: 320, h: 568 }, { w: 360, h: 740 }, { w: 844, h: 390 }, { w: 667, h: 375 }, { w: 820, h: 1180 }, { w: 1440, h: 900 }, { w: 2560, h: 1440 }];
+
+test('the zoom is one smooth line from map to portrait', () => {
+  assert.equal(phase(30).tilt, 0);
+  assert.equal(phase(0.3).tilt, 1);
+  let was = pose(30, { x: 0, z: 0 }, { x: 1, z: 1 }, null, phone);
+  for (let R = 30; R > 0.06; R *= 0.995) {
+    const p = pose(R, { x: 1, z: 1 }, { x: 1, z: 1 }, { x: 0.2, y: 1.3, z: 0, distance: 0.06 }, phone);
+    assert.ok(p.y > 0, 'never underground');
+    if (R < 29) assert.ok(Math.abs(p.y - was.y) < 0.02 * R + 0.01, `no jump at R=${R}`);
+    was = p;
+  }
+});
+
+test('a finished pinch goes on the way it was going', () => {
+  assert.equal(restAt('map', 12, 1.4, 'map'), 'stay', 'the map rests anywhere');
+  assert.equal(restAt('meadow', 0.5, 1.5, 'meadow'), 'map', 'any pinch out of a meadow goes up');
+  assert.equal(restAt('portrait', 0.3, 1.5, 'portrait'), 'meadow', 'and out of a portrait to its meadow');
+  assert.equal(restAt('meadow', 1.5, 0.5, 'map'), 'meadow');
+  assert.equal(restAt('meadow', R_MEADOW, 1.01, 'meadow'), 'meadow', 'a wobble changes nothing');
+});
+
+test('zooming keeps the ground under the fingers', () => {
+  const under = { x: 2, z: 1 };
+  const f = zoomFocus({ x: 0, z: 0 }, 20, 10, under, 30, HOME);
+  assert.ok(Math.abs((under.x - f.x) / 10 - under.x / 20) < 1e-9);
+  assert.ok(screens.every((s) => fitDistance(s) > 6));
+});
+
+test('insects and their names never overlap, on any screen, in any number', () => {
+  for (const s of screens) {
+    const g = makeGrid(s, 104);
+    assert.equal(g.room.fliers + g.room.crawlers, g.cells.length);
+    for (const flying of [true, false]) {
+      const room = flying ? g.room.fliers : g.room.crawlers;
+      assert.ok(room >= 1);
+      for (let n = 0; n <= room + 3; n++) {
+        const at = g.places(flying, n);
+        assert.equal(at.length, Math.min(n, room));
+        for (const [k, a] of at.entries())
+          for (const b of at.slice(k + 1)) assert.ok(Math.abs(a[0] - b[0]) > g.wide * 0.99 || Math.abs(a[1] - b[1]) > g.name * 0.7, `${s.w}x${s.h}: ${n} insects, ${a} and ${b}`);
+        const half = (s.w / s.h) * 3.35 * Math.tan((25 * Math.PI) / 180);
+        for (const [x] of at) assert.ok(Math.abs(x) + g.wide / 2 <= half + 0.02, `${s.w}x${s.h}: off the side`);
+      }
+    }
+  }
+});
+
+test('who is out: nobody missing, nobody twice, firsts first', () => {
+  const outlook = CAST.map((_, s) => ({ s, now: 0.001 + (s % 17) * 0.001, peak: 0.02 }));
+  const firsts = new Map([[3, 0.9], [5, 0.2]]);
+  const run = (busy: number, night = false) => lineup({ cast: CAST, outlook, night, busy, firsts, room: { fliers: 6, crawlers: 4 } });
+  const all = run(1);
+  const here = [...all.fliers, ...all.crawlers];
+  assert.equal(new Set(here).size, here.length);
+  const due = outlook.filter((o) => o.now > 0.12 * o.peak && !CAST[o.s]!.n);
+  assert.deepEqual([...here].sort((a, b) => a - b), due.map((o) => o.s).sort((a, b) => a - b));
+  assert.ok(all.fliers.every((s) => flies(CAST[s]!)) && !all.crawlers.some((s) => flies(CAST[s]!)));
+  for (const [s] of firsts) if (due.some((o) => o.s === s) && flies(CAST[s]!)) assert.ok(all.fliers.indexOf(s) < 2);
+  assert.ok(run(0.3).fliers.length < all.fliers.length, 'fewer in a quiet week');
+  assert.ok(run(1, true).fliers.every((s) => CAST[s]!.n));
+  assert.ok(new Set(all.fliers.slice(0, 6).map((s) => group(CAST[s]!))).size > 2, 'the first screen is a mix');
+  assert.deepEqual(lineup({ cast: CAST, outlook: [], night: false, busy: 1, firsts, room: { fliers: 6, crawlers: 4 } }), { fliers: [], crawlers: [] });
+});
+
+test('chances in words', () => {
+  assert.equal(odds(0.97), 'almost certain');
+  assert.equal(odds(0.32), 'about 3 in 10');
+  assert.equal(odds(0.05), 'about 1 in 20');
+  assert.equal(oneIn(0.025), '1 in 40');
+  assert.equal(oneIn(0), '1 in 100,000');
+  assert.equal(shareOf(0), 0);
+  assert.ok(Math.abs(shareOf(255) - 1) < 1e-9);
+});
+
+const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0 };
+const slugs = CAST.map((s) => slugOf(s.name));
+
+test('one state: impossible pages cannot be asked for', () => {
+  const store = makeStore({ ...base, insect: 4, night: true });
+  assert.equal(levelOf(store.get()), 'map');
+  store.set({ spot: { x: 0, z: 0 }, insect: 4 });
+  assert.equal(levelOf(store.get()), 'portrait');
+  store.set({ spot: null });
+  assert.deepEqual(store.get(), base);
+  store.set({ day: 999 });
+  assert.equal(store.get().day, LAST_DAY);
+});
+
+test('listeners hear every change in order, also one made by a listener', () => {
+  const store = makeStore(base);
+  const heard: string[] = [];
+  store.watch((now) => {
+    if (now.day === 180) store.set({ day: 190 });
+  });
+  store.watch((now, was) => heard.push(`${was.day}>${now.day}`));
+  store.set({ day: 180 });
+  store.set({ day: 190 });
+  assert.deepEqual(heard, ['171>180', '180>190']);
+});
+
+test('a link reopens the same page', () => {
+  assert.equal(new Set(slugs).size, slugs.length, 'every species has its own short name');
+  const s: State = { ...base, spot: { x: xOf(-89.4), z: zOf(43.07) }, insect: 7, night: true };
+  const link = toLink(s, 2026, slugs);
+  const back = { ...base, ...fromLink(link, slugs) };
+  assert.equal(toLink(back, 2026, slugs), link);
+  assert.match(link, /^\?at=43\.07,-89\.40&date=2026-06-20&night=1&insect=/);
+  assert.deepEqual(fromLink('?at=here&date=never&insect=dragon&night=no', slugs), {});
+});

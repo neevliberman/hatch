@@ -50,6 +50,13 @@ export function mismatch(src, dest) {
   if (extra.length) return `files not in the manifest: ${extra.slice(0, 3).join(', ')}`;
   return null;
 }
+/** The pencil-and-ink page's data must be for the insects it draws, in the same order; otherwise the page keeps the copy it was built with. */
+const journalFits = (src, dest) => {
+  const [theirs, ours] = [join(src, 'journal/map.bin'), join(dirname(dest), 'journal/data/map.bin')].map((f) => (existsSync(f) ? journalRows(readFileSync(f)) : null));
+  return theirs !== null && theirs === ours;
+};
+/** The species rows named in the label of map.bin (pipeline/journal/box.py: 4 bytes, the label's length, the label). */
+const journalRows = (buf) => JSON.parse(buf.subarray(8, 8 + buf.readUInt32LE(4)).toString()).meta.species.map(([row]) => row).join();
 
 /** dots.py's <i>.bin: n rows as parallel little-endian arrays (u32 id, u16 doy, u16 lat, u16 lng, u8 year - 2000). */
 export function unpackDots(buf) {
@@ -86,12 +93,14 @@ export function restamp(swPath, atlasDir) {
   const m = sw.match(/const VERSION = '([0-9a-f]+)';/);
   if (!m) throw new Error(`${swPath} has no VERSION to restamp`);
   const h = createHash('sha256').update(m[1]);
-  for (const f of walk(atlasDir).sort()) h.update(rel(atlasDir, f)).update(readFileSync(f));
+  for (const dir of [atlasDir, join(dirname(swPath), 'journal')]) if (existsSync(dir)) for (const f of walk(dir).sort()) h.update(rel(dir, f)).update(readFileSync(f));
   const v = h.digest('hex').slice(0, 12);
   writeFileSync(swPath, sw.replace(m[0], `const VERSION = '${v}';`));
-  // The page asks for its data files by this stamp (src/core/files.ts).
-  const page = join(dirname(swPath), 'index.html');
-  if (existsSync(page)) writeFileSync(page, readFileSync(page, 'utf8').replace(/(<meta name="hatch-build" content=")[^"]*/, `$1${v}`));
+  // The pages ask for their data files by this stamp (src/core/files.ts).
+  for (const name of ['index.html', 'journal/index.html']) {
+    const page = join(dirname(swPath), name);
+    if (existsSync(page)) writeFileSync(page, readFileSync(page, 'utf8').replace(/(<meta name="hatch-build" content=")[^"]*/, `$1${v}`));
+  }
   return v;
 }
 
@@ -100,6 +109,7 @@ export function restamp(swPath, atlasDir) {
 function plan(src, dest) {
   const year = JSON.parse(readFileSync(join(src, 'year.json'), 'utf8'));
   const out = new Map();
+  const journal = journalFits(src, dest);
   for (const f of [...Object.keys(year.files), 'year.json']) {
     if (!statSync(join(src, f)).isFile()) throw new Error(`${f} is not a file`);
     if (f.startsWith('dots-year/')) {
@@ -110,19 +120,22 @@ function plan(src, dest) {
       // Its manifest (a sha256 per file, ~80 KB gzipped) is for the checks above: visitors only read the facts.
       const { files: _, ...facts } = year;
       out.set(join(dest, f), Buffer.from(JSON.stringify(facts)));
+    } else if (f.startsWith('journal/')) {
+      // The pencil-and-ink page keeps its data beside itself: pipeline/journal/pack.py's files replace the ones it was built with.
+      if (journal) out.set(join(dirname(dest), 'journal/data', f.slice('journal/'.length)), readFileSync(join(src, f)));
     } else out.set(join(dest, f), readFileSync(join(src, f)));
   }
-  return { year, out };
+  return { year, out, journal };
 }
 
 export function overlay(src, dest) {
-  let year, out;
+  let year, out, journal;
   try {
     // A bad release must never fail the deploy: any trouble reading or checking it keeps main's files.
     if (!existsSync(join(src, 'year.json'))) return { skipped: `no year.json in ${src}` };
     const why = mismatch(src, dest);
     if (why) return { skipped: why };
-    ({ year, out } = plan(src, dest));
+    ({ year, out, journal } = plan(src, dest));
   } catch (e) {
     return { skipped: `the release could not be read (${e.message})` };
   }
@@ -134,7 +147,7 @@ export function overlay(src, dest) {
   }
   const sw = join(dirname(dest), 'sw.js');
   const version = existsSync(sw) && statSync(sw).isFile() ? restamp(sw, dest) : null;
-  return { year, dots, version };
+  return { year, dots, version, journal };
 }
 
 function main([src, dest]) {
@@ -142,6 +155,7 @@ function main([src, dest]) {
   const r = overlay(src, dest);
   if (r.skipped) return console.log(`::warning::atlas overlay skipped: ${r.skipped}; keeping main's atlas files`);
   const y = r.year;
+  if (!r.journal && Object.keys(y.files).some((f) => f.startsWith('journal/'))) console.log("::warning::its journal/ files are for another set of drawn insects; that page keeps the ones it was built with");
   console.log(`atlas overlay: ${y.year}${y.so_far ? ' so far' : ''}, ${y.photos} photos through day ${y.last_day} ` +
     `(built ${y.built}); ${r.dots} dots files swapped; sw.js VERSION ${r.version ?? '(no sw.js)'}`);
 }

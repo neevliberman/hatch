@@ -1,0 +1,103 @@
+// Fingers, mouse and wheel on the drawing, turned into five plain requests. What they mean is main.ts's business.
+import type { Point } from './rules/space.ts';
+
+export interface Pinch {
+  /** the fingers' distance when they landed over their distance now: above 1, zooming out */
+  ratio: number;
+  /** ground under the fingers when they landed */
+  under: Point;
+  /** middle of the fingers, pixels */
+  x: number;
+  y: number;
+}
+export interface Hands {
+  touch(x: number, y: number): void;
+  tap(x: number, y: number): void;
+  drag(dx: number, dy: number): void;
+  /** a flick to the side: 1 = on to the right */
+  swipe(way: 1 | -1): void;
+  pinchStart(): void;
+  pinch(p: Pinch): void;
+  pinchEnd(): void;
+}
+
+export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Point, on: Hands): void {
+  const fingers = new Map<number, { x: number; y: number; x0: number; y0: number }>();
+  let moved = 0;
+  let pinching: { apart: number; under: Point } | null = null;
+
+  const pair = () => {
+    const [a, b] = [...fingers.values()];
+    return { apart: Math.max(20, Math.hypot(a!.x - b!.x, a!.y - b!.y)), x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 };
+  };
+  view.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    view.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (fingers.size === 1) {
+      moved = 0;
+      on.touch(e.clientX, e.clientY);
+    }
+    if (fingers.size === 2) {
+      const p = pair();
+      pinching = { apart: p.apart, under: groundAt(p.x, p.y) };
+      moved = Infinity; // lifting the fingers one by one is no tap
+      on.pinchStart();
+    }
+  });
+  view.addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    const [dx, dy] = [e.clientX - f.x, e.clientY - f.y];
+    f.x = e.clientX;
+    f.y = e.clientY;
+    moved += Math.hypot(dx, dy);
+    if (pinching && fingers.size > 1) {
+      const p = pair();
+      on.pinch({ ratio: pinching.apart / p.apart, under: pinching.under, x: p.x, y: p.y });
+    } else if (fingers.size === 1 && !pinching && moved > 6) on.drag(dx, dy);
+  });
+  const lift = (e: PointerEvent) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    fingers.delete(e.pointerId);
+    if (pinching) {
+      if (fingers.size < 2) {
+        pinching = null;
+        on.pinchEnd();
+      }
+      return;
+    }
+    if (e.type === 'pointercancel') return;
+    const [dx, dy] = [e.clientX - f.x0, e.clientY - f.y0];
+    if (moved <= 9) on.tap(e.clientX, e.clientY);
+    else if (Number.isFinite(moved) && Math.abs(dx) > 44 && Math.abs(dx) > 1.4 * Math.abs(dy)) on.swipe(dx < 0 ? 1 : -1);
+  };
+  view.addEventListener('pointerup', lift);
+  view.addEventListener('pointercancel', lift);
+
+  // A wheel turn (or a trackpad pinch) is a pinch whose end is a short silence.
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  let turned = 1;
+  let under: Point = { x: 0, z: 0 };
+  view.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (quiet === undefined) {
+        turned = 1;
+        under = groundAt(e.clientX, e.clientY);
+        on.pinchStart();
+      }
+      clearTimeout(quiet);
+      const lines = e.deltaMode === 1 ? 24 : 1; // Firefox counts lines
+      turned *= Math.exp(Math.max(-90, Math.min(90, e.deltaY * lines)) * (e.ctrlKey ? 0.012 : 0.0032));
+      on.pinch({ ratio: turned, under, x: e.clientX, y: e.clientY });
+      quiet = setTimeout(() => {
+        quiet = undefined;
+        on.pinchEnd();
+      }, 220);
+    },
+    { passive: false },
+  );
+}
