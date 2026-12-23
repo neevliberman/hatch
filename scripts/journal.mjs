@@ -347,8 +347,7 @@ const checks = {
   // What takes WebKit down when a page is left after two quick Backs: ours or its own? Reported, not judged.
   ...Object.fromEntries(Object.entries({
     bare: async (page) => {
-      await page.goto(home.replace('/journal/', '/robots.txt'), { waitUntil: 'load' }).catch(() => {});
-      await page.goto(home + 'data/meta.json');
+      await page.goto(home + 'data/base.json');
       await page.evaluate(() => (history.pushState(1, '', '?a'), history.pushState(2, '', '?b')));
       await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
       await page.waitForTimeout(1500);
