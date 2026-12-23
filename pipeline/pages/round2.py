@@ -51,14 +51,11 @@ def bar():
     data = M.Pages(TUNE[0], clues=False)
     hit, known, mixes = np.asarray(data.hit), np.asarray(data.known), list(votes())
     pages = [page_hits(vote(data, m), hit, known).mean() for m in mixes]
-    # The species test is slow: the singles first, then the mixes of the best one
-    singles = [m for m in mixes if len(m) == 1]
-    auc = [np.nanmean(species_auc(data, [vote(data, m)])[0]) for m in singles]
-    best = next(iter(singles[int(np.argmax(auc))]))
-    mixed = [m for m in mixes if len(m) == 2 and best in m]
-    auc += [np.nanmean(species_auc(data, [vote(data, m)])[0]) for m in mixed]
+    auc = []
+    for k in range(0, len(mixes), 6):  # a few at a time: each is a full [pages, species] matrix
+        auc += np.nanmean(species_auc(data, [vote(data, m) for m in mixes[k:k + 6]])[0], 0).tolist()
     out = {"pages": {"vote": mixes[int(np.argmax(pages))], "practice": round(float(max(pages)), 4)},
-           "species": {"vote": (singles + mixed)[int(np.argmax(auc))], "practice": round(float(max(auc)), 4)}}
+           "species": {"vote": mixes[int(np.argmax(auc))], "practice": round(float(max(auc)), 4)}}
     (DATA / "round2_bar.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 

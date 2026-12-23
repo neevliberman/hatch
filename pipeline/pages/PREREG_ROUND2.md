@@ -44,3 +44,5 @@ Practice scores: US pages as of 2022 graded on 2023-24, share of each page's ten
 - Left out, because they added little or nothing next to these: relatives, companions, observers' kinds, people, season, skill
   and day trips, a land-only network, 2020 pages as extra training (not finished), a ranking objective.
 - `round2.py bar` picks the neighbours' vote on European practice years; `round2.py open` is run once.
+- The vote to beat, chosen on European pages as of 2022: 0.6 x 30 km + 0.4 x 120 km for pages (0.4436 in practice),
+  0.4 x 60 km + 0.6 x 120 km for species (0.8020), both counting presence.
