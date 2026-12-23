@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, at-risk insects: where to look (PREVIEW ONLY, do not port until Neev has seen it)
+`rare.js`, `build_rare.py`, and `data/rare.json`, which is git-ignored: without it the row in "Which insect?" stays hidden.
+- "Which insect?" has one new row, "At risk, worth looking for": 36 insects with a common name and at least one area in the seven states. Typing a name finds them too.
+- The map goes to bare paper and circles up to ten areas in `--now`, darker for a higher rank. The season line shows its months only. The note: "At risk. Ten areas worth a look, Jul to Sep." with Next insect and How sure?.
+- A circle is the whole area, about 45 km. It keeps its true size at every distance, and nobody can go down into a meadow from this view (`reach()`, `up()`). Place names are the nearest town only.
+- A tap on a circle: "Around Peoria, IL. Last on record here in 2009, but not on iNaturalist." or "Not on iNaturalist here yet." Never "lives here". The score is never shown.
+- Fixed on the way: city names no longer sit under a tall note (`cities()` stops at `foot.y`).
+
 ## 23 December, the opening: your own place first
 Replaces the old opening (map only). No new screen and no explaining. `opening()`, `begin()`, `guess()`, `bestEvening()`, `skip()`, `arrive()`, `news()`.
 - **First visit** (about 14 s, `kept.opened` unset, so everybody sees it once): the pen draws the states, the year runs from 1 March while the camera leans in, dusk falls, and the view drops into one meadow on its firefly evening. Fireflies come first, insects 1.9 s later (`b.wait`). Then the year runs on through autumn to today: "125 asleep here. Butterflies in 11 weeks."

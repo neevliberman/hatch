@@ -1,3 +1,5 @@
 # The 3D creature belongs to the Exo thread; copied in only to publish the joined preview.
 exo/
 join.js
+# At-risk insects: preview only until Neev has seen it (made by build_rare.py).
+data/rare.json

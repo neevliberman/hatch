@@ -535,6 +535,7 @@ function ribbon() {
   let want, have; const hist = (l) => { const o = new Float32Array(53); for (const d of l) o[d / 7 | 0]++; return o; };
   if (s >= 0) { const c = meadow && Rto < 1 ? meadow.cell : -1; want = data.days.map((d) => { if (c >= 0) return [d, share(s, c, d)]; let t = 0; for (let k = 0; k < data.cells.length; k += 9) t += share(s, k, d); return [d, t]; });
     if (c >= 0) have = hist(meadow.seen[s]); else { const l = []; for (let k = 0; k < data.n; k++) if (data.sp[k] === s) l.push(data.doy[k]); have = hist(l); } }
+  else if (Rare.open) { want = Array.from({ length: 183 }, (_, k) => [D0 + 2 * k, D0 + 2 * k < COLD && Rare.out(D0 + 2 * k) ? .55 : 0]); have = new Float32Array(53); }   // only its months are known
   else { const low = meadow && Rto < 1;                                      // by night, the line is the night insects' year
     if (pale) { if (!data.dark) { data.dark = []; for (let k = 0; k < data.n; k++) if (CAST[data.sp[k]].n) data.dark.push(data.doy[k]); data.dark = hist(data.dark); } have = low ? hist(meadow.seen.flatMap((l, k) => (CAST[k].n ? l : []))) : data.dark.slice(); }
     else have = low ? hist(meadow.all) : Float32Array.from([...data.weeks, 0]); }
@@ -559,12 +560,12 @@ const soon = (d) => { const n = d + 365 - TODAY; return TODAY >= COLD && n > 0 &
 /** The label: what, where, when. The title is its first two lines, the season line its third. */
 function words() {
   const low = Rto < 1 && meadow, n = Nights.open, cl = document.body.classList, dark = nightTo > .5; cl.toggle('low', !!low); cl.toggle('close', !!close); cl.toggle('night', dark); cl.toggle('one', followed >= 0 && !low); cl.toggle('evening', !!n);
-  const what = n ? 'Mayflies' : close ? calledNow(close.s) : !low && followed >= 0 ? CAST[followed].name : dark ? 'Every night insect' : 'Every insect';
+  const what = n ? 'Mayflies' : Rare.open ? Rare.open.name : close ? calledNow(close.s) : !low && followed >= 0 ? CAST[followed].name : dark ? 'Every night insect' : 'Every insect';
   $('where').textContent = what; $('place').textContent = n ? `near ${n.near}` : low ? meadow.place : 'in the Midwest';
   $('where').style.fontSize = `${Math.min(30, (innerWidth - 178) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(22, (innerWidth - 178) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n);
   if (!n) $('date').textContent = dateOf(day); $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro || !!n;
   // the key is part of the label: how much of what is expected has been photographed
-  const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || (low ? meadow.cold || !l.length : day >= COLD);
+  const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || !!Rare.open || (low ? meadow.cold || !l.length : day >= COLD);
   $('k-p').textContent = low ? `${l.length - got} expected` : 'expected'; $('k-i').textContent = low ? `${got} photographed` : 'photographed';
   $('more').hidden = !(low && meadow.leaves > 1 && !close); if (meadow) $('more-n').textContent = `${meadow.leaf + 1} of ${meadow.leaves}`;
   tip(); listen(); ride();
@@ -575,6 +576,7 @@ function tip() {
   let key = '', make = () => [];
   if (intro) { if (intro.say) { key = intro.say; make = () => [key]; } }
   else if (close) ;
+  else if (Rare.open) { const t1 = Rare.note(), on = Rare.how; key = t1; make = () => [t1, ...(on ? [] : [act('Next insect', Rare.next)]), act(on ? 'Less' : 'How sure?', () => { Rare.how = !on; tip(); })]; }
   else if (Nights.open) { const n = Nights.open, how = Nights.how === n; key = `n${n.id}${how}`; make = () => [n.say + (how ? ` Seen by the ${n.site} weather radar: insects look long and uneven to it, raindrops round and alike. Radar shows mayflies falling on ${n.down} (Stepanian and others, PNAS 2020). Radar data: NOAA.` : ''), act(how ? 'Less' : 'More', () => { Nights.how = how ? null : n; tip(); })]; }
   else if (low) {
     const l = meadow.here, fresh = news();
@@ -608,7 +610,7 @@ function place() {
   if (close) { const k = 1 - ease(Math.log(closeR()), Math.log(R_MEADOW), Math.log(R)), p = close.p; const lift = -(R / S) * (innerHeight > innerWidth ? .17 : side0() ? .02 : .15); const side = side0() ? (R / S) * .36 : 0; fx = lerp(fx, at.x + (p.x + side) * S, k); fy = lerp(fy, (p.y + lift) * S, k); fz = lerp(fz, at.z + p.z * S, k); place.last = [fx, fy, fz]; }
   camera.position.set(fx, fy + R * Math.sin(el), fz + R * Math.cos(el)); camera.rotation.set(-el, 0, 0); camera.updateMatrixWorld();
   U.uDive.value = dive; U.uRise.value = 1 - ease(Math.log(.42), Math.log(1.3), Math.log(R)); world.sky.visible = tilt > .3; U.uUp.value = ease(.86, .99, tilt); U.uFar.value = lerp(40, 7, tilt);
-  world.drops.material.uniforms.uPx.value = ratio * clamp(2.2 * (30 / R) ** .6, 1.9, 9); world.drops.material.uniforms.uA.value = (1 - dive) * ease(.7, 1, U.uDraw.value) * (1 - ease(336, 346, day)); world.drops.visible = dive < .98 && !Nights.open;
+  world.drops.material.uniforms.uPx.value = ratio * clamp(2.2 * (30 / R) ** .6, 1.9, 9); world.drops.material.uniforms.uA.value = (1 - dive) * ease(.7, 1, U.uDraw.value) * (1 - ease(336, 346, day)); world.drops.visible = dive < .98 && !Nights.open && !Rare.open;
   patch.visible = !!meadow && R < 2; return { dive, tilt };
 }
 const sun = $('sun');
@@ -667,7 +669,7 @@ const footGap = () => parseFloat(getComputedStyle($('dock')).paddingBottom) - 8;
 const foot = { y: innerHeight - 158 }, measure = () => { foot.y = $('tip').getBoundingClientRect().top; dirty = true; }; new ResizeObserver(measure).observe($('dock'), { box: 'border-box' }); addEventListener('resize', measure);      // where the note at the foot begins, whatever its length and the phone's own margin
 const parade = [], stage = new THREE.Group(); camera.add(stage); scene.add(camera); stage.position.z = -1;
 function cast(dt) {
-  const tall = innerHeight > innerWidth, small = tall && innerHeight < 770, show = !meadow && R > Rfit * (intro ? .88 : .8) && (tall || innerWidth > 1000) && followed < 0 && !Nights.open; stage.visible = show || parade.some((b) => b.air > 0); if (!stage.visible) { parade.forEach((b) => b.label.classList.remove('on')); return; }
+  const tall = innerHeight > innerWidth, small = tall && innerHeight < 770, show = !meadow && R > Rfit * (intro ? .88 : .8) && (tall || innerWidth > 1000) && followed < 0 && !Nights.open && !Rare.open; stage.visible = show || parade.some((b) => b.air > 0); if (!stage.visible) { parade.forEach((b) => b.label.classList.remove('on')); return; }
   const px = 2 * Math.tan(FOV * Math.PI / 360) / innerHeight, big = 300 * (small ? .7 : Math.min(1, innerHeight / 800)); stage.scale.setScalar(big * px); const cold = day >= COLD, dark = nightTo > .5;
   if (show && (Math.abs((cast.day ?? -99) - day) > 2 || cast.dark !== dark)) { cast.dark = dark;
     cast.day = day; const f = clamp((day - 60) / 8, 0, 34), v = (s) => { const y = data.regional[s]; return !cold && dark !== !!CAST[s].n ? 0 : cold ? { 3: 3, 47: 2, 71: 1 }[s] || 0 : day > 330 && !y[f | 0] ? 0 : y[f | 0] ** .42 * (y[f | 0] / Math.max(...y)) * (CAST[s].k === 'fly' ? 1.7 : CAST[s].k === 'beetle' || CAST[s].k === 'bug' ? .8 : 1); };
@@ -701,7 +703,7 @@ function frame(dt) {
   if (!intro || intro.low) R = Math.exp(lerp(Math.log(R), Math.log(Rto), hands.pinch ? 1 : 1 - Math.exp(-dt * (Rto < 1 !== R < 1 || Math.abs(Math.log(R / Rto)) > 1 ? 2.3 : 5)))); if (Math.abs(R / Rto - 1) < .001) R = Rto;
   night += clamp(nightTo - night, -dt * .42, dt * .42); U.uNight.value = night;
   const moved = Math.abs(day - lastDay) > .15; if (moved || dirty) { U.uDay.value = day; paint(); if (meadow) { if (!intro?.run || Math.abs(day - (intro.gathered ?? -99)) > 30) { if (intro) intro.gathered = day; gather(); } grow(); if (close) card(close); } ribbon(); words(); lastDay = day; dirty = false; }
-  const one = followed >= 0 || Nights.open ? 1 : 0; U.uFollow.value += (one - U.uFollow.value) * (1 - Math.exp(-dt * 4)); if (Math.abs(U.uFollow.value - one) < .01) U.uFollow.value = one;
+  const one = followed >= 0 || Nights.open || Rare.open ? 1 : 0; U.uFollow.value += (one - U.uFollow.value) * (1 - Math.exp(-dt * 4)); if (Math.abs(U.uFollow.value - one) < .01) U.uFollow.value = one;
   if (intro) opening(dt); const { dive } = place(); Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
   if (meadow) {
     if (Rto > 1 && R > 2.4) { leaveMeadow(); if (nightTo > .5) dirty = true; words(); ribbon(); }
@@ -713,7 +715,7 @@ function frame(dt) {
       meadow.plants.forEach((m) => { m.material.uniforms.uRise.value = clamp(U.uRise.value * 1.5 - (m.userData.n % 7) * .07) * ease(0, 1, m.userData.up); m.material.uniforms.uA.value = m.userData.a * (close ? .3 : 1); }); weather();
     }
   }
-  cities(dive); ringed(dive); revealing(dt); glows(dive);
+  cities(dive); Rare.step(dive); ringed(dive); revealing(dt); glows(dive);
   if ((wordT += dt) > .5) { wordT = 0; words(); }
   if (Rto === Rfit && !hands.pts.size && !intro) { const k = 1 - Math.exp(-dt * 3); for (const a of ['x', 'z']) focus[a] = Math.abs(focus[a] - REST[a]) < .002 ? REST[a] : lerp(focus[a], REST[a], k); }
   const key = [R, focus.x, focus.z, U.uDay.value, U.uFollow.value, night, U.uDraw.value].join(); if (meadow || parade.length && !calm || key !== frame.key) still = 0; else still++; frame.key = key;
@@ -748,7 +750,7 @@ view.addEventListener('pointermove', (e) => {
 /** Set the distance from a gesture; crossing the tilt line picks the landing spot. */
 function reach(r, mid, c) {
   r = clamp(r, .05, Rfit * 1.05);
-  if (r < R_TILT && !meadow) { if (cellAt(...mid)[1] > .55) r = R_TILT; else land(...mid); }
+  if (r < R_TILT && !meadow) { if (Rare.open || cellAt(...mid)[1] > .55) r = R_TILT; else land(...mid); }
   if (r > R_TILT) { const k = 1 - r / R; if (!meadow && k > 0) { focus.x += (mid[0] - focus.x) * k; focus.z += (mid[1] - focus.z) * k; } else if (!meadow) { const back = ease(Rfit * .55, Rfit, r) * .15; focus.x = lerp(focus.x, REST.x, back); focus.z = lerp(focus.z, REST.z, back); } }
   if (r < R_MEADOW * .8 && meadow && !close) { const b = insectAt(...c); if (b) { close = b; live.from = day; live.on = false; card(b); } else r = R_MEADOW * .8; }
   if (close) r = Math.max(r, closeR() * .6);
@@ -768,7 +770,7 @@ const up = (e) => {
   const at0 = hands.at, had = hands.pts.delete(e.pointerId); if (hands.pinch) { if (hands.pts.size < 2) settle(); return; }
   if (had && Rto < 1 && !close && e.type === 'pointerup' && Math.abs(e.clientX - at0[0]) > 44 && Math.abs(e.clientX - at0[0]) > 1.4 * Math.abs(e.clientY - at0[1])) return walk(e.clientX < at0[0] ? 1 : -1);
   if (!had || hands.moved > 9 || e.type === 'pointercancel') return;
-  if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (!close) { if (b) look(b); } else if (b !== close) b ? look(b) : unlook(); } else if (!meadow) { const b = parade.find((b) => !b.gone && b.air > .5 && Math.hypot(b.xy[0] - e.clientX, b.xy[1] - e.clientY + 14) < 50); if (b) meet(b); else if (!hands.skip) { const [x, z] = under(e.clientX, e.clientY), n = nightTo > .5 && !Nights.open && NIGHTS.find((n) => n.d && Math.hypot(X(n.d.lng) - x, Z(n.d.lat) - z) < .62); n ? Nights.show(n) : dive(x, z); } }
+  if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (!close) { if (b) look(b); } else if (b !== close) b ? look(b) : unlook(); } else if (!meadow) { const b = parade.find((b) => !b.gone && b.air > .5 && Math.hypot(b.xy[0] - e.clientX, b.xy[1] - e.clientY + 14) < 50); if (b) meet(b); else if (Rare.open) Rare.tap(e.clientX, e.clientY); else if (!hands.skip) { const [x, z] = under(e.clientX, e.clientY), n = nightTo > .5 && !Nights.open && NIGHTS.find((n) => n.d && Math.hypot(X(n.d.lng) - x, Z(n.d.lat) - z) < .62); n ? Nights.show(n) : dive(x, z); } }
 };
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS: the drawing zooms, never the page
@@ -805,7 +807,7 @@ function thumb(c, s, own) {
 }
 $('b-page').onclick = openPage; $('next').onclick = () => walk(1); $('prev').onclick = () => walk(-1);
 $('w-where').onclick = () => { wide('find'); $('q').value = ''; list(''); $('all').hidden = !(Rto < 1 || Nights.open); if (matchMedia('(pointer: fine)').matches) $('q').focus(); };
-$('w-what').onclick = () => { $('w').value = ''; wide('mine'); openWhat(); if (matchMedia('(pointer: fine)').matches) $('w').focus(); }; $('w').oninput = () => openWhat(); $('every').onclick = () => choose(-1);
+$('w-what').onclick = () => { $('w').value = ''; wide('mine'); openWhat(); if (!Rare.list) Rare.ask().then((l) => l.length && openWhat()); if (matchMedia('(pointer: fine)').matches) $('w').focus(); }; $('w').oninput = () => openWhat(); $('every').onclick = () => choose(-1);
 $('all').onclick = () => { $('sheet').hidden = true; if (Nights.shut()) Rto = Rfit; else if (close) follow(close.s); else rise(); };
 $('near').onclick = () => { const say1 = (t) => { $('near').lastChild.textContent = t; }; if (!navigator.geolocation) return say1('This browser cannot tell. Type your town.'); say1('Looking…'); navigator.geolocation.getCurrentPosition(({ coords: c }) => { say1('Stays on your phone'); const x = X(c.longitude), z = Z(c.latitude); if (cellAt(x, z)[1] > .55) return say1('Outside the seven states so far.'); go(x, z); }, () => say1('No location. Type your town.'), { timeout: 9000, maximumAge: 6e5 }); };
 $('key').onclick = () => wide('about'); for (const e of document.querySelectorAll('.how')) e.onclick = () => wide('about'); $('sheet').onclick = (e) => { if (e.target === $('sheet') || e.target.closest('.x')) $('sheet').hidden = true; };
@@ -825,7 +827,7 @@ function revealing(dt) {
 /** Where predictions came true, ringed on the map once the season reaches the day. */
 let rings; function ringed(dive) {
   if (!rings) rings = data.pages.found.map(([lat, lng, , , doy], k) => { const e = document.createElement('button'); e.className = 'ring'; e.setAttribute('aria-label', `See a guess that came true: ${CAST[data.pages.found[k][2]].name}`); if (!k) e.innerHTML = '<span>a guess came true</span>'; e.onclick = () => reveal(k); $('cities').after(e); return { e, x: X(lng), z: Z(lat), doy }; });
-  const show = dive < .05 && R > 2 && !intro && Rto > 1 && followed < 0 && nightTo < .5; for (const o of rings) { const on = show && day >= o.doy; o.e.classList.toggle('on', on); if (!on) continue; v3.set(o.x, 0, o.z).project(camera); o.e.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; }
+  const show = dive < .05 && R > 2 && !intro && Rto > 1 && followed < 0 && !Rare.open && nightTo < .5; for (const o of rings) { const on = show && day >= o.doy; o.e.classList.toggle('on', on); if (!on) continue; v3.set(o.x, 0, o.z).project(camera); o.e.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; }
 }
 /** The big nights, named on the night map. */
 function glows(dive) {
@@ -868,13 +870,15 @@ function openWhat() {
   if (!here) for (let k = 0; k < data.n; k++) if (data.doy[k] <= day && (cold || data.doy[k] > day - data.lately)) lately1.add(data.sp[k]);
   const now = (s) => (cold ? 0 : here ? share(s, meadow.cell, day) / Math.max(1e-6, meadow.peak[s]) > .12 ? share(s, meadow.cell, day) : 0 : data.regional[s][clamp(Math.round((day - data.days[0]) / 8), 0, data.days.length - 1)]), dark = nightTo > .5, out = CAST.map((c, s) => now(s) * (!dark || c.n ? 1 : .01)), got = (s) => mine.has(CAST[s].i) || (here ? inked(s) : lately1.has(s));
   const rank = CAST.map((_, s) => s).filter((s) => !q || `${CAST[s].name} ${data.species[s].latin}`.toLowerCase().includes(q)).sort((a, b) => mine.has(CAST[b].i) - mine.has(CAST[a].i) || out[b] - out[a] || CAST[a].name.localeCompare(CAST[b].name));
-  const due = kept.mine.filter((m) => !m.sent).length; $('mine-n').textContent = mine.size ? `You have seen ${mine.size} of ${CAST.length}.${due ? ` ${due} not posted yet.` : ''}` : ''; $('mine-n').hidden = !mine.size; $('every').hidden = !!q || !(close || followed >= 0); $('firsts').hidden = !!q || !here || meadow.cold || !meadow.page.first.size; if (here) $('firsts').firstChild.textContent = `Never recorded ${meadow.place}`;
+  const due = kept.mine.filter((m) => !m.sent).length; $('mine-n').textContent = mine.size ? `You have seen ${mine.size} of ${CAST.length}.${due ? ` ${due} not posted yet.` : ''}` : ''; $('mine-n').hidden = !mine.size; $('every').hidden = !!q || !(close || followed >= 0 || Rare.open); $('firsts').hidden = !!q || !here || meadow.cold || !meadow.page.first.size; if (here) $('firsts').firstChild.textContent = `Never recorded ${meadow.place}`;
   eye ||= new IntersectionObserver((l) => l.forEach((e) => (e.isIntersecting ? wanted.add(e.target) : wanted.delete(e.target))), { root: $('page').parentNode, rootMargin: '200px' }); eye.disconnect(); wanted.clear();
   $('mine-l').replaceChildren(...rank.map((s) => { const c = CAST[s], d = document.createElement('button'), k = document.createElement('canvas'), n = document.createElement('span'), m = mine.get(c.i); k.width = k.height = 150; d.dataset.s = s; d.className = `${got(s) ? 'own' : ''} ${out[s] || cold ? '' : 'off'}`; n.textContent = c.name; d.append(k, n); if (m) { const i = document.createElement('i'); i.textContent = `you, ${dateOf(dayOf(m.on))}`; d.append(i); } d.onclick = () => choose(s); eye.observe(d); return d; }));
-  if (!rank.length) $('mine-l').textContent = 'Not drawn yet.';
+  const risk = Rare.list || [], hit = q ? risk.filter((o) => `${o.name} ${o.latin}`.toLowerCase().includes(q)) : []; $('rare').hidden = !!q || !risk.length; if (risk.length) $('rare').lastChild.textContent = `${risk.length} insects, and where they might still be`;
+  $('rare-l').replaceChildren(...hit.map((o) => { const b = document.createElement('button'), i = document.createElement('small'); b.className = 'big'; i.textContent = 'At risk: where it might still be'; b.append(o.name, i); b.onclick = () => Rare.show(o); return b; }));
+  if (!rank.length) $('mine-l').textContent = hit.length ? '' : 'Not drawn yet.';
   const run = openWhat.run = {}, some = () => { if (openWhat.run !== run || $('mine').hidden || $('sheet').hidden) return; const t = performance.now(); for (const d of wanted) { wanted.delete(d); eye.unobserve(d); thumb(d.firstChild, +d.dataset.s, d.classList.contains('own')); if (performance.now() - t > 9) break; } setTimeout(some, 30); }; some();
 }
-$('firsts').onclick = openPage;
+$('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]);
 /** How this animal's drawing was checked, and what in it is still an estimate. */
 $('c-proof').onclick = async () => {
   const s = close.s, box = $('proof').lastElementChild, get = window.body3d.proof(s), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
