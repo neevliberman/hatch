@@ -405,8 +405,7 @@ const checks = {
     // a tap goes to that day, by itself; a finger on the line stops it there
     await page.touchscreen.tap(box.x + 14 + (box.width - 28) * 0.25, y);
     await until(page, 'a tap glides there', () => Math.abs(window.journal.store.get().day - 151) < 1.6);
-    await page.waitForTimeout(700);
-    if (!Number.isInteger(await day())) throw new Error('it stopped between two days');
+    await until(page, 'it comes to rest on a whole day', () => Number.isInteger(window.journal.store.get().day));
     await until(page, 'the link follows', () => /date=2026-05-3|date=2026-06-0/.test(location.search));
     // the date stands over the handle, and never on "today"
     for (const d of ['2026-03-01', '2026-12-10', '2027-01-05', '2027-02-28']) {
