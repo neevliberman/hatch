@@ -18,7 +18,7 @@
     "og": "npm run build:all && node scripts/og.mjs && node scripts/og-journal.mjs",
     "check": "npm run build && npm run build:single && npm run budget && npm run shoot && npm run mobile && npm run desktop && npm run fine && npm run firstframes && npm run labels",
     "mobile": "node scripts/mobile.mjs screenshots/mobile && node scripts/journal.mjs screenshots/mobile/journal webkit",
-    "desktop": "node scripts/desktop.mjs screenshots/desktop",
+    "desktop": "node scripts/desktop.mjs screenshots/desktop && node scripts/journal.mjs screenshots/desktop/journal spare",
     "fine": "node scripts/fine.mjs screenshots/fine && node scripts/journal.mjs screenshots/fine/journal chromium",
     "journal": "node scripts/journal.mjs screenshots/journal",
     "firstframes": "node scripts/firstframes.mjs screenshots/firstframes",

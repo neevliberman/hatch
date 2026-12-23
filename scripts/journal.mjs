@@ -1,5 +1,5 @@
 // The home page, the pencil-and-ink journal, in a real browser: fingers, links, the Back button, a lost connection, accessibility.
-// Usage: node scripts/journal.mjs [outDir] [only this engine]      builds dist/ if it is not there
+// Usage: node scripts/journal.mjs [outDir] [only this engine, or `spare`: see "who runs what"]      builds dist/ if it is not there
 // Env: PLAYWRIGHT_PATH, CHROMIUM, ENGINES (default "chromium,webkit"), ONLY (one check by name)
 // What needs no browser (dates, spacing, who is out, links) is tested by `npm run unit` instead.
 import { execSync } from 'node:child_process';
@@ -681,17 +681,38 @@ const checks = {
   }],
 };
 
-const engines = (process.env.ENGINES ?? 'chromium,webkit').split(',').filter((e) => !process.argv[3] || e === process.argv[3]);
-if (engines.length && !existsSync('dist/journal/index.html')) execSync('npx vite build', { stdio: 'inherit' }); // CI's WebKit job builds only the one-file page
+// ---- who runs what ----
+// Chromium draws without a graphics card on GitHub, so its checks take 20 minutes or more: four jobs share them. Two are the `fine` jobs. The
+// other two are the desktop jobs of Firefox and WebKit, done in 2 minutes by themselves: `npm run desktop` ends with `spare`, which gives them
+// their part in Chromium and does nothing anywhere else.
+const COST = { label: 136, back: 88, opening: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
+const HEAD_START = [330, 330, 80, 80]; // what each job has already done by then
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
-let turn = 0;
+const wanted = process.argv[3];
+const spare = wanted === 'spare';
+const part = spare ? { firefox: 2, webkit: 3 }[process.env.ENGINES] : shards > 1 ? shard - 1 : null; // null: all of them
+if (spare && part === undefined) process.exit(0);
+if (shards > 2) throw new Error('scripts/journal.mjs: share the checks out again, over more jobs');
+const engines = spare ? ['chromium'] : (process.env.ENGINES ?? 'chromium,webkit').split(',').filter((e) => !wanted || e === wanted);
+if (engines.length && !existsSync('dist/journal/index.html')) execSync('npx vite build', { stdio: 'inherit' }); // some jobs build only the one-file page
+/** The checks of one part: the longest first, each to whoever has the least to do. */
+function share(names) {
+  const load = [...HEAD_START];
+  const cost = (name) => COST[name] ?? 40;
+  const mine = names.toSorted((a, b) => cost(b) - cost(a)).filter((name) => {
+    const to = load.indexOf(Math.min(...load));
+    load[to] += cost(name);
+    return to === part;
+  });
+  return new Set(part === null ? names : mine);
+}
 for (const engine of engines) {
   const browser = await pw[engine].launch(
     engine === 'chromium' ? { executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {},
   );
-  for (const [name, [who, options, query, steps]] of Object.entries(checks)) {
-    if ((who !== 'all' && who !== engine) || (process.env.ONLY && process.env.ONLY !== name)) continue;
-    if (turn++ % shards !== shard - 1) continue;
+  const mine = share(Object.keys(checks).filter((name) => ['all', engine].includes(checks[name][0])));
+  for (const [name, [, options, query, steps]] of Object.entries(checks)) {
+    if (process.env.ONLY ? process.env.ONLY !== name || !['all', engine].includes(checks[name][0]) : !mine.has(name)) continue;
     // no offline worker unless it is what is tested: it would answer in place of the test's broken connection
     const context = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: ['worker', 'first'].includes(name) ? 'allow' : 'block', ...options });
     await context.addInitScript(calendar);
