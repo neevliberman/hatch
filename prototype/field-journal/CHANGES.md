@@ -1,6 +1,28 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, later: one label, what, where, when (Neev: "extremely cohesive, and not just glued together")
+
+Every screen is a specimen label with its blanks filled in. The rules, for anything added later:
+1. **Three blanks: what, where, when.** Header line 1 is the insect (`#w-what`), line 2 the place (`#w-where`), the foot is the date. Tap one to change it. There are no other menus. Changing one keeps the other two.
+2. **One movement:** closer (tap, pinch in) and farther (arrow, pinch out). `back()` undoes one step at every level.
+3. **One note** at the foot (`#tip`, or `#card` for an open insect): the one thing worth knowing here, with at most one or two actions.
+4. Pencil is expected, ink is photographed. At night the map's ink is lamplight.
+5. Day and night is the sun, always top right, and it holds across levels.
+6. Two affordances: a dashed line is a blank to fill, an outlined pill is an action. No links in running text.
+
+- `index.html`: header, foot and sheets rebuilt. Gone: `#b-find`, `#b-mine`, `#b-about`, `#unfollow`, `#hint`, `#sub`, `#c-x`, `#c-map`, `#c-name`.
+- `words()` writes the label, `tip()` the note. `tip()` rebuilds its buttons only when its text key changes.
+- `choose(s)` is the only way an insect is picked: on the map it is followed, in a meadow it opens. `go(x, z)` keeps an open or followed insect. `follow(s)` from a portrait keeps it on the map.
+- **What** (`openWhat`): the picker and the journal are one sheet. Yours first, then what is out now, then the rest. Drawings are made only as they scroll into view.
+- **Where**: whole Midwest, near me (asked on tap, used only on the phone), somewhere still in pencil, where a guess came true, towns.
+- **"Near you today"** is `picks()`: in a meadow, one easy insect, one harder, one never recorded there.
+- **Followed insect**: the note says where it is likeliest on that day ("Go there"), or when it is out ("See it then"). The card's More says when it is at its best here.
+- **Night map**: `uNight` now applies to the map; `uOnly` -2 shows night insects only; `nightShift()` is their wash; the season line counts night insects only.
+- **Night radar** (`nights.js`, new; `data/radar/*.json`, 1.4 MB, fetched the first time the map turns to night): three evenings glow on the night map. Opening one turns the label to "Mayflies, near La Crosse, WI" and the line to that evening. Play, drag and arrow work as everywhere. Replaces the radar panel and `?radar=` pages; old links can call `Nights.show`.
+- Phones shorter than 770 px (Safari with its bars) get two insects on the map instead of three. Landscape and desktop put the note on the date's line.
+- `join.js`: skips species with `pass: false` in `index.json`, and until that arrives the four in `FLAT`.
+
 ## 23 December: the open insect is the 3D one (Neev asked: no link to Exo)
 
 There is no way in to find. Opening an insect lays Exo over its drawing, see-through, in the same place and at the same size, and it comes alive there with its card, season line and meadow still on screen.
