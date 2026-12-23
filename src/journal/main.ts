@@ -697,12 +697,14 @@ async function start(): Promise<void> {
   let idle = 0;
   let pictured = '';
   let frames = 0;
-  const frame = (dt: number) => {
+  /** `dt`: seconds, kept short so that nothing jumps on a slow frame. `clock`: seconds that really passed, for the opening and the playing
+   *  season, which should take as long on a slow phone as on a fast one. */
+  const frame = (dt: number, clock = dt) => {
     time += dt;
     let drawn = 1;
     if (intro) {
       const { back } = intro;
-      const o = openingAt((intro.t += dt), back, today, fit, home, screen);
+      const o = openingAt((intro.t += clock), back, today, fit, home, screen);
       drawn = o.drawn;
       R = rest = o.R;
       focus = o.focus;
@@ -716,7 +718,7 @@ async function start(): Promise<void> {
     }
     runReveal(dt);
     if (playing) {
-      const day = Math.min(playing.to, store.get().day + playing.speed * dt);
+      const day = Math.min(playing.to, store.get().day + playing.speed * clock);
       store.set({ day });
       if (playing && day >= playing.to) {
         pause();
@@ -809,7 +811,8 @@ async function start(): Promise<void> {
       return; // one scene at a time: the phone never draws both
     }
     watchPace(ms - last);
-    frame(Math.min(0.05, (ms - last) / 1000 || 0));
+    const passed = (ms - last) / 1000 || 0;
+    frame(Math.min(0.05, passed), Math.min(0.25, passed));
     last = ms;
   };
 
