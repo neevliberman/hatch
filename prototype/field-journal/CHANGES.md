@@ -1,6 +1,25 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, evening: what Neev saw on their iPhone
+**1. Names over the note** (`cast()`, `footGap()`, `measure()`, `foot.y`). The map's insects were placed from `innerHeight - 158`, which left out the phone's bottom inset. They are now placed from the note's real top edge, measured when the foot changes size, the window does, or the note's words do. The meadow's grid takes the inset off too. Long insect names shrink a little sooner, to clear the sound button.
+
+**2. The season line** (`ride()`, `ribbon()`, `line`, `grab`, `scrub`, `letgo`; `#at`, `#when`). The date and the play button ride above the handle; the line has the full width; months are written `Mar` to `Feb`, this month bolder.
+- **Drag** (touch, from anywhere on the line, or on the date itself): relative, like a video's. The handle moves from where it is and never jumps to the finger. Gain is `clamp(.3 + 2.6 * speed in px/ms, .3, 1)`: slow is day by day, quick keeps up with the finger.
+- **Tap** (under 4 px of movement, under 500 ms): glides to that day (`hands.to`). Within 12 px of the orange mark it goes to today exactly.
+- **Mouse**: press and drag put the handle under the pointer, as before.
+- **Arrow keys**: a day. Page Up and Page Down: a week. Unchanged.
+- **"today"** sits over its own mark, steps aside for the date, and glides there. Any touch, and Play, stops a glide.
+- **One insect open or followed**: the same, with that insect's own curve. Only a real drag ticks off "Drag the line to live its year".
+- **Radar evening**: the same gestures over that evening, holding it still. The clock rides on the handle, there is no "today", a tap jumps instead of gliding, and an arrow key is one sweep.
+- **With meadow pages**: the date and "today" stop short of `1 of 6`.
+- **Phone held sideways** (760 px or wider, 560 px or lower): the date stays at the left with "today" beside it, because the note shares its row. On a desktop the note has its own row.
+
+**3. The bee's landing, and the moths'** (engine: see `exo-landing.diff` in `fresh-look-2026-12/exo-from-build/`, against v3.2.1).
+- `jointed.js`: a leg may have `grip` (where its ankle goes on a fingertip, and which way the foot then lies); `clasp()` finds the joints between. Wings fold sooner. Standing, it pumps its abdomen more, moves its antennae more, and every few seconds washes them with its forelegs, as bees do.
+- `exo.js`: an animal on jointed legs comes in 15 above the finger and lets itself down. Moths used their bark-resting pose on a finger, which showed only their back; there they now use `HAND`, facing you, 8% smaller so a luna's wings stay on a phone's screen when it lands near the middle.
+- `families.json`, bumblebee: `grip`, `ground`, `pose.perch`, `pose.footZ`. The grip is posed by eye, not measured.
+
 ## 23 December, later still: Exo v3.2.1, all 53 insects rechecked
 - `exo/` is the v3.2.1 bundle, unpatched. `exo-over.diff` and `FLAT` are gone; `pass: false` in `index.json` still keeps an insect a drawing.
 - `join.js`: `SIZE` measured again for all 53, and new `LOW`: how far below the resting point each body lies, so small butterflies no longer jump up as they wake. Both were measured with `sway` = `SIZE[0] / SIZE[i]`. Measure again if the bundle's wings change.

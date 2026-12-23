@@ -340,7 +340,7 @@ function weather() {
 function grid() {
   const w = innerWidth, h = innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), U = h / 2 / half, short = side0(), wide = w > h;
   const least = .4 * U + 16, cols = clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7), cw = Math.min((w - 10) / cols, least * 1.3);
-  const top = $('title').getBoundingClientRect().top + (short ? 0 : wide ? 116 : 98), ground = h / 2 + EYE * U, room = Math.min(ground - (short ? 74 : .18 * h - 10), wide ? 1e9 : h - 206) - top, fp = .385 * U + 52, cp = .27 * U + 52;
+  const top = $('title').getBoundingClientRect().top + (short ? 0 : wide ? 116 : 98), ground = h / 2 + EYE * U, room = Math.min(ground - (short ? 74 : .18 * h - 10), wide ? 1e9 : h - 206 - footGap()) - top, fp = .385 * U + 52, cp = .27 * U + 52;
   const [f, c] = [[2, 2], [2, 1], [1, 1]].find(([f, c]) => (!wide || c === 1) && (!short || f === 1) && (f * fp + c * cp) * (h < 700 ? .85 : .92) <= room) || [1, 1], air = clamp(room / (f * fp + c * cp), .7, 1.18), size = Math.min(1, (air * fp - 52) / (fp - 52));
   const rows = []; let y = top; for (let k = 0; k < f + c; k++) { const fly = k < f; rows.push({ fly, y: y + (fly ? .195 : .125) * U * Math.min(size * 1.02, 1) + (air > 1 ? (air - 1) * 30 : 0), n: k === 0 ? cols - (short ? Math.ceil((330 - (w - cols * cw) / 2) / cw) : 0) : cols, from: k === 0 && short ? Math.ceil((330 - (w - cols * cw) / 2) / cw) : 0 }); y += (fly ? fp : cp) * air; }
   const X0 = (c) => (c - (cols - 1) / 2) * cw / U, Y0 = (y) => EYE + (h / 2 - y) / U; document.documentElement.style.setProperty('--cw', `${Math.round(cw - 6)}px`);
@@ -464,8 +464,8 @@ function leaveMeadow() { if (!meadow) return; close = null; shown.splice(0).forE
   $('card').hidden = true; }
 
 // ------------------------------------------------------------------------------------------------ going places
-const stop = () => { playing = 0; $('play').setAttribute('aria-label', 'Play the season'); $('play').classList.remove('on'); };
-function play(to = D1, speed = 11) { if (day >= to - 1) day = D0; playing = speed; play.to = to; $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pause'); }
+const stop = () => { playing = 0; hands.to = null; $('play').setAttribute('aria-label', 'Play the season'); $('play').classList.remove('on'); };
+function play(to = D1, speed = 11) { hands.to = null; if (day >= to - 1) day = D0; playing = speed; play.to = to; $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pause'); }
 function dive(x, z) {
   const [c, d] = cellAt(x, z); if (d > .55) return say('Hatch covers seven states so far. Tap inside them.'); if (d > .33) [x, z] = data.cells[c];
   const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; keep(); if (s >= 0) seek(s);     // the insect on the label stays on it
@@ -515,10 +515,17 @@ function card(b) {
 // ------------------------------------------------------------------------------------------------ the season ribbon
 const rib = $('ribbon'), rc = rib.getContext('2d'); let ribW = 0;
 const ribX = (d) => 14 + (ribW - 28) * (d - D0) / (D1 - D0);
+/** The date sits over the handle, and "today" over its own mark, stepping aside where the two would meet. */
+function ride(x = ride.x, w = ride.w) {
+  if (!w) return; ride.x = x; ride.w = w;
+  const at = $('at'), now = $('now'), end = w - ($('more').hidden ? 0 : $('more').offsetWidth), aw = at.offsetWidth, held = innerHeight <= 560 && innerWidth >= 760, a = held ? -6 : clamp(x - aw / 2, -6, Math.max(-6, end - aw));      // on a phone held sideways the note needs this row too, so the date keeps to its start
+  at.style.transform = `translateX(${a.toFixed(1)}px)`; if (now.hidden) return;
+  const nw = now.offsetWidth, to = clamp(ribX(TODAY) - nw / 2, 0, end - nw), left = a - nw - 4, right = a + aw + 4, n = held ? right : to < right && to + nw > a - 4 ? (left >= 0 && (Math.abs(left - to) < Math.abs(right - to) || right + nw > end) ? left : right) : to; now.style.transform = `translateX(${n.toFixed(1)}px)`;
+}
 function ribbon() {
   const w = rib.clientWidth, h = rib.clientHeight, dp = Math.min(devicePixelRatio, 2); if (!w || !data) return; if (rib.width !== Math.round(w * dp)) { rib.width = w * dp; rib.height = h * dp; } ribW = w;
   const g = rc, pale = nightTo > .5; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h); const base = h - 20, H = base - 9, s = close ? close.s : !meadow || Rto > 1 ? followed : -1, inkC = pale ? '#e6eaf6' : '#29262c', pc = pale ? 'rgba(226,232,248,.75)' : 'rgba(66,62,68,.75)';
-  const knob = (x) => { g.beginPath(); g.moveTo(x, 4); g.lineTo(x, base); g.strokeStyle = inkC; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x, base - 1, 8.5, 0, 7); g.fillStyle = pale ? '#1d2440' : '#fffaf0'; g.fill(); g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, base - 1, 3, 0, 7); g.fillStyle = '#d8622a'; g.fill(); };
+  const knob = (x) => { ride(x, w);  g.beginPath(); g.moveTo(x, 4); g.lineTo(x, base); g.strokeStyle = inkC; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x, base - 1, hands.scrub ? 11.5 : 8.5, 0, 7); g.fillStyle = pale ? '#1d2440' : '#fffaf0'; g.fill(); g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, base - 1, 3, 0, 7); g.fillStyle = '#d8622a'; g.fill(); };
   if (Nights.open) return knob(Nights.line(g, w, h, base, H, inkC));
   // pencil: expected; ink: photographed, up to today
   let want, have; const hist = (l) => { const o = new Float32Array(53); for (const d of l) o[d / 7 | 0]++; return o; };
@@ -535,7 +542,8 @@ function ribbon() {
   const c = s >= 0 ? (dark(CAST[s].f) < .16 ? mix(CAST[s].f, '#a89a7a', .5) : CAST[s].f) : pale ? '#c39a4c' : '#' + U.uPig.value.getHexString(); g.fillStyle = rgba(c, .8); g.fill(); g.strokeStyle = inkC; g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(); g.restore();
   g.strokeStyle = pc; g.lineWidth = 1; g.beginPath(); want.forEach(([d, v], k) => { const y = base - H * (v / wt) ** .8; k ? g.lineTo(ribX(d), y) : g.moveTo(ribX(d), y); }); g.stroke();
   g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ribX(D0) - 6, base + .5); g.lineTo(ribX(D1) + 6, base); g.stroke();
-  g.font = '600 15px Caveat, cursive'; g.fillStyle = inkC; g.textAlign = 'left'; for (let m = 2; m < 14; m++) { const d = (Date.UTC(2026, m, 1) - Date.UTC(2026, 0, 0)) / 864e5; g.fillText(w < 520 ? MONTHS[m % 12][0] : MONTHS[m % 12], ribX(d) + (w < 520 ? 7 : 1), h - 5); }
+  const year = (m) => (Date.UTC(2026, m, 1) - Date.UTC(2026, 0, 0)) / 864e5; g.fillStyle = inkC; g.textAlign = 'center';
+  for (let m = 2; m < 14; m++) { const here = day >= year(m) - .5 && day < year(m + 1) - .5; g.font = `${here ? 700 : 500} ${w < 340 ? 13 : here ? 17 : 15}px Caveat, cursive`; g.globalAlpha = here ? 1 : .72; g.fillText(MONTHS[m % 12], (ribX(year(m)) + ribX(Math.min(D1, year(m + 1)))) / 2, h - 4); if (m > 2) { g.globalAlpha = .5; g.fillRect(ribX(year(m)) - .5, base, 1, 4); } } g.globalAlpha = 1;
   const now = ribX(TODAY); g.beginPath(); g.moveTo(now, base - 1); g.lineTo(now, base - 13); g.strokeStyle = '#d8622a'; g.lineWidth = 2; g.stroke(); g.strokeStyle = inkC;
   knob(ribX(day));
   rib.setAttribute('aria-valuenow', Math.round(day)); rib.setAttribute('aria-valuetext', dateOf(day));
@@ -549,13 +557,13 @@ function words() {
   const low = Rto < 1 && meadow, n = Nights.open, cl = document.body.classList, dark = nightTo > .5; cl.toggle('low', !!low); cl.toggle('close', !!close); cl.toggle('night', dark); cl.toggle('one', followed >= 0 && !low); cl.toggle('evening', !!n);
   const what = n ? 'Mayflies' : close ? calledNow(close.s) : !low && followed >= 0 ? CAST[followed].name : dark ? 'Every night insect' : 'Every insect';
   $('where').textContent = what; $('place').textContent = n ? `near ${n.near}` : low ? meadow.place : 'in the Midwest';
-  $('where').style.fontSize = `${Math.min(29, (innerWidth - 150) / what.length * 2.35).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(21, (innerWidth - 160) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n);
+  $('where').style.fontSize = `${Math.min(29, (innerWidth - 160) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(21, (innerWidth - 160) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n);
   if (!n) $('date').textContent = dateOf(day); $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro || !!n;
   // the key is part of the label: how much of what is expected has been photographed
   const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || (low ? meadow.cold || !l.length : day >= COLD);
   $('k-p').textContent = low ? `${l.length - got} expected` : 'expected'; $('k-i').textContent = low ? `${got} photographed` : 'photographed';
   $('more').hidden = !(low && meadow.leaves > 1 && !close); if (meadow) $('more-n').textContent = `${meadow.leaf + 1} of ${meadow.leaves}`;
-  tip(); listen();
+  tip(); listen(); ride();
 }
 /** The one thing worth knowing on this screen, with at most one thing to do about it. For an open insect the card says it. */
 function tip() {
@@ -575,7 +583,7 @@ function tip() {
     else { let b = 0, d = 200; data.days.forEach((k) => { let v = 0; for (let c = 0; c < data.cells.length; c += 9) v += share(s, c, k); v *= data.weeks[Math.min(51, k / 7 | 0)]; if (v > b) { b = v; d = k; } }); key = `s${s}`; make = () => [`Not out on this day. At its best around ${dateOf(d)}.`, act('See it then', () => { stop(); day = d; dirty = true; })]; }
   }
   else { const n = CAST.filter((c) => WINTER[c.name].as !== 'away').length; key = nightTo > .5 ? 'Tap a glow: a night when radar saw insects rise.' : day >= COLD ? `${n} insects are asleep out there. Tap your town.` : 'Tap your town to see what is out.'; make = () => [key]; }
-  if (t.key === key) return; t.key = key; t.replaceChildren(...make());
+  if (t.key === key) return; t.key = key; t.replaceChildren(...make()); measure();
 }
 /** Three insects worth looking for in this meadow on this day: an easy one, a harder one, and one nobody has ever recorded here. */
 function picks() {
@@ -610,6 +618,8 @@ function opening(dt) {
 function arrive() { if (!intro) return; if (!intro.back) day = stopAt(); intro = null; U.uDraw.value = 1; R = Rto = Rfit; dirty = true; }
 const stopAt = () => clamp(TODAY, D0, D1);
 /** Three insects stand in for the season beside the map: whichever are at their height across the seven states on this day. */
+const footGap = () => parseFloat(getComputedStyle($('dock')).paddingBottom) - 8;
+const foot = { y: innerHeight - 158 }, measure = () => { foot.y = $('tip').getBoundingClientRect().top; dirty = true; }; new ResizeObserver(measure).observe($('dock'), { box: 'border-box' }); addEventListener('resize', measure);      // where the note at the foot begins, whatever its length and the phone's own margin
 const parade = [], stage = new THREE.Group(); camera.add(stage); scene.add(camera); stage.position.z = -1;
 function cast(dt) {
   const tall = innerHeight > innerWidth, small = tall && innerHeight < 770, show = !meadow && R > Rfit * (intro ? .88 : .8) && (tall || innerWidth > 1000) && followed < 0 && !Nights.open; stage.visible = show || parade.some((b) => b.air > 0); if (!stage.visible) { parade.forEach((b) => b.label.classList.remove('on')); return; }
@@ -622,9 +632,9 @@ function cast(dt) {
       const b = new (cold ? Hide : Insect)(o[1], { p: [0, 0], fly: true }, stage); Object.assign(b, { k, best: o[0], cold, air: 0, at: null }); b.label = document.createElement('button'); b.label.className = 'tag'; b.label.textContent = calledNow(b.s); b.label.onclick = () => meet(b); $('tags').append(b.label); parade.push(b);
     }
   }
-  const low = innerHeight / 2 + 7.1 * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)) - (REST.z - .1) * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)), dock = innerHeight - 158;
+  const low = innerHeight / 2 + 7.1 * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)) - (REST.z - .1) * innerHeight / (2 * Rfit * Math.tan(FOV * Math.PI / 360)), dock = foot.y;
   for (const b of parade) {
-    const [x, y] = small ? [innerWidth * (b.k ? .87 : .16), dock - 78] : tall ? [innerWidth * (.18 + .32 * b.k), Math.min((low + dock) / 2 - 14, dock - 84)] : [Math.max(124, innerWidth / 2 - innerHeight * .78), innerHeight * (.29 + .21 * b.k)]; b.slot.p = [(x - innerWidth / 2) / big, (innerHeight / 2 - y) / big]; b.xy = [x, y]; b.at ||= [...b.slot.p];
+    const [x, y] = small ? [innerWidth * (b.k ? .87 : .16), dock - (cold ? 76 : 92)] : tall ? [innerWidth * (.18 + .32 * b.k), Math.min((low + dock) / 2 - 14, dock - 84)] : [Math.max(124, innerWidth / 2 - innerHeight * .78), innerHeight * (.29 + .21 * b.k)]; b.slot.p = [(x - innerWidth / 2) / big, (innerHeight / 2 - y) / big]; b.xy = [x, y]; b.at ||= [...b.slot.p];
     b.air = clamp(b.air + (show ? dt * 2.4 : -dt * 4)); b.step(dt, clock, 1, false); b.label.classList.toggle('on', show && !b.gone && b.life > .5); b.label.style.setProperty('--cw', '122px'); b.label.style.transform = `translate(${x.toFixed(1)}px,${(y + (tall ? 44 : 56)).toFixed(1)}px) translate(-50%,0)`;
   }
   for (let k = parade.length - 1; k >= 0; k--) if (parade[k].gone && parade[k].life <= 0) { parade[k].free(); parade.splice(k, 1); }
@@ -641,6 +651,7 @@ function pace(ms) {                                                         // a
 }
 function frame(dt) {
   clock += dt; U.uT.value = clock;
+  if (hands.to != null) { day = lerp(day, hands.to, 1 - Math.exp(-dt * 9)); if (Math.abs(day - hands.to) < .4) { day = hands.to; hands.to = null; } }
   if (playing) { day = Math.min(play.to, day + playing * dt); if (day >= play.to) stop(); }
   if (!intro) R = Math.exp(lerp(Math.log(R), Math.log(Rto), hands.pinch ? 1 : 1 - Math.exp(-dt * (Rto < 1 !== R < 1 || Math.abs(Math.log(R / Rto)) > 1 ? 2.3 : 5)))); if (Math.abs(R / Rto - 1) < .001) R = Rto;
   night += clamp(nightTo - night, -dt * .42, dt * .42); U.uNight.value = night;
@@ -717,9 +728,15 @@ const up = (e) => {
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS: the drawing zooms, never the page
 let wheelT; view.addEventListener('wheel', (e) => { e.preventDefault(); if (!wheelT) { hands.R0 = R; hands.from = close; } reach(R * Math.exp(clamp(e.deltaY, -90, 90) * (e.ctrlKey ? .012 : .0032)), under(e.clientX, e.clientY), [e.clientX, e.clientY]); clearTimeout(wheelT); wheelT = setTimeout(() => { wheelT = 0; settle(); }, 220); }, { passive: false });
-const scrub = (e) => { const r = rib.getBoundingClientRect(), n = Nights.open; if (n) { Nights.run = false; n.k = clamp((e.clientX - r.left - 14) / (r.width - 28)) * (n.d.amt.length - 1); return; } day = clamp(D0 + (e.clientX - r.left - 14) / (r.width - 28) * (D1 - D0), D0, D1); };
-rib.addEventListener('pointerdown', (e) => { arrive(); rib.setPointerCapture(e.pointerId); hands.scrub = true; stop(); scrub(e); if (close && LIFE[close.sp.name] && !kept.lived) { kept.lived = 1; keep(); } }); rib.addEventListener('pointermove', (e) => { if (hands.scrub) scrub(e); });
-for (const t of ['pointerup', 'pointercancel']) rib.addEventListener(t, () => { hands.scrub = false; dirty = true; });
+/** The line under a finger works like a video's: take hold anywhere and it moves from where it is, so the finger never has to cover the handle.
+ *  Slowly, it goes day by day; quickly, it keeps up. A tap goes to that day. A mouse, which hides nothing, takes the handle to itself. */
+const line = { get t() { const n = Nights.open; return n ? clamp(n.k / (n.d.amt.length - 1)) : (day - D0) / (D1 - D0); }, set t(v) { const n = Nights.open; if (n) n.k = clamp(v) * (n.d.amt.length - 1); else day = lerp(D0, D1, clamp(v)); }, under: (e) => { const r = rib.getBoundingClientRect(); return clamp((e.clientX - r.left - 14) / (r.width - 28)); } };
+const grab = (e) => { if (e.button) return; const played = playing || Nights.open && Nights.run; arrive(); e.currentTarget.setPointerCapture(e.pointerId); stop(); Nights.run = false; hands.scrub = { x: e.clientX, x0: e.clientX, at: e.timeStamp, t0: e.timeStamp, v: 0, far: 0, played }; if (e.pointerType === 'mouse' && e.currentTarget === rib) line.t = line.under(e); dirty = true; };
+const scrub = (e) => { const g = hands.scrub; if (!g) return; const dx = e.clientX - g.x; g.far = Math.max(g.far, Math.abs(e.clientX - g.x0)); if (e.pointerType === 'mouse' && e.currentTarget === rib) line.t = line.under(e);
+  else if (g.far > 4) { g.v = lerp(g.v, Math.abs(dx) / Math.max(1, e.timeStamp - g.at), .5); line.t += dx / (rib.clientWidth - 28) * clamp(.3 + g.v * 2.6, .3, 1); } g.x = e.clientX; g.at = e.timeStamp;
+  if (g.far > 4 && close && LIFE[close.sp.name] && !kept.lived) { kept.lived = 1; keep(); } };
+const letgo = (e) => { const g = hands.scrub; if (!g) return; hands.scrub = false; dirty = true; if (e.type === 'pointercancel' || g.far > 4 || e.timeStamp - g.t0 > 500 || e.pointerType === 'mouse' || e.currentTarget !== rib) return; const t = line.under(e); if (Nights.open) line.t = t; else hands.to = Math.abs(t - (TODAY - D0) / (D1 - D0)) * rib.clientWidth < 12 ? stopAt() : lerp(D0, D1, t); };
+for (const el of [rib, $('date')]) { el.addEventListener('pointerdown', grab); el.addEventListener('pointermove', scrub); el.addEventListener('pointerup', letgo); el.addEventListener('pointercancel', letgo); }
 const nudge = (n) => { arrive(); stop(); const v = Nights.open; if (v) { Nights.run = false; v.k = clamp(v.k + Math.sign(n), 0, v.d.amt.length - 1); return; } day = clamp(day + n, D0, D1); };
 rib.addEventListener('keydown', (e) => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -7, PageUp: 7 }[e.key]; if (k) { e.preventDefault(); nudge(k); } });
 addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
@@ -822,7 +839,7 @@ $('c-proof').onclick = async () => {
   tell('Colours checked', `against ${alive.length} photos of living ones: `, ...links(alive.slice(0, 8)), '.');
   if (src.length) tell('From published measurements:', of('sourced'), '. ', ...links(src.slice(0, 12)), '.'); if (of('estimated')) tell('Estimated:', of('estimated') + '.'); if (of('simplified')) tell('Simpler than life:', of('simplified') + '.'); if (e.notes?.length) tell('Still to improve:', cap(e.notes.join('; ')).replace(/\.?$/, '.'));
   box.append(el('p', 'Photos: iNaturalist.'));
-}; $('now').onclick = () => { arrive(); stop(); day = clamp(TODAY, D0, D1); dirty = true; };
+}; $('now').onclick = () => { arrive(); stop(); hands.to = stopAt(); dirty = true; };
 
 (async () => {
   try {
