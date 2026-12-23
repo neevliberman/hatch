@@ -499,6 +499,7 @@ let sayT; function say(t) { $('say').textContent = t; $('say').classList.add('on
 function card(b) {
   const s = b.s, sp = CAST[s], e = share(s, meadow.cell, day), n = lately(s), row = data.species[s], year = meadow.seen[s].filter((d) => d <= day).length, first = meadow.seen[s].length ? Math.min(...meadow.seen[s]) : 0;
   $('card').setAttribute('aria-label', calledNow(s)); $('c-latin').textContent = row.latin; $('c-best').textContent = meadow.peak[s] ? `At its best here around ${dateOf(bestDay(s, meadow.cell))}.` : ''; $('c-size').textContent = `${sp.k === 'fly' ? 'wingspan' : 'length'} ${sp.mm >= 10 ? `${(sp.mm / 10).toFixed(sp.mm % 10 ? 1 : 0)} cm` : `${sp.mm} mm`}`;
+  $('c-proof').hidden = !window.body3d?.proof?.(s) || live.key || meadow.cold;
   $('c-expect').textContent = inked(s) ? '' : `Expected: about 1 in ${Math.max(2, Math.round(1 / Math.max(e, 1e-5))).toLocaleString('en-US')} insect photos here.`;
   $('c-seen').textContent = n ? `Photographed ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} nearby in the last 3 weeks.` : year ? `Last photographed near here ${dateOf(Math.max(...meadow.seen[s].filter((d) => d <= day)))}.` : first ? `Not seen yet. It turned up ${dateOf(first)}.` : 'Nobody photographed it near here in 2026.';
   const hit = meadow.page.found.get(s), chance = unseen(s) ? meadow.page.first.get(s) : 0; if (chance) $('c-seen').textContent = 'Never recorded within about 5 miles.';
@@ -725,7 +726,7 @@ addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeEl
   if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else back(); } });
 $('play').onclick = () => { arrive(); if (Nights.open) { Nights.run = !Nights.run; $('play').classList.toggle('on', Nights.run); return; } playing ? stop() : play(D1, meadow ? 9 : 16); }; $('back').onclick = back; $('c-wake').onclick = awake; $('c-more').onclick = () => { $('card').classList.toggle('open'); card(close); };
 sun.onclick = () => { arrive(); if (Nights.open) { Nights.shut(); Rto = Rfit; } nightTo = nightTo > .5 ? 0 : 1; if (nightTo && followed >= 0 && !CAST[followed].n || !nightTo && followed >= 0 && CAST[followed].n) unfollow(); dirty = true; words(); sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); };
-const wide = (p) => { arrive(); stop(); $('sheet').hidden = false; for (const k of ['find', 'about', 'page', 'mine']) $(k).hidden = k !== p; $('page').parentNode.scrollTop = 0; };
+const wide = (p) => { arrive(); stop(); $('sheet').hidden = false; for (const k of ['find', 'about', 'page', 'mine', 'proof']) $(k).hidden = k !== p; $('page').parentNode.scrollTop = 0; };
 /** The page as a list: what nobody has recorded here yet, the likely ones and the rare ones. */
 function openPage() {
   const { likely, rare, recorded } = meadow.page, cell = meadow.cell; wide('page'); $('page').parentNode.scrollTop = 0;
@@ -810,7 +811,18 @@ function openWhat() {
   if (!rank.length) $('mine-l').textContent = 'Not drawn yet.';
   const run = openWhat.run = {}, some = () => { if (openWhat.run !== run || $('mine').hidden || $('sheet').hidden) return; const t = performance.now(); for (const d of wanted) { wanted.delete(d); eye.unobserve(d); thumb(d.firstChild, +d.dataset.s, d.classList.contains('own')); if (performance.now() - t > 9) break; } setTimeout(some, 30); }; some();
 }
-$('firsts').onclick = openPage; $('now').onclick = () => { arrive(); stop(); day = clamp(TODAY, D0, D1); dirty = true; };
+$('firsts').onclick = openPage;
+/** How this animal's drawing was checked, and what in it is still an estimate. */
+$('c-proof').onclick = async () => {
+  const s = close.s, box = $('proof').lastElementChild, get = window.body3d.proof(s), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
+  let e; try { e = await get(); } catch { box.textContent = 'No signal. Try again.'; return; } if (!close || close.s !== s) return; box.replaceChildren();
+  const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b).map((p) => p.what))].join(', ');
+  const alive = [...new Set(e.living)], src = [...new Set(e.parts.filter((p) => p.basis === 'sourced').flatMap((p) => p.links))], from = [e.specimen.place, e.specimen.date].filter(Boolean).join(', ');
+  tell('Drawn from a museum specimen:', e.specimen.record ? el('a', e.specimen.credit, e.specimen.record) : e.specimen.credit, from ? `. ${from}.` : '.', ` ${e.form.replace(/\.?$/, '.')}`);
+  tell('Colours checked', `against ${alive.length} photos of living ones: `, ...links(alive.slice(0, 8)), '.');
+  if (src.length) tell('From published measurements:', of('sourced'), '. ', ...links(src.slice(0, 12)), '.'); if (of('estimated')) tell('Estimated:', of('estimated') + '.'); if (of('simplified')) tell('Simpler than life:', of('simplified') + '.'); if (e.notes?.length) tell('Still to improve:', cap(e.notes.join('; ')).replace(/\.?$/, '.'));
+  box.append(el('p', 'Photos: iNaturalist.'));
+}; $('now').onclick = () => { arrive(); stop(); day = clamp(TODAY, D0, D1); dirty = true; };
 
 (async () => {
   try {

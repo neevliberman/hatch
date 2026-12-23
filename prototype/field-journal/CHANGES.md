@@ -1,6 +1,12 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, later still: Exo v3.2.1, all 53 insects rechecked
+- `exo/` is the v3.2.1 bundle, unpatched. `exo-over.diff` and `FLAT` are gone; `pass: false` in `index.json` still keeps an insect a drawing.
+- `join.js`: `SIZE` measured again for all 53, and new `LOW`: how far below the resting point each body lies, so small butterflies no longer jump up as they wake. Both were measured with `sway` = `SIZE[0] / SIZE[i]`. Measure again if the bundle's wings change.
+- **"Is it accurate?"** under More (`#c-proof`, `#proof`, `body3d.proof`): the specimen, the living photos it was checked against, what is sourced, estimated and simplified, from `evidence.json`.
+- `species.js`: the flat luna is yellow-green, like the living one.
+
 ## 23 December, later: one label, what, where, when (Neev: "extremely cohesive, and not just glued together")
 
 Every screen is a specimen label with its blanks filled in. The rules, for anything added later:
