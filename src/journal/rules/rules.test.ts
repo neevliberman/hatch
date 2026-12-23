@@ -6,8 +6,8 @@ import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
 import { flies, group, lineup, odds, oneIn, shareOf } from './meadow.ts';
-import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, pigment } from './season.ts';
-import { landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
+import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, pigment, todayIs } from './season.ts';
+import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
 import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
 
 test('days and dates agree both ways, leap years included', () => {
@@ -15,10 +15,13 @@ test('days and dates agree both ways, leap years included', () => {
   assert.equal(dateOf(2026, 171), 'Jun 20');
   assert.equal(dayOf(2026, 6, 20), 171);
   assert.equal(dayOf(2028, 6, 20), 172);
-  for (let d = 60; d <= 332; d++) assert.equal(dayFromIso(isoOf(2026, d)), d);
+  for (let d = 60; d <= 424; d++) assert.equal(dayFromIso(isoOf(2026, d)), d);
   assert.equal(dayFromIso('2026-02-31'), null);
   assert.equal(dayFromIso('June'), null);
-  assert.equal(dayFromIso('2026-01-05'), 60, 'out of season moves to the nearest end');
+  assert.equal(isoOf(2026, 370), '2027-01-05');
+  assert.equal(dayFromIso('2026-01-05'), 370, 'January ends the season, whatever the year');
+  assert.equal(todayIs(new Date(2026, 11, 23)), 357);
+  assert.equal(todayIs(new Date(2028, 1, 29)), 424, 'a leap day is the last');
 });
 
 test('a value between two known days', () => {
@@ -29,7 +32,7 @@ test('a value between two known days', () => {
 });
 
 test('the season has a colour and a pace on every day', () => {
-  for (let d = 60; d <= 332; d++) for (const c of pigment(d)) assert.ok(c > 0 && c < 1);
+  for (let d = 60; d <= 424; d++) for (const c of pigment(d)) assert.ok(c > 0 && c < 1);
   const weeks = Array.from({ length: 52 }, (_, w) => Math.max(0, 100 - 8 * Math.abs(w - 28)));
   assert.equal(busyness(weeks, 28 * 7), 1);
   assert.ok(busyness(weeks, 60) > 0, 'spring is never quite empty');
@@ -71,7 +74,7 @@ test('a finished pinch goes on the way it was going', () => {
 
 test('zooming keeps the ground under the fingers', () => {
   const under = { x: 2, z: 1 };
-  const f = zoomFocus({ x: 0, z: 0 }, 20, 10, under, 30);
+  const f = zoomFocus({ x: 0, z: 0 }, 20, 10, under, 30, HOME);
   assert.ok(Math.abs((under.x - f.x) / 10 - under.x / 20) < 1e-9);
   assert.ok(screens.every((s) => fitDistance(s) > 6));
 });

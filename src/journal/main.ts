@@ -7,34 +7,48 @@
 //
 // This file joins them: it answers taps and pinches by changing the state, and runs the drawing loop.
 import './journal.css';
+import { hasLife } from './art/life.ts';
 import { dark, mix } from './art/pen.ts';
 import { Shelf } from './art/shelf.ts';
 import { CAST } from './art/species.ts';
 import { drawSun } from './art/sun.ts';
+import { WINTER } from './art/winter.ts';
 import { Creature } from './creature/creature.ts';
 import { fromSite, Journal } from './data/journal.ts';
 import { TOWNS } from './data/towns.ts';
-import { cameraMatrix } from './gl/gl.ts';
+import { cameraMatrix, project } from './gl/gl.ts';
 import { noiseTexture } from './gl/noise.ts';
 import { listen } from './hands.ts';
+import { Kept } from './kept.ts';
 import { DotLayer } from './map/dots.ts';
 import { type BaseMap, Ground } from './map/ground.ts';
 import { PenLines } from './map/pen.ts';
 import { Sky } from './map/sky.ts';
+import { Outdoors } from './meadow/outdoors.ts';
+import { Painter } from './meadow/painter.ts';
+import { Parade } from './meadow/parade.ts';
+import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
-import { clamp, follow, lerp } from './rules/maths.ts';
-import { busyness, dateOf, FIRST_DAY, LAST_DAY, pigment } from './rules/season.ts';
-import { between, clampToMap, HOME, latOf, lngOf, nearest, placeName, type Point } from './rules/space.ts';
+import { clamp, ease, follow, lerp } from './rules/maths.ts';
+import { openingAt } from './rules/opening.ts';
+import { low, moonPhase, skySeed, snowOn } from './rules/outdoors.ts';
+import { busyness, COLD, dateOf, FIRST_DAY, LAST_DAY, pigment, todayIs } from './rules/season.ts';
+import { between, clampToMap, homeFor, latOf, lngOf, nearest, placeName, type Point } from './rules/space.ts';
+import { firstWings } from './rules/winter.ts';
 import { fitDistance, FOV, isShort, type Level, phase, portraitDistance, pose, R_MEADOW, R_MIN_MAP, R_TILT, restAt, S, type Screen, unitsPerPixel, zoomFocus } from './rules/zoom.ts';
+import { singersHere } from './sound/singers.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from './state.ts';
 import { fillCard } from './ui/card.ts';
 import { $, say } from './ui/dom.ts';
+import { Ear } from './ui/ear.ts';
 import { InsectLabels, TownLabels } from './ui/labels.ts';
+import { openMine } from './ui/mine.ts';
 import { byWeek, cssColour, Ribbon, type Season } from './ui/ribbon.ts';
-import { openMissing, wireSheets } from './ui/sheets.ts';
+import { Rings } from './ui/rings.ts';
+import { closeSheet, openMissing, wireSheets } from './ui/sheets.ts';
+import { setTitle } from './ui/title.ts';
 import type { View } from './view.ts';
 
-const OPENING = 171; // the season plays up to 20 June, then waits
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const slugs = CAST.map((s) => slugOf(s.name));
 
@@ -67,7 +81,11 @@ async function start(): Promise<void> {
   // ---- the page's one state ----
   const linked = fromLink(location.search, slugs);
   if (linked.spot) linked.spot = journal.landing(linked.spot.x, linked.spot.z);
-  const store = makeStore({ day: linked.spot || still ? OPENING : FIRST_DAY, spot: null, insect: null, follow: null, night: false, leaf: 0, ...linked });
+  const today = todayIs();
+  const kept = new Kept();
+  /** The opening plays for a visitor who comes for nothing in particular; any touch ends it. */
+  let intro: { t: number; back: boolean } | null = Object.keys(linked).length || still ? null : { t: 0, back: kept.home !== null };
+  const store = makeStore({ day: intro && !intro.back ? FIRST_DAY : today, spot: null, insect: null, follow: null, night: false, leaf: 0, ...linked });
 
   // ---- drawing ----
   const noise = noiseTexture(gl);
@@ -76,18 +94,23 @@ async function start(): Promise<void> {
   const ground = new Ground(gl, noise, base, journal.cells);
   const pen = new PenLines(gl, base);
   const dots = new DotLayer(gl, CAST, meta.box);
-  const scene = new Scene(gl, noise, CAST, shelf, meta.lately, still);
+  const painter = new Painter(gl, noise, shelf);
+  const outdoors = new Outdoors(gl, noise, still);
+  const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), outdoors }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined);
+  const parade = new Parade(CAST, shelf, journal.regional, meta.days, still, meet);
   const towns = new TownLabels(base.cities);
-  const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
+  const names = new InsectLabels(CAST, meta.year, (s) => store.set({ insect: s }));
+  const rings = new Rings(journal.found, CAST, reveal);
   const creature = new Creature(meta, () => store.get());
   dropCreature = () => creature.drop();
 
   let screen: Screen = { w: innerWidth, h: innerHeight };
   let ratio = Math.min(devicePixelRatio, 2);
   let fit = fitDistance(screen);
+  let home = homeFor(screen.h > screen.w); // where the map's middle rests
   let rest = fit; // where the map's own zoom rests
   let R = linked.spot ? R_MEADOW : fit;
-  let focus: Point = HOME;
+  let focus: Point = home;
   let playing: { to: number; speed: number } | null = null;
   let pinch: { from: number; began: Level } | null = null;
   let night = 0;
@@ -104,7 +127,7 @@ async function start(): Promise<void> {
     const level = levelOf(store.get());
     if (level === 'map') return rest;
     const b = scene.find(store.get().insect);
-    return b ? portraitDistance(screen, b.length) : R_MEADOW;
+    return b ? portraitDistance(screen, b.frame) : R_MEADOW;
   };
   /** Where the header ends: the place's name (one line or two), the count under it, and the link to the firsts. */
   const headerFoot = () => $('title').getBoundingClientRect().top + (isShort(screen) ? 4 : $('where').offsetHeight + 72);
@@ -119,15 +142,40 @@ async function start(): Promise<void> {
     clearTimeout(hush);
     hush = setTimeout(() => $('say').classList.remove('on'), 3600);
   };
-  let invited = false;
+  let invited = kept.home !== null; // someone who has been down before knows how
   const invite = (on: boolean) => {
     if (on && invited) return;
     invited ||= !on;
+    if (on) say($('hint'), today >= COLD ? 'Tap your town. See who is asleep.' : 'Tap your town. See what is flying.');
     $('hint').classList.toggle('on', on);
   };
 
+  // ---- the opening ----
+  /** End it, wherever it was: the map is finished and the season stands at today. */
+  function arrive(): void {
+    if (!intro) return;
+    const { back } = intro;
+    intro = null;
+    delete $('key').dataset.shown;
+    R = rest = fit;
+    if (!back) store.set({ day: today });
+    changed = true;
+    invite(true);
+  }
+  // Any touch or key ends it, and does nothing else on the drawing: the finger meant "enough", not a place on the map.
+  let skipTap = false;
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      skipTap = intro !== null && e.target === canvas;
+      arrive();
+    },
+    true,
+  );
+  document.addEventListener('keydown', arrive, true);
+
   // ---- going places ----
-  const play = (to = LAST_DAY, speed = 14) => {
+  const play = (to = LAST_DAY, speed = 16) => {
     if (store.get().day >= to - 1) store.set({ day: FIRST_DAY });
     playing = { to, speed };
     showPlaying();
@@ -145,8 +193,44 @@ async function start(): Promise<void> {
     const spot = journal.landing(x, z);
     if (!spot) return tell('Hatch covers seven states so far. Tap inside them.');
     invite(false);
+    kept.home = spot;
     store.set({ spot, insect: null, leaf: 0 });
     record(); // at once: Back must undo it from the first moment
+  };
+  /** One of the three beside the map: its own map, or in winter what it is doing now. */
+  function meet(s: number): void {
+    invite(false);
+    if (store.get().day >= COLD) tell(WINTER[CAST[s]!.name]!.say);
+    else store.set({ follow: s });
+  }
+  /** A guess that came true: go to its page some days before the photo, and let the season run through that day. */
+  let shown = -1;
+  let revealing: { spot: Point; day: number; s: number; wait: number } | null = null;
+  function reveal(k: number): void {
+    const f = journal.found[k]!;
+    shown = k;
+    pause();
+    rest = fit;
+    store.set({ follow: null, insect: null, night: false, day: still ? f.day : f.day < COLD ? f.day - 6 : Math.max(COLD, f.day - 7) });
+    land(f.spot.x, f.spot.z);
+    const { spot } = store.get();
+    if (still || !spot) tell(cheer(f.s));
+    else revealing = { spot, day: f.day, s: f.s, wait: 1.3 };
+  }
+  const cheer = (s: number) => `A guess came true: ${CAST[s]!.name}`;
+  const runReveal = (dt: number) => {
+    const v = revealing;
+    if (!v) return;
+    const s = store.get();
+    if (s.spot !== v.spot || s.insect !== null) revealing = null; // the visitor went elsewhere
+    else if (v.wait > 0) {
+      // once the meadow has settled
+      if (scene.open && R < 0.5) v.wait -= dt;
+      if (v.wait <= 0) play(v.day + 1, 2.4);
+    } else if (s.day >= v.day) {
+      tell(cheer(v.s));
+      revealing = null;
+    } else if (!playing) revealing = null;
   };
   const rise = () => {
     rest = fit;
@@ -163,7 +247,7 @@ async function start(): Promise<void> {
   };
   const pickUp = () => {
     const b = scene.find(store.get().insect);
-    if (!b || !scene.open || creature.open) return;
+    if (!b || !scene.open || creature.open || b.winter || scene.life.young || !creature.has(b.s)) return;
     const p = scene.onScreen(b.now.x, b.now.y, b.now.z, v);
     void creature.enter(b.s, {
       x: p.x, y: p.y, length: (b.length * S) / unitsPerPixel(screen, R), place: placeName(TOWNS, v.spot.x, v.spot.z), days: scene.open.data.seen[b.s]!,
@@ -193,7 +277,7 @@ async function start(): Promise<void> {
   let explained = false;
   const explain = () => {
     const s = store.get();
-    if (!meadow() || s.insect !== null || scene.here.every((k) => scene.inked(k, s.day))) return;
+    if (!meadow() || s.insect !== null || revealing || s.day >= COLD || scene.here.every((k) => scene.inked(k, s.day))) return;
     explained = true;
     tell('In color: photographed nearby lately. In pencil: still to be found.');
   };
@@ -220,6 +304,8 @@ async function start(): Promise<void> {
       if (now.spot) void openMeadow(now.spot);
     }
     if (now.insect !== null && now.insect !== was.insect) pause();
+    // most insects cannot be followed into winter: their meadow goes to sleep around them
+    if (now.insect !== null && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
     if (now.follow !== was.follow) {
       dots.only = now.follow;
       const s = now.follow;
@@ -233,7 +319,7 @@ async function start(): Promise<void> {
           () => store.get().follow === s && tell('That map could not load. Check your connection and try again.'),
         );
     }
-    if (now.night !== was.night) showSun();
+    if (now.night !== was.night || now.night) showSun();
     if (!now.spot && (now.day !== was.day || now.follow !== was.follow || was.spot)) void wantDots(now.day);
     if (now.insect === null && was.insect !== null && now.spot) names.focusOn = $('card').contains(document.activeElement) ? was.insect : null;
     save();
@@ -264,7 +350,7 @@ async function start(): Promise<void> {
     const down = store.get().spot !== null;
     if (down && !at.meadow) history.pushState({ meadow: true, stepped: true } satisfies Entry, '', link());
     else if (!down && at.meadow && at.stepped) stepBack();
-    else if (at.meadow !== down || (!playing && link() !== location.search)) history.replaceState({ ...at, meadow: down }, '', link());
+    else if (at.meadow !== down || (!playing && !intro && link() !== location.search)) history.replaceState({ ...at, meadow: down }, '', link());
   }
   /** Back up by our own button: the same as the phone's, so its next press does not repeat it. */
   function stepBack(): void {
@@ -293,10 +379,21 @@ async function start(): Promise<void> {
   creature.failed = () => tell('It could not be picked up. Check your connection and try again.');
 
   // ---- words ----
+  let sunShown = '';
+  /** The sun, or the moon as it stands that night. */
   const showSun = () => {
-    const on = store.get().night;
-    $('sun-drawing').replaceChildren(drawSun(on));
-    $('sun').setAttribute('aria-label', on ? 'Bring back the day' : 'Turn to night');
+    const s = store.get();
+    const phase = s.night ? moonPhase(meta.year, s.day) : null;
+    const key = phase === null ? 'sun' : `moon ${Math.round(phase * 28)}`;
+    if (key === sunShown) return;
+    sunShown = key;
+    $('sun-drawing').replaceChildren(drawSun(phase));
+    $('sun').setAttribute('aria-label', s.night ? 'Bring back the day' : 'Turn to night');
+  };
+  /** "in 13 weeks" while it is winter outside too, "around Mar 21" otherwise. */
+  const soon = (day: number) => {
+    const left = day + 365 - today;
+    return today >= COLD && left > 0 ? `in ${Math.round(left / 7)} weeks` : `around ${dateOf(meta.year, day + 365)}`;
   };
   const words = () => {
     const s = store.get();
@@ -308,34 +405,40 @@ async function start(): Promise<void> {
     cl.toggle('night', s.night);
     cl.toggle('one', s.follow !== null);
     say($('date'), dateOf(meta.year, s.day));
+    const cold = s.day >= COLD;
+    const open = meadow();
+    let title: string;
     let line = '';
     if (inMeadow) {
-      say($('where'), placeName(TOWNS, s.spot!.x, s.spot!.z));
-      if (!meadow()) line = 'Looking around...';
-      else {
-        const all = scene.here.length;
-        const seen = scene.here.filter((k) => scene.inked(k, s.day)).length;
-        if (!all) line = s.night ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.';
-        else line = all > seen ? `${seen} of ${all} seen here lately` : `All ${all} seen here lately`;
-      }
-    } else {
-      say($('where'), s.follow === null ? `Summer ${meta.year}` : CAST[s.follow]!.name);
-      if (s.follow !== null) line = 'Darker pencil, more expected.';
+      title = placeName(TOWNS, s.spot!.x, s.spot!.z);
+      const all = scene.here.length;
+      const seen = scene.here.filter((k) => scene.inked(k, s.day)).length;
+      if (!open) line = 'Looking around...';
+      else if (cold) line = `${all} asleep. Butterflies ${soon(firstWings(CAST, open.data.seen, open.data.share, meta.days, meta.weeks))}.`;
+      else if (!all) line = s.night ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.';
+      else line = all > seen ? `${seen} of ${all} photographed lately` : `All ${all} photographed lately`;
+    } else if (s.follow !== null) title = CAST[s.follow]!.name;
+    else {
+      title = cold && !intro ? 'Asleep till spring' : 'Midwest insects';
+      if (cold && !intro) line = `${CAST.length} insects are hiding here.`;
     }
     // while the season plays the count would be read out without end
-    $('line').setAttribute('aria-live', playing ? 'off' : 'polite');
+    $('line').setAttribute('aria-live', playing || intro ? 'off' : 'polite');
     say($('line'), line);
-    const open = meadow();
+    $('key').hidden = !inMeadow && cold && !intro;
     const missing = open ? open.data.likely.length + open.data.rare.length : 0;
-    $('b-page').hidden = !(level === 'meadow' && missing);
-    say($('b-page'), `${missing} firsts to find here`);
+    $('b-firsts').hidden = !(level === 'meadow' && missing && !cold);
+    say($('b-firsts'), `${missing} firsts`);
     $('more').hidden = !(level === 'meadow' && open && scene.leaves > 1);
     say($('more-n'), `${s.leaf + 1} of ${scene.leaves}`);
     $('unfollow').hidden = s.follow === null;
+    $('now').hidden = Math.abs(s.day - today) < 1.5 || playing !== null || intro !== null;
+    ear.refresh();
+    setTitle(title); // last: what else is in the header decides how large it can be
     const card = level === 'portrait' && open !== null;
     if (card) {
-      fillCard(journal, CAST, scene, s.insect!, s.day);
-      $('c-pick').hidden = !creature.has(s.insect!);
+      fillCard(journal, CAST, scene, kept, s.insect!, s.day);
+      $('c-pick').hidden = !creature.has(s.insect!) || cold;
     }
     if (card && $('card').hidden) {
       $('card').hidden = false;
@@ -344,9 +447,16 @@ async function start(): Promise<void> {
     $('card').hidden = !card;
   };
 
-  const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), meta.year, {
+  const ear = new Ear($<HTMLButtonElement>('b-ear'), {
+    scene: () => (meadow() ? singersHere({ cast: CAST, here: scene.here, peak: scene.open!.data.peak, day: store.get().day, night }) : null),
+    tell,
+  });
+  const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), meta.year, today, {
     drag(day) {
       if (playing) pause();
+      revealing = null;
+      const { insect } = store.get();
+      if (insect !== null && hasLife(CAST[insect]!.name)) kept.lived = true;
       store.set({ day });
     },
     nudge(days) {
@@ -362,10 +472,9 @@ async function start(): Promise<void> {
     if (one === null) return { expected: null, photos: open ? byWeek(...open.data.seen) : [...meta.weeks, 0], colour: cssColour(pigment(s.day)), pale };
     const f = CAST[one]!.f;
     const colour = dark(f) < 0.16 ? mix(f, '#a89a7a', 0.5) : f;
-    if (open) return { expected: meta.days.map((d) => [d, open.data.share(one, d)]), photos: byWeek(open.data.seen[one]!), colour, pale };
-    const all = everywhere?.s === one ? everywhere.share : null;
+    if (open) return { expected: [...meta.days.map((d): [number, number] => [d, open.data.share(one, d)]), [COLD, 0], [LAST_DAY, 0]], photos: byWeek(open.data.seen[one]!), colour, pale };
     return {
-      expected: all && meta.days.map((d) => [d, journal.cells.reduce((t, _, c) => (c % 9 ? t : t + all(c, d)), 0)]),
+      expected: [...meta.days.map((d): [number, number] => [d, journal.regional(one, d)]), [COLD, 0], [LAST_DAY, 0]],
       photos: dots.weeks(one),
       colour,
       pale,
@@ -385,8 +494,11 @@ async function start(): Promise<void> {
       if (spot) journal.prefetch(spot);
     },
     tap(x, y) {
+      if (skipTap) return;
       const s = store.get();
       if (levelOf(s) === 'map') {
+        const star = parade.under(x, y);
+        if (star !== null) return meet(star);
         const p = groundAt(x, y);
         return land(p.x, p.z);
       }
@@ -421,7 +533,7 @@ async function start(): Promise<void> {
         const spot = journal.landing(under.x, under.z);
         if (spot) journal.prefetch(spot);
       }
-      if (to > R_TILT * 0.66 && !store.get().spot) focus = zoomFocus(focus, R, to, under, fit);
+      if (to > R_TILT * 0.66 && !store.get().spot) focus = zoomFocus(focus, R, to, under, fit, home);
       if (to < R_MEADOW * 0.8 && s.spot && s.insect === null) {
         const b = scene.open && scene.under(x, y, v);
         if (b) store.set({ insect: b.s });
@@ -455,7 +567,7 @@ async function start(): Promise<void> {
   $('play').onclick = () => {
     invite(false);
     if (playing) pause();
-    else play(LAST_DAY, store.get().spot ? 9 : 14);
+    else play(LAST_DAY, store.get().spot ? 9 : 16);
   };
   $('back').onclick = back;
   $('sun').onclick = () => store.set({ night: !store.get().night, leaf: 0 });
@@ -469,7 +581,28 @@ async function start(): Promise<void> {
     record();
   };
   $('unfollow').onclick = () => store.set({ follow: null });
-  $('b-page').onclick = () => openMissing(journal, CAST, scene);
+  $('b-page').onclick = $('b-firsts').onclick = () => openMissing(journal, CAST, scene);
+  $('b-mine').onclick = () => openMine(CAST, kept);
+  $('c-mine').onclick = () => {
+    const { insect, spot } = store.get();
+    if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
+  };
+  $('now').onclick = () => {
+    pause();
+    store.set({ day: today });
+  };
+  kept.watch(() => (changed = true));
+  $('hits').hidden = !journal.found.length;
+  $('hits').onclick = () => {
+    closeSheet();
+    reveal((shown + 1) % journal.found.length);
+  };
+  const [came, made] = meta.score;
+  const through = new Date(`${meta.pages_through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  say(
+    $('about-score'),
+    `The guesses use records up to ${through}. By ${dateOf(meta.year, meta.last_day)}, ${came.toLocaleString('en-US')} of ${made.toLocaleString('en-US')} had been photographed for the first time.`,
+  );
   wireSheets({
     go: ({ x, z }) => land(x, z),
     blank() {
@@ -487,6 +620,7 @@ async function start(): Promise<void> {
     screen = { w: innerWidth, h: innerHeight };
     const was = fit;
     fit = fitDistance(screen);
+    home = homeFor(screen.h > screen.w);
     if (rest === was || rest > fit) rest = fit;
     if (R === was) R = fit;
     sharpen();
@@ -507,6 +641,8 @@ async function start(): Promise<void> {
   const refresh = () => {
     const s = store.get();
     journal.inkOn(s.day, seen);
+    const fallen = 1 - ease(330, 348, s.day); // the last autumn color goes under the snow
+    for (let c = 0; c < seen.length; c++) seen[c]! *= fallen;
     const all = everywhere && everywhere.s === s.follow ? everywhere.share : null;
     const top = s.follow === null ? 1 : journal.species[s.follow]!.top;
     for (let c = 0; c < expected.length; c++) expected[c] = all ? 255 * clamp((all(c, s.day) / top) ** 0.5) : 0;
@@ -527,6 +663,22 @@ async function start(): Promise<void> {
   let pictured = '';
   const frame = (dt: number) => {
     time += dt;
+    let drawn = 1;
+    if (intro) {
+      const { back } = intro;
+      const o = openingAt((intro.t += dt), back, today, fit, home, screen);
+      drawn = o.drawn;
+      R = rest = o.R;
+      focus = o.focus;
+      $('key').dataset.shown = String(o.key);
+      store.set({ day: o.day });
+      if (o.done) {
+        arrive();
+        drawn = 1;
+        if (back && kept.home) land(kept.home.x, kept.home.z);
+      }
+    }
+    runReveal(dt);
     if (playing) {
       const day = Math.min(playing.to, store.get().day + playing.speed * dt);
       store.set({ day });
@@ -543,40 +695,53 @@ async function start(): Promise<void> {
       if (Math.abs(R / to - 1) < 0.001) R = to;
     }
     // the season's look need not change on every frame while it plays
-    if (changed && (!playing || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
+    if (changed && ((!playing && !intro) || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
     if (scene.open && !s.spot && R > 2.4) scene.leave();
     const lit = Number(s.night);
-    night = still || Math.abs(lit - night) < 0.004 ? lit : lerp(night, lit, follow(2.4, dt));
+    // dusk takes its time: there is a sunset to see
+    if (night !== lit) {
+      night = still ? lit : night + clamp(lit - night, -dt * 0.42, dt * 0.42);
+      ear.refresh();
+    }
     const one = Number(s.follow !== null);
     following = still || Math.abs(one - following) < 0.01 ? one : lerp(following, one, follow(4, dt));
 
     const p = phase(R);
     const spot = s.spot ?? scene.open?.spot ?? null;
     if (spot) focus = between(focus, spot, p.hold);
-    else if (!pinch && rest === fit) focus = nearest([HOME], focus.x, focus.z).distance < 0.002 ? HOME : between(focus, HOME, still ? 1 : follow(3, dt));
+    else if (!pinch && !intro && rest === fit) focus = nearest([home], focus.x, focus.z).distance < 0.002 ? home : between(focus, home, still ? 1 : follow(3, dt));
     const b = scene.find(s.insect);
-    const at = pose(R, focus, spot, b ? { ...b.now, distance: portraitDistance(screen, b.length) } : null, screen);
+    const at = pose(R, focus, spot, b ? { ...b.now, distance: portraitDistance(screen, b.frame) } : null, screen);
     v = {
       camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, R, tilt: p.tilt, dive: p.dive, rise: p.rise, time, day: s.day,
       night: night * p.dive, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
+      snow: snowOn(s.day), low: low(s.day), seed: skySeed(spot ?? focus), drawn,
     };
+    if (scene.open || parade.here) shelf.work(5, (n) => scene.needs(n) || parade.needs(n));
     if (scene.open) {
-      shelf.work(5, scene.needs);
+      const was = scene.life.moment;
       scene.step(dt, s.day, s.insect);
+      if (scene.life.moment?.say !== was?.say) changed = true;
+      document.body.classList.toggle('young', scene.life.young);
     }
+    const wide = !scene.open && !s.spot && s.follow === null && R > fit * (intro ? 0.88 : 0.8);
+    const south = project(v.camera, 0, 0, 7, screen.w, screen.h).y; // where Kentucky would start
+    parade.step(dt, s.day, wide && (screen.h > screen.w || screen.w > 1000), screen, south);
     names.place(scene, v, s.day, s.insect !== null);
-    towns.place(v);
+    towns.place(v, rings.place(v, s.day, p.dive < 0.05 && R > 2 && !intro && !s.spot && s.follow === null));
     placeSun();
 
-    const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, screen.w, screen.h, ratio].join();
+    const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, screen.w, screen.h, ratio, drawn].join();
     idle = scene.open || picture !== pictured ? 0 : idle + 1;
     pictured = picture;
-    if (idle > 2) return;
+    // with only the insects beside the map moving, every other frame is enough, and spares the battery
+    if (idle > 2 && (!parade.here || still || idle % 2)) return;
     if (p.tilt > 0.3) sky.draw(v);
     ground.draw(v);
     pen.draw(v);
     dots.draw(v);
     scene.draw(v, s.insect);
+    parade.draw(painter, screen, time);
   };
   const placeSun = () => {
     const el = $('sun');
@@ -618,8 +783,8 @@ async function start(): Promise<void> {
   document.body.classList.add('ready');
   setTimeout(() => $('load').remove(), 900); // faded out by now
   // while the visitor looks at the map, get the meadow's shaders and plants ready, one between frames
-  const warm = () => void (scene.warm(OPENING) && setTimeout(warm, 120));
-  setTimeout(warm, 600);
+  const warm = () => void (scene.warm(store.get().day) && setTimeout(warm, 120));
+  setTimeout(warm, intro && !intro.back ? 10000 : 600);
   creature.returned = (day) => {
     pause();
     store.set({ day });
@@ -629,8 +794,7 @@ async function start(): Promise<void> {
     $('c-pick').focus({ preventScroll: true });
     if (entry().creature) stepBack();
   };
-  if (!linked.spot && linked.day === undefined && linked.follow === undefined && !still) play(OPENING, 13);
-  else if (!store.get().spot) invite(true);
+  if (!intro && !store.get().spot) invite(true);
 
   // for the browser tests and for stepping the page frame by frame
   Object.assign(window, { journal: { store, frame, scene, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });

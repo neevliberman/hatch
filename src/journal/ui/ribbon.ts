@@ -15,6 +15,7 @@ export interface Season {
   pale: boolean;
 }
 const EDGE = 14;
+const LAST_WEEK = 48; // the data ends in mid December; a half-filled week would look like a fall
 
 /** Photos per week from a list of days. */
 export function byWeek(...lists: Uint16Array[]): Float32Array {
@@ -27,10 +28,12 @@ export const cssColour = (rgb: readonly number[]) => `#${rgb.map((v) => Math.rou
 export class Ribbon {
   private readonly el: HTMLCanvasElement;
   private readonly year: number;
+  private readonly today: number;
 
-  constructor(el: HTMLCanvasElement, year: number, on: { drag(day: number): void; nudge(days: number): void; drop(): void }) {
+  constructor(el: HTMLCanvasElement, year: number, today: number, on: { drag(day: number): void; nudge(days: number): void; drop(): void }) {
     this.el = el;
     this.year = year;
+    this.today = today;
     let held = false;
     const drag = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
@@ -80,7 +83,8 @@ export class Ribbon {
     const photosOn = (d: number) => {
       const f = clamp((d - 4) / 7, 0, 51.9);
       const k = Math.floor(f);
-      return lerp(s.photos[k]!, s.photos[k + 1] ?? 0, f - k);
+      const week = (n: number) => (n < LAST_WEEK && d < LAST_WEEK * 7 ? (s.photos[n] ?? 0) : 0);
+      return lerp(week(k), week(k + 1), f - k);
     };
     const curve = s.expected ?? Array.from({ length: 90 }, (_, k): [number, number] => {
       const d = lerp(FIRST_DAY, LAST_DAY, k / 89);
@@ -140,7 +144,20 @@ export class Ribbon {
     g.stroke();
     g.font = "600 15px 'Caveat', cursive";
     g.fillStyle = line;
-    for (let m = 3; m <= 11; m += w < 250 ? 2 : 1) g.fillText(MONTHS[m - 1]!, x(dayOf(this.year, m, 1)) + 1, h - 5);
+    const narrow = w < 520; // room for initials only
+    for (let m = 3; m <= 14; m++) {
+      const month = MONTHS[(m - 1) % 12]!;
+      g.fillText(narrow ? month[0]! : month, x(dayOf(this.year, m, 1)) + (narrow ? 7 : 1), h - 5);
+    }
+
+    // today
+    g.beginPath();
+    g.moveTo(x(this.today), base - 1);
+    g.lineTo(x(this.today), base - 13);
+    g.strokeStyle = '#d8622a';
+    g.lineWidth = 2;
+    g.stroke();
+    g.strokeStyle = line;
 
     // the day
     const at = x(day);

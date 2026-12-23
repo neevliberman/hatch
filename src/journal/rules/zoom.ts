@@ -3,7 +3,7 @@
 //
 //   R = 30 ........ 3.4 ....... 0.335 ...... 0.06
 //   the map     tilts over    a meadow     a portrait
-import { type Point, clampToMap, HOME } from './space.ts';
+import { type Point, clampToMap } from './space.ts';
 import { clamp, easeLog, lerp } from './maths.ts';
 
 /** The meadow is drawn this many map units to the metre or so. */
@@ -81,11 +81,11 @@ export function pose(R: number, focus: Point, spot: Point | null, portrait: Port
 }
 
 /** Zooming the map keeps the ground under the fingers in place, and drifts back to the middle on the way out. */
-export function zoomFocus(focus: Point, from: number, to: number, under: Point, fit: number): Point {
+export function zoomFocus(focus: Point, from: number, to: number, under: Point, fit: number, home: Point): Point {
   const k = 1 - to / from;
   if (k > 0) return clampToMap(focus.x + (under.x - focus.x) * k, focus.z + (under.z - focus.z) * k);
   const back = easeLog(fit * 0.55, fit, to) * 0.15;
-  return { x: lerp(focus.x, HOME.x, back), z: lerp(focus.z, HOME.z, back) };
+  return { x: lerp(focus.x, home.x, back), z: lerp(focus.z, home.z, back) };
 }
 
 export type Level = 'map' | 'meadow' | 'portrait';

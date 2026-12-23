@@ -1,7 +1,7 @@
 // The page's data, fetched a piece at a time (pipeline/journal/pack.py cuts it up): the map first, the dots month by month, and for a
 // meadow only its own corner.
 import { fileUrl } from '../../core/files.ts';
-import { between } from '../rules/season.ts';
+import { between, COLD } from '../rules/season.ts';
 import { lerp } from '../rules/maths.ts';
 import { shareOf } from '../rules/meadow.ts';
 import { landing, latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
@@ -23,6 +23,8 @@ interface MapMeta {
   species: [row: number, latin: string, taxon: number, photos: number, top: number][];
   others: [name: string, latin: string, taxon: number, drawn: number][];
   pages_through: string;
+  found: [lat: number, lng: number, s: number, chance: number, day: number][];
+  score: [came: number, made: number];
 }
 export interface SpeciesFacts {
   row: number;
@@ -39,6 +41,13 @@ export interface Missing {
   taxon: number;
   s: number;
   chance: number;
+}
+/** A prediction that came true: an insect nobody had recorded on this page, until this day. */
+export interface CameTrue {
+  spot: Point;
+  s: number;
+  chance: number;
+  day: number;
 }
 export interface Dots {
   day: Uint16Array;
@@ -59,6 +68,7 @@ export interface Meadow {
   recorded: number;
   likely: Missing[];
   rare: Missing[];
+  found: CameTrue[];
 }
 
 const PAGE_REACH = 0.03 ** 0.5; // pack.py's
@@ -77,6 +87,10 @@ export class Journal {
   readonly species: SpeciesFacts[];
   /** drawn insects never recorded around each cell's centre */
   readonly firsts: Uint8Array;
+  /** predictions that came true, oldest first */
+  readonly found: CameTrue[];
+  /** [species, known day]: each one's expected share across the seven states */
+  readonly regional: (s: number, day: number) => number;
   private readonly seen: Uint8Array;
   private readonly squares: ReadonlySet<string>;
   private readonly get: Fetch;
@@ -96,6 +110,8 @@ export class Journal {
     this.species = box.meta.species.map(([row, latin, taxon, photos, top]) => ({ row, latin, taxon, photos, top: shareOf(top) }));
     this.firsts = box.u8('firsts');
     this.seen = box.u8('seen');
+    this.found = box.meta.found.map(([lat, lng, s, chance, day]) => ({ spot: { x: xOf(lng), z: zOf(lat) }, s, chance: chance / 100, day }));
+    this.regional = this.shareIn(box.u8('regional'));
   }
 
   /** A file, asked for once; a failed one is forgotten, so the next try really tries. */
@@ -123,11 +139,22 @@ export class Journal {
     return { day: box.u16('day'), x: box.u16('x'), y: box.u16('y'), sp: box.u8('sp') };
   }
 
+  /** Expected shares, [line, known day], read on any day. None once everything is asleep. */
+  private shareIn(q: Uint8Array): (line: number, day: number) => number {
+    const T = this.meta.days.length;
+    return (line, day) => {
+      if (day >= COLD) return 0;
+      const { index, t } = between(this.meta.days, day);
+      return shareOf(lerp(q[line * T + index]!, q[line * T + index + 1]!, t));
+    };
+  }
+
   /** One species' expected share, any day and cell. */
   async everywhere(s: number): Promise<(cell: number, day: number) => number> {
     const q = openBox(await this.file(`species/${s}.bin`)).u8('share');
     const C = this.cells.length;
     return (cell, day) => {
+      if (day >= COLD) return 0;
       const { index, t } = between(this.meta.days, day);
       return shareOf(lerp(q[index * C + cell]!, q[(index + 1) * C + cell]!, t));
     };
@@ -193,15 +220,13 @@ export class Journal {
     };
     return {
       cell: nearest(this.cells, spot.x, spot.z).index,
-      share(s, d) {
-        const { index: at, t } = between(meta.days, d);
-        return shareOf(lerp(q[s * T + at]!, q[s * T + at + 1]!, t));
-      },
+      share: this.shareIn(q),
       peak,
       seen,
       recorded: page?.[2] ?? 0,
       likely: missing(page?.[3]),
       rare: missing(page?.[4]),
+      found: page ? this.found.filter((f) => Math.hypot(f.spot.x - xOf(page[1]), f.spot.z - zOf(page[0])) < 1e-6) : [],
     };
   }
 }

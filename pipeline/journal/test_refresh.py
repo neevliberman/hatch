@@ -16,7 +16,7 @@ def photos(*rows):
 
 def test_a_photo_turns_a_prediction_into_a_find_on_its_own_page_only():
     out = came_true(PAGES, photos(("2027-05-09", 43.0, -89.4, 10), ("2027-05-02", 43.0, -89.4, 10), ("2027-06-01", 43.0, -89.4, 99)))
-    assert out["pages"][0] == {"h": HERE, "inked": 5, "likely": [[1, 0.5]], "rare": [[2, 0.1]], "found": [[0, "2027-05-02"]]}
+    assert out["pages"][0] == {"h": HERE, "inked": 5, "likely": [[1, 0.5]], "rare": [[2, 0.1]], "found": [[0, "2027-05-02", PAGES["pages"][0]["likely"][0][1]]]}
     assert out["pages"][1] == {**PAGES["pages"][1], "found": []}
     assert score(out) == (1, 4)
 

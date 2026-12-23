@@ -1,8 +1,11 @@
-// Days. `day` is always the day of the year, 1 = 1 January, and may be a fraction while the season plays.
+// Days. `day` is the day of the year the data is from, 1 = 1 January, and may be a fraction while the season plays. A season runs from
+// March to the end of the winter after it, so days 366 to 424 are the next January and February.
 import { clamp, lerp } from './maths.ts';
 
 export const FIRST_DAY = 60; // 1 March
-export const LAST_DAY = 332; // 28 November
+export const LAST_DAY = 424; // 28 February
+/** From here on everything is asleep: 4 December. */
+export const COLD = 338;
 export const clampDay = (day: number) => clamp(day, FIRST_DAY, LAST_DAY);
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -20,16 +23,19 @@ export const dayOf = (year: number, month: number, date: number) => (Date.UTC(ye
 export function isoOf(year: number, day: number): string {
   return new Date(Date.UTC(year, 0, Math.round(day))).toISOString().slice(0, 10);
 }
-/** The day a link's date names, in whichever year it was written; null when it is not a real date. Days outside the season move to
- *  its nearest end. */
+/** The day a date in January or February has in the season it ends. */
+const inSeason = (year: number, month: number, date: number) => dayOf(year, month, date) + (month < 3 ? 365 : 0);
+/** The day a link's date names, in whichever year it was written; null when it is not a real date. */
 export function dayFromIso(iso: string): number | null {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso);
   if (!m) return null;
   const [y, month, date] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const t = new Date(Date.UTC(y, month - 1, date));
   if (t.getUTCMonth() !== month - 1 || t.getUTCDate() !== date) return null;
-  return clampDay(dayOf(y, month, date));
+  return clampDay(inSeason(y, month, date));
 }
+/** Today by the visitor's own calendar. */
+export const todayIs = (now = new Date()) => clampDay(inSeason(now.getFullYear(), now.getMonth() + 1, now.getDate()));
 
 /** A value known only every few days (`days`, evenly spaced), read on any day in between. */
 export function between(days: readonly number[], day: number): { index: number; t: number } {
@@ -54,6 +60,8 @@ const PIGMENT: readonly (readonly [day: number, r: number, g: number, b: number]
   [245, 0x9a, 0xa9, 0x4e],
   [285, 0xd5, 0x9a, 0x45],
   [332, 0xb9, 0x8a, 0x62],
+  [352, 0xc4, 0xb2, 0x8e],
+  [424, 0xc4, 0xb2, 0x8e],
 ];
 /** [r, g, b], 0-1. */
 export function pigment(day: number): [number, number, number] {

@@ -65,6 +65,10 @@ const chunkOf = (id: string): string | undefined => {
   if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
   // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
   if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
+  // Drawings and sounds the page asks for only when they are needed (src/journal/art/later.ts, ui/ear.ts).
+  if (id.endsWith('/src/journal/art/hides.ts')) return 'journal-winter';
+  if (id.includes('/src/journal/art/stages')) return 'journal-life';
+  if (/\/src\/journal\/sound\/(chorus|voices|hear|mixer|forge)/.test(id)) return 'journal-sound';
   if (id.includes('/src/journal/')) return 'journal';
   if (id === '\0hatch-packed-replay') return 'replay-data'; // src/data/luna-replay.json, see scripts/pack-replay.mjs
   return undefined;

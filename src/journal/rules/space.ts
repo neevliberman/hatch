@@ -14,6 +14,8 @@ export const latOf = (z: number) => LAT0 - z;
 
 /** The map's opening centre: the middle of the seven states. */
 export const HOME = { x: 0.15, z: 0.1 };
+/** On a tall screen the map stands higher, with room under it for three insects. */
+export const homeFor = (tall: boolean): Point => (tall ? { x: HOME.x, z: 1.5 } : HOME);
 /** How far the map can be dragged. */
 export const clampToMap = (x: number, z: number) => ({ x: clamp(x, -6.6, 6.6), z: clamp(z, -6.4, 6.6) });
 

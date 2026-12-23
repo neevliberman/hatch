@@ -2,7 +2,9 @@
 // insect flies in once its drawing is ready.
 import { drawingTexture } from '../gl/gl.ts';
 import { drawInsect } from './insects.ts';
-import type { Box } from './pen.ts';
+import { hides, stages } from './later.ts';
+import type { DrawnStage } from './life.ts';
+import type { Box, Pen } from './pen.ts';
 import type { Species } from './species.ts';
 
 export interface Part {
@@ -28,12 +30,16 @@ interface Drawn {
 
 const KEEP = 24; // about 4 MB each on the graphics card
 
+/** How an insect is drawn: as itself, in its winter bed, or as the egg, caterpillar or pupa it is on another day. */
+export type Look = 'itself' | 'winter' | DrawnStage;
+type Key = `${number} ${Look}`;
+
 export class Shelf {
   private readonly gl: WebGL2RenderingContext;
   private readonly cast: readonly Species[];
-  private readonly ready = new Map<number, Art>();
-  private queue: number[] = [];
-  private half: { s: number; ink: Drawn } | null = null;
+  private readonly ready = new Map<Key, Art>();
+  private queue: Key[] = [];
+  private half: { key: Key; ink: Drawn } | null = null;
   constructor(gl: WebGL2RenderingContext, cast: readonly Species[]) {
     this.gl = gl;
     this.cast = cast;
@@ -42,50 +48,67 @@ export class Shelf {
   private drop(...sheets: (WebGLTexture | undefined)[]): void {
     for (const t of sheets) if (t) this.gl.deleteTexture(t);
   }
-  private draw(s: number, ink: boolean): Drawn {
-    const { body, wing } = drawInsect(this.cast[s]!, ink);
-    const sheet = (p: typeof body): Sheet => ({ box: p.box, texture: drawingTexture(this.gl, p.canvas) });
-    return { body: sheet(body), wing: wing && sheet(wing) };
+  /** Null while the code that draws it is still on its way. */
+  private draw(key: Key, ink: boolean): Drawn | null {
+    const [line, look] = key.split(' ') as [string, Look];
+    const s = Number(line);
+    const sp = this.cast[s]!;
+    const sheet = (p: Pick<Pen, 'box' | 'canvas'>): Sheet => ({ box: p.box, texture: drawingTexture(this.gl, p.canvas) });
+    if (look === 'itself') {
+      const { body, wing } = drawInsect(sp, ink);
+      return { body: sheet(body), wing: wing && sheet(wing) };
+    }
+    const pen = look === 'winter' ? hides()?.drawHide(sp, s * 7 + 3, ink) : stages()?.drawStage(sp.name, look, ink);
+    return pen ? { body: sheet(pen), wing: null } : null;
   }
 
   /** The drawing, or null until it has been drawn. */
-  get(s: number): Art | null {
-    const art = this.ready.get(s);
+  get(s: number, look: Look = 'itself'): Art | null {
+    const key: Key = `${s} ${look}`;
+    const art = this.ready.get(key);
     if (art) {
-      this.ready.delete(s); // back to the end: the ones longest unused go first
-      this.ready.set(s, art);
+      this.ready.delete(key); // back to the end: the ones longest unused go first
+      this.ready.set(key, art);
       return art;
     }
-    if (!this.queue.includes(s)) this.queue.push(s);
+    if (!this.queue.includes(key)) this.queue.push(key);
     return null;
   }
 
-  /** Draw what was asked for, for up to `ms`: half an insect at the least. `needed`: still wanted; the rest of the queue is dropped. */
+  /** Draw what was asked for since the last call, for up to `ms`: half an insect at the least. `needed`: still wanted, so not to be
+   *  thrown away. */
   work(ms: number, needed: (s: number) => boolean): void {
-    this.queue = this.queue.filter(needed);
-    if (this.half && this.half.s !== this.queue[0]) {
+    const wanted = (key: Key) => needed(parseInt(key));
+    this.queue = this.queue.filter(wanted);
+    if (this.half && !this.queue.includes(this.half.key)) {
       this.drop(this.half.ink.body.texture, this.half.ink.wing?.texture);
       this.half = null;
     }
     const end = performance.now() + ms;
+    const waiting: Key[] = [];
     while (this.queue.length && performance.now() < end) {
-      const s = this.queue[0]!;
-      if (!this.half) {
-        this.half = { s, ink: this.draw(s, true) };
+      const key = this.half?.key ?? this.queue[0]!;
+      const drawn = this.draw(key, !this.half);
+      if (!this.half && drawn) {
+        this.half = { key, ink: drawn };
+        continue;
+      }
+      this.queue.splice(this.queue.indexOf(key), 1);
+      if (!this.half || !drawn) {
+        waiting.push(key);
         continue;
       }
       const { ink } = this.half;
-      const pencil = this.draw(s, false);
       this.half = null;
-      this.queue.shift();
       const part = (a: Sheet, b: Sheet): Part => ({ box: a.box, ink: a.texture, pencil: b.texture });
-      this.ready.set(s, { body: part(ink.body, pencil.body), wing: ink.wing && pencil.wing && part(ink.wing, pencil.wing) });
+      this.ready.set(key, { body: part(ink.body, drawn.body), wing: ink.wing && drawn.wing && part(ink.wing, drawn.wing) });
     }
-    for (const [s, art] of this.ready) {
+    this.queue.push(...waiting);
+    for (const [key, art] of this.ready) {
       if (this.ready.size <= KEEP) break;
-      if (needed(s)) continue;
+      if (wanted(key)) continue;
       this.drop(art.body.ink, art.body.pencil, art.wing?.ink, art.wing?.pencil);
-      this.ready.delete(s);
+      this.ready.delete(key);
     }
   }
 }

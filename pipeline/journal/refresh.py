@@ -20,18 +20,18 @@ PAGES = Path(__file__).with_name("pages.json")   # pages/today.py's file
 
 def came_true(pages, photos):
     """The predictions, with what has been photographed since. `photos`: weekly.update_photos' table (day, lat, lng,
-    species). A page's new "found" list holds [species, day of the first photo], oldest first."""
+    species). A page's new "found" list holds [species, day of the first photo, the chance it had], oldest first."""
     ids = [s[0] for s in pages["species"]]
     p = photos[(photos.day > pages["through"]) & photos.species.isin(ids)]
     cell = [h3.latlng_to_cell(a, b, RES) for a, b in zip(p.lat, p.lng)]
     first = p.day.groupby([pd.Index(cell), p.species.to_numpy()]).min().to_dict() if len(p) else {}
     out = []
     for page in pages["pages"]:
-        found = {i: first[page["h"], ids[i]] for part in ("likely", "rare") for i, _ in page[part]
+        found = {i: [first[page["h"], ids[i]], chance] for part in ("likely", "rare") for i, chance in page[part]
                  if (page["h"], ids[i]) in first}
         kept = {part: [x for x in page[part] if x[0] not in found] for part in ("likely", "rare")}
         old = [x for x in page.get("found", []) if x[0] not in found]
-        out.append({**page, **kept, "found": sorted(old + [[i, d] for i, d in found.items()], key=lambda x: x[1])})
+        out.append({**page, **kept, "found": sorted(old + [[i, *f] for i, f in found.items()], key=lambda x: x[1])})
     return {**pages, "pages": out}
 
 

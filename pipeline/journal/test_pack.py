@@ -71,3 +71,15 @@ def test_a_protected_species_is_never_predicted():
         check(pages, [0], [{}], photos, [48662])
     with pytest.raises(ValueError, match="no day"):
         check(pages, [0], [{}], {**photos, "doy": np.array([0])}, [])
+
+
+def test_predictions_that_came_true():
+    pages = [{"likely": [[0, 0.5]], "rare": [[1, 0.1]], "found": [[2, "2027-01-03", 0.29], [3, "2026-12-13", 0.4]]}]
+    line = {0: 7, 1: -1, 2: 9, 3: -1}.get  # insects 1 and 3 are not drawn
+    assert P.came_true(pages, 2026, line, [[43.1, -89.4]]) == ([[43.1, -89.4, 9, 29, 368]], [1, 2])
+
+
+def test_regional_is_the_mean_share():
+    q = np.array([[[255, 0]], [[0, 0]]], np.uint8)  # one species certain in one of two cells, one nowhere
+    r = P.regional(q)
+    assert abs(10 ** (r[0, 0] / 255 * 5 - 5) - 0.5) < 0.02 and r[1, 0] == 0

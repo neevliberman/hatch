@@ -16,6 +16,7 @@ Distances are the page's own (src/journal/rules/space.ts): degrees of latitude, 
 import json
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
 
 import h3
@@ -92,9 +93,25 @@ def place(j, i, species, cell_lat, cell_lng, sp, lat, lng, doy, pages):
                 day=("d16", doy[k][o]), y=("u8", y[o]), x=("u8", x[o]))
 
 
+def regional(q):
+    """[species, day], stored like the shares themselves: each one's expected share averaged over the seven states. It picks the insects
+    that stand beside the map, so the page need not download every species to know who is at its height."""
+    share = np.where(q < 1, 0, 10 ** (q / 255 * 5 - 5)).mean(2)
+    return np.clip(np.round((np.log10(np.maximum(share, 1e-5)) + 5) / 5 * 255), 0, 255)
+
+
+def came_true(pages, year, line, where):
+    """The drawn insects' predictions that came true, oldest first: [lat, lng, line in the cast, chance in 100, day], and how many of how
+    many. Days run on past the new year, as the page counts them."""
+    day = lambda iso: (date.fromisoformat(iso) - date(year, 1, 1)).days + 1
+    out = [[*w, line(i), max(1, round(c * 100)), day(d)] for p, w in zip(pages, where) for i, d, c in p.get("found", []) if line(i) >= 0]
+    made = sum(line(i) >= 0 for p in pages for part in ("likely", "rare", "found") for i, *_ in p.get(part, []))
+    return sorted(out, key=lambda f: f[4]), [len(out), made]
+
+
 def check(pages, rows, atlas, ph, protected):
     """Refuse inputs that would put a wrong or a private thing on the map."""
-    named = {pages["species"][i][0] for p in pages["pages"] for part in ("likely", "rare") for i, _ in p[part]}
+    named = {pages["species"][i][0] for p in pages["pages"] for part in ("likely", "rare", "found") for i, *_ in p.get(part, [])}
     if bad := named & set(protected):
         raise ValueError(f"protected species predicted for a place: {sorted(bad)}")
     if missing := [r for r in rows if not 0 <= r < len(atlas)]:
@@ -120,7 +137,9 @@ def build(src, out):
     drawn = {atlas[r]["taxon"]: s for s, r in enumerate(rows)}
     named = {}
     flat = lambda l: [v for i, c in l for v in (named.setdefault(i, len(named)), max(1, round(c * 100)))]
-    plist = [[*(round(v, 3) for v in h3.cell_to_latlng(p["h"])), p["inked"], flat(p["likely"]), flat(p["rare"])] for p in pages["pages"]]
+    where = [[round(v, 3) for v in h3.cell_to_latlng(p["h"])] for p in pages["pages"]]
+    found, score = came_true(pages["pages"], man["year"], lambda i: drawn.get(pages["species"][i][0], -1), where)
+    plist = [[*w, p["inked"], flat(p["likely"]), flat(p["rare"])] for p, w in zip(pages["pages"], where)]
     others = [[c or l, l, t, drawn.get(t, -1)] for t, l, c, _ in (pages["species"][i] for i in named)]
     page_at = np.array([p[:2] for p in plist]).reshape(-1, 2)
     firsts = []
@@ -154,11 +173,11 @@ def build(src, out):
         "photos": int(len(sp)), "weeks": np.histogram(doy, np.arange(1, 367, 7))[0].tolist(), "dots": list(parts),
         "box": [BOX["s"], BOX["n"], BOX["w"], BOX["e"]], "side": SIDE, "squares": squares,
         "species": [[r, atlas[r]["name"], atlas[r]["taxon"], int(c), int(t)] for r, c, t in zip(rows, count, q.reshape(len(rows), -1).max(1))],
-        "others": others, "pages_through": pages["through"],
+        "others": others, "pages_through": pages["through"], "found": found, "score": score,
     }
     step = 1 / 1000
     (out / "map.bin").write_bytes(pack(
-        meta, seen=("d8", seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy)), firsts=("u8", firsts),
+        meta, seen=("d8", seen_lately(q, days, cell_lat, cell_lng, sp, lat, lng, doy)), firsts=("u8", firsts), regional=("d8", regional(q)),
         cell_y=("u16", np.round((cell_lat - BOX["s"]) / step)), cell_x=("u16", np.round((cell_lng - BOX["w"]) / step))))
 
 
