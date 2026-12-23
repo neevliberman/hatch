@@ -888,6 +888,11 @@ body.close #say {
   display: none;
 }
 @media (max-height: 559px) {
+  #key {
+    display: none; /* "How Hatch works" is on both sheets */
+  }
+}
+@media (max-height: 559px) and (orientation: landscape) {
   .tag {
     font-size: 15px;
   }
@@ -896,9 +901,6 @@ body.close #say {
   }
   #date {
     font-size: 22px;
-  }
-  #key {
-    display: none; /* "How Hatch works" is on both sheets */
   }
   #dock {
     padding-top: 10px;

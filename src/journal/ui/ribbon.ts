@@ -50,9 +50,11 @@ export class Ribbon {
   private readonly el: HTMLCanvasElement;
   private readonly year: number;
   private readonly today: number;
+  /** where today's mark is, 0-1; an evening has none */
+  private mark: number | null = null;
 
   /** held by a finger or the mouse: where it is, 0-1, and how the finger got there */
-  private held: { share: number; x: number; from: number; at: number; since: number; speed: number; far: number } | null = null;
+  private held: { id: number; share: number; x: number; from: number; at: number; since: number; speed: number; far: number } | null = null;
 
   /** `date`: moves with the handle, and can be dragged like the line itself. */
   constructor(el: HTMLCanvasElement, date: HTMLElement, year: number, today: number, on: Hands) {
@@ -62,17 +64,17 @@ export class Ribbon {
     const width = () => el.clientWidth - 2 * EDGE;
     const under = (e: PointerEvent) => clamp((e.clientX - el.getBoundingClientRect().left - EDGE) / width());
     const start = (e: PointerEvent) => {
-      if (e.button) return;
+      if (e.button || this.held) return; // the first finger has it
       const target = e.currentTarget as HTMLElement;
       target.setPointerCapture(e.pointerId);
-      this.held = { share: on.grab(), x: e.clientX, from: e.clientX, at: e.timeStamp, since: e.timeStamp, speed: 0, far: 0 };
+      this.held = { id: e.pointerId, share: on.grab(), x: e.clientX, from: e.clientX, at: e.timeStamp, since: e.timeStamp, speed: 0, far: 0 };
       if (covers(e)) on.drag((this.held.share = under(e)));
     };
     // a mouse hides nothing: the handle goes right under it
     const covers = (e: PointerEvent) => e.pointerType === 'mouse' && e.currentTarget === el;
     const move = (e: PointerEvent) => {
       const h = this.held;
-      if (!h) return;
+      if (e.pointerId !== h?.id) return;
       const dx = e.clientX - h.x;
       h.far = Math.max(h.far, Math.abs(e.clientX - h.from));
       if (covers(e)) on.drag((h.share = under(e)));
@@ -85,9 +87,9 @@ export class Ribbon {
     };
     const end = (e: PointerEvent) => {
       const h = this.held;
-      if (!h) return;
+      if (e.pointerId !== h?.id) return;
       this.held = null;
-      if (e.type === 'pointerup' && e.currentTarget === el && !covers(e) && isTap(h.far, e.timeStamp - h.since)) on.tap(tapped(under(e), (today - FIRST_DAY) / (LAST_DAY - FIRST_DAY), width()));
+      if (e.type === 'pointerup' && e.currentTarget === el && !covers(e) && isTap(h.far, e.timeStamp - h.since)) on.tap(this.mark === null ? under(e) : tapped(under(e), this.mark, width()));
       on.drop();
     };
     for (const part of [el, date]) {
@@ -95,6 +97,7 @@ export class Ribbon {
       part.addEventListener('pointermove', move);
       part.addEventListener('pointerup', end);
       part.addEventListener('pointercancel', end);
+      part.addEventListener('lostpointercapture', end); // whatever took the finger away, the line is let go
     }
     el.addEventListener('keydown', (e) => {
       const days = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -999, End: 999 }[e.key];
@@ -221,6 +224,7 @@ export class Ribbon {
     g.strokeStyle = line;
 
     knob(g, x(day), base, s.pale, this.held !== null);
+    this.mark = (this.today - FIRST_DAY) / (LAST_DAY - FIRST_DAY);
     this.ride(x(day), x(this.today), w);
     this.tell('Day of the season', FIRST_DAY, LAST_DAY, Math.round(day), dateOf(this.year, day));
   }
@@ -263,6 +267,7 @@ export class Ribbon {
     for (const [hour, i] of e.hours) g.fillText(String(hour), x(i), h - 5);
     g.textAlign = 'left';
     knob(g, x(k), base, true, this.held !== null);
+    this.mark = null;
     this.ride(x(k), 0, w);
     this.tell('Time of the evening', 0, last, Math.round(k), e.clock);
   }

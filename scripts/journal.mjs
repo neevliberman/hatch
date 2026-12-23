@@ -386,6 +386,18 @@ const checks = {
     const was = await day();
     await drag('date', box.x + 100, 40, 8, 20);
     if ((await day()) <= was) throw new Error('the date cannot be dragged');
+    // a second finger on it changes nothing
+    const held = await day();
+    await page.evaluate(([x, y]) => {
+      const el = document.getElementById('ribbon');
+      const send = (type, id, at) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: at, clientY: y, bubbles: true }));
+      send('pointerdown', 7, x + 60);
+      send('pointerdown', 8, x + 300);
+      send('pointermove', 7, x + 66);
+      send('pointerup', 8, x + 300);
+      send('pointerup', 7, x + 66);
+    }, [box.x, y]);
+    if (Math.abs((await day()) - held) > 8) throw new Error('a second finger threw the season');
     // "today", straight after a drag, and it takes the keyboard to the line
     await page.locator('#now').click();
     await until(page, 'it glides to today', (t) => document.getElementById('date').textContent === t, TODAY);

@@ -20,7 +20,7 @@ export interface Screen {
   h: number;
 }
 /** A phone on its side: too short for cards under the picture. */
-export const isShort = (s: Screen) => s.h < 560;
+export const isShort = (s: Screen) => s.h < 560 && s.w > s.h;
 
 /** The distance at which the seven states just fill the screen, clear of the header and the season ribbon. */
 export function fitDistance(s: Screen): number {

@@ -42,7 +42,7 @@ function pose(head, back) {
   return norm(q);
 }
 const FLAT = pose([0, 1, 0], [0, 0, 1]), FLY = pose([.34, .80, -.50], [-.16, .52, .84]), PERCH = pose([-.80, .30, .52], [.22, .94, -.20]);
-const HAND = [[-.25, -.57, .72], [.10, .62, .75]];      // a moth that rests flat on bark would show a finger's owner only its back: on a finger it turns to face them, seen a little from above
+const ROOF = pose([-.85, .20, .40], [.20, .94, .25]), RAISED = [.72, 1.02];      // how a moth stands on a finger: from the side, like a butterfly, its weight over its feet. ROOF: the kinds that fold their wings back over the body. The kinds that rest with spread wings (rest.flap near 0) take PERCH, and hold them RAISED, as they do when they have just come down
 const FOOT = [0, -8.4, -.4], EYE = 330;                                  // the camera is EYE mm above the page
 
 export function mount({ canvas, manual = false, species = 'species/monarch/', start, root = document, embedded = false, over = false, onLeave, onOut, onTap, base = new URL('.', import.meta.url).href, url: here = f => new URL(f, new URL(base, document.baseURI)).href } = {}) {
@@ -106,7 +106,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const lead = { F: norm([.80, .60]), H: norm([.93, .10]) };
     const old = art, sits = fam.rest?.pose; limbKey = null; drawn = '';
     const crown = geo.tones?.crown && new Strokes();
-    art = { geo, pat, tint, skin, fam, perch: sits && pose(...(fam.rest.hand || HAND)), limbs: animal.limbs, tones: geo.tones?.parts.flat().map(x => x / 255), pale: geo.tones ? geo.tones.hair.map(x => x / 255) : fam.pale, near: geo.near || 1, bulk: geo.body || 1, hinge: ['F', 'H'].flatMap(k => [...geo[k].hinge, ...lead[k]]),
+    art = { geo, pat, tint, skin, fam, perch: sits && (fam.rest.hand ? pose(...fam.rest.hand) : fam.rest.flap[0] > -.2 ? PERCH : ROOF), limbs: animal.limbs, tones: geo.tones?.parts.flat().map(x => x / 255), pale: geo.tones ? geo.tones.hair.map(x => x / 255) : fam.pale, near: geo.near || 1, bulk: geo.body || 1, hinge: ['F', 'H'].flatMap(k => [...geo[k].hinge, ...lead[k]]),
       P: programs(),
       wings: ['F', 'H'].map(k => { const m = wingMesh(geo[k]); return vao(m.v, m.i, [2, 2, 2]) }), lines: pens(wingStrokes(geo, fam.swell)), body: (m => vao(m.v, m.i, [3, 3, 3]))(animal.bodyMesh()), hair: pens(animal.hairs(paleAt, crown, dyeAt)), crown: crown && pens(crown), guide: pens(guides()), fringe: animal.fringe && pens(animal.fringe(geo)), margin: geo.tones?.margin && pens(animal.margin(geo, geo.tones.margin)), line: geo.tones?.line?.map(x => x / 255), rim: geo.tones?.margin?.rgb.map(x => x / 255), top: geo.tones?.crown?.map(x => x / 255),
       limb: pens(animal.limbs(S), gl.DYNAMIC_DRAW), none: gl.createVertexArray() };
@@ -168,7 +168,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const pose_ = fam().rest;      // rest: { flap: [low, high], sweep: [forewing, hindwing], under: how far the hindwing hangs below, show: the sweep it now and then opens to, baring its eyespots, pose: [head, back] as in pose() }: how a family holds its wings when it stands; left out, they open and close like a butterfly's
     const wave = p => .40 + .98 * (fam().sweep || 1) * Math.cos(p + .30 * Math.sin(p));
     const bare = pose_?.show ? sit * ease(.70, .93, .5 - .5 * Math.cos(t * .62)) : 0, swept = i => pose_.show ? lerp(pose_.sweep[i], pose_.show[i], bare) : pose_.sweep[i];
-    const glide = .30 + .05 * Math.sin(t * 1.7), slow = .5 - .5 * Math.cos(t * 1.15), rest = lerp(...(pose_?.flap || [.42, 1.44]), ease(.12, .88, slow));
+    const glide = .30 + .05 * Math.sin(t * 1.7), slow = .5 - .5 * Math.cos(t * 1.15), rest = lerp(...(pose_?.pose && pose_.flap[0] > -.2 ? RAISED : pose_?.flap || [.42, 1.44]), ease(.12, .88, slow));
     const base = lerp(lerp(lerp(.0, glide, life), rest, sit), lerp(.06, .13, life), calm);
     const th = lerp(base, wave(S.ph), S.beat), thh = lerp(base * .97, wave(S.ph - .42) * .95, S.beat);
     const thv = clamp((th - S.th) / Math.max(dt, .004), -40, 40); S.th = th;
@@ -193,7 +193,10 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const bank = clamp(-S.vel[0] * .0045, -.6, .6), climb = clamp(S.vel[1] * .003, -.4, .4);
     let fly = slerp(FLAT, art?.fly || FLY, life); fly = qmul(qrot([0, 0, 1], (bank + (still ? 0 : .10) * noise(t * .55, 2)) * life * (1 - calm)), qmul(fly, qrot([1, 0, 0], (.10 * Math.sin(S.ph + .6) * S.beat - climb + (still ? 0 : .06) * noise(t * .7, 9) * (1 - calm)) * life)));
     fly = qmul(S.q, fly); const tilt = qrot([0, 0, 1], clamp(-S.vel[0] * .006, -.5, .5));
-    R = slerp(fly, qmul(tilt, art?.perch || PERCH), sit);
+    if (fam().rest?.pose || art?.foot) {      // it arrives with weight: the body rocks about its feet, tail down, and comes to rest
+      if (S.perch > .55 && !S.down) { S.down = true; S.rockv = -2.6 } if (S.perch < .1) S.down = false;
+      S.rockv = (S.rockv || 0) + dt * (-120 * (S.rock || 0) - 11 * (S.rockv || 0)); S.rock = (S.rock || 0) + dt * S.rockv } else S.rock = 0;
+    R = slerp(fly, qmul(tilt, qmul(art?.perch || PERCH, qrot([1, 0, 0], S.rock * sit))), sit);
     const bob = -3.4 * (fam().bob ?? 1) * Math.cos(S.ph - 1.0) * S.beat, up = apply(R, [0, 1, 0]), foot = apply(R, art?.foot?.map(x => x / unit()) || (fam().legs?.size ? FOOT.map(x => x * fam().legs.size) : FOOT)), mid = apply(R, [0, 0, -3 * (1 - sit)]);
     const q = air_(); P = [0, 1, 2].map(i => S.pos[i] * q + up[i] * bob * q - lerp(mid[i] * q, foot[i] * size * bulk(), sit)); P[0] -= 3.5 * q * life * (1 - sit); P[1] += lerp(3, 4, life) * q * (1 - sit); P[2] = lerp(P[2], 0, 0);
     page = -lerp(.7, 46, ease(0, 1, S.life)) * Math.pow(art?.near || 1, -.7) + lerp(0, 14, sit); size = lerp(1, lerp(1.0, fam().rest?.pose ? .92 : 1.06, sit), life);

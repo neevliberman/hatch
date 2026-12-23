@@ -202,6 +202,7 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
       }
     }
   }
+  const GRIP = [[.95, .85], [.8, .62], [.55, .48]];      // knee, ankle, toe: how far each is drawn in, across and along the body
   function limbs(st) {
     const six = F.legs.walking === 6, A = F.antenna;
     const S = new Strokes(), flat = 1 - st.life, near = st.Z > 5, fine = near ? 4 : 1;
@@ -215,7 +216,7 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
       const m = p => [p[0] * s, p[1], p[2]];
       (six ? [...LEGS, FRONT] : LEGS).forEach((L0, k) => {
         const fused = k === 2 && F.legs.front === 'fused';   // a male gossamer-wing's front foot: one piece, no claws, still walked on
-        const dz = F.legs.move?.[(k + 1) % 3] || 0, mv = (p, f = 1) => [p[0] * big, p[1] * big, (p[2] + dz * f) * big], L = { hip: mv(L0.hip), fly: L0.fly.map(p => mv(p)), stand: L0.stand.map((p, j) => mv(p, .6 - .3 * j)) };
+        const dz = F.legs.move?.[(k + 1) % 3] || 0, mv = (p, f = 1) => [p[0] * big, p[1] * big, (p[2] + dz * f) * big], L = { hip: mv(L0.hip), fly: L0.fly.map(p => mv(p)), stand: L0.stand.map((p, j) => { const q = mv(p, .6 - .3 * j); return F.rest?.pose ? [q[0] * GRIP[j][0], q[1], -.4 + (q[2] + .4) * GRIP[j][1]] : q }) };      // six feet have to share one fingertip
         const g = st.stand, q = [0, 1, 2].map(j => mix3(L.fly[j], L.stand[j], g)); const tr = st.tremble * Math.sin(st.t * 31 + k * 2 + s) * .1; q[2][0] += tr;
         const [hip, kn, an, toe] = [L.hip, ...q].map(p => hug(m(p))), sd = .1 * k + .3 * (s + 1);
         limb(k === 2 && F.fine?.thigh ? 10 : 4, bez(hip, mix3(hip, kn, .3), mix3(hip, kn, .7).map((x, i) => i === 1 ? x + .25 : x), kn, 8 * fine), t => thick * .50 * (.55 + .7 * Math.sin(Math.PI * (t * .75 + .15))), sd + .11);
