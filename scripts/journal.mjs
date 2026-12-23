@@ -205,13 +205,23 @@ const checks = {
     await page.locator('#c-mine').click();
     await page.reload();
     await settled(page, 'portrait');
-    await until(page, 'it remembers', () => /You saw it/.test(document.getElementById('c-mine').textContent));
+    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Dec 23.');
+    // and it can be posted for everyone: the form has the insect and the day, and no place
+    await page.context().route(/inaturalist\.org/, (r) => r.fulfill({ contentType: 'text/html', body: 'the form' }));
+    const [form] = await Promise.all([page.context().waitForEvent('page'), page.locator('#c-inat').click()]);
+    await form.waitForURL(/inaturalist\.org/);
+    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23') throw new Error(`the form is ${form.url()}`);
+    await form.close();
+    await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
+    // it still has a life to follow
+    await page.evaluate(() => window.journal.store.set({ day: 165 }));
+    await until(page, 'its story goes on', () => /jade/.test(document.getElementById('c-seen').textContent) && document.getElementById('c-mine').textContent === 'Undo');
     await page.goto(home + '?date=2026-07-10');
     await settled(page, 'map');
     await page.locator('#w-what').click();
     await until(page, 'the list of insects says when, first of all', () => {
       const [first] = document.querySelectorAll('#cast-l li');
-      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /You have seen 1 of \d+/.test(document.getElementById('cast-n').textContent);
+      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
     });
   }],
   // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
@@ -356,6 +366,16 @@ const checks = {
     await settled(page, 'meadow');
     for (let k = 0; k < 4; k++) await page.mouse.wheel(0, 90);
     await settled(page, 'map');
+    // turned one notch at a time, it goes to the same meadow
+    const q = await onMap(page, 40, -83);
+    await page.mouse.move(q.x, q.y);
+    for (let k = 0; k < 12 && !(await state(page)).spot; k++) {
+      await page.mouse.wheel(0, -90);
+      await page.waitForTimeout(700);
+    }
+    await settled(page, 'meadow');
+    const { lat, lng } = await page.evaluate(() => window.journal.at());
+    if (Math.hypot(lat - 40, lng + 83) > 0.4) throw new Error(`notch by notch the map slid to ${lat.toFixed(2)}, ${lng.toFixed(2)}`);
   }],
   // The season line under a finger: like a video's, it moves from where it is.
   line: ['all', PHONE, '?date=2026-07-10', async (page) => {

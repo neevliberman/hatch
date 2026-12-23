@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Kept } from './kept.ts';
 import { xOf, zOf } from './rules/space.ts';
+import { formFor, tellsYours, yourWords } from './rules/yours.ts';
 
 const at = (lat: number, lng: number) => ({ x: xOf(lng), z: zOf(lat) });
 const MADISON = at(43.0731, -89.4012);
@@ -147,4 +148,43 @@ test('other keys are none of its business', () => {
   kept.lived = true;
   kept.lived = true;
   assert.equal(heard, 1, 'told once: it is set on every step of the season');
+});
+
+test('a find that went to be posted is remembered as such, and only that one', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.toggle(7, CHICAGO, REACH, DAY);
+  kept.send(7, MADISON, REACH);
+  const later = b.tab();
+  assert.equal(later.mine(7, MADISON, REACH)?.sent, 1);
+  assert.equal(later.mine(7, CHICAGO, REACH)?.sent, undefined);
+});
+
+test('the card says when it was seen, and the form gets the insect and the day but no place', () => {
+  assert.equal(yourWords({ on: '2026-12-23' }, true).seen, 'You saw it Dec 23. It would be a first here.');
+  assert.equal(yourWords({ on: '' }, false).seen, 'You saw it here.');
+  assert.notEqual(yourWords({ on: '', sent: 1 }, false).button, yourWords({ on: '' }, false).button);
+  assert.equal(formFor(48662, '2026-12-23'), 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23');
+  assert.equal(formFor(48662, ''), 'https://www.inaturalist.org/observations/new?taxon_id=48662');
+});
+
+test('between two places where it was seen, the nearer find is the one shown, posted and undone', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.toggle(7, at(43, -89.6), REACH, new Date(2026, 5, 1));
+  kept.toggle(7, at(43, -89), REACH, DAY);
+  const between = at(43, -89.25);
+  assert.equal(kept.mine(7, between, REACH)?.on, '2026-12-23');
+  kept.send(7, between, REACH);
+  assert.deepEqual(kept.all.map((m) => m.sent), [undefined, 1]);
+  kept.toggle(7, between, REACH);
+  assert.deepEqual(kept.all.map((m) => m.on), ['2026-06-01']);
+});
+
+test('the day it was seen says so, and leaves the other days their story', () => {
+  assert.equal(tellsYours('2026-12-23', 2026, 357, true), true);
+  assert.equal(tellsYours('2026-12-23', 2026, 340, true), false);
+  assert.equal(tellsYours('2026-12-23', 2026, 191, false), true);
+  assert.equal(tellsYours('', 2026, 191, true), false);
 });

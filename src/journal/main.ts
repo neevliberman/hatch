@@ -145,7 +145,8 @@ async function start(): Promise<void> {
   let focus: Point = home;
   let waking = false;
   let playing: { to: number; speed: number } | null = null;
-  let pinch: { from: number; began: Level; follow: number | null } | null = null;
+  let pinch: { from: number; began: Level; follow: number | null; under: Point | null } | null = null;
+  let anchor: Point | null = null; // the ground that stays in place while the map springs back to its closest
   let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
   let running = false; // the evening on the label runs by itself
@@ -746,18 +747,19 @@ async function start(): Promise<void> {
       if (store.get().spot) return;
       const u = unitsPerPixel(screen, R);
       focus = clampToMap(focus.x - dx * u, focus.z - dy * u);
-      aim = null;
+      aim = anchor = null;
       if (rest === fit) rest = Math.min(fit, R * 0.999); // dragged on purpose: it need not drift home
       changed = true;
     },
     swipe: walk,
     pinchStart() {
-      pinch = { from: R, began: levelOf(store.get()), follow: store.get().follow };
-      aim = null;
+      pinch = { from: R, began: levelOf(store.get()), follow: store.get().follow, under: null };
+      aim = anchor = null;
       if (!store.get().spot) pause();
     },
     pinch({ ratio: by, under, x, y }) {
       if (!pinch) return;
+      pinch.under = under;
       let to = clamp(pinch.from * by, 0.05, fit * 1.05);
       const s = store.get();
       if (s.spot && to > R_TILT * 0.7) store.set({ spot: null, follow: pinch.follow });
@@ -786,15 +788,24 @@ async function start(): Promise<void> {
       lent = false;
       if (!pinch) return;
       const s = store.get();
-      const to = restAt(levelOf(s), R, R / pinch.from, pinch.began);
+      const { under } = pinch;
+      let to = restAt(levelOf(s), R, R / pinch.from, pinch.began);
+      if (to === 'meadow' && !s.spot) {
+        const spot = under && journal.landing(under.x, under.z);
+        if (spot) {
+          sought = s.follow; // the insect on the label comes along
+          store.set({ spot, insect: s.follow });
+        } else to = 'stay';
+      }
       if (to === 'stay') {
         rest = clamp(R, R_MIN_MAP, fit);
+        anchor = R < rest ? under : null;
         if (s.evening !== null && R / pinch.from > 1.25) store.set({ evening: null }); // out of the evening, to the whole night
       }
       else if (to === 'map') {
         rest = R > pinch.from ? fit : R_MIN_MAP;
         store.set({ spot: null });
-      } else if (to === 'meadow') store.set({ insect: null });
+      } else if (to === 'meadow' && s.spot) store.set({ insect: null });
       pinch = null;
       changed = true;
       const { spot } = store.get();
@@ -868,6 +879,11 @@ async function start(): Promise<void> {
     const { insect, spot } = store.get();
     if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
   };
+  $('c-inat').addEventListener('click', () => {
+    const { insect, spot } = store.get();
+    // once the form is open: a link that changes under the finger may not be followed
+    if (insect !== null && spot) setTimeout(() => kept.send(CAST[insect]!.i, spot, meta.near), 600);
+  });
   $('now').onclick = () => {
     glide(today);
     $('ribbon').focus({ preventScroll: true }); // the button goes away
@@ -1007,9 +1023,12 @@ async function start(): Promise<void> {
     const s = store.get();
     const to = goal();
     if (!pinch && R !== to) {
+      const was = R;
       const far = to < 1 !== R < 1 || Math.abs(Math.log(R / to)) > 1;
       R = still ? to : Math.exp(lerp(Math.log(R), Math.log(to), follow(far ? 2.3 : 5, dt)));
       if (Math.abs(R / to - 1) < 0.001) R = to;
+      if (anchor && !s.spot) focus = between(anchor, focus, R / was);
+      if (R === to || s.spot) anchor = null;
     }
     // the season's look need not change on every frame while it plays
     if (changed && ((!playing && !intro) || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
