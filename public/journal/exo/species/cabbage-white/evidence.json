@@ -1,0 +1,200 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124049, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390345",
+  "date": "1997-06-04",
+  "place": "Lake Bluff, Illinois"
+ },
+ "sex": "female",
+ "sexFrom": "Two black spots on each forewing above; males have one.",
+ "form": "Early-season, light grey tip and spots",
+ "living": [
+  "https://www.inaturalist.org/observations/245265813",
+  "https://www.inaturalist.org/observations/135584780",
+  "https://www.inaturalist.org/observations/137081478",
+  "https://www.inaturalist.org/observations/137894003",
+  "https://www.inaturalist.org/observations/137905423",
+  "https://www.inaturalist.org/observations/135106591",
+  "https://www.inaturalist.org/observations/120985160",
+  "https://www.inaturalist.org/observations/241925662",
+  "https://www.inaturalist.org/observations/164111529",
+  "https://www.inaturalist.org/observations/149545551",
+  "https://www.inaturalist.org/observations/306519301",
+  "https://www.inaturalist.org/observations/16291981",
+  "https://www.inaturalist.org/observations/245265814",
+  "https://www.inaturalist.org/observations/241377851",
+  "https://www.inaturalist.org/observations/243976613",
+  "https://www.inaturalist.org/observations/246063632",
+  "https://www.inaturalist.org/observations/141629231",
+  "https://www.inaturalist.org/observations/393879954",
+  "https://www.inaturalist.org/observations/303457568",
+  "https://www.inaturalist.org/observations/29780543",
+  "https://www.inaturalist.org/observations/319479464",
+  "https://www.inaturalist.org/observations/136462765",
+  "https://www.inaturalist.org/observations/239502609",
+  "https://www.inaturalist.org/observations/53898840",
+  "https://www.inaturalist.org/observations/83976107",
+  "https://www.inaturalist.org/observations/230863011",
+  "https://www.inaturalist.org/observations/85209672"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369",
+    "https://doi.org/10.1016/j.jinsphys.2005.11.002"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2005.11.002",
+    "https://images.peabody.yale.edu/lepsoc/jls/2000s/2001/2001-55(2)74-Lund.pdf"
+   ],
+   "alive": "orange sulphur about 6,600 per eye (eye area divided by lens area, my sum); a Mexican pierid 6,648 to 7,781 counted"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm",
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/89851227",
+    "https://www.inaturalist.org/observations/301558463"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00359-007-0297-8"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm"
+   ],
+   "alive": "pressed to the face"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/83976107",
+    "https://www.inaturalist.org/observations/89851227"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/pieris.htm",
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/pieridae.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Dark spot on front edge nearly missing (upper hindwing front edge)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "3a7d5d74f55120d5"
+}

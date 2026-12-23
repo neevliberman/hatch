@@ -1,0 +1,191 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124050, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390327",
+  "date": "1976-03-12",
+  "place": "Fayetteville, Arkansas"
+ },
+ "sex": "female",
+ "sexFrom": "record says female; sexes look alike apart from the male scent scales on the hindwing",
+ "form": "Collected 12 March in Arkansas, so a spring one by date, though its broad black bands look like the summer form. Unsettled",
+ "living": [
+  "https://www.inaturalist.org/observations/173257377",
+  "https://www.inaturalist.org/observations/388668312",
+  "https://www.inaturalist.org/observations/341685796",
+  "https://www.inaturalist.org/observations/377462413",
+  "https://www.inaturalist.org/observations/84654546",
+  "https://www.inaturalist.org/observations/85715178",
+  "https://www.inaturalist.org/observations/397270134",
+  "https://www.inaturalist.org/observations/390051638",
+  "https://www.inaturalist.org/observations/392457349",
+  "https://www.inaturalist.org/observations/303621877",
+  "https://www.inaturalist.org/observations/305382643",
+  "https://www.inaturalist.org/observations/230153695",
+  "https://www.inaturalist.org/observations/366613095",
+  "https://www.inaturalist.org/observations/390052415",
+  "https://www.inaturalist.org/observations/224247608",
+  "https://www.inaturalist.org/observations/345509223",
+  "https://www.inaturalist.org/observations/150382958",
+  "https://www.inaturalist.org/observations/229542645",
+  "https://www.inaturalist.org/observations/303621877",
+  "https://www.inaturalist.org/observations/294685679",
+  "https://www.inaturalist.org/observations/15250120",
+  "https://www.inaturalist.org/observations/105293379",
+  "https://www.inaturalist.org/observations/304387032",
+  "https://www.inaturalist.org/observations/129788152",
+  "https://www.inaturalist.org/observations/297803683",
+  "https://www.inaturalist.org/observations/27455018",
+  "https://www.inaturalist.org/observations/413643253"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm",
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "eye shine",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ],
+   "alive": "no mirror layer: tapetum absent in swallowtails"
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/7000565"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00359-014-0901-7",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4657377"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Legs mint green (legs)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "6b14111c372cfdae"
+}

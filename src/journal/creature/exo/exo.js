@@ -7,7 +7,7 @@
 //     graphics memory; exo.close() also takes its listeners off the page.
 //   over: true   with embedded: drawn over a page that stays in view, with no paper, shadow or year of its own. The page says
 //     where the animal is: exo.enter({ species, seen, screen: { x, y, length, reach } }), then exo.place(screen) whenever that moves
-//     (reach: how far from its middle a tap still counts, in px) and exo.S.seen as its day changes. exo.leave() folds it flat;
+//     (reach: how far from its middle a tap still counts, in px; sway: 0..1, how far it wanders and bobs, 1 as a monarch does) and exo.S.seen as its day changes. exo.leave() folds it flat;
 //     exo.flat() says when it has; exo.sleep() then stops drawing but keeps it in hand. Pinching out past its resting size
 //     calls onOut(share, x, y, done), a tap beside it onTap(x, y), a wheel turned outwards onLeave().
 //   base: where families.json and species/ live, if not beside this file. url(path): the full address of one data file, for a
@@ -91,7 +91,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const mine = species, my = cancel.signal;
     const file = f => species + f, pic = f => texture(file(f));
     const got = await Promise.allSettled([pic('pattern.webp'), pic('tint.webp'), json('families.json'), json(file('geo.json'))]), bad = got.find(x => x.reason), [pat, tint, kin, geo] = got.map(x => x.value);
-    if (bad || my.aborted) { for (const t of [pat, tint]) if (t) gl.deleteTexture(t); if (my.aborted) return; throw bad.reason } const fam = { ...kin[geo.family || 'milkweed'], ...geo.tones?.own };
+    if (bad || my.aborted) { for (const t of [pat, tint]) if (t) gl.deleteTexture(t); if (my.aborted) return; throw bad.reason } const fam = { ...kin[geo.family || 'milkweed'], ...geo.tones?.own, fine: { ...kin[geo.family || 'milkweed'].fine, ...geo.tones?.own?.fine } };      // fine: what shows only up close; a species may correct one number of it
     if (fam.plan) return other(mine, my, fam, geo, pat, tint);
     const animal = creature(fam, geo.tones); let skin = null, paleAt, dyeAt;
     if (geo.skin) {   // the body's colours: left half of the strip is its back, right half its belly
@@ -120,7 +120,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   };
 
   // ---------- the animal's state ----------
-  let W = 1, H = 1, px = 1, fit = 3.4, res = 1, cx = 0, cy = 0, whole = 3.4, reach = 0;      // cx, cy: where it rests on the screen; whole: the size at which it fills the screen
+  let W = 1, H = 1, px = 1, fit = 3.4, res = 1, cx = 0, cy = 0, whole = 3.4, reach = 0, sway = 1;      // cx, cy: where it rests on the screen; whole: the size at which it fills the screen
   const S = { t: 0, draw: 0, ink: 0, life: 0, seen: false, day: 60, stand: 0, sip: 0, tremble: 0, ant: [0, 0, 0], antOpen: 0,
     q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, held: 0,
     ph: 1.2, beat: 0, beatTo: 1, next: 0, th: .1, thv: 0, open: .4,
@@ -128,6 +128,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   const wings = new Float32Array(16);   // [right F, right H, left F, left H] x [flap, bend, trail, sweep]
   let R = FLAT, P = [0, 0, 0], page = -.6, size = 1;
 
+  const air_ = () => Math.min(1, sway / unit());   // a small butterfly drawn as large as a big one flies no further across the screen (place: sway)
   const unit = () => art?.unit || 1;   // flying is worked out in butterfly-sized millimetres; smaller animals shrink the whole stage
   const bulk = () => art?.bulk || 1, fam = () => art?.fam || { beat: 3.1, glide: [.7, 1.1] };
   const noise = (t, s) => Math.sin(t * 1.3 + s) * .5 + Math.sin(t * 2.17 + s * 2.3) * .3 + Math.sin(t * .61 + s * 5.1) * .4;
@@ -148,7 +149,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
 
     // flying to your finger, standing on it, leaving again
     const call = ptr.call && S.life > .6 ? ptr.call : null; let want = [0, 0];
-    if (call) { S.held += dt; want = [(call[0] - cx) / fit / unit(), -(call[1] - cy) / fit / unit() + 3.5] } else S.held = 0;
+    if (call) { S.held += dt; want = [(call[0] - cx) / fit / unit() / air_(), -(call[1] - cy) / fit / unit() / air_() + 3.5] } else S.held = 0;
     const gap = call ? Math.hypot(S.pos[0] - want[0], S.pos[1] - want[1]) : 99, speed = Math.hypot(S.vel[0], S.vel[1]);
     const landing = call && (S.perch > .5 ? gap < 30 : gap < 9 && speed < 160);
     S.perch = clamp(S.perch + (landing ? dt / .55 : -dt / .45));
@@ -192,7 +193,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     fly = qmul(S.q, fly); const tilt = qrot([0, 0, 1], clamp(-S.vel[0] * .006, -.5, .5));
     R = slerp(fly, qmul(tilt, art?.perch || PERCH), sit);
     const bob = -3.4 * (fam().bob ?? 1) * Math.cos(S.ph - 1.0) * S.beat, up = apply(R, [0, 1, 0]), foot = apply(R, art?.foot?.map(x => x / unit()) || (fam().legs?.size ? FOOT.map(x => x * fam().legs.size) : FOOT)), mid = apply(R, [0, 0, -3 * (1 - sit)]);
-    P = [0, 1, 2].map(i => S.pos[i] + up[i] * bob - lerp(mid[i], foot[i] * size * bulk(), sit)); P[0] -= 3.5 * life * (1 - sit); P[1] += lerp(3, 4, life) * (1 - sit); P[2] = lerp(P[2], 0, 0);
+    const q = air_(); P = [0, 1, 2].map(i => S.pos[i] * q + up[i] * bob * q - lerp(mid[i] * q, foot[i] * size * bulk(), sit)); P[0] -= 3.5 * q * life * (1 - sit); P[1] += lerp(3, 4, life) * q * (1 - sit); P[2] = lerp(P[2], 0, 0);
     page = -lerp(.7, 46, ease(0, 1, S.life)) * Math.pow(art?.near || 1, -.7) + lerp(0, 14, sit); size = lerp(1, lerp(1.0, 1.06, sit), life);
 
     zooming(dt); if (!ptr.map.size) S.idle += dt;
@@ -222,7 +223,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const w = canvas.width, h = canvas.height, sx = 2 * s / W, sy = 2 * s / H, ox = 2 * (S.o[0] + cx) / W - 1, oy = 1 - 2 * (S.o[1] + cy) / H, e = 1 / EYE;
     const VP = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, -ox * e, -oy * e, -1 / 150, -e, ox, oy, 150 / EYE, 1]);
     const c = cols(R), M = new Float32Array([...c[0].map(x => x * size), 0, ...c[1].map(x => x * size), 0, ...c[2].map(x => x * size), 0, ...P.map(x => x * unit()), 1]);
-    const life = ease(0, 1, S.life), all = { uVP: VP, uM: M, uHinge: art.hinge, uBend: S.wag, uSway: clamp(S.ant[0] * .3, -.2, .2), uRes: [w, h], uPx: px, uTime: 0, uInk: S.ink, uDraw: S.draw, uPage: page * unit(), uEye: [0, 0, EYE], uSun: SUN, uGlow: 1, uPat: 0, uTint: 1, cPaper: paper, cInk: ink, cLead: lead, uMinW: .5, uAlpha: 1, uLay: 1, uSpot: SPOTS.flat(), uBody: art.bulk, uSeat: 1.1 * (art.fam.seat === 'body' ? art.bulk : 1), uWild: art.skin ? 1 : 0, uSkinTex: 2, uPale: art.pale, uSeg: art.fam.seg, uLine: 1 / art.near, uToned: art.tones ? 1 : 0, uCrisp: +(geo_().crisp || 0), uFur: geo_().fur ? 1 : 0, uRoot: geo_().root ?? 1, uLook: [art.tones ? +(geo_().far ?? .88) : 0, geo_().bands || 0], uShine: (geo_().shine || [0, 0, 0, 0]).slice(0, 4).map((x, i) => i < 3 ? x / 255 : x), uSmoke: geo_().shine?.[4] || 0, uRise: art.fam.lift || .16, uJoin: art.fam.join ? 1 : 0, uTone: art.tones || [0, 0, 0], uRings: art.fam.antenna?.rings || 0, uHue: art.fam.hue || 0, uBand: (art.fam.legs?.bands || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uPlume: art.fam.antenna?.plume?.rgb?.map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0]).slice(3, 6), uTip: geo_().tip?.map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(6, 9), uShadow: 0 };
+    const life = ease(0, 1, S.life), all = { uVP: VP, uM: M, uHinge: art.hinge, uBend: S.wag, uSway: clamp(S.ant[0] * .3, -.2, .2), uRes: [w, h], uPx: px, uTime: 0, uInk: S.ink, uDraw: S.draw, uPage: page * unit(), uEye: [0, 0, EYE], uSun: SUN, uGlow: 1, uPat: 0, uTint: 1, cPaper: paper, cInk: ink, cLead: lead, uMinW: .5, uAlpha: 1, uLay: 1, uSpot: SPOTS.flat(), uBody: art.bulk, uSeat: 1.1 * (art.fam.seat === 'body' ? art.bulk : 1), uWild: art.skin ? 1 : 0, uSkinTex: 2, uPale: art.pale, uSeg: art.fam.seg, uLine: 1 / art.near, uToned: art.tones ? 1 : 0, uCrisp: +(geo_().crisp || 0), uFur: geo_().fur ? 1 : 0, uRoot: geo_().root ?? 1, uLook: [art.tones ? +(geo_().far ?? .88) : 0, geo_().bands || 0], uShine: (geo_().shine || [0, 0, 0, 0]).slice(0, 4).map((x, i) => i < 3 ? x / 255 : x), uSmoke: geo_().shine?.[4] || 0, uRise: art.fam.lift || .16, uTile: art.fam.fine.scale || [.088, .066], uPits: art.fam.fine.pits || .075, uLens: (art.fam.fine.lens || 24) / 1000 / ((art.fam.eye?.r?.[1] + art.fam.eye?.r?.[2]) / 2 * art.bulk || 1), uPupils: geo_().pupils || 0, uGloss: (geo_().gloss || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uAnt: [art.fam.antenna?.plume?.segments || art.fam.fine.joints || 42, art.fam.fine.grooves || 0, art.fam.fine.scaled ? 1 : 0, geo_().tip?.[3] || 40.9], uJoin: art.fam.join ? 1 : 0, uTone: art.tones || [0, 0, 0], uRings: art.fam.antenna?.rings || 0, uHue: art.fam.hue || 0, uBand: (art.fam.legs?.bands || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uPlume: (art.fam.fine.thigh || art.fam.antenna?.plume?.rgb)?.map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0]).slice(3, 6), uTip: geo_().tip?.slice(0, 3).map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(6, 9), uShadow: 0 };
     const down = S.perch > 0 && art.fam.rest ? ease(0, 1, S.perch) * (1 - S.beat) : 0; all.uFan = (art.fam.rest?.fan || 0) * down; all.uRide = (art.fam.rest?.lift || 0) * art.bulk * down;      // rest.fan: how much of the hindwing's spread is pleated away under the forewing; rest.lift: how far the wings ride up over the abdomen, in body units
     const use = (p, extra) => { gl.useProgram(p.p); set(p, all); if (extra) set(p, extra) };
     gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
@@ -342,7 +343,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   }
 
   // ---------- arriving from the meadow, and going back ----------
-  function place(h) { cx = h.x; cy = h.y; fit = h.length / 104; reach = Math.max(44, h.reach || 0) }
+  function place(h) { cx = h.x; cy = h.y; fit = h.length / 104; sway = h.sway ?? 1; reach = Math.max(44, h.reach || 0) }
   async function enter(h) {
     const want = h.species || species; await load(want); if (made !== want || species !== want) return false;      // someone left, or asked for another, before it arrived
     if (over) { near = null; auto = false; resize(); place(h.screen) }

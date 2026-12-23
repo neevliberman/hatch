@@ -10,7 +10,7 @@ import { type Point, xOf, zOf } from '../rules/space.ts';
 import { $, make, say } from './dom.ts';
 import { thumbnail } from './thumbnail.ts';
 
-const SHEETS = ['find', 'cast', 'page', 'about'] as const;
+const SHEETS = ['find', 'cast', 'page', 'proof', 'about'] as const;
 type Name = (typeof SHEETS)[number];
 const sheet = () => $<HTMLDialogElement>('sheet');
 

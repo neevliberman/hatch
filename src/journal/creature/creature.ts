@@ -8,6 +8,7 @@ import type { Insect } from '../meadow/insect.ts';
 import type { Exo, Resting } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
+import { openProof } from '../ui/proof.ts';
 import { SIZES } from './sizes.ts';
 
 /** By species line in the cast: its folder, and whose specimen it was drawn from. An animal that did not pass its accuracy check
@@ -40,6 +41,18 @@ export interface Meadowside {
   letGo(): void;
   /** `deep` has changed */
   dived(deep: boolean): void;
+}
+
+/** A finger that lands on a button but goes on to drag or pinch means the insect under it: from then on it is the canvas's. */
+function handOver(button: HTMLElement, canvas: HTMLCanvasElement): void {
+  let from: PointerEvent | null = null;
+  button.onpointerdown = (e) => (from = e);
+  button.onpointermove = (e) => {
+    if (!from || e.pointerId !== from.pointerId || Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < 9) return;
+    from = null;
+    canvas.dispatchEvent(new PointerEvent('pointerdown', e)); // it takes hold of the finger itself
+  };
+  button.onpointerup = button.onpointercancel = () => (from = null);
 }
 
 export class Creature {
@@ -166,7 +179,7 @@ export class Creature {
     const fits = Math.min(1, width / 2 / half, (bottom - top) / 2 / half);
     const k = 1 + (fits - 1) * awake;
     const low = Math.max(at.y, Math.min(top + half * fits, bottom - half * fits));
-    return { x: at.x, y: at.y + (low - at.y) * awake, length: length * k, reach: half * k };
+    return { x: at.x, y: at.y + (low - at.y) * awake, length: length * k, reach: half * k, sway: SIZES[0]! / BODIES.get(b.s)!.size };
   }
 
   private measure(): void {
@@ -201,7 +214,10 @@ export class Creature {
       exo.place(this.resting(b));
       exo.draw();
       const root = this.host!.shadowRoot!;
-      root.getElementById('credit')!.textContent = `Drawn from ${body.credit}`;
+      const credit = root.getElementById('credit')!;
+      credit.textContent = `Drawn from ${body.credit}`;
+      credit.onclick = () => void openProof(b.sp.name, body.folder);
+      handOver(credit, root.querySelector('canvas')!);
       this.awake = null;
       this.go('in');
     } catch (e) {

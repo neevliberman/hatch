@@ -1,0 +1,172 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124039, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390286",
+  "date": "2002-06-22",
+  "place": "Dixon Springs State Park, Ghost Dance Canyon Trail, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record indeterminate; no source found for a mark that separates the sexes.",
+ "form": "Usual form",
+ "living": [
+  "https://www.inaturalist.org/observations/225795613",
+  "https://www.inaturalist.org/observations/37985257",
+  "https://www.inaturalist.org/observations/150253062",
+  "https://www.inaturalist.org/observations/162961148",
+  "https://www.inaturalist.org/observations/278454732",
+  "https://www.inaturalist.org/observations/122870512",
+  "https://www.inaturalist.org/observations/152850245",
+  "https://www.inaturalist.org/observations/165612472",
+  "https://www.inaturalist.org/observations/28092054",
+  "https://www.inaturalist.org/observations/83983731",
+  "https://www.inaturalist.org/observations/289511560",
+  "https://www.inaturalist.org/observations/62163443",
+  "https://www.inaturalist.org/observations/376376703",
+  "https://www.inaturalist.org/observations/379801766",
+  "https://www.inaturalist.org/observations/218812116",
+  "https://www.inaturalist.org/observations/224760838",
+  "https://www.inaturalist.org/observations/14073095"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "estimated",
+   "links": [
+    "https://archive.org/download/biostor-243401/biostor-243401.pdf",
+    "https://doi.org/10.1016/j.asd.2008.08.003"
+   ]
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://bugguide.net/node/view/611762"
+   ]
+  },
+  {
+   "what": "eye pattern",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://bugguide.net/node/view/611762"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ],
+   "alive": "Lethini 2/5 to nearly 1/2; Maniolini over 2/5 and under 1/2; Euptychiini about 2/5"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ]
+  },
+  {
+   "what": "palp hairs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male foot a single piece in Maniolini and Euptychiini, 1-3 joints in Lethe; female 1-2 joints in Cercyonis, 5 with spines in Lethe"
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated"
+  },
+  {
+   "what": "swollen veins",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "ec2b9ed117cbcd69"
+}

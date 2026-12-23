@@ -812,7 +812,14 @@ body.close #say {
   font-size: 15px;
   color: #a3410f;
 }
-#page h3 {
+#proof .links a {
+  display: inline-block;
+  min-width: 30px;
+  padding: 5px 8px;
+  text-align: center;
+}
+#page h3,
+#proof h3 {
   font:
     400 24px/1.1 'Instrument Serif',
     Georgia,

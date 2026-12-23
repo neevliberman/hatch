@@ -1,0 +1,164 @@
+{
+ "specimen": {
+  "credit": "Entomological Collection, ETH Zürich, AZ12-1113, CC BY",
+  "record": "https://www.gbif.org/occurrence/5761523334",
+  "date": "2009-07-01/2009-07-31",
+  "place": "Oak Ridge, Tennessee"
+ },
+ "sex": "female",
+ "sexFrom": "Record says female. The source says males have the more sensitive antennae but gives no measured difference; compare m6 (broad) with f3 and f5 (narrow).",
+ "form": "Usual form",
+ "living": [
+  "https://www.inaturalist.org/observations/230210617",
+  "https://www.inaturalist.org/observations/220353435",
+  "https://www.inaturalist.org/observations/124129403",
+  "https://www.inaturalist.org/observations/164534809",
+  "https://www.inaturalist.org/observations/168916035",
+  "https://www.inaturalist.org/observations/314258606",
+  "https://www.inaturalist.org/observations/49664795",
+  "https://www.inaturalist.org/observations/96423093",
+  "https://www.inaturalist.org/observations/328235141",
+  "https://www.inaturalist.org/observations/226275434",
+  "https://www.inaturalist.org/observations/33927799",
+  "https://www.inaturalist.org/observations/219015229",
+  "https://www.inaturalist.org/observations/28529850",
+  "https://www.inaturalist.org/observations/262647009",
+  "https://www.inaturalist.org/observations/287076585",
+  "https://www.inaturalist.org/observations/228053981",
+  "https://www.inaturalist.org/observations/291791107",
+  "https://www.inaturalist.org/observations/340888707",
+  "https://www.inaturalist.org/observations/226275434",
+  "https://www.inaturalist.org/observations/51692950",
+  "https://www.inaturalist.org/observations/21068537",
+  "https://www.inaturalist.org/observations/286912721",
+  "https://www.inaturalist.org/observations/82077729",
+  "https://www.inaturalist.org/observations/315800872",
+  "https://www.inaturalist.org/observations/217348273",
+  "https://www.inaturalist.org/observations/86938457",
+  "https://www.inaturalist.org/observations/53682893"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm",
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://www.zobodat.at/pdf/Galathea_12_Supp_0027-0051.pdf"
+   ]
+  },
+  {
+   "what": "antenna comb",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf",
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12381587"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  }
+ ],
+ "notes": [
+  "Abdomen bands are thin white lines on red with no dark edging (upper abdomen)",
+  "White collar thin and greyish (behind head, from above)",
+  "Chest all red (chest sides below)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "125ed4f34d2eee73"
+}

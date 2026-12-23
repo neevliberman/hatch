@@ -1,0 +1,163 @@
+{
+ "specimen": {
+  "credit": "Entomological Collection, ETH Zürich, AZ12-0270, CC BY",
+  "record": "https://www.gbif.org/occurrence/5761397324",
+  "date": "2009-07-01/2009-07-31",
+  "place": "Oak Ridge, Tennessee"
+ },
+ "sex": "male",
+ "sexFrom": "Record says male.",
+ "form": "Usual form, forewing spots partly worn at the edge",
+ "living": [
+  "https://www.inaturalist.org/observations/257983867",
+  "https://www.inaturalist.org/observations/27820566",
+  "https://www.inaturalist.org/observations/128984082",
+  "https://www.inaturalist.org/observations/258331909",
+  "https://www.inaturalist.org/observations/232814534",
+  "https://www.inaturalist.org/observations/80956725",
+  "https://www.inaturalist.org/observations/82526189",
+  "https://www.inaturalist.org/observations/41117497",
+  "https://www.inaturalist.org/observations/58686785",
+  "https://www.inaturalist.org/observations/84190861",
+  "https://www.inaturalist.org/observations/83471137",
+  "https://www.inaturalist.org/observations/3814520",
+  "https://www.inaturalist.org/observations/132219639",
+  "https://www.inaturalist.org/observations/226189555",
+  "https://www.inaturalist.org/observations/147806028",
+  "https://www.inaturalist.org/observations/9262875",
+  "https://www.inaturalist.org/observations/27500169",
+  "https://www.inaturalist.org/observations/28317592",
+  "https://www.inaturalist.org/observations/188078824",
+  "https://www.inaturalist.org/observations/84190861",
+  "https://www.inaturalist.org/observations/291385389",
+  "https://www.inaturalist.org/observations/83471137",
+  "https://www.inaturalist.org/observations/315251301",
+  "https://www.inaturalist.org/observations/176510302",
+  "https://www.inaturalist.org/observations/130445293",
+  "https://www.inaturalist.org/observations/121735426",
+  "https://www.inaturalist.org/observations/124872030"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "blue flash of the body",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN1043/pdf",
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://en.wikipedia.org/wiki/Giant_leopard_moth"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/ctenucha/ctenucha-virginica/",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/pyrrharctia/pyrrharctia-isabella/"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  }
+ ],
+ "notes": [
+  "most forewing marks small and solid, few open rings (forewing upperside, inner two thirds)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "455416ea624ef29b"
+}

@@ -400,6 +400,10 @@ const checks = {
     await until(page, 'a tap goes closer', () => document.body.classList.contains('deep') && history.state.deep);
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${out}/deep.png` });
+    await page.locator('#credit').click();
+    await until(page, 'what it was drawn from', () => document.querySelectorAll('#proof-l h3').length > 3 && /Field Museum/.test(document.getElementById('proof-l').textContent));
+    await page.goBack();
+    await until(page, 'Back closes the sheet, and only that', () => !document.getElementById('sheet').open && document.body.classList.contains('deep') && history.state.deep);
     await page.locator('#back').click();
     await until(page, 'back to the whole animal', () => !document.body.classList.contains('deep') && !history.state.deep && window.journal.store.get().insect !== null);
     await alive(page);

@@ -487,7 +487,11 @@ async function start(): Promise<void> {
     }
     takeOver();
     clearTimeout(saving);
-    if ($<HTMLDialogElement>('sheet').open) closeSheet(); // it was about the page we are leaving
+    if ($<HTMLDialogElement>('sheet').open) {
+      closeSheet(); // it was about the page we are leaving
+      // over an insect that fills the screen, the sheet is the step that Back undoes
+      if (creature.deep && entry().meadow && !entry().deep) return history.pushState({ meadow: true, stepped: true, deep: true } satisfies Entry, '', link());
+    }
     if (entry().meadow && creature.back()) return; // a second quick press is already at the map's entry, and goes there
     if (entry().deep) return stepBack(); // Forward, to a close look long since over
     const to = fromLink(location.search, slugs);

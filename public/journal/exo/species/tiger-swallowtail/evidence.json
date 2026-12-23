@@ -1,0 +1,190 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124000, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390283",
+  "date": "2001-07-27",
+  "place": "Alto Pass, Broken Wheel Ranch, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "The museum record says male, and the hindwing above lacks the female's blue.",
+ "form": "Yellow male, summer",
+ "living": [
+  "https://www.inaturalist.org/observations/178450026",
+  "https://www.inaturalist.org/observations/178636500",
+  "https://www.inaturalist.org/observations/7000565",
+  "https://www.inaturalist.org/observations/240616598",
+  "https://www.inaturalist.org/observations/28360028",
+  "https://www.inaturalist.org/observations/98670512",
+  "https://www.inaturalist.org/observations/302941127",
+  "https://www.inaturalist.org/observations/306578354",
+  "https://www.inaturalist.org/observations/7365740",
+  "https://www.inaturalist.org/observations/215622818",
+  "https://www.inaturalist.org/observations/270777987",
+  "https://www.inaturalist.org/observations/305257096",
+  "https://www.inaturalist.org/observations/179690936",
+  "https://www.inaturalist.org/observations/26817226",
+  "https://www.inaturalist.org/observations/57077705",
+  "https://www.inaturalist.org/observations/16083012",
+  "https://www.inaturalist.org/observations/127704560",
+  "https://www.inaturalist.org/observations/55272241",
+  "https://www.inaturalist.org/observations/178450026",
+  "https://www.inaturalist.org/observations/178636500",
+  "https://www.inaturalist.org/observations/7000565",
+  "https://www.inaturalist.org/observations/285495781",
+  "https://www.inaturalist.org/observations/54815250",
+  "https://www.inaturalist.org/observations/131774758",
+  "https://www.inaturalist.org/observations/6007449",
+  "https://www.inaturalist.org/observations/388823491",
+  "https://www.inaturalist.org/observations/14485669"
+ ],
+ "parts": [
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm",
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "eye shine",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1098/rspb.2005.3369"
+   ],
+   "alive": "no mirror layer: tapetum absent in swallowtails"
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/7000565"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1016/j.jinsphys.2008.11.006"
+   ]
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00359-014-0901-7",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4657377"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "tongue width",
+   "basis": "simplified",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ],
+   "alive": "tiger: two halves of .167 mm, about .33 mm, tapering to about .27"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043169/table/RSIF20130336TB2"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/papilion.htm"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "07706a79a96e7a79"
+}

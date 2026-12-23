@@ -1,0 +1,191 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124008, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346412",
+  "date": "2004-06-04",
+  "place": "Westville, Forest Glen Preserve, Illinois"
+ },
+ "sex": "female",
+ "sexFrom": "Not on the record. Forewing about 4.7 cm measured by me on the scale bar (females 4.2 to 4.7, males 3.5 to 4.0) and the inner half of both wings heavily blackened, a female mark. 4 June is early for a female but MDC gives flight from mid-May, males two to three weeks ahead.",
+ "form": "Eastern female, fresh",
+ "living": [
+  "https://www.inaturalist.org/observations/329643791",
+  "https://www.inaturalist.org/observations/121292015",
+  "https://www.inaturalist.org/observations/118945824",
+  "https://www.inaturalist.org/observations/379106539",
+  "https://www.inaturalist.org/observations/84740795",
+  "https://www.inaturalist.org/observations/329131022",
+  "https://www.inaturalist.org/observations/382562605",
+  "https://www.inaturalist.org/observations/383523249",
+  "https://www.inaturalist.org/observations/370053523",
+  "https://www.inaturalist.org/observations/327319299",
+  "https://www.inaturalist.org/observations/56982696",
+  "https://www.inaturalist.org/observations/239548572",
+  "https://www.inaturalist.org/observations/93057563",
+  "https://www.inaturalist.org/observations/404512575",
+  "https://www.inaturalist.org/observations/382759286",
+  "https://www.inaturalist.org/observations/383329479",
+  "https://www.inaturalist.org/observations/311095930",
+  "https://www.inaturalist.org/observations/383927884",
+  "https://www.inaturalist.org/observations/220817514",
+  "https://www.inaturalist.org/observations/87741339",
+  "https://www.inaturalist.org/observations/289879782",
+  "https://www.inaturalist.org/observations/13383719",
+  "https://www.inaturalist.org/observations/217778105",
+  "https://www.inaturalist.org/observations/375105261",
+  "https://www.inaturalist.org/observations/172339286",
+  "https://www.inaturalist.org/observations/64183743",
+  "https://www.inaturalist.org/observations/224905515"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "estimated",
+   "links": [
+    "https://archive.org/download/biostor-243401/biostor-243401.pdf",
+    "https://doi.org/10.1016/j.asd.2008.08.003"
+   ]
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm",
+    "https://www.delta-intkey.com/britin/pap/www/boloria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/issoria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://zenodo.org/records/5352660/files/source.pdf"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "4153b3cb690e7312"
+}

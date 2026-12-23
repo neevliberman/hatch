@@ -1,11 +1,14 @@
 // Copy a new version of Exo, the 3D creature, into Hatch: node scripts/take-exo.mjs <folder with exo.js and species/>
 // Its code goes where Vite can bundle it, its data where the page can fetch it, one species at a time. Nothing is edited on the
 // way, so the next version is the same command again.
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const from = process.argv[2];
 if (!from) throw new Error('usage: node scripts/take-exo.mjs <exo folder>');
+// its own check first: every species compared with living ones, and not redrawn since
+execFileSync('python3', ['check_evidence.py'], { cwd: from, stdio: 'inherit' });
 const code = 'src/journal/creature/exo';
 const data = 'public/journal/exo';
 mkdirSync(code, { recursive: true });

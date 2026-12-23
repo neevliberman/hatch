@@ -1,0 +1,153 @@
+{
+ "specimen": {
+  "credit": "Luther Entomological Research Collection, LCDI-LERC-10451, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/3097761326",
+  "date": "2018-06-24",
+  "place": "Hickory Ridge Woods, Iowa"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank. Living adults marked male (m2, m7) have visibly broader feathered antennae than ones marked female (f2, f5), and the specimen's look narrow; no source found for the sex difference, so left unknown.",
+ "form": "One colour form; the specimen has browned, so its colours come from living moths",
+ "living": [
+  "https://www.inaturalist.org/observations/125025189",
+  "https://www.inaturalist.org/observations/293743017",
+  "https://www.inaturalist.org/observations/220978204",
+  "https://www.inaturalist.org/observations/372631001",
+  "https://www.inaturalist.org/observations/84327714",
+  "https://www.inaturalist.org/observations/29921277",
+  "https://www.inaturalist.org/observations/375816923",
+  "https://www.inaturalist.org/observations/223667193",
+  "https://www.inaturalist.org/observations/171059542",
+  "https://www.inaturalist.org/observations/227028119",
+  "https://www.inaturalist.org/observations/370678567",
+  "https://www.inaturalist.org/observations/17677662",
+  "https://www.inaturalist.org/observations/376658611",
+  "https://www.inaturalist.org/observations/378128019",
+  "https://www.inaturalist.org/observations/231957876",
+  "https://www.inaturalist.org/observations/27851522",
+  "https://www.inaturalist.org/observations/146724889",
+  "https://www.inaturalist.org/observations/82046664",
+  "https://www.inaturalist.org/observations/183460723",
+  "https://www.inaturalist.org/observations/294392785",
+  "https://www.inaturalist.org/observations/148133845",
+  "https://www.inaturalist.org/observations/171817475",
+  "https://www.inaturalist.org/observations/82951953",
+  "https://www.inaturalist.org/observations/317272228",
+  "https://www.inaturalist.org/observations/83069077",
+  "https://www.inaturalist.org/observations/289627995",
+  "https://www.inaturalist.org/observations/51331738"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "blue flash of the body",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN1043/pdf",
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/ctenucha/ctenucha-virginica/",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/pyrrharctia/pyrrharctia-isabella/"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "9a3e905334b6fa09"
+}

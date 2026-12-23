@@ -74,12 +74,29 @@
     border-width: 0 1.6px 1.6px;
     filter: drop-shadow(0 0 2px var(--halo));
   }
-  small {
+  #credit {
     display: block;
-    font-size: 15px;
-    margin-top: 12px;
+    margin: 4px auto 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.1;
+    color: inherit;
+    text-shadow: inherit;
+    text-decoration: underline dashed 1px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    touch-action: none;
+    visibility: hidden;
+  }
+  #bar.on #credit {
+    visibility: visible;
+    pointer-events: auto;
   }
 </style>
 <canvas id="c" role="img" tabindex="0"></canvas>
 <div id="hint" aria-live="polite"></div>
-<div id="bar"><span id="len"></span><i id="rule"></i><small id="credit"></small></div>
+<div id="bar"><span id="len"></span><i id="rule"></i><button id="credit"></button></div>

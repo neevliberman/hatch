@@ -106,7 +106,10 @@ in vec2 vF,vUV; in vec3 vN,vW,vT; out vec4 o;
 uniform sampler2D uPat,uTint; uniform int uK; uniform vec3 uEye,uSun; uniform float uPx,uInk,uDraw,uGlow,uTime,uWild,uToned,uHue,uRoot;   // uRoot: how dark the wing's root is hatched
       // uHue 1: lift the photo's colours without letting blue fade to grey. uWild 1: colours come straight from the traced photo; 0: the monarch's own hand-mixed inks
 uniform vec3 cPaper,cInk,cLead; uniform float uThin; uniform vec4 uShine; uniform float uSmoke;      // uShine: colour made by the shape of the scales, flashing where the light bounces to you; uSmoke: how much dark ground flashes too. wings with bare, see-through membrane: 1 draws their solid parts, 2 the clear ones
-const float ROW=.088, WID=.066; 
+uniform vec2 uTile; uniform float uPits; // uTile: how far apart the wing scales' rows are, and how wide a scale is, mm
+#define ROW uTile.x
+#define WID uTile.y
+ 
 // Photo colours, lifted a little for paper: warm ones and blue ones each keep their own hue.
 vec3 lift(vec3 t,float k){ if(uToned>.5){ float m=max(max(t.r,max(t.g,t.b)),.01); k*=mix(1.22,1.,smoothstep(.12,.5,m)); return min(mix(pow(t,vec3(.80,.82,.86)*k),t*pow(m,.82*k-1.),uHue)*1.10,1.); } return mix(pow(t,vec3(.74,.78,1.02)*k),pow(t,vec3(1.15,.86,.60)*k),smoothstep(0.,.07,t.b-t.r)); }
 vec2 tile(vec2 uv,float under){ return vec2((uv.x+under)*.5,(uv.y+float(uK))*.5); }
@@ -174,7 +177,7 @@ void main(){
         vec3 tc=texture(uTint,tile(clamp(vUV+toUV*at,.01,.99),under)).rgb; tc=under>.5&&uK==1?pow(tc,vec3(.42,.52,.62)):mix(pow(tc,vec3(.62,.86,1.25)),pow(tc,vec3(1.6,1.84,1.6))*vec3(1.12,1.,.8)+vec3(.13,.02,0.),.42);
         if(uWild>.5) tc=lift(texture(uTint,tile(clamp(vUV+toUV*(at+(vec2(a,b)-.5)*.09),.002,.998),under)).rgb,mix(1.1,.72,uToned));   // neighbours swap colours a little, so spots end in a scatter of scales
         vec3 kc=mix(vec3(.13,.105,.115),vec3(.30,.29,.36),sheen*.55+.20*a);
-        vec3 bc=mix(mix(tc*mix(mix(vec3(.80,.72,.62),vec3(.80,.79,.79),uHue),vec3(1.10,1.13,1.2),a*a*.8+.2*b),vec3(.95,.93,.87)*(.93+.09*a),w),kc,k);
+        vec3 bc=mix(mix(tc*mix(mix(vec3(.80,.72,.62),vec3(.80,.79,.79),max(uHue,smoothstep(.30,.10,tc.r-tc.g))),vec3(1.10,1.13,1.2),a*a*.8+.2*b),vec3(.95,.93,.87)*(.93+.09*a),w),kc,k);
         bc=1.-(1.-bc)*(1.-uShine.rgb*flash*(.45+.6*b));
         bc=mix(mix(cPaper,cLead,.10+.55*k+.1*a),bc,ink);
         float rd=smoothstep(3.,9.,WID/26.*pxmm), rb=smoothstep(1.6,4.,WID/9.*pxmm)*(1.-rd);
@@ -192,7 +195,7 @@ void main(){
   if(uThin>.5){
     float a=mix(1.,solid,ink); if((a>.93)==(uThin>1.5)) discard;
     float fold=vn(vec2(vF.x*1.6,vF.y*.35)), glint=pow(max(dot(N,H),0.),24.)*(.35+.9*fold);       // the membrane itself: a faint cool film that catches the light in long streaks along the veins
-    vec2 pit=fract(vF/vec2(.105,.075)+vec2(.5*mod(floor(vF.y/.075),2.),0.))-.5; float dots=smoothstep(.16,.10,length(pit*vec2(1.2,1.)))*smoothstep(3.,9.,.075/max(max(gx,gy),1e-7)/uPx);      // up close, the empty sockets its scales fell from
+    vec2 pit=fract(vF/(vec2(1.4,1.)*uPits)+vec2(.5*mod(floor(vF.y/uPits),2.),0.))-.5; float dots=smoothstep(.16,.10,length(pit*vec2(1.2,1.)))*smoothstep(3.,9.,uPits/max(max(gx,gy),1e-7)/uPx);      // up close, the empty sockets its scales fell from
     float film=clamp(.10+.10*shade+.55*glint+.35*sheen,0.,.8); vec3 fc=mix(vec3(.66,.72,.80),vec3(.95,.97,1.),clamp(glint*1.6+sheen,0.,1.)); fc=mix(fc,vec3(.42,.36,.33),dots*.7); film=max(film,dots*.55);
     o=vec4(mix(fc,col,smoothstep(0.,.35,a)),max(a,film*ink)); return;
   }
@@ -228,21 +231,23 @@ void main(){
   ca.z-=uLay*ca.w*.00022; vS=vec4(aS.x*pad,aS.y,aS.z,aS.w); vShade=aK.y; vOwn=vec4(0.); if(aK.y<0.){ float q=-1.-aK.y; vOwn=vec4(floor(q/1024.),mod(floor(q/32.),32.),mod(q,32.),31.)/31.; vShade=1.; } vLen=aS.z; gl_Position=ca;
 }`.replace('void main(){','uniform float uRise; float k_lift(int k){ return k==1?uRise:0.; }\nvoid main(){');
 export const penFS = HEAD+KIT+SCALES+`
-in vec4 vS,vR; in float vHalf,vShade,vLen; in vec3 vW; flat in float vMm; flat in vec4 vOwn; out vec4 o; uniform float uInk,uDraw,uPx,uAlpha,uSkin,uBody; uniform vec3 cInk,cLead,cPaper,uSun,uPale,uTone[7],uTip,uPlume; uniform float uToned,uRings; uniform vec4 uBand; uniform vec2 uLook;   // uRings: pale rings on the antenna shaft, when counted on the specimen (the feet are ringed too). tones: eye, antenna, its rings, its club, palp above, palp below, leg. uLook.x: how much of them a limb shows from afar
+in vec4 vS,vR; in float vHalf,vShade,vLen; in vec3 vW; flat in float vMm; flat in vec4 vOwn; out vec4 o; uniform float uInk,uDraw,uPx,uAlpha,uSkin,uBody; uniform vec3 cInk,cLead,cPaper,uSun,uPale,uTone[7],uTip,uPlume; uniform float uToned,uRings; uniform vec4 uAnt;   // uAnt: joints in the antenna; 1 grooved beneath, 2 with the milkweed butterflies' paired hollows too; 1 scaled above; where the tip's own colour begins, of 42
+ uniform vec4 uBand; uniform vec2 uLook;   // uRings: pale rings on the antenna shaft, when counted on the specimen (the feet are ringed too). tones: eye, antenna, its rings, its club, palp above, palp below, leg. uLook.x: how much of them a limb shows from afar
 // Limbs up close. x: across, -1..1. s: mm along. ang: angle around the limb, 0 = its upper side. All sizes in mm.
 vec3 limb(int kind,float x,float s,float len,float ang,float r,vec3 N,float mm,out float bite){
   float lit=dot(N,uSun),day=clamp(lit*.8+.3,0.,1.),sp=pow(max(dot(N,normalize(uSun+vec3(0,0,1))),0.),14.),u=ang*r; bite=0.;
   vec3 ink=cInk*.8,c; vec2 id,f; float e,sh;
   if(kind==2||kind==8){                                   // antenna: scape, pedicel and 40 bare segments, the last ten swelling into the club
-    float at=s/len,q=at*42.,k=uRings<.5?q:at<.8?at/.8*uRings:uRings+(at-.8)*60.,n=floor(k),g=k-n,sl=uRings<.5?len/42.:at<.8?len*.8/uRings:len/60.,club=uRings<.5?smoothstep(30.,34.,q):smoothstep(32.6,34.2,q);
+    float at=s/len,q=at*42.,k=uRings<.5?at*uAnt.x:at<.8?at/.8*uRings:uRings+(at-.8)*60.,n=floor(k),g=k-n,sl=uRings<.5?len/uAnt.x:at<.8?len*.8/uRings:len/60.,club=uRings<.5?smoothstep(30.,34.,q):smoothstep(32.6,34.2,q);
     bite=.11*pow(abs(2.*g-1.),7.); float joint=min(g,1.-g)*sl;
     c=mix(vec3(.115,.095,.10),vec3(.27,.225,.215),day)+.34*sp*vec3(.9,.95,1.);
-    if(uToned>.5){ vec3 b=mix(mix(uTone[1],uTone[2],smoothstep(.42,.30,g)*(1.-club)),uTone[3],club); b=mix(b,uTip,smoothstep(40.6,41.2,q)); c=b*(.50+.62*day)+.12*sp; }
-    float under=abs(abs(ang)-2.67)/.47, groove=smoothstep(1.1,.8,under)*step(.02,g)*(kind==2?1.:0.);      // three ridges frame two pale grooves beneath
+    if(uToned>.5){ vec3 b=mix(mix(uTone[1],uTone[2],smoothstep(.42,.30,g)*(1.-club)),uTone[3],club); b=mix(b,uTip,smoothstep(uAnt.w-.3,uAnt.w+.3,q)); c=b*(.50+.62*day)+.12*sp; }
+    float under=abs(abs(ang)-2.67)/.47, groove=smoothstep(1.1,.8,under)*step(.02,g)*step(.5,uAnt.y);      // three ridges frame two pale grooves beneath
     c=mix(c,vec3(.50,.40,.33)*(.6+.5*day),groove*.8);
-    vec2 so=vec2((abs(ang)-2.67)*r,(g-.55)*sl)/vec2(.30*r,mix(.30*sl,.26*r,club)); float sd=kind==2?length(so):9.;
+    vec2 so=vec2((abs(ang)-2.67)*r,(g-.55)*sl)/vec2(.30*r,mix(.30*sl,.26*r,club)); float sd=uAnt.y>1.5?length(so):9.;
     c=mix(c,vec3(.72,.62,.50)*(.55+.5*day),smoothstep(1.,.85,sd)); c=mix(c,ink,smoothstep(.16,.04,abs(sd-1.))*.8);
-    float hs=.013; if(mm*hs>1.6*uPx){            // the nap: thousands of tiny leaf-like hairs, all leaning toward the tip
+    float top=uAnt.z*smoothstep(1.75,1.45,abs(ang)); if(top>0.&&mm*.03>1.6*uPx){ vec3 b=c*.5; if(shingle(vec2(u/.032,s/.055),1.7,.35,id,f,e,sh)) b=scaleInk(c*(.72+.55*h2(id)),f,id,e,sh,mm*.032/uPx,sp,ink); c=mix(c,b,top*smoothstep(1.6,4.,mm*.03/uPx)); }
+    float hs=.013; if(mm*hs>1.6*uPx&&top<.5){            // the nap: thousands of tiny leaf-like hairs, all leaning toward the tip
       float v=smoothstep(1.6,4.,mm*hs/uPx); vec3 b=c; if(shingle(vec2(u/hs,s/.026),2.,.75,id,f,e,sh)) b=scaleInk(c*(.75+.6*h2(id)),f,id,e,sh,mm*hs/uPx,sp,ink); else b=c*.35;
       vec2 pc=vec2(u,s)/.042,pi_=floor(pc); pc=(fract(pc)-.5-(vec2(h2(pi_),h2(pi_+3.))-.5)*.5)*.042; float pd=length(pc),pr=.0046;   // scent pits
       if(h2(pi_+7.)<mix(.35,.8,club)){ b=mix(b,vec3(.10,.08,.09),smoothstep(pr+.7/mm,pr,pd)); b=mix(b,vec3(.75,.66,.55),smoothstep(.0016,.0006,abs(pd-pr-.0012))*.8); b=mix(b,vec3(.8,.7,.6),smoothstep(.0014,.0008,pd)); }
@@ -279,11 +284,11 @@ void main(){
   vec3 c=mix(cLead,cInk,ink), deep=c;
   if(vShade>1.5){                                // a limb: a pen line from afar, a round, jointed thing up close
     big=smoothstep(1.8,4.5,vHalf/uPx); int kn=int(vShade);
-    if(uLook.x>0.&&kn!=3){ vec3 t=kn==10?uPlume:kn==2||kn==8?mix(mix(uTone[1],uTone[2],.35),mix(uTone[3],uTip,smoothstep(.95,.98,vLen)),smoothstep(.71,.81,vLen)):kn==7?uTone[4]:uTone[6]; c=mix(c,t*.86,uLook.x*ink); }
+    if(uLook.x>0.&&kn!=3){ float nj=uRings<.5?uAnt.x:uRings*1.25; vec3 t=kn==10?uPlume:kn==2||kn==8?mix(mix(uTone[1],uTone[2],mix(.35,smoothstep(.42,.30,fract(vLen*nj)),smoothstep(2.5,4.5,fract(vShade)*100.*uBody*vMm/nj/uPx))),mix(uTone[3],uTip,smoothstep(uAnt.w/42.-.01,uAnt.w/42.+.02,vLen)),smoothstep(.71,.81,vLen)):kn==7?uTone[4]:uTone[6]; c=mix(c,t*.86,uLook.x*ink); }
     if(big>0.){
-      int kind=int(vShade); float len=(vShade-float(kind))*100., x=clamp(vS.x/vHalf,-1.,1.), rr=vHalf/vMm/uBody, bite;
+      int kind=int(vShade); float len=(vShade-float(kind))*100., x=clamp(vS.x/vHalf,-1.,1.), rr=vHalf/vMm, bite;
       vec3 N=normalize(vec3(-vR.y,vR.x,0.)*x+vec3(0,0,sqrt(max(1.-x*x,0.)))); float ang=asin(x)-atan(vR.z,vR.w); ang=atan(sin(ang),cos(ang));
-      deep=limb(kind,x,vLen*len,len,ang,rr,N,vMm*uBody,bite); half_*=1.-bite*big; float g=dot(deep,vec3(.33)); deep=mix(mix(cPaper,cLead,clamp(1.25-g*1.6,0.,1.)*.62),deep,ink);
+      len*=uBody; deep=limb(kind,x,vLen*len,len,ang,rr,N,vMm,bite); half_*=1.-bite*big; float g=dot(deep,vec3(.33)); deep=mix(mix(cPaper,cLead,clamp(1.25-g*1.6,0.,1.)*.62),deep,ink);
     }
   } else {
     vec3 dye=mix(uPale,vOwn.rgb,vOwn.a);
@@ -316,21 +321,24 @@ vec4 coat(vec3 p,float a){
   float l=max(c.r,max(c.g,c.b)); if(uToned>.5) return vec4(min(pow(c,vec3(.78,.83,.92))*1.05,1.),smoothstep(.17,.27,l+(vn(vec2(a*9.,p.z*3.))-.5)*.06));
   return vec4(min(pow(c/max(l,.05),vec3(1.,1.02,1.3))*.97,1.),smoothstep(.40,.56,l+(vn(vec2(a*9.,p.z*3.))-.5)*.12));
 }
+uniform float uLens,uPupils; uniform vec4 uGloss;   // uLens: width of one lens, as a share of the eye. uPupils: dark spots that follow whoever looks, on pale eyes. uGloss: a colour the dark, bluish parts of the body flash
 vec3 iris(vec3 n){ return uLook.y<.5?uTone[0]:uTone[0]*mix(.50,1.,smoothstep(-.35,.35,cos(n.z*3.1416*uLook.y))); }      // plain, or with upright stripes
+// Pale eyes show several dark spots, where the lenses look straight back at you: they move with the viewer, not with the animal.
+float pupils(vec3 N,vec3 V){ vec3 a=normalize(cross(vec3(0,1,0),V)); vec2 q=vec2(dot(N,a),dot(N,cross(V,a)))/.60, S=vec2(1.,1.7320508), g=mod(q+S*.5,S)-S*.5, h=mod(q,S)-S*.5; g=dot(g,g)<dot(h,h)?g:h; return smoothstep(.26,.08,length(g))*smoothstep(1.5,.6,length(q))*(length(q)<.4?1.:.7); }
 // The compound eye: thousands of six-sided lenses. p: position on the eye, flattened without changing areas.
 vec3 eye(vec3 n,vec3 N,vec3 V,float sp,float ink,vec3 far){
   vec2 p=sqrt(2./max(1.+n.x*sign(vO.x),.02))*n.zy; vec2 dx=dFdx(p),dy=dFdy(p); float px=1./max(length(vec2(dx.x,dy.x)),1e-6);
-  const float D=.027; float fp=D*px/uPx, on=smoothstep(2.6,6.,fp); if(on<=0.) return far;
+  float D=uLens; float fp=D*px/uPx, on=smoothstep(2.6,6.,fp); if(on<=0.) return far;
   vec2 g=p/D, S=vec2(1.,1.7320508); vec2 a=mod(g,S)-S*.5,b=mod(g-S*.5,S)-S*.5,q=dot(a,a)<dot(b,b)?a:b,id=floor((g-q)*4.+.5);
   vec2 h=abs(q); float e=.5-max(h.x*.5+h.y*.8660254,h.x), rnd=h2(id*.37+3.), rn2=h2(id*.71+11.);
   mat2 J=mat2(dx,dy); vec2 s2=inverse(J)*q*D; vec3 t=vec3(s2,0.); t.z=-dot(N.xy,t.xy)/max(N.z,.15); float tl=length(t); t/=max(tl,1e-6);
   vec3 L=normalize(N+t*length(q)*1.35); vec3 Hh=normalize(uSun+V);                       // every lens is its own little dome
   float hi=pow(max(dot(L,Hh),0.),70.), soft=max(dot(L,uSun),0.), face=max(dot(N,V),0.);
   vec3 c=mix(vec3(.085,.06,.07),vec3(.36,.235,.20),soft*.75)*(.82+.36*rnd);
-  if(uToned>.5) c=iris(n)*(.42+.75*soft)*(.88+.24*rnd);
+  if(uToned>.5) c=iris(n)*(1.-.7*uPupils*pupils(N,V))*(.42+.75*soft)*(1.+.4*smoothstep(.2,.5,dot(uTone[0],vec3(.33))))*(.88+.24*rnd);
   float shine=(1.-.75*uToned)*smoothstep(.80,.985,face+(rnd-.5)*.10);                                    // a mirror behind each lens throws light back at whoever looks straight in
   vec3 glo=mix(vec3(.86,.36,.12),vec3(.95,.70,.25),rn2); glo=mix(glo,vec3(.62,.15,.13),step(.72,rnd)); c+=glo*shine*.62*smoothstep(.62,.08,length(q));
-  float pupil=smoothstep(.988,.999,face); c*=1.-.72*pupil;
+  float pupil=smoothstep(.988,.999,face); c*=1.-.72*pupil*(1.-uPupils);
   float rimb=pow(1.-face,3.); c+=vec3(.20,.22,.30)*rimb*soft;
   c+=hi*vec3(1.,.97,.92)*.95+.10*smoothstep(.16,.10,length(q-vec2(-.13,.17)))*soft;
   float dra=smoothstep(.05,.02,abs(atan(n.y,n.z)-1.45)*.0+abs(length(p)-1.26))*smoothstep(.35,.7,n.y); c=mix(c,vec3(.60,.50,.42)*(.4+.7*soft),dra*.7);   // the strip along the top edge that reads polarised sky
@@ -353,7 +361,7 @@ void main(){
   L=max(L,C)*step(h1(floor(vC.y*3.))*.4,uDraw);
   vec3 col=mix(cPaper,mix(uToned>.5?ct.rgb*.92+.05:vec3(.40,.36,.39),ct.rgb,W),ink*(1.-mix(.5,.14,uToned)*sp));
   if(uToned>.5&&!isEye){ float nap=vC.x+(vn(vec2(vC.x*1.4,vC.y*.6))-.5)*mix(.35,.16,uFur), h=belly>.5?rule(vC.y+wob,vC.x*3.,g,.55,uPx*3.1,4.):rule(nap,vC.y*2.,g2,.62,uPx*2.9,4.); h*=.55+.6*vn(vec2(vC.x*22.,vC.y*4.)); col=mix(col,ct.rgb*vec3(.60,.54,.48),h*W*ink*.75*step(h1(floor(vC.y*3.))*.4,uDraw)); }   // a pale coat is drawn in its own darker shade, not in ink
-  if(isEye&&uToned>.5) col=mix(col,iris(normalize(vE))*(.75+.45*max(lit,0.)),.85*ink);
+  if(isEye&&uToned>.5) { col=mix(col,iris(normalize(vE))*(1.-.7*uPupils*pupils(N,V))*(1.+.4*smoothstep(.2,.5,dot(uTone[0],vec3(.33))))*(.75+.45*max(lit,0.)),.85*ink); L*=1.-.8*smoothstep(.25,.6,dot(uTone[0],vec3(.33))); }
   if(isEye) col=mix(col,vec3(1.),step(.72,sp)*ink);
   float tooth=vn(gl_FragCoord.xy/uPx*1.3);
   col=mix(col,mix(cLead,cInk,ink),L*mix(.45+.4*tooth,.96,ink));
@@ -378,6 +386,7 @@ void main(){
       float lum=dot(c,vec3(.33)); c=mix(mix(cPaper,cLead,clamp(1.05-lum*1.3,0.,1.)*.75+.08),c,ink); col=mix(col,c,on);
     }
   }
+  if(uGloss.a>0.&&!isEye){ float m=smoothstep(-.01,.06,ct.b-ct.r)*smoothstep(.55,.25,dot(ct.rgb,vec3(.33))); col=mix(col,uGloss.rgb*(.55+.9*sp),m*ink*uGloss.a*pow(max(dot(N,normalize(uSun*.6+V)),0.),3.)); }
   o=vec4(col,1.);
 }`;
 

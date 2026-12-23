@@ -1,0 +1,188 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124031, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390312",
+  "date": "1994-07-12",
+  "place": "Palos Hills Forest Preserve Area, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "male forewing longer than female, but not measured",
+ "form": "One form",
+ "living": [
+  "https://www.inaturalist.org/observations/229674848",
+  "https://www.inaturalist.org/observations/300230769",
+  "https://www.inaturalist.org/observations/170361319",
+  "https://www.inaturalist.org/observations/294965961",
+  "https://www.inaturalist.org/observations/236626167",
+  "https://www.inaturalist.org/observations/179438826",
+  "https://www.inaturalist.org/observations/294311033",
+  "https://www.inaturalist.org/observations/376069754",
+  "https://www.inaturalist.org/observations/230617951",
+  "https://www.inaturalist.org/observations/14011699",
+  "https://www.inaturalist.org/observations/128506827",
+  "https://www.inaturalist.org/observations/384948994",
+  "https://www.inaturalist.org/observations/230194377",
+  "https://www.inaturalist.org/observations/50676833",
+  "https://www.inaturalist.org/observations/167116760",
+  "https://www.inaturalist.org/observations/310073634",
+  "https://www.inaturalist.org/observations/92035171",
+  "https://www.inaturalist.org/observations/131022665",
+  "https://www.inaturalist.org/observations/126518261",
+  "https://www.inaturalist.org/observations/127392322",
+  "https://www.inaturalist.org/observations/51164929",
+  "https://www.inaturalist.org/observations/3847750"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "estimated",
+   "links": [
+    "https://archive.org/download/biostor-243401/biostor-243401.pdf",
+    "https://doi.org/10.1016/j.asd.2008.08.003"
+   ]
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://bugguide.net/node/view/611762"
+   ]
+  },
+  {
+   "what": "eye pattern",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://bugguide.net/node/view/611762",
+    "https://www.inaturalist.org/observations/173150016"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ],
+   "alive": "Lethini 2/5 to nearly 1/2; Maniolini over 2/5 and under 1/2; Euptychiini about 2/5"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ]
+  },
+  {
+   "what": "palp hairs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male foot a single piece in Maniolini and Euptychiini, 1-3 joints in Lethe; female 1-2 joints in Cercyonis, 5 with spines in Lethe"
+  },
+  {
+   "what": "claws",
+   "basis": "estimated"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated"
+  },
+  {
+   "what": "swollen veins",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-104438/biostor-104438.pdf",
+    "https://bugguide.net/node/view/611762"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/173150016",
+    "https://www.inaturalist.org/observations/88962774"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "437b1e04a06744b3"
+}

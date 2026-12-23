@@ -100,6 +100,14 @@ export function creature(F, tones) {
       }
       for (let r = 0; r < ER; r++) for (let k = 0; k < EA; k++) { const q = b + r * (EA + 1) + k; ix.push(q, q + 1, q + EA + 1, q + 1, q + EA + 2, q + EA + 1) }
     }
+    if (F.palp.snout) for (const s of [-1, 1]) { // the two broad palps of a hawkmoth, pressed together
+      const b = v.length / 9, { at, r: R, edge, slope = 0 } = F.palp.snout, N = 24, M = 48;
+      for (let r = 0; r <= N; r++) for (let k = 0; k <= M; k++) {
+        const t = r / N * Math.PI, a = k / M * 2 * Math.PI, u = [Math.sin(t) * Math.sin(a), Math.sin(t) * Math.cos(a), Math.cos(t)], n = u.map((x, i) => x / R[i]), l = Math.hypot(...n), p = u.map((x, i) => (i ? at[i] : s * at[0]) + x * R[i]);
+        push(p, n.map(x => x / l), [Math.PI * s * Math.min(1, Math.max(0, .5 - (u[1] - edge + slope * u[2]) * 5)), p[2], .1 + Math.sin(t) * R[1]]);
+      }
+      for (let r = 0; r < N; r++) for (let k = 0; k < M; k++) { const q = b + r * (M + 1) + k; ix.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1) }
+    }
     return { v: new Float32Array(v), i: new Uint16Array(ix) };
   }
   // Long pale hair along the inner edge of a hindwing. It rides on the wing (part 2), so it is drawn once per side.
@@ -149,14 +157,22 @@ export function creature(F, tones) {
       }
     };
     for (const t of F.tufts) tuft(...t);
-    for (const s of [-1, 1]) for (let k = 0; k < (F.eye.hairs || 0); k++) {      // some eyes are furred: short hairs standing between the lenses
+    for (const s of [-1, 1]) for (let k = 0; k < (F.fine?.eyeHairs ?? F.eye.hairs ?? 0); k++) {      // some eyes are furred: short hairs standing between the lenses
       const r = q => hash(id * 1.71 + q * 5.3); id++; const u = .05 + .9 * r(1), a = r(2) * 6.283, w = Math.sqrt(1 - u * u), n = [s * u, w * Math.cos(a), w * Math.sin(a)], L = .42 * (.6 + .7 * r(3));
       S.add([0, .5, 1].map(t => n.map((x, i) => (i ? 0 : s) * F.eye.at[0] + (i ? F.eye.at[i] : 0) + x * (F.eye.r[i] + L * t) - (i === 2 ? .12 * t * t : 0))), t => .034 * (1 - t) + .008, 0, r(4), 1);
     }
-for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry palps, held up in front of the face
+    // palp.snout: { at, r: middle and radii of the right palp, scales: on each, length, width, rgb above, under: rgb below, edge: where white begins, -1 bottom to 1 top, slope: how far that sinks toward the tip, brow: [rgb, lowest height, foremost z, spread, lowest share of the height] of the pale line that runs on from above the eye }. Replaces the two horn-shaped palps
+    if (F.palp.snout) for (const s of [-1, 1]) for (let k = 0; k < F.palp.snout.scales; k++) {
+      const { at, r: R, length, width, rgb, under, edge, slope = 0, brow } = F.palp.snout, r = q => hash(id * 1.57 + q * 9.1); id++;
+      const c = 1 - 1.5 * r(1), a = r(2) * 6.283, w = Math.sqrt(1 - c * c), u = [w * Math.sin(a), w * Math.cos(a), c], p = u.map((x, i) => (i ? at[i] : s * at[0]) + x * R[i]), g = u.map((x, i) => x / R[i]), l = Math.hypot(...g), n = g.map(x => x / l);
+      if (p[0] * s < -.03 || Math.hypot(...p.map((x, i) => ((i ? x : x * s) - F.eye.at[i]) / F.eye.r[i])) < 1.03) continue;
+      const L = length * (.6 + .7 * r(3)), f = Math.max(0, n[2]) ** 2, h = .85 * n[2] - f * n[1], d = n.map((x, i) => [0, -f, .85][i] - x * h + x * .22 + (r(4 + i) - .5) * .3), low = u[1] < edge - slope * u[2] + (r(8) - .5) * .05, line = brow && !low && p[2] < brow[2] + (r(9) - .5) * .3 && u[0] * s > brow[1] + (p[2] - at[2]) * brow[3] && u[1] > brow[4], shade = (.9 + .2 * r(7)) * (line ? 1 : p[0] * s < (low ? .05 : .13) ? .8 : 1);
+      S.add([0, .35, .7, 1].map(t => p.map((x, i) => x + n[i] * .015 + d[i] * L * t - n[i] * L * .12 * t * t)), t => width * (1 - t * t * .8), 0, r(10), own((low ? under : line ? brow[0] : rgb).map(x => x / 255 * shade)));
+    }
+for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); k++) { // the furry palps, held up in front of the face
       const r = q => hash(id * 2.11 + q * 7.9); id++; const c = palpAt(s, r(1)), a = r(2) * 6.28, pts = [];
       const d = [Math.cos(a) * .5 + s * .25, .75, Math.sin(a) * .4 + .45], L = (.45 + .6 * r(3)) * F.palp.hair;
-      for (let j = 0; j <= 3; j++) pts.push(c.map((x, i) => x + d[i] * L * j / 3)); S.add(pts, t => (.085 * (1 - t) + .02) * (.4 + .6 * F.palp.hair), 0, r(4), F.palp.pale ? 1 : 0);
+      for (let j = 0; j <= 3; j++) pts.push(c.map((x, i) => x + d[i] * L * j / 3)); S.add(pts, t => (.085 * (1 - t) + .02) * Math.min(1.3, .4 + .6 * F.palp.hair), 0, r(4), F.palp.pale ? 1 : 0);
     }
     return S;
   }
@@ -166,7 +182,7 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
   const LEGS = [ // hip, then knee / ankle / toe: tucked in flight, and standing. A monarch walks on four legs; the front pair is tiny and held up.
     { hip: [1.2, -2.3, .9], fly: [[2.4, -4.2, -1.6], [2.2, -3.5, -6.6], [1.9, -3.3, -9.4]], stand: [[4.6, -1.9, 4.2], [4.7, -6.3, 5.8], [4.1, -8.3, 6.3]] },
     { hip: [1.1, -2.2, -1.6], fly: [[2.0, -4.0, -5.2], [1.6, -2.9, -10.4], [1.4, -2.8, -13.4]], stand: [[4.4, -1.6, -5.0], [4.9, -6.2, -6.6], [4.3, -8.3, -7.6]] }];
-// Limbs are ribbons that the pen shader rounds into tubes. It needs the kind and the length: 2 antenna, 3 proboscis, 4 leg, 5 foot, 6 dark palp, 7 pale palp, 8 antenna without the milkweed butterflies' paired hollows.
+// Limbs are ribbons that the pen shader rounds into tubes. It needs the kind and the length: 2 and 8 antenna, 3 proboscis, 4 leg, 5 foot, 6 dark palp, 7 pale palp, 9 rim of the eye, 10 feathered branch.
   const tube = (kind, pts) => { let l = 0; for (let k = 1; k < pts.length; k++) l += Math.hypot(...pts[k].map((x, i) => x - pts[k - 1][i])); return kind + Math.min(.99, l / 100) };
   const FRONT = { hip: [1.0, -2.0, 2.9], fly: [[1.9, -3.7, 4.3], [1.7, -3.4, .6], [1.6, -3.3, -1.8]], stand: [[3.3, -2.0, 6.4], [3.5, -6.4, 8.8], [3.0, -8.3, 9.9]] };   // full-sized in most families
   // A moth's feathered antenna. antenna.plume: { segments, pairs: 2 when every segment carries two pairs of branches (quadripectinate) or 1, length: [[along the shaft 0..1, body units], ...],
@@ -194,7 +210,7 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
     const B = st.bulk || 1, hug = !F.hug ? p => p : p => {
       const t = Math.max(-3.6 / B - p[2], 0), a = (st.wag || 0) * Math.min(t * B / 9, 1.6), [rx, ry, cy] = ring(Math.min(7, Math.max(-23, p[2]))), y = cy - t * Math.sin(a), e = Math.hypot(p[0] / (rx + F.hug), (p[1] - y) / (ry + F.hug));
       return e < 1 && p[1] < y ? [p[0] / e, y + (p[1] - y) / e, p[2]] : p };
-    const limb = (kind, pts, w, sd) => { if (kind === 4 || kind === 5) pts = pts.map(hug); return S.add(pts, w, 3, sd, tube(kind, pts)) };
+    const limb = (kind, pts, w, sd) => { if (kind === 4 || kind === 5 || kind === 10 && F.fine?.thigh) pts = pts.map(hug); return S.add(pts, w, 3, sd, tube(kind, pts)) };
     for (const s of [-1, 1]) {
       const m = p => [p[0] * s, p[1], p[2]];
       (six ? [...LEGS, FRONT] : LEGS).forEach((L0, k) => {
@@ -202,14 +218,14 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
         const dz = F.legs.move?.[(k + 1) % 3] || 0, mv = (p, f = 1) => [p[0] * big, p[1] * big, (p[2] + dz * f) * big], L = { hip: mv(L0.hip), fly: L0.fly.map(p => mv(p)), stand: L0.stand.map((p, j) => mv(p, .6 - .3 * j)) };
         const g = st.stand, q = [0, 1, 2].map(j => mix3(L.fly[j], L.stand[j], g)); const tr = st.tremble * Math.sin(st.t * 31 + k * 2 + s) * .1; q[2][0] += tr;
         const [hip, kn, an, toe] = [L.hip, ...q].map(p => hug(m(p))), sd = .1 * k + .3 * (s + 1);
-        limb(4, bez(hip, mix3(hip, kn, .3), mix3(hip, kn, .7).map((x, i) => i === 1 ? x + .25 : x), kn, 8 * fine), t => thick * .50 * (.55 + .7 * Math.sin(Math.PI * (t * .75 + .15))), sd + .11);
+        limb(k === 2 && F.fine?.thigh ? 10 : 4, bez(hip, mix3(hip, kn, .3), mix3(hip, kn, .7).map((x, i) => i === 1 ? x + .25 : x), kn, 8 * fine), t => thick * .50 * (.55 + .7 * Math.sin(Math.PI * (t * .75 + .15))), sd + .11);
         limb(4, bez(kn, mix3(kn, an, .33), mix3(kn, an, .66), an, 8 * fine), t => thick * lerp(.36, .22, t), sd + .12);
         limb(fused ? 4 : 5, bez(an, mix3(an, toe, .33), mix3(an, toe, .66), toe, 6 * fine), t => thick * lerp(.24, .17, t) * Math.min(1, ((1 - t) * 14 + .15) ** .5), sd + .13);
         // spines: two rows down the shin, pairs under the foot, and a pair of hooked claws
         const spine = (a, b, t, l, w, i) => { const c = mix3(a, b, t), e = i % 2 ? 1 : -1, d = mix3(a, b, t + .001).map((x, j) => (x - c[j]) * 1000), n = Math.hypot(...d); S.add([0, .5, 1].map(u => [c[0] + (e * .8 * u) * l + d[0] / n * l * u * (.4 + .5 * u), c[1] - .45 * l * u + d[1] / n * l * u * (.4 + .5 * u), c[2] + d[2] / n * l * u * (.4 + .5 * u)]), u => w * (1 - u) + .01, 3, sd + i * .013) };
         for (let j = 0; j < (near ? 22 : 7); j++) spine(kn, an, near ? .06 + j * .042 : .15 + j * .12, .42, .055, j);
         if (k === 2 && F.legs.epiphysis) { const c = mix3(kn, an, .42), d = mix3(kn, an, .74); limb(4, [c, [(c[0] + d[0]) / 2 - s * .16, (c[1] + d[1]) / 2 - .10, (c[2] + d[2]) / 2 + .12], d], t => .20 * Math.sin(Math.PI * (t * .85 + .1)), sd + .15) }   // the flap a swallowtail combs its antennae with
-        const sp = k === 1 ? F.legs.spurs : k === 0 ? F.legs.midspurs || 0 : 0;
+        const sp = k === 1 ? F.fine?.spurs?.[1] ?? F.legs.spurs : k === 0 ? F.fine?.spurs?.[0] ?? F.legs.midspurs ?? 0 : 0;
         for (let e = 0; e < sp; e++) { const c = mix3(kn, an, e < 2 ? .97 : .62), x = (e % 2 ? 1 : -1); S.add([c, [c[0] + x * .22, c[1] - .28, c[2] - .30], [c[0] + x * .30, c[1] - .50, c[2] - .72]], u => .13 * (1 - u * .8), 3, sd + .16 + e * .01) }
         if (near) for (let j = 0; j < 22; j++) spine(an, toe, .04 + j * .043, .17, .032, j);
         if (coat && (!coat.on || coat.on.includes(k))) for (let j = 0, N = coat.hairs * (near ? 1 : .5); j < N; j++) {      // shaggy thighs and shins
@@ -221,7 +237,9 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
         if (F.legs.split) for (const e of [-1, 1]) S.add([0, .5, 1].map(u => [toe[0] + e * (.16 * u + .04) + f[0] * .3 * u, toe[1] + f[1] * .3 * u - .16 * u * u, toe[2] + f[2] * .3 * u]), u => .10 * (1 - u * .9), 3, sd + .145);   // whites have claws split in two
       });
       if (!six) limb(4, bez(...[[.8, -1.6, 3.2], [1.3, -2.6, 4.2], [1.2, -2.4, 5.2], [.9, -1.6, 5.6]].map(p => m([p[0], p[1], p[2] + F.face[1] - 6.1])), 8 * fine), t => lerp(.34, .16, t) * Math.min(1, ((1 - t) * 12 + .1) ** .5), .77);
-  limb(F.palp.kind, Array.from({ length: 5 * fine + 1 }, (_, k) => palpAt(s, k / (5 * fine))), t => F.palp.width * Math.sin(Math.PI * (t * .8 + .18)) ** .6 * (1 - (F.palp.taper || 0) * t), .78);
+      if (!six && F.fine?.brush) { const P = [[.8, -1.6, 3.2], [1.3, -2.6, 4.2], [1.2, -2.4, 5.2], [.9, -1.6, 5.6]].map(p => m([p[0], p[1], p[2] + F.face[1] - 6.1])), C = bez(...P, 20);      // a male brush-foot's front leg: no claws, long hair all along it
+        for (let j = 0; j < 90; j++) { const r = q => hash(j * 1.83 + q * 6.7), c = C[Math.floor(r(1) * 20)], w = r(2) * 6.283, L = F.fine.brush * (.6 + .7 * r(3)); S.add([0, .5, 1].map(t => [c[0] + Math.cos(w) * L * .45 * t, c[1] - L * (.25 + .4 * r(4)) * t, c[2] + (Math.sin(w) * .4 + .5) * L * t]), t => .045 * (1 - t) + .01, 3, r(5), own((tones?.parts?.[6] || [70, 62, 66]).map(x => x / 255 * (.85 + .4 * r(6))))) } }
+  if (!F.palp.snout) limb(F.palp.kind, Array.from({ length: 5 * fine + 1 }, (_, k) => palpAt(s, k / (5 * fine))), t => F.palp.width * Math.sin(Math.PI * (t * .8 + .18)) ** .6 * (1 - (F.palp.taper || 0) * t) * Math.min(1, t * 9 + .02) ** .5, .78);
       if (F.eye.rim) { const { width, notch: [n0, nw, nd] } = F.eye.rim, N = 12 * fine; limb(9, Array.from({ length: N + 1 }, (_, k) => { const a = k / N * 2 * Math.PI, d = Math.atan2(Math.sin(a - n0), Math.cos(a - n0)) / nw, h = 1.82 - nd * Math.exp(-d * d); return [Math.cos(h), Math.sin(h) * Math.cos(a), Math.sin(h) * Math.sin(a)].map((x, i) => (i ? 1 : s) * (F.eye.at[i] + x * F.eye.r[i] * 1.03)) }), width, .79) }   // white scales around the eye, dipping into it beside the antenna
       // antennae: whip-thin, lagging behind every turn; about 40 segments, the last ones widening into a club that may curl up
       const b = m([A.base, 1.05, A.at ?? 6.6]), sw = st.ant, up = lerp(A.rise, 1.2, flat), sp = A.spread + st.antOpen;
@@ -229,6 +247,10 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
       const feeler = bez(b, c1, c2, tip, near ? 126 : 42).map((p, k, P) => { const t = Math.max(0, k / (P.length - 1) - .72); return [p[0], p[1] + A.curl * t * t * (1 - .7 * flat), p[2]] });
       if (A.hook) { const n = feeler.length - 1, k0 = Math.round(n * (A.hookAt || .86)); for (let k = k0; k < n; k++) { const p = feeler[k], q = feeler[k + 1], h = A.hook / (n - k0) * s, d = k === k0 ? [q[0] - p[0], q[1] - p[1], q[2] - p[2]] : feeler.d, c = Math.cos(h), z = Math.sin(h); feeler.d = [d[0] * c + d[2] * z, d[1], d[2] * c - d[0] * z]; feeler[k + 1] = p.map((x, i) => x + feeler.d[i]) } }   // a skipper's tip bends outward and back
       limb(A.kind, feeler, t => table(A.width, t), .4 + s * .1);
+      if (A.above) for (let k = 1, N = feeler.length - 1, q = near ? 5 : 3; k < N - 2; k += 4) for (let j = 0; j < q; j++) {      // antenna.above: { rgb, wide: how far down the sides, 0..1 }: pale scales on the upper side of a shaft that is dark beneath
+        const e = (j / (q - 1) * 2 - 1) * A.above.wide * 1.57;
+        S.add(feeler.slice(k, k + 7).map((p, m) => { const i = Math.min(N - 1, k + m), x = feeler[i + 1][0] - feeler[i][0], z = feeler[i + 1][2] - feeler[i][2], h = Math.hypot(x, z) || 1, R = table(A.width, (k + m) / N) * .5; return [p[0] - z / h * Math.sin(e) * R, p[1] + Math.cos(e) * R + .012, p[2] + x / h * Math.sin(e) * R] }), t => table(A.width, (k + t * 6) / N) * .62 * A.above.wide * (1 - .3 * t), 3, hash(k * 1.7 + j * 5.3), own(A.above.rgb.map(x => x / 255 * (.92 + .12 * hash(k * 2.3 + j * 7.7)))));
+      }
       if (A.plume) plume(S, limb, feeler, s, st.Z);
     }
     // proboscis: a coil under the face that unrolls to drink. Tapers to the tip.
@@ -236,11 +258,11 @@ for (const s of [-1, 1]) for (let k = 0; k < F.palp.hairs; k++) { // the furry p
     const u = st.sip, P = [], n = (near ? 276 : 92) * (F.tongue > 13 ? 2 : 1); let x = [0, ...F.face], a = lerp(-.5, -.95, u);
     for (let k = 0; k <= n; k++) { P.push([...x]); const t = k / n, L = 13 / n, curl = lerp(1.1 + 13 * t * t * 1.0, t < .45 ? 1.6 * .55 : .1, u); x = [0, x[1] + Math.sin(a) * L * lerp(.62, 1, u), x[2] + Math.cos(a) * L * lerp(.62, 1, u)]; a -= curl * L * lerp(.55, .17, u) }
     if (F.tongue > 0) { // its length, when known: wound flat like a watch spring, and only as much of it let out as reaches the page
-      const T = F.tongue, G = F.join ? .19 : .34, R = .09 + T * G / Math.PI; P.length = 0; x = [0, ...F.face]; a = lerp(-.3, -.95, u);
+      const T = F.tongue, G = lerp(F.wound || (F.join ? .19 : .34), F.join ? .19 : .34, u), R = .09 + T * G / Math.PI; P.length = 0; x = [0, ...F.face]; a = lerp(-.3, -.95, u);
       for (let k = 0; k <= n; k++) { P.push([...x]); const t = k / n, L = T / n, out = u * Math.min(1, Math.max(0, 13 - t * T) / 2); x = [0, x[1] + Math.sin(a) * L, x[2] + Math.cos(a) * L]; a -= L * lerp(1 / Math.sqrt(R - t * T * G / Math.PI), .02, out) }
     }
-    if (F.join && u < 1) P.forEach((p, k) => { p[0] = (1 - u) * .11 * Math.sqrt(F.tongue || 9) * (k / n - .5) });      // each turn of the coil lies a little beside the last, so from the front it reads as a roll
-    limb(3, P, t => lerp(.27, .12, t) * (F.join ? .72 : 1) * Math.min(1, (1 - t) * 30 + .25), .5);
+    if (F.join && u < 1) P.forEach((p, k) => { p[0] = (1 - u) * (F.tongue > 13 ? .012 : .11) * Math.sqrt(F.tongue || 9) * (k / n - .5) });      // each turn of the coil lies a little beside the last, so from the front it reads as a roll
+    limb(3, P, t => lerp(.27, .27 * (F.fine?.tongueTip || .45), t) * (F.join ? .72 : 1) * Math.min(1, (1 - t) * 30 + .25), .5);
     return S;
   }
   return { bodyMesh, margin, hairs, fringe: F.fringe && fringe, limbs };

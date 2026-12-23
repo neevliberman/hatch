@@ -5,6 +5,8 @@ export interface Resting {
   y: number;
   length: number;
   reach: number;
+  /** 0-1: how far it wanders, 1 as a monarch does */
+  sway?: number;
 }
 export interface Exo {
   /** done once the first picture is drawn; false when another was asked for before that */
