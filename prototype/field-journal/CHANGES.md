@@ -1,6 +1,18 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, the opening: your own place first
+Replaces the old opening (map only). No new screen and no explaining. `opening()`, `begin()`, `guess()`, `bestEvening()`, `skip()`, `arrive()`, `news()`.
+- **First visit** (about 14 s, `kept.opened` unset, so everybody sees it once): the pen draws the states, the year runs from 1 March while the camera leans in, dusk falls, and the view drops into one meadow on its firefly evening. Fireflies come first, insects 1.9 s later (`b.wait`). Then the year runs on through autumn to today: "125 asleep here. Butterflies in 11 weeks."
+- **Which place:** the visitor's own if they have one (`kept.home`). Otherwise the browser's time zone picks Chicago, Detroit, Indianapolis or Columbus, and Madison for any other. No location prompt, nothing sent. A guessed place (`kept.guess`) carries one button, "Not your place?", until they choose.
+- **Which evening:** the day `share x weeks` is highest there for the firefly in the cast. It is what the Atlas expects, so the note says "around".
+- **Later visits:** straight to their meadow in about 3 s. After three days or more away (`kept.last`), the year runs from the day they left to today, and the note says what is new: insects first photographed near there this year since then, or that everything has gone to sleep, or how many days closer spring is. It goes at the first touch.
+- **Skip:** any touch, ending in the same meadow, today. Touching an insect of the firefly evening opens it on that evening instead. Reduced motion: no opening, straight to the meadow.
+- "See the opening again" is at the end of "How Hatch works".
+- **Fireflies:** 160 instead of 60 particles (the other weather is scaled to look the same), and their flashes no longer drift into step: phase used the same random number as the period.
+- While the year runs on, insects are only changed every 30 days, so a phone is not asked to draw dozens at once.
+- Fixed: city names flashed in the corner before the map was ready.
+
 ## 23 December, last: one small set of type, color and buttons
 Nothing moves or behaves differently; this is how the words and controls look. Tokens are at the top of `index.html`.
 - **Four text sizes** (there were about 15): `--xl` 30, `--l` 22, `--m` 19, `--s` 16. The only other size is the insect's big initial.

@@ -305,7 +305,7 @@ void main(){vec4 t=texture2D(uTree,vec2(vU.x*2.4+uSeed*.31,vU.y));float n=fbm(vU
  float wood=t.r*(1.-.75*lf),pen=t.b*lf;vec3 c=mix(vec3(.40,.35,.35),lc,lf);c=mix(c,vec3(.2,.2,.24),pen*.7);c=mix(c,vec3(.93,.95,.985),(1.-lf)*uSnow*.35);
  float a=clamp(max(lf*.38,wood*.42)+pen*.2,0.,.55)*smoothstep(0.,.05,vU.y);c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);gl_FragColor=vec4(c,a*uRise);}` }));
   m.geometry.translate(0, 16 * h / w, 0); m.position.set(0, -.02, -26); m.renderOrder = -6; patch.add(m);
-  const N = 60, pos = new Float32Array(N * 4 * 3), id = new Float32Array(N * 4 * 3); for (let k = 0; k < N * 4; k++) { id[3 * k] = k / 4 | 0; id[3 * k] = ((k >> 2) + .5) / N; id[3 * k + 1] = k % 4; id[3 * k + 2] = q(); pos[3 * k] = q(); pos[3 * k + 1] = q(); pos[3 * k + 2] = q(); }
+  const N = 160, pos = new Float32Array(N * 4 * 3), id = new Float32Array(N * 4 * 3); for (let k = 0; k < N * 4; k++) { id[3 * k] = k / 4 | 0; id[3 * k] = ((k >> 2) + .5) / N; id[3 * k + 1] = k % 4; id[3 * k + 2] = q(); pos[3 * k] = q(); pos[3 * k + 1] = q(); pos[3 * k + 2] = q(); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('id', new THREE.BufferAttribute(id, 3));
   // Fireflies are the Big Dipper kind: a yellow flash of half a second, drawn upwards in a J, about every six seconds.
   outside.air = new THREE.Points(geo, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uT: U.uT, uNight: U.uNight, uRise: U.uRise, uMuch: { value: new THREE.Vector4() }, uPx: { value: 1 }, uW: { value: 1 }, uLeafC: U.uLeafC },
@@ -314,7 +314,7 @@ void main(){vec4 t=texture2D(uTree,vec2(vU.x*2.4+uSeed*.31,vU.y));float n=fbm(vU
       if(k<.5){float f=fract(p.y+t*(.045+.03*s));q=vec3((p.x-.5)*2.*uW+.12*sin(t*.7+s*40.)+.25*f,2.5-2.5*f,-1.6*p.z);z=5.+4.*s;}
       else if(k<1.5){float f=fract(p.y+t*(.05+.04*s));q=vec3((p.x-.5)*2.3*uW+.18*sin(t*1.1+s*40.)+.4*f,2.4-2.5*f,-1.2*p.z);z=9.+5.*s;}
       else if(k<2.5){float f=fract(p.x+t*(.018+.012*s));q=vec3((f-.5)*2.6*uW,.5+1.7*p.y+.12*sin(t*.5+s*30.),-1.*p.z);z=11.+5.*s;a=sin(f*3.14)*.95;}
-      else{float P=5.4+1.6*s,c=floor(t/P+s),u=fract(t/P+s)/.13;float j=fract(sin(c*12.9+s*78.)*43758.5);q=vec3((fract(p.x+j)-.5)*2.4*uW,.12+.75*p.y,-2.6*p.z);q.x+=.09*(1.-cos(u*2.6));q.y+=.13*u*u;a=u<1.?sin(u*3.14):0.;z=30.;}
+      else{float P=5.4+1.6*s,ph=t/P+id.x*61.8,c=floor(ph),u=fract(ph)/.13;float j=fract(sin(c*12.9+s*78.)*43758.5);q=vec3((fract(p.x+j)-.5)*2.4*uW,.12+.75*p.y,-2.6*p.z);q.x+=.09*(1.-cos(u*2.6));q.y+=.13*u*u;a=u<1.?sin(u*3.14):0.;z=30.;}
       vA=a*uRise*step(id.x,much);vR=t*(1.+s)+s*40.;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=vA>.003?uPx*z:0.;}`,
     fragmentShader: `uniform vec3 uLeafC;uniform float uNight;varying float vK,vA,vR;void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;vec3 c;float a;
       if(vK<.5){a=1.-smoothstep(.6,1.,r);c=mix(vec3(.80,.87,.96),vec3(1.),1.-smoothstep(.2,.8,r));}
@@ -331,7 +331,7 @@ function leafage() {
 }
 function weather() {
   const m = outside.air.material.uniforms, n = calm ? 0 : 1; m.uPx.value = ratio * Math.min(1.25, innerHeight / 844 + .1); m.uW.value = Math.max(1, 1.5 * innerWidth / innerHeight);
-  m.uMuch.value.set(n * ease(344, 356, day) * (1 - ease(405, 420, day)), n * .5 * ease(278, 296, day) * (1 - ease(318, 332, day)), n * .3 * ease(268, 282, day) * (1 - ease(312, 326, day)), n * .8 * ease(152, 176, day) * (1 - ease(200, 222, day)) * ease(.35, .8, night));
+  const f = 60 / 160; m.uMuch.value.set(f * n * ease(344, 356, day) * (1 - ease(405, 420, day)), f * n * .5 * ease(278, 296, day) * (1 - ease(318, 332, day)), f * n * .3 * ease(268, 282, day) * (1 - ease(312, 326, day)), n * .8 * ease(152, 176, day) * (1 - ease(200, 222, day)) * ease(.35, .8, night));
 }
 
 // ------------------------------------------------------------------------------------------------ the meadow at one place
@@ -426,12 +426,12 @@ function asleep() {
 const wakes = (s) => { const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
 const firstWings = () => { const d = CAST.flatMap((c, s) => (c.k === 'fly' && !c.n ? meadow.seen[s] : [])).filter((d) => d >= 46).sort((a, b) => a - b); return Math.min(d[2] || 120, Math.max(75, wakes(CAST.findIndex((c) => c.name === 'Mourning Cloak')) || 120)); };
 function enter(s, fly, first) {
-  const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.ink = inked(s) ? 1 : 0; }
+  const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.wait = first && intro && !intro.back ? 1.9 : 0; b.ink = inked(s) ? 1 : 0; }
   b.label = document.createElement('button'); b.label.className = 'tag'; b.label.textContent = b.name = calledNow(s); b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b;
 }
 /** Walk along the meadow: the next screenful of the insects that are out here today. */
 function walk(way) {
-  if (!meadow || close || meadow.leaves < 2) return; meadow.leaf = (meadow.leaf + way + meadow.leaves) % meadow.leaves; meadow.way = way; gather(); grow(); words(); meadow.way = 0; stop();
+  if (!meadow || close || meadow.leaves < 2) return; intro = null; meadow.leaf = (meadow.leaf + way + meadow.leaves) % meadow.leaves; meadow.way = way; gather(); grow(); words(); meadow.way = 0; stop();
 }
 /** The meadow's plants stand in twelve drifts, each with its own year (GROWS, plants.js), so a day's step changes one drift and leaves
  *  the rest standing. Nothing grows over an insect or its name: a plant is kept only where its outline, from the camera, is clear. */
@@ -467,9 +467,9 @@ function leaveMeadow() { if (!meadow) return; close = null; shown.splice(0).forE
 // ------------------------------------------------------------------------------------------------ going places
 const stop = () => { playing = 0; hands.to = null; $('play').setAttribute('aria-label', 'Play the season'); $('play').classList.remove('on'); };
 function play(to = D1, speed = 11) { hands.to = null; if (day >= to - 1) day = D0; playing = speed; play.to = to; $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pause'); }
-function dive(x, z) {
+function dive(x, z, guessed) {
   const [c, d] = cellAt(x, z); if (d > .55) return say('Hatch covers seven states so far. Tap inside them.'); if (d > .33) [x, z] = data.cells[c];
-  const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; keep(); if (s >= 0) seek(s);     // the insect on the label stays on it
+  const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; kept.guess = guessed ? 1 : 0; keep(); if (s >= 0) seek(s);     // the insect on the label stays on it
 }
 function rise() { close = null; $('card').hidden = true; Rto = Rfit; dirty = true; }
 function look(b) { close = b; live.from = day; live.on = false; $('card').classList.remove('open'); Rto = closeR(); stop(); card(b); words(); }
@@ -573,13 +573,16 @@ function words() {
 function tip() {
   const t = $('tip'), low = Rto < 1 && meadow, act = (text, go) => { const b = document.createElement('button'); b.className = 'act'; b.textContent = text; b.onclick = go; return b; };
   let key = '', make = () => [];
-  if (intro || close) ;
+  if (intro) { if (intro.say) { key = intro.say; make = () => [key]; } }
+  else if (close) ;
   else if (Nights.open) { const n = Nights.open, how = Nights.how === n; key = `n${n.id}${how}`; make = () => [n.say + (how ? ` Seen by the ${n.site} weather radar: insects look long and uneven to it, raindrops round and alike. Radar shows mayflies falling on ${n.down} (Stepanian and others, PNAS 2020). Radar data: NOAA.` : ''), act(how ? 'Less' : 'More', () => { Nights.how = how ? null : n; tip(); })]; }
   else if (low) {
-    const l = meadow.here;
-    if (meadow.cold) { key = `${l.length} asleep here. Butterflies ${soon(firstWings())}.`; make = () => [key]; }
-    else if (!l.length) { key = nightTo > .5 ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.'; make = () => [key]; }
+    const l = meadow.here, fresh = news();
+    if (fresh) { key = fresh; make = () => [fresh]; }
+    else if (meadow.cold) { const t1 = `${l.length} asleep here. Butterflies ${soon(firstWings())}.`; key = t1; make = () => [t1]; }
+    else if (!l.length) { key = nightTo > .5 ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.'; const t1 = key; make = () => [t1]; }
     else { const p = picks(); key = 'p' + p.flat().join(); make = () => [Object.assign(document.createElement('div'), { className: 'picks' })].map((d) => { d.append(...p.map(([say1, s]) => { const b = document.createElement('button'), i = document.createElement('small'); i.textContent = say1; b.append(i, CAST[s].name); b.onclick = () => seek(s); return b; })); return d; }); }
+    if (kept.guess) { const m = make, was = key; key = was + ' ?'; make = () => [...m(), act('Not your place?', () => $('w-where').click())]; }
   }
   else if (followed >= 0) {
     const s = followed; let m = 0, at1 = 0; for (let c = 0; c < data.cells.length; c++) { const v = share(s, c, day); if (v > m) { m = v; at1 = c; } }
@@ -612,14 +615,52 @@ const sun = $('sun');
 
 // ------------------------------------------------------------------------------------------------ the opening, and the cast on the map
 const REST = { x: .15, z: .1 }; let intro = null;
-/** The first ten seconds: the pen draws the lakes and states from close in, then the season runs while the camera draws back. */
+/** The opening is about the visitor's own place. A first visit: the pen draws the seven states, the year runs up to the best evening
+ *  of the year there while the camera leans in and falls into that meadow, and then on to today. A later visit goes straight to the
+ *  meadow and runs from the day of the last visit to today. Any touch skips to the end, which is the same meadow, today. */
+const T = { draw: 2.2, sweep: [1.1, 4.7], stay: 4.2, run: 3 };
 function opening(dt) {
-  const t = (intro.t += dt), back = intro.back; U.uDraw.value = ease(0, back ? 1.5 : 2.6, t); const far = ease(back ? .2 : 1.2, back ? 1.8 : 7, t), tall = innerHeight > innerWidth ? .56 : .74;
-  R = Rto = Rfit * lerp(tall, 1, far); focus.x = lerp(1.35, REST.x, far); focus.z = lerp(.5, REST.z, far);
-  if (!back) { day = lerp(D0, stopAt(), clamp((t - 2) / 7.4));  }
-  if (t > (back ? 1.9 : 9.5)) { arrive(); if (back) dive(X(kept.home[0]), Z(kept.home[1])); }
+  const t = (intro.t += dt), v = intro; if (!v.low) U.uDraw.value = ease(0, v.back ? 1.2 : T.draw, t);
+  if (v.low && Rto > 1) return arrive(); if (v.low && close) { intro = null; dirty = true; return; }       // they went back up, or opened an insect of that evening
+  if (!v.low) {
+    const k = v.back ? 0 : ease(...T.sweep, t); R = Rto = Rfit * lerp(1, .66, k); focus.x = lerp(REST.x, v.at[0], k * .75); focus.z = lerp(REST.z, v.at[1], k * .75);
+    if (!v.back) { day = lerp(D0, v.best, ease(...T.sweep, t)); if (t > T.sweep[1] - 1.1) nightTo = 1; v.say = t > .6 && t < T.sweep[1] - .4 ? 'Tap to skip.' : ''; }
+    if (t > (v.back ? 1.4 : T.sweep[1])) { U.uDraw.value = 1; day = v.back ? v.from : v.best; dive(...v.at, v.guess); v.low = true; v.t = 0; dirty = true; }
+  } else if (!v.run) {
+    if (!v.back && R < .6) v.say = v.fire ? `Fireflies peak here around ${dateOf(v.best)}.` : `A summer evening here, ${dateOf(v.best)}.`;
+    if (R > .42) v.t = 0; else if (v.back ? t > .9 : t > T.stay) { v.run = true; v.t = 0; v.say = ''; v.from = day; nightTo = 0; }
+  } else {
+    const n = Math.abs(stopAt() - v.from), long = Math.min(T.run, .8 + n / 40); day = lerp(v.from, stopAt(), ease(0, long, t)); if (t >= long) arrive();
+  }
 }
-function arrive() { if (!intro) return; if (!intro.back) day = stopAt(); intro = null; U.uDraw.value = 1; R = Rto = Rfit; dirty = true; }
+/** The opening is over, or was cut short: today, by day, on the map or in the meadow, wherever it had got to. */
+function arrive() { if (!intro) return; const v = intro; intro = null; day = stopAt(); nightTo = 0; if (!v.low) { U.uDraw.value = 1; R = Rto = Rfit; Object.assign(focus, REST); } dirty = true; }
+const skip = () => { const v = intro; arrive(); if (v && !v.low) dive(...v.at, v.guess); };
+/** The evening the opening stops at: the height of firefly season in that place, or where none are expected, of its likeliest moth. */
+function bestEvening(x, z) {
+  const c = cellAt(x, z)[0], day1 = (l) => { let m = 0, best = 0; for (const s of l) { const d = bestDay(s, c), v = d && share(s, c, d); if (v > m) { m = v; best = d; } } return best; }, night1 = CAST.map((_, s) => s).filter((s) => CAST[s].n);
+  const f = day1(night1.filter((s) => /Firefly/.test(CAST[s].name))); return { day: f || day1(night1) || 196, fire: !!f };
+}
+/** Where a first visit starts when nobody has said where they are: the clock's time zone, which the browser gives without asking. */
+function guess() {
+  let z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* the default will do */ }
+  const name = /Detroit/.test(z) ? 'Detroit, MI' : /Indiana/.test(z) ? 'Indianapolis, IN' : /New_York/.test(z) ? 'Columbus, OH' : /Chicago/.test(z) ? 'Chicago, IL' : 'Madison, WI', t = TOWNS.find((o) => o[0] === name) || TOWNS[0]; return [X(t[1]), Z(t[2])];
+}
+/** What is new in this meadow since the last visit: the first photos of the year near here, or how much closer spring is. */
+let since = null;
+$('again').onclick = () => { $('sheet').hidden = true; stop(); Nights.shut(); followed = -1; leaveMeadow(); nightTo = 0; R = Rto = Rfit; Object.assign(focus, REST); begin(true); };
+function news() {
+  if (!since || !meadow || Math.abs(day - TODAY) > 1.5) return ''; const from = since.day, when = `Since ${dateOf(from)}`, l = CAST.map((_, s) => [s, Math.min(...meadow.seen[s])]).filter(([, d]) => d > from && d <= TODAY).sort((a, b) => b[1] - a[1]).map(([s]) => CAST[s].name);
+  if (l.length) return `${when}, first photos of the year near here: ${l.slice(0, 2).join(l.length > 2 ? ', ' : ' and ')}${l.length > 2 ? ` and ${l.length - 2} more` : ''}.`;
+  if (meadow.cold) return from < COLD ? `${when}, everything here has gone to sleep. Butterflies ${soon(firstWings())}.` : `${Math.round(TODAY - from)} days closer to spring. Butterflies ${soon(firstWings())}.`;
+  const n = meadow.seen.flat().filter((d) => d > from && d <= TODAY).length; return n ? `${when}: ${n} new photo${n > 1 ? 's' : ''} near here.` : '';
+}
+/** Start: decide which opening this visitor gets. `again` plays the full one from the "How Hatch works" page. */
+function begin(again) {
+  const now = Date.now(), gap = kept.last ? Math.round((now - kept.last) / 864e5) : 0, first = again || !kept.opened, home = kept.home?.length ? [X(kept.home[0]), Z(kept.home[1])] : null, at0 = home || guess(), g = !home || !!kept.guess;
+  if (!first && gap >= 3) since = { day: Math.max(D0, stopAt() - gap) }; kept.last = now; kept.opened = 1; keep(); day = first && !calm ? D0 : stopAt();
+  if (calm) return dive(...at0, g); intro = { t: 0, back: !first, at: at0, guess: g, ...(({ day: best, fire }) => ({ best, fire }))(bestEvening(...at0)), from: since ? since.day : stopAt() }; U.uDraw.value = 0;
+}
 const stopAt = () => clamp(TODAY, D0, D1);
 /** Three insects stand in for the season beside the map: whichever are at their height across the seven states on this day. */
 const footGap = () => parseFloat(getComputedStyle($('dock')).paddingBottom) - 8;
@@ -657,15 +698,15 @@ function frame(dt) {
   clock += dt; U.uT.value = clock;
   if (hands.to != null) { day = lerp(day, hands.to, 1 - Math.exp(-dt * 9)); if (Math.abs(day - hands.to) < .4) { day = hands.to; hands.to = null; } }
   if (playing) { day = Math.min(play.to, day + playing * dt); if (day >= play.to) stop(); }
-  if (!intro) R = Math.exp(lerp(Math.log(R), Math.log(Rto), hands.pinch ? 1 : 1 - Math.exp(-dt * (Rto < 1 !== R < 1 || Math.abs(Math.log(R / Rto)) > 1 ? 2.3 : 5)))); if (Math.abs(R / Rto - 1) < .001) R = Rto;
+  if (!intro || intro.low) R = Math.exp(lerp(Math.log(R), Math.log(Rto), hands.pinch ? 1 : 1 - Math.exp(-dt * (Rto < 1 !== R < 1 || Math.abs(Math.log(R / Rto)) > 1 ? 2.3 : 5)))); if (Math.abs(R / Rto - 1) < .001) R = Rto;
   night += clamp(nightTo - night, -dt * .42, dt * .42); U.uNight.value = night;
-  const moved = Math.abs(day - lastDay) > .15; if (moved || dirty) { U.uDay.value = day; paint(); if (meadow) { gather(); grow(); if (close) card(close); } ribbon(); words(); lastDay = day; dirty = false; }
+  const moved = Math.abs(day - lastDay) > .15; if (moved || dirty) { U.uDay.value = day; paint(); if (meadow) { if (!intro?.run || Math.abs(day - (intro.gathered ?? -99)) > 30) { if (intro) intro.gathered = day; gather(); } grow(); if (close) card(close); } ribbon(); words(); lastDay = day; dirty = false; }
   const one = followed >= 0 || Nights.open ? 1 : 0; U.uFollow.value += (one - U.uFollow.value) * (1 - Math.exp(-dt * 4)); if (Math.abs(U.uFollow.value - one) < .01) U.uFollow.value = one;
   if (intro) opening(dt); const { dive } = place(); Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
   if (meadow) {
     if (Rto > 1 && R > 2.4) { leaveMeadow(); if (nightTo > .5) dirty = true; words(); ribbon(); }
     else {
-      for (const b of meadow.insects) { b.step(dt, clock, inked(b.s) ? 1 : 0, b === close); tagAt(b, dive); }
+      for (const b of meadow.insects) { if (b.wait > 0) { b.wait -= dt; b.life = 0; } b.step(dt, clock, inked(b.s) ? 1 : 0, b === close); tagAt(b, dive); }
       live(dt);
       meadow.insects = meadow.insects.filter((b) => { if (b.gone && b.life <= 0) { b.free(); return false; } return true; });
       sprout(); meadow.plants = meadow.plants.filter((m) => { const q = m.userData; q.up = clamp(q.up + (q.going ? -dt * 1.8 : dt * 1.3)); if (q.going && !q.up) { pull(m); return false; } return true; });
@@ -698,7 +739,7 @@ const hands = { pts: new Map(), pinch: false, scrub: false, moved: 0 };
 function under(cx, cy) { v3.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2, .5).unproject(camera).sub(camera.position); const k = -camera.position.y / v3.y; return [camera.position.x + v3.x * k, camera.position.z + v3.z * k]; }
 function insectAt(cx, cy) { let best = null, bd = 54; for (const b of meadow?.insects || []) { if (b.gone) continue; if (!close && b.label.classList.contains('on')) { const q = b.label.getBoundingClientRect(); if (cx > q.left && cx < q.right && cy > q.top && cy < q.bottom) return b; } b.root.getWorldPosition(v3).project(camera); const d = Math.hypot((v3.x + 1) / 2 * innerWidth - cx, (1 - v3.y) / 2 * innerHeight - cy); if (d < bd) { bd = d; best = b; } } return best; }
 const view = $('view');
-view.addEventListener('pointerdown', (e) => { if (intro) { arrive(); hands.skip = true; } else hands.skip = false; view.setPointerCapture(e.pointerId); hands.pts.set(e.pointerId, [e.clientX, e.clientY]); if (hands.pts.size === 1) { hands.moved = 0; hands.at = [e.clientX, e.clientY]; } if (hands.pts.size === 2) { const [a, b] = [...hands.pts.values()]; hands.pinch = true; hands.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); hands.R0 = R; hands.from = close; hands.mid = under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); hands.c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!meadow) stop(); } });
+view.addEventListener('pointerdown', (e) => { since = null; hands.skip = false; if (intro && !(intro.low && !intro.run && insectAt(e.clientX, e.clientY))) { skip(); hands.skip = true; } view.setPointerCapture(e.pointerId); hands.pts.set(e.pointerId, [e.clientX, e.clientY]); if (hands.pts.size === 1) { hands.moved = 0; hands.at = [e.clientX, e.clientY]; } if (hands.pts.size === 2) { const [a, b] = [...hands.pts.values()]; hands.pinch = true; hands.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); hands.R0 = R; hands.from = close; hands.mid = under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); hands.c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!meadow) stop(); } });
 view.addEventListener('pointermove', (e) => {
   const p = hands.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; hands.moved += Math.hypot(dx, dy);
   if (hands.pinch && hands.pts.size > 1) { const [a, b] = [...hands.pts.values()]; reach(hands.R0 * hands.d0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), hands.mid, hands.c); }
@@ -852,9 +893,8 @@ $('c-proof').onclick = async () => {
     if (document.fonts) await Promise.race([document.fonts.load('600 15px Caveat'), new Promise((r) => setTimeout(r, 1500))]);
     data.regional = CAST.map((_, s) => data.days.map((d) => { let t = 0; for (let c = 0; c < data.cells.length; c += 9) t += share(s, c, d); return t; }));
     $('load-n').textContent = 'Sharpening pencils'; await new Promise((q) => setTimeout(q, 30)); build(); drawSun(); size(); addEventListener('resize', size); document.body.classList.add('ready');
-    window.journal = { choose, go, look, unlook, awake, reveal, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive };
-    const back = !!kept.home?.length; if (back) day = clamp(TODAY, D0, D1);
-    if (calm) { if (back) dive(X(kept.home[0]), Z(kept.home[1])); else { day = stopAt(); } } else { intro = { t: 0, back }; U.uDraw.value = 0; }
+    window.journal = { choose, go, look, unlook, awake, reveal, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive, begin, intro: () => intro };
+    begin();
     if (!window.HOLD) requestAnimationFrame(tick);
   } catch (e) { console.error(e); $('load-n').textContent = 'The season could not load. Reload to try again.'; }
 })();
