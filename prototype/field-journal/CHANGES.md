@@ -1,6 +1,15 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 22 Dec 2026, night: one insect's whole year
+- **Life of an insect** (`live`, `lived`, `stages`, `shown`; life.js `LIFE`, `lifeAt`, `drawStage`): open one of 16 species and move the season; the portrait becomes its egg, caterpillar, chrysalis or adult of that date. It stays as you found it until the season moves. 78 stages, each drawn on first need. Dates are typical for northern Illinois and Wisconsin, not computed per place, and About says so.
+- `gather()` keeps the open insect when the season turns to winter or back (`meadow.held`). `BARE` swaps the snowy winter picture once the snow has gone. "Pick it up" is hidden while the insect is not an adult (`body.young`).
+- `#c-life` ("Drag the season to live its year.") shows until the visitor has done it once (`kept.lived`).
+- **Opening** runs the whole year in 9.5 s and stops on today (`stopAt`), then invites a tap (`invite`). The key arrives item by item.
+- "back to Dec 22" returns to today. "photographed lately" replaces "inked". "More firsts here" moved from the header to the card.
+- In winter the map has no dots and says how many insects are hiding.
+- `unlook()` redraws the season line, which used to keep the last insect's colour.
+
 ## 22 Dec 2026, evening: the whole year, the opening, the journal
 - **The year runs 60 to 424** (`D0`, `D1`): March to the next February. `COLD` (338) is when everything is asleep; `TODAY` is the real date on that line. `share()` is 0 from `COLD` on. Days above 365 are next January and February.
 - **Opening** (`opening`, `arrive`): `uDraw` draws lakes, states, then hatching from the south; the season runs to 20 June while the camera pulls back. Any touch skips it. A returning visitor gets a 2-second version, then today's date in their last meadow (`kept.home`, localStorage key `hatch`).

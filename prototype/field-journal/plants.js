@@ -484,19 +484,21 @@ const YEAR = [
   [[60, 'straw'], [75, 'shoots'], [106, 'violet'], [127, 'shootingstar'], [154, 'palecone'], [196, 'coneflower'], [234, 'goldenrod'], [277, 'pods'], [330, 'stalks']],
   [[60, 'seedhead'], [88, 'shoots'], [112, 'violet'], [135, 'alexanders'], [165, 'milkweed'], [206, 'blazingstar'], [246, 'goldenrod'], [290, 'stalks'], [348, 'snowcap']],
   [[60, 'straw'], [100, 'shoots'], [132, 'phlox'], [158, 'spiderwort'], [189, 'bergamot'], [237, 'goldenrod'], [280, 'pods'], [341, 'snowcap']],
-  [[60, 'twigs'], [109, 'violet'], [141, 'lupine'], [168, 'milkweed'], [198, 'compass'], [243, 'aster'], [284, 'seedhead'], [350, 'snowcap']],
+  [[60, 'seedhead'], [109, 'violet'], [141, 'lupine'], [168, 'milkweed'], [198, 'compass'], [243, 'aster'], [284, 'seedhead'], [350, 'snowcap']],
   [[60, 'stalks'], [103, 'shoots'], [138, 'shootingstar'], [160, 'palecone'], [192, 'coneflower'], [221, 'blazingstar'], [250, 'aster'], [288, 'stalks']],
   [[60, 'drytuft'], [94, 'tuft'], [270, 'drytuft']],
   [[60, 'straw'], [115, 'alexanders'], [151, 'spiderwort'], [180, 'susan'], [231, 'bigbluestem'], [287, 'seedhead'], [356, 'twigs']],
-  [[60, 'seedhead'], [120, 'grass'], [147, 'phlox'], [172, 'milkweed'], [203, 'bergamot'], [255, 'aster'], [292, 'bluestem']],
-  [[60, 'bluestem'], [118, 'grass'], [186, 'susan'], [226, 'goldenrod'], [275, 'copper'], [336, 'bluestem']],
+  [[60, 'seedhead'], [120, 'grass'], [147, 'phlox'], [172, 'milkweed'], [203, 'bergamot'], [255, 'aster'], [292, 'copper'], [346, 'bluestem']],
+  [[60, 'stalks'], [118, 'grass'], [186, 'susan'], [226, 'goldenrod'], [275, 'copper'], [347, 'bluestem']],
 ];
 /** What grows on a day (60 to 424: past 365 is the next January and February), one kind for each of the twelve places. */
 const GROWS = (d) => YEAR.map((y) => { let k = y[0][1]; for (const [from, kind] of y) if (d >= from) k = kind; return k; });
 function drawPlant(kind, seed) {
   const far = typeof WINTER_PLANTS === 'object' && !PLANTS[kind] ? WINTER_PLANTS[kind] : null;               // winter's own plants live in winter.js
   if (far) { const p = new Pen(BOX, 560, true, seed, .42); far(p); return p; }
-  const p = new Brush(seed, .42 * Math.min(1.7, 1 / Math.sqrt(TALL[kind]))); PLANTS[kind](p); return p;
+  const p = new Brush(seed, .42 * Math.min(1.7, 1 / Math.sqrt(TALL[kind]))); PLANTS[kind](p);
+  const g = p.g, f = g.createLinearGradient(BOX.x, 0, BOX.x + BOX.w, 0); for (const [at, a] of [[0, 0], [.05, 1], [.95, 1], [1, 0]]) f.addColorStop(at, `rgba(0,0,0,${a})`); g.globalCompositeOperation = 'destination-in'; g.fillStyle = f; g.fillRect(BOX.x, BOX.y, BOX.w, BOX.h); g.globalCompositeOperation = 'source-over'; // a leaf that reaches the paper's edge fades, not stops
+  return p;
 }
 const drawTuft = (seed, d) => drawPlant(d < 94 || d >= 270 ? 'drytuft' : 'tuft', seed);
 return { PLANTS, TALL, GROWS, drawPlant, drawTuft };

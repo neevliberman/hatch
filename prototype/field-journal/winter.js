@@ -332,6 +332,24 @@ function nymph(p, slim) {
   for (const s of [-1, 1]) { p.solid(ell(.12 * s, .49, .045, .05), '#4a3424', 1); p.light(ell(.11 * s, .51, .013, .013), .8); p.line(seg([.05 * s, .55], [.09 * s, .68]), 1.1); }
 }
 
+/** A stink bug from above, larger and plainer than KIT draws it: broad shoulders, a shield, six legs, banded feelers. */
+function shieldbug(p, sp) {
+  const c = '#a48a68', leg = '#c3a67c', band = (pts, w, col, spots) => { p.line(seg(...pts), w + 1.6, '#1d1410'); p.line(seg(...pts), w, col); for (const [a, b] of spots) p.line(seg(a, b), w, '#2c201a'); };
+  for (const s of [-1, 1]) {
+    for (const [a, b, e] of [[[.24, .22], [.46, .34], [.52, .56]], [[.3, .02], [.55, -.02], [.66, -.2]], [[.24, -.18], [.46, -.36], [.48, -.62]]].map((l) => l.map(([x, y]) => [x * s, y]))) { band([a, b], 3.4, leg, []); band([b, e], 2.5, leg, [[[b[0] + (e[0] - b[0]) * .35, b[1] + (e[1] - b[1]) * .35], [b[0] + (e[0] - b[0]) * .55, b[1] + (e[1] - b[1]) * .55]], [[b[0] + (e[0] - b[0]) * .85, b[1] + (e[1] - b[1]) * .85], e]]); }
+    const f = [[.05, .5], [.15, .62], [.2, .76], [.3, .87], [.42, .93]].map(([x, y]) => [x * s, y]); for (let k = 0; k < 4; k++) { p.line(seg(f[k], f[k + 1]), 4, '#1d1410'); p.line(seg(f[k], f[k + 1]), 2.5, k % 2 ? '#f4e9d0' : '#5a4030'); }   // brown and white by turns: this species' mark
+  }
+  const ab = smooth([[0, .2], [.32, .16], [.385, -.06], [.33, -.3], [.19, -.48], [0, -.55], [-.19, -.48], [-.33, -.3], [-.385, -.06], [-.32, .16]]); p.solid(ab, '#efe4cc', 1.5);
+  p.clip(ab, () => { for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const a = .16 - k * .44; p.solid(ell(Math.cos(a) * .375 * s, -.07 + Math.sin(a) * .47, .05, .038, a * s), '#2c201a', 0); } });   // the checkered rim
+  const w = smooth([[0, .22], [.27, .18], [.315, -.06], [.24, -.3], [.1, -.47], [0, -.5], [-.1, -.47], [-.24, -.3], [-.315, -.06], [-.27, .18]]); p.solid(w, c, 1.2);
+  const fleck = (o, n) => p.clip(o, () => { for (let k = 0; k < n; k++) p.wash(ell(p.j(.36), p.j(.5), .009, .008), k % 3 ? '#4f3a2a' : '#e6d6b4', .9); });
+  p.clip(w, () => { p.wash(smooth([[-.2, -.27], [0, -.2], [.2, -.27], [.2, -.6], [-.2, -.6]]), '#7a6450', .7); for (let k = 0; k < 6; k++) p.line(seg([-.1 + k * .04, -.26], [-.08 + k * .032, -.5]), .7, '#2c201a', .7); p.line(seg([.27, .14], [.12, -.12], [-.02, -.24]), .9); p.line(seg([-.27, .14], [-.12, -.12], [.02, -.24]), .9); }); fleck(w, 90);
+  const t = smooth([[-.19, .2], [0, .23], [.19, .2], [.1, -.02], [.03, -.17], [-.03, -.17], [-.1, -.02]]); p.solid(t, mix(c, '#d8c09a', .3), 1.4); fleck(t, 60);
+  const pr = smooth([[-.1, .42], [.1, .42], [.27, .36], [.41, .25], [.36, .17], [.18, .165], [0, .17], [-.18, .165], [-.36, .17], [-.41, .25], [-.27, .36]]); p.solid(pr, c, 1.6); fleck(pr, 70);
+  const h = smooth([[-.06, .57], [.06, .57], [.1, .5], [.1, .41], [-.1, .41], [-.1, .5]]); p.solid(h, mix(c, '#5a4030', .2), 1.4); for (const s of [-1, 1]) p.solid(ell(.105 * s, .47, .03, .034), '#3a1c18', 1);
+  p.light(ell(-.17, .3, .08, .022, .3), .4); p.light(ell(-.2, .02, .03, .1, -.1), .3);
+}
+
 const HIDES = {
   // a silk cocoon bound along a twig: cecropia
   cocoon(p) {
@@ -408,12 +426,14 @@ const HIDES = {
     } p.shade(.02, -.07, .3, .5);
     for (let r = 6; r >= 0; r--) for (let k = 0; k < 7 - Math.abs(3 - r); k++) { const x = (k - (6 - Math.abs(3 - r)) / 2) * .072, y = (r - 3) * .062, e = smooth([[x - .03, y - .05], [x - .034, y + .02], [x, y + .038], [x + .034, y + .02], [x + .03, y - .05], [x, y - .06]]); p.solid(e, (r + k) % 2 ? '#8a6248' : '#7a5440', 1.05); const c = ell(x, y + .018, .025, .018); p.solid(c, '#e6d3ae', .85); p.wash(ell(x, y + .018, .01, .007), '#6a4a34', 1); }
   },
-  // a felted pad on a trunk: spongy moth
+  // a felted pad on a trunk: spongy moth. The pad hides the eggs; only one torn corner lets a few show
   eggmass(p) {
-    trunk(p); p.shade(0, -.1, .4, .5); const o = smooth([[-.02, .25], [.13, .2], [.2, .04], [.17, -.17], [.02, -.27], [-.15, -.2], [-.21, 0], [-.15, .19]]); p.solid(o, '#cfa767', 1);
-    p.clip(o, () => p.shade(.08, -.22, .26, .4, '#7a4d1e'));
-    const w = smooth([[-.03, .06], [.09, .04], [.12, -.06], [.03, -.14], [-.08, -.1], [-.1, 0]]); p.solid(w, '#6b4a30', .8); p.clip(w, () => { for (let r = 0; r < 6; r++) for (let k = 0; k < 7; k++) { const e = ell(-.12 + k * .042 + (r % 2) * .02, -.14 + r * .038, .02, .019); p.solid(e, '#b98f7a', .8); p.light(ell(-.126 + k * .042 + (r % 2) * .02, -.133 + r * .038, .006, .005), .8); } });   // rubbed bare, to show the eggs
-    for (const [x, y, rx, ry] of [[0, .0, .17, .22], [-.12, .08, .06, .1], [.1, .12, .07, .06], [.0, -.2, .1, .05]]) p.hairs(x, y, rx, ry, 70, '#a87a3c', .045); p.hairs(0, 0, .18, .24, 60, '#f2dcaa', .04);
+    trunk(p); p.shade(.03, -.05, .36, .55); const o = smooth([[-.03, .27], [.09, .25], [.17, .13], [.185, -.05], [.13, -.21], [.02, -.27], [-.11, -.23], [-.19, -.08], [-.18, .1], [-.12, .22]]); p.solid(o, '#cfa467', .7);
+    const t = smooth([[.05, -.25], [.09, -.15], [.18, -.13], [.2, -.2], [.12, -.28]]), felt = (n, c, l, a) => { for (let k = 0; k < n; k++) { const x = p.j(.19), y = p.j(.27), g = p.g; if (!g.isPointInPath(o, ...at(x, y)) || g.isPointInPath(t, ...at(x, y))) continue; p.line(seg([x, y], [x + p.j(.012), y - l * .5], [x + p.j(.025), y - l]), .55, c, a); } }, at = (x, y) => [(x + .55) * p.s, (.55 - y) * p.s];
+    p.clip(o, () => { p.shade(.12, -.2, .3, .42, '#7a4d1e'); p.light(ell(-.06, .13, .08, .07), .2); });
+    felt(p.ink ? 420 : 150, '#9a6f38', .035, .5); felt(p.ink ? 380 : 60, '#ecd3a0', .032, .7); for (let k = 0; k < 90; k++) { const a = k / 90 * 6.283, x = -.005 + Math.cos(a) * .185, y = Math.sin(a) * .262; if (x > .03 && y < -.12) continue; p.line(seg([x * .93, y * .94], [x * 1.05 + p.j(.012), y * 1.04 - .012]), .7, k % 3 ? '#b98a4c' : '#ecd3a0', .85); }   // matted hairs, all lying downward
+    p.clip(o, () => { p.solid(t, '#5e4230', .7); p.clip(t, () => { for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) { const x = .05 + k * .034 + (r % 2) * .017, y = -.155 - r * .03, e = ell(x, y, .0165, .0155); p.solid(e, '#c3a08c', .6); p.light(ell(x - .005, y + .005, .005, .004), .8); } }); });
+    for (let k = 0; k < 16; k++) { const u = k / 15, x = .05 + u * .13, y = -.225 + Math.sin(u * 2.2) * .095; p.line(seg([x, y + .008], [x + .006 + p.j(.006), y - .014 - p.r() * .012]), .75, k % 2 ? '#ecd3a0' : '#9a6f38', .95); }   // the frayed lip of the tear
   },
   // dried foam on a stem: mantises
   eggcase(p, sp) {
@@ -483,7 +503,7 @@ const HIDES = {
     }, .9));
   },
   // a queen wasp, bug or beetle, tucked behind bark
-  crevice(p, sp = cast('Brown Marmorated Stink Bug')) { trunk(p, () => { p.shade(.06, -.06, .34, .5); beast(p, sp, .06, -.02, sp.k === 'bug' || sp.b === 'long' ? .4 : .39, .22); }); },
+  crevice(p, sp = cast('Brown Marmorated Stink Bug')) { trunk(p, () => { p.shade(.06, -.06, .34, .5); if (sp.shield) p.at(.05, -.02, .47, .16, () => shieldbug(p, sp)); else beast(p, sp, .06, -.02, sp.k === 'bug' || sp.b === 'long' ? .4 : .39, .22); }); },
   // someone asleep in a small round room underground: bumble bee queens, tiger beetles
   burrow(p, sp = cast('Common Eastern Bumble Bee')) {
     soil(p); const t = limb([[.33, .28], [.31, .12], [.24, -.02], [.12, -.08]], .075, .1); p.solid(t, '#4d372c', 1); p.clip(t, () => { for (let k = 0; k < 20; k++) p.wash(ell(.3 + p.j(.06), .12 + p.j(.12), .018, .012, p.j(1)), '#93704f', .9); });   // the way in, filled behind her
