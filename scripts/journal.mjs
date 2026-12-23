@@ -89,7 +89,7 @@ const settled = (page, level) =>
   }, level);
 
 /** Two fingers moving apart (to > from) or together, about a point: real touches, through Chromium's own input path. */
-async function pinch(page, x, y, from, to) {
+async function pinch(page, x, y, from, to, then = to) {
   const cdp = await page.context().newCDPSession(page);
   const at = (d) => [{ x: x - d / 2, y, id: 0 }, { x: x + d / 2, y, id: 1 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
@@ -97,6 +97,7 @@ async function pinch(page, x, y, from, to) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * k) / 8) });
     await page.waitForTimeout(30);
   }
+  if (then !== to) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(then) }); // changed their mind
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 async function swipe(page, x0, x1, y) {
@@ -410,6 +411,14 @@ const checks = {
     await settled(page, 'portrait');
     await alive(page);
     await page.waitForTimeout(600);
+    await pinch(page, 195, 300, 200, 170, 260); // a little closed, then opened again: nothing may be left hanging
+    await page.keyboard.press('Escape');
+    await until(page, 'back to the whole animal', () => !document.body.classList.contains('deep'));
+    if ((await state(page)).insect !== null) await page.locator('#c-close').click();
+    await settled(page, 'meadow');
+    await page.evaluate(() => window.journal.store.set({ insect: 0 }));
+    await settled(page, 'portrait');
+    await alive(page);
     await pinch(page, 195, 300, 260, 90);
     await until(page, 'the insect is closed', () => window.journal.store.get().insect === null);
     await until(page, 'and flat again', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
@@ -448,6 +457,13 @@ const checks = {
     await deep(page);
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo(page, 'two quick Backs reach the map');
+  }],
+  reloaded: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    await settled(page, 'portrait');
+    await deep(page);
+    await page.reload();
+    await settled(page, 'portrait');
+    await until(page, 'a reload starts at the whole animal, with no dead step', () => !history.state.deep);
   }],
   leaving: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);

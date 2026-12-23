@@ -16,7 +16,9 @@ const BODIES = new Map(ready.flatMap((r) => {
   const s = CAST.findIndex((c) => c.i === r.atlas);
   return s < 0 || !SIZES[r.atlas] || ('pass' in r && !r.pass) ? [] : [[s, { ...r, size: SIZES[r.atlas]! }] as const];
 }));
-const FADE = 0.24; // s, a little over #creature's in journal.css
+const SHOW = 0.16; // s, each a little over #creature's in journal.css
+const HIDE = 0.24;
+const LIE = 180; // ms, for the drawing to spread its wings
 const AGAIN = 5; // s, before a download that failed is tried once more
 
 /** fetch: on its way. in: laid over the drawing. up: alive, the drawing hidden. down: folding flat. out: fading off the drawing. */
@@ -28,12 +30,14 @@ export interface Meadowside {
   inked(b: Insect): boolean;
   /** is it still in the meadow? */
   here(b: Insect): boolean;
-  /** close the insect */
-  close(): void;
+  /** close the insect. `wheel`: a wheel did it, and may still be turning */
+  close(wheel?: boolean): void;
   /** a tap that missed it */
   tap(x: number, y: number): void;
   /** two fingers drawing the meadow back in: how far (1: not at all), and whether they have let go */
   pinchOut(share: number, x: number, y: number, done: boolean): void;
+  /** the canvas under such fingers is going away, or has begun anew: they count as let go */
+  letGo(): void;
   /** `deep` has changed */
   dived(deep: boolean): void;
 }
@@ -48,6 +52,10 @@ export class Creature {
   private failed: Insect | null = null;
   private since = 0;
   private wait = 0;
+  /** asked back to the whole animal; a finger on the way does not stop it */
+  private outward = false;
+  /** the part of the screen that is free for it, measured now and then */
+  private room = { top: 0, bottom: 0, width: 0, measured: -9 };
   private host: HTMLElement | null = null;
   private exo: Exo | null = null;
   private mounting: Promise<Exo> | null = null;
@@ -93,7 +101,7 @@ export class Creature {
       embedded: true,
       over: true,
       url: (path) => fileUrl(`journal/exo/${path}`),
-      onLeave: () => this.side.close(),
+      onLeave: () => this.side.close(true),
       onOut: (share, x, y, done = false) => this.side.pinchOut(share, x, y, done),
       onTap: (x, y) => this.side.tap(x, y),
     });
@@ -111,6 +119,7 @@ export class Creature {
    */
   drop(): void {
     this.visit++;
+    this.side.letGo();
     this.rest();
     this.exo?.close();
     this.host?.shadowRoot?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -119,7 +128,7 @@ export class Creature {
   }
   /** The drawing is a drawing again. */
   private rest(): void {
-    if (this.held) this.held.covered = false;
+    if (this.held) this.held.covered = this.held.lying = false;
     this.held = null;
     this.exo?.sleep();
     this.go('none');
@@ -133,6 +142,7 @@ export class Creature {
     this.host?.classList.toggle('up', stage === 'in' || stage === 'up'); // takes the fingers
   }
   private dive(deep: boolean): void {
+    if (!deep) this.outward = false;
     if (deep === this.deep) return;
     this.deep = deep;
     this.side.dived(deep);
@@ -141,6 +151,7 @@ export class Creature {
   /** From its scales back to the whole animal. False when it is not that close. */
   back(): boolean {
     if (!this.deep) return false;
+    this.outward = true;
     this.exo!.closer(undefined, undefined, 1);
     return true;
   }
@@ -148,7 +159,25 @@ export class Creature {
   private resting(b: Insect): Resting {
     const at = this.side.place(b);
     const length = at.length * BODIES.get(b.s)!.size;
-    return { ...at, length, reach: ((b.sp.mm * length) / 104) * 0.55 };
+    const half = ((b.sp.mm * length) / 104) * 0.55;
+    // the larger it is, the more it shrinks as it wakes, to spread its wings between the title and the card
+    const { top, bottom, width } = this.room;
+    const awake = this.exo?.S.life ?? 0;
+    const fits = Math.min(1, width / 2 / half, (bottom - top) / 2 / half);
+    const k = 1 + (fits - 1) * awake;
+    const low = Math.max(at.y, Math.min(top + half * fits, bottom - half * fits));
+    return { x: at.x, y: at.y + (low - at.y) * awake, length: length * k, reach: half * k };
+  }
+
+  private measure(): void {
+    if (this.deep || performance.now() / 1000 - this.room.measured < 0.3) return;
+    const card = document.getElementById('card')!.getBoundingClientRect();
+    if (!card.width) return;
+    const beside = card.left > innerWidth * 0.4; // on a wide, low screen
+    const top = document.getElementById('line')!.getBoundingClientRect().bottom + 6;
+    const bottom = beside ? card.bottom : card.top - 38; // its hint has a line of its own
+    this.room = { top, bottom, width: (beside ? card.left : innerWidth) - 20, measured: performance.now() / 1000 };
+    this.host!.shadowRoot!.getElementById('hint')!.style.cssText = beside ? `right:${innerWidth - card.left}px;top:${card.bottom - 22}px` : `top:${card.top - 38}px`;
   }
 
   private async bring(b: Insect): Promise<void> {
@@ -157,23 +186,28 @@ export class Creature {
     const mine = () => this.held === b && this.stage === 'fetch';
     const body = BODIES.get(b.s)!;
     try {
+      this.failed = b; // until it has come
+      this.wait = AGAIN;
       const exo = await this.mount();
       if (!mine()) return;
+      b.lying = true;
+      await new Promise((done) => setTimeout(done, LIE));
+      if (!mine()) return;
       const came = await exo.enter({ species: body.folder, seen: this.side.inked(b), screen: this.resting(b) });
+      this.side.letGo(); // it has forgotten the fingers that were on it
       if (!mine()) return this.stage === 'none' ? exo.sleep() : undefined; // closed meanwhile
       if (came === false) return this.rest();
+      this.failed = null;
       exo.place(this.resting(b));
       exo.draw();
       const root = this.host!.shadowRoot!;
       root.getElementById('credit')!.textContent = `Drawn from ${body.credit}`;
-      root.querySelector('canvas')!.setAttribute('aria-label', `${b.sp.name}, in three dimensions. Drag or use the arrow keys to turn it, plus and minus to look closer.`);
+      this.awake = null;
       this.go('in');
     } catch (e) {
       console.warn(e);
       if (!mine()) return;
       this.rest();
-      this.failed = b;
-      this.wait = AGAIN;
     }
   }
 
@@ -187,17 +221,18 @@ export class Creature {
       return;
     }
     if (this.stage === 'fetch') {
-      if (want !== held) this.rest();
-      return;
+      if (want === held) return;
+      this.failed = null; // it did not fail, it was closed
+      return this.rest();
     }
     if (!held || !exo) return;
     if (!this.side.here(held)) return this.rest();
+    this.measure();
     exo.place(this.resting(held));
-    if (held === want) exo.S.seen = this.side.inked(held);
-    if (this.stage === 'in' && this.since > FADE) {
+    if (held === want) this.say(held, (exo.S.seen = this.side.inked(held)));
+    if (this.stage === 'in' && this.since > SHOW) {
       held.covered = true;
       this.go('up');
-      this.hintBesideCard();
     }
     if ((this.stage === 'in' || this.stage === 'up') && want !== held) {
       exo.leave();
@@ -208,14 +243,19 @@ export class Creature {
       held.covered = false;
       this.go('out');
     }
-    if (this.stage === 'out' && this.since > FADE) return this.rest();
-    if (this.stage === 'up') this.dive(exo.S.Z > (this.deep ? 1.15 : 1.35));
+    if (this.stage === 'out' && this.since > HIDE) return this.rest();
+    if (this.stage !== 'up') return;
+    if (this.outward && !exo.S.goal) exo.closer(undefined, undefined, 1);
+    this.dive(exo.S.Z > (this.deep ? 1.15 : 1.35));
   }
-  /** Its hint goes between the animal and its card. */
-  private hintBesideCard(): void {
-    const card = document.getElementById('card')!.getBoundingClientRect();
-    const hint = this.host!.shadowRoot!.getElementById('hint')!;
-    hint.style.cssText = card.left > innerWidth * 0.4 ? `right:${innerWidth - card.left}px;top:72px` : `top:${card.top - 38}px`;
+  private awake: boolean | null = null;
+  /** What the canvas is, for those who cannot see it. Not photographed near here lately, it is a drawing that lies still. */
+  private say(b: Insect, awake: boolean): void {
+    if (awake === this.awake) return;
+    this.awake = awake;
+    const canvas = this.host!.shadowRoot!.querySelector('canvas')!;
+    canvas.classList.toggle('still', !awake);
+    canvas.setAttribute('aria-label', awake ? `${b.sp.name}, in three dimensions. Drag or use the arrow keys to turn it, plus and minus to look closer.` : `${b.sp.name}, a pencil drawing. Plus and minus to look closer.`);
   }
 
   private key(e: KeyboardEvent): void {
@@ -224,7 +264,13 @@ export class Creature {
     const turn = { ArrowLeft: [0, -2.4, 0], ArrowRight: [0, 2.4, 0], ArrowUp: [-2.4, 0, 0], ArrowDown: [2.4, 0, 0] }[e.key];
     const zoom = exo.S.goal?.z ?? exo.S.Z;
     if (turn) exo.S.spin = turn;
-    else if (e.key === '+' || e.key === '=') exo.closer(undefined, undefined, zoom * 1.6);
+    else if (e.key === '+' || e.key === '=') {
+      // about the point that brings its middle to the middle of the screen
+      const more = (zoom * 1.6) / exo.S.Z;
+      const at = this.resting(this.held!);
+      const about = (middle: number, screen: number) => (middle * more - screen / 2) / (more - 1);
+      exo.closer(about(at.x + exo.S.o[0]!, innerWidth), about(at.y + exo.S.o[1]!, innerHeight), zoom * 1.6);
+    }
     else if (e.key === '-') zoom > 1.05 ? exo.closer(undefined, undefined, zoom / 1.6) : this.side.close();
     else return;
     e.preventDefault();

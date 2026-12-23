@@ -34,7 +34,7 @@ export class LifeStory {
   moment: Moment | null = null;
   /** how much of the insect itself still shows, 0-1 */
   itself = 1;
-  /** it is not a grown insect now, so it cannot be picked up */
+  /** it is not a grown insect now, so it has no body to give */
   young = false;
   private readonly shelf: Shelf;
   private readonly still: boolean;

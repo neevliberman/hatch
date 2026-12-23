@@ -21,7 +21,7 @@ export interface Hands {
   pinchEnd(): void;
 }
 
-export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Point, on: Hands): void {
+export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Point, on: Hands): { deaf(): void } {
   const fingers = new Map<number, { x: number; y: number; x0: number; y0: number }>();
   let moved = 0;
   let pinching: { apart: number; under: Point } | null = null;
@@ -80,10 +80,12 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
   let quiet: ReturnType<typeof setTimeout> | undefined;
   let turned = 1;
   let under: Point = { x: 0, z: 0 };
+  let deafTo = 0;
   view.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
+      if (e.timeStamp < deafTo) return deaf(); // the rest of a turn that has done its work
       if (quiet === undefined) {
         turned = 1;
         under = groundAt(e.clientX, e.clientY);
@@ -100,4 +102,7 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
     },
     { passive: false },
   );
+  /** Ignore the wheel until it has been silent for a moment. */
+  const deaf = () => void (deafTo = performance.now() + 300);
+  return { deaf };
 }

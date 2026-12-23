@@ -920,7 +920,7 @@ body.one #hint,
 #creature.on {
   opacity: 1;
   visibility: visible;
-  transition: none; /* it lies exactly over the drawing, so nothing is seen to change */
+  transition: opacity 0.14s linear; /* it lies exactly over the drawing, so little is seen to change */
 }
 #creature.up {
   pointer-events: auto;

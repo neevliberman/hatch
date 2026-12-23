@@ -26,6 +26,10 @@ export interface Exo {
     seen: boolean;
     /** 1: at rest over its drawing */
     readonly Z: number;
+    /** 1: awake, 0: lying flat as it is drawn */
+    readonly life: number;
+    /** how far its middle has been moved, pixels */
+    readonly o: number[];
     readonly goal: { z: number } | null;
     spin: number[];
   };

@@ -106,13 +106,20 @@ async function start(): Promise<void> {
     place: (b) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: (b.length * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
     here: (b) => scene.insects.includes(b),
-    close: () => store.set({ insect: null }),
+    close(wheel) {
+      if (wheel) ears.deaf();
+      store.set({ insect: null });
+    },
     tap: (x, y) => tapMeadow(x, y, true),
     pinchOut(share, x, y, done) {
-      if (!pinch) hands.pinchStart();
+      if (!pinch) {
+        hands.pinchStart();
+        lent = true;
+      }
       hands.pinch({ ratio: 1 / share, under: groundAt(x, y), x, y });
       if (done) hands.pinchEnd();
     },
+    letGo: () => lent && hands.pinchEnd(),
     dived,
   });
   dropCreature = () => creature.drop();
@@ -127,6 +134,7 @@ async function start(): Promise<void> {
   let waking = false;
   let playing: { to: number; speed: number } | null = null;
   let pinch: { from: number; began: Level } | null = null;
+  let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
   let following = 0;
   let time = 0;
@@ -345,7 +353,7 @@ async function start(): Promise<void> {
     }
     if (now.night !== was.night || now.night) showSun();
     if (!now.spot && (now.day !== was.day || now.follow !== was.follow || was.spot)) void wantDots(now.day);
-    if (now.insect === null && was.insect !== null && now.spot) names.focusOn = $('card').contains(document.activeElement) ? was.insect : null;
+    if (now.insect === null && was.insect !== null && now.spot) names.focusOn = $('card').contains(document.activeElement) || document.activeElement?.id === 'creature' ? was.insect : null;
     save();
   });
 
@@ -397,6 +405,7 @@ async function start(): Promise<void> {
     store.set({ spot: null, insect: null, follow: null, night: false, ...to });
   });
   if (!history.state) history.replaceState({ meadow: store.get().spot !== null, stepped: false } satisfies Entry, '');
+  if (entry().deep) stepBack(); // reloaded close to an insect: the page starts at the whole animal
   function dived(deep: boolean): void {
     document.body.classList.toggle('deep', deep);
     if (left) return;
@@ -405,7 +414,10 @@ async function start(): Promise<void> {
       takeOver();
       record();
       history.pushState({ meadow: true, stepped: true, deep: true } satisfies Entry, '', link());
-    } else if (entry().deep) stepBack();
+    } else {
+      if (entry().deep) stepBack();
+      if (store.get().insect !== null && document.activeElement === document.body) setTimeout(() => document.activeElement === document.body && $('card').focus({ preventScroll: true }), 400); // it lost it when it was hidden
+    }
   }
 
   // ---- words ----
@@ -579,6 +591,7 @@ async function start(): Promise<void> {
       changed = true;
     },
     pinchEnd() {
+      lent = false;
       if (!pinch) return;
       const s = store.get();
       const to = restAt(levelOf(s), R, R / pinch.from, pinch.began);
@@ -594,7 +607,7 @@ async function start(): Promise<void> {
       record();
     },
   };
-  listen(canvas, groundAt, hands);
+  const ears = listen(canvas, groundAt, hands);
   addEventListener('keydown', (e) => {
     if ($<HTMLDialogElement>('sheet').open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape' && store.get().spot) back();

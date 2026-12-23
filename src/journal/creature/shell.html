@@ -41,10 +41,25 @@
     opacity: 0;
     transition: opacity 0.5s;
   }
+  :host(:not(.up)) #hint {
+    opacity: 0;
+    transition-duration: 0.1s;
+  }
+  #c.still {
+    cursor: default;
+  }
   #hint {
     font-weight: 700;
   }
   #bar {
+    /* often over a dark wing */
+    text-shadow:
+      0 0 2px var(--halo),
+      0 0 3px var(--halo),
+      0 0 5px var(--halo),
+      0 0 7px var(--halo),
+      0 0 9px var(--halo),
+      0 0 14px var(--halo);
     bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   }
   #hint.on,
