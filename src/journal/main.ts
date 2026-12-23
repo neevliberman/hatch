@@ -18,7 +18,7 @@ import { fromSite, Journal } from './data/journal.ts';
 import { TOWNS } from './data/towns.ts';
 import { cameraMatrix, project } from './gl/gl.ts';
 import { noiseTexture } from './gl/noise.ts';
-import { listen } from './hands.ts';
+import { type Hands, listen } from './hands.ts';
 import { Kept } from './kept.ts';
 import { DotLayer } from './map/dots.ts';
 import { type BaseMap, Ground } from './map/ground.ts';
@@ -102,7 +102,19 @@ async function start(): Promise<void> {
   const towns = new TownLabels(base.cities);
   const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
   const rings = new Rings(journal.found, CAST, reveal);
-  const creature = new Creature(meta, () => store.get());
+  const creature = new Creature({
+    place: (b) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: (b.length * S) / unitsPerPixel(screen, R) }),
+    inked: (b) => scene.inked(b.s, store.get().day),
+    here: (b) => scene.insects.includes(b),
+    close: () => store.set({ insect: null }),
+    tap: (x, y) => tapMeadow(x, y, true),
+    pinchOut(share, x, y, done) {
+      if (!pinch) hands.pinchStart();
+      hands.pinch({ ratio: 1 / share, under: groundAt(x, y), x, y });
+      if (done) hands.pinchEnd();
+    },
+    dived,
+  });
   dropCreature = () => creature.drop();
 
   let screen: Screen = { w: innerWidth, h: innerHeight };
@@ -246,7 +258,11 @@ async function start(): Promise<void> {
     store.set({ spot: null });
     record();
   };
-  const back = () => (store.get().insect === null ? rise() : store.set({ insect: null }));
+  const back = () => {
+    if (entry().meadow && creature.back()) return; // a second quick press is already at the map's entry, and goes there
+    if (store.get().insect === null) rise();
+    else store.set({ insect: null });
+  };
   const walk = (step: 1 | -1) => {
     const s = store.get();
     if (!scene.open || s.insect !== null || scene.leaves < 2) return;
@@ -254,13 +270,11 @@ async function start(): Promise<void> {
     way = step;
     store.set({ leaf: (s.leaf + step + scene.leaves) % scene.leaves });
   };
-  const pickUp = () => {
+  /** The insect that should have a body in three dimensions: the open one, unless it is asleep, still an egg or a caterpillar, or not
+   *  built yet. */
+  const embodied = () => {
     const b = scene.find(store.get().insect);
-    if (!b || !scene.open || creature.open || b.winter || scene.life.young || !creature.has(b.s)) return;
-    const p = scene.onScreen(b.now.x, b.now.y, b.now.z, v);
-    void creature.enter(b.s, {
-      x: p.x, y: p.y, length: (b.length * S) / unitsPerPixel(screen, R), place: placeName(TOWNS, v.spot.x, v.spot.z), days: scene.open.data.seen[b.s]!,
-    });
+    return b && meadow() && !b.winter && b.life > 0.99 && !scene.life.young && scene.life.itself > 0.99 && creature.has(b.s) ? b : null;
   };
 
   // The dots, about a month at a time and only as far as the season has been played, since they are most of the download. A part that
@@ -300,6 +314,7 @@ async function start(): Promise<void> {
       scene.enter(spot, data, screen, headerFoot());
       changed = true;
       if (!explained) setTimeout(explain, 1800);
+      if (store.get().day < COLD) setTimeout(() => meadow() && creature.prepare(), 1500); // once the way down is over
     } catch {
       if (opening !== spot) return;
       tell('That meadow could not load. Check your connection and tap again.');
@@ -335,13 +350,14 @@ async function start(): Promise<void> {
   });
 
   // ---- the address bar ----
-  // Going down into a meadow is a step that the phone's Back button undoes, and so is picking up an insect. Each step is an entry in
+  // Going down into a meadow is a step that the phone's Back button undoes, and so is going so close to an insect that it fills the screen. Each step is an entry in
   // the browser's history that knows what it is; `record` brings the two in line.
   interface Entry {
     meadow: boolean;
     /** there because of a step on this page, so going back stays on it */
     stepped: boolean;
-    creature?: boolean;
+    /** so close to an insect that it fills the screen */
+    deep?: boolean;
   }
   const entry = (): Entry => (history.state as Entry | null) ?? { meadow: false, stepped: false };
   const link = () => toLink(store.get(), meta.year, slugs);
@@ -373,20 +389,24 @@ async function start(): Promise<void> {
     }
     takeOver();
     clearTimeout(saving);
-    if (creature.leave()) return;
-    if (entry().creature) return stepBack(); // Forward, to an insect long since put down
+    if (entry().meadow && creature.back()) return; // a second quick press is already at the map's entry, and goes there
+    if (entry().deep) return stepBack(); // Forward, to a close look long since over
     const to = fromLink(location.search, slugs);
     if (to.spot) to.spot = journal.landing(to.spot.x, to.spot.z);
     else rest = fit;
     store.set({ spot: null, insect: null, follow: null, night: false, ...to });
   });
   if (!history.state) history.replaceState({ meadow: store.get().spot !== null, stepped: false } satisfies Entry, '');
-  creature.arrived = () => {
-    $('dock').parentElement!.inert = true;
-    record();
-    history.pushState({ meadow: true, stepped: true, creature: true } satisfies Entry, '', link());
-  };
-  creature.failed = () => tell('It could not be picked up. Check your connection and try again.');
+  function dived(deep: boolean): void {
+    document.body.classList.toggle('deep', deep);
+    if (left) return;
+    changed = true;
+    if (deep) {
+      takeOver();
+      record();
+      history.pushState({ meadow: true, stepped: true, deep: true } satisfies Entry, '', link());
+    } else if (entry().deep) stepBack();
+  }
 
   // ---- words ----
   let sunShown = '';
@@ -421,7 +441,7 @@ async function start(): Promise<void> {
     let title: string;
     let line = '';
     if (inMeadow) {
-      title = placeName(TOWNS, s.spot!.x, s.spot!.z);
+      title = creature.deep && s.insect !== null ? CAST[s.insect]!.name : placeName(TOWNS, s.spot!.x, s.spot!.z);
       const all = scene.here.length;
       const seen = scene.here.filter((k) => scene.photosLately(k, s.day)).length;
       if (!open) line = 'Looking around...';
@@ -452,7 +472,6 @@ async function start(): Promise<void> {
     if (card) {
       fillCard(journal, CAST, scene, kept, s.insect!, s.day);
       $('c-wake').hidden = !cold;
-      $('c-pick').hidden = !creature.has(s.insect!) || cold;
     }
     if (card && $('card').hidden) {
       $('card').hidden = false;
@@ -498,7 +517,14 @@ async function start(): Promise<void> {
     const u = unitsPerPixel(screen, R);
     return { x: focus.x + (x - screen.w / 2) * u, z: focus.z + (y - screen.h / 2) * u };
   };
-  listen(canvas, groundAt, {
+  /** A tap in the meadow. `beside`: it is known to have missed the open insect. */
+  function tapMeadow(x: number, y: number, beside = false): void {
+    const b = scene.open && scene.under(x, y, v);
+    const { insect } = store.get();
+    if (b && b.s !== insect) store.set({ insect: b.s });
+    else if (!b || beside) store.set({ insect: null });
+  }
+  const hands: Hands = {
     touch(x, y) {
       const p = groundAt(x, y);
       const spot = levelOf(store.get()) === 'map' ? journal.landing(p.x, p.z) : null;
@@ -513,10 +539,7 @@ async function start(): Promise<void> {
         const p = groundAt(x, y);
         return land(p.x, p.z);
       }
-      const b = scene.open && scene.under(x, y, v);
-      if (s.insect === null) return b ? store.set({ insect: b.s }) : undefined;
-      if (b && b.s === s.insect) pickUp();
-      else store.set({ insect: null });
+      tapMeadow(x, y);
     },
     drag(dx, dy) {
       if (store.get().spot) return;
@@ -551,7 +574,7 @@ async function start(): Promise<void> {
         else to = R_MEADOW * 0.8;
       }
       if (s.insect !== null && to > R_MEADOW * 0.95) store.set({ insect: null });
-      if (s.insect !== null && to < goal() * 0.6) pickUp();
+      if (s.insect !== null) to = Math.max(to, goal() * 0.6);
       R = to;
       changed = true;
     },
@@ -570,9 +593,10 @@ async function start(): Promise<void> {
       if (spot) kept.home = spot;
       record();
     },
-  });
+  };
+  listen(canvas, groundAt, hands);
   addEventListener('keydown', (e) => {
-    if ($<HTMLDialogElement>('sheet').open || creature.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($<HTMLDialogElement>('sheet').open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape' && store.get().spot) back();
     else if (e.key === 'ArrowRight') walk(1);
     else if (e.key === 'ArrowLeft') walk(-1);
@@ -592,7 +616,6 @@ async function start(): Promise<void> {
   $('prev').onclick = () => walk(-1);
   $('next').onclick = () => walk(1);
   $('c-close').onclick = () => store.set({ insect: null });
-  $('c-pick').onclick = pickUp;
   $('c-wake').onclick = () => {
     // from its winter bed to its best day of the year here
     const { insect } = store.get();
@@ -736,7 +759,10 @@ async function start(): Promise<void> {
     }
     // the season's look need not change on every frame while it plays
     if (changed && ((!playing && !intro) || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
-    if (scene.open && !s.spot && R > 2.4) scene.leave();
+    if (scene.open && !s.spot && R > 2.4) {
+      scene.leave();
+      creature.drop();
+    }
     const lit = Number(s.night);
     // dusk takes its time: there is a sunset to see
     if (night !== lit) {
@@ -766,7 +792,6 @@ async function start(): Promise<void> {
         changed = true;
         if (was && scene.life.moment) kept.lived = true; // from one part of its life to the next: no need to be told how
       }
-      document.body.classList.toggle('young', scene.life.young);
     }
     const wide = !scene.open && !s.spot && s.follow === null && R > fit * (intro && screen.w > screen.h ? 0.88 : 0.8);
     const south = project(v.camera, 0, 0, 7, screen.w, screen.h).y; // where Kentucky would start
@@ -785,6 +810,7 @@ async function start(): Promise<void> {
     pen.draw(v);
     dots.draw(v);
     scene.draw(v, s.insect);
+    creature.step(clock, embodied());
     parade.draw(painter, screen, time);
   };
   const placeSun = () => {
@@ -806,14 +832,19 @@ async function start(): Promise<void> {
     sharpen();
   };
   let last = 0;
+  let odd = false;
   const tick = (ms: number) => {
     requestAnimationFrame(tick);
-    if (creature.covers) {
-      last = ms;
-      return; // one scene at a time: the phone never draws both
-    }
-    watchPace(ms - last);
     const passed = (ms - last) / 1000 || 0;
+    // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it
+    if (creature.deep) {
+      last = ms;
+      creature.step(passed, embodied());
+      if (changed) refresh();
+      return;
+    }
+    if (creature.up && R === goal() && !changed && (odd = !odd)) return;
+    if (!creature.up) watchPace(ms - last);
     frame(Math.min(0.05, passed), Math.min(0.25, passed));
     last = ms;
   };
@@ -830,15 +861,6 @@ async function start(): Promise<void> {
   // while the visitor looks at the map, get the meadow's shaders and plants ready, one between frames
   const warm = () => void (scene.warm(store.get().day) && setTimeout(warm, 120));
   setTimeout(warm, intro && !intro.back ? 10000 : 600);
-  creature.returned = (day) => {
-    pause();
-    store.set({ day });
-    const main = $('dock').parentElement!;
-    if (!main.inert) return;
-    main.inert = false;
-    $('c-pick').focus({ preventScroll: true });
-    if (entry().creature) stepBack();
-  };
   if (!intro && !store.get().spot) invite(true);
 
   // for the browser tests and for stepping the page frame by frame

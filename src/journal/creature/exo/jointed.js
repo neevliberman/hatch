@@ -373,7 +373,7 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
     V.belly = [lerp(0, lerp(-.10, -.05, sit), life) + S.wag * .35, clamp(S.ant[0] * .3, -.2, .2), V.breath, F.abdomen[0][0] + .3];
   }
 
-  function paint({ all, use, S, px, zoom, size: [w, h], dark, spot }) {
+  function paint({ all, use, S, px, zoom, size: [w, h], dark, spot, over }) {
     const sides = [[1, 0], [-1, 1]], common = { uBelly: V.belly, uPat: 0, uSmoke: W.smoke };
     const limbs = p => sides.forEach(([m, i]) => { set(p, { uSide: m, uBone: bones[i] }); show(side) });
     // Hair: as many strands as the picture can hold. Far off fewer are drawn, close up all of them, but only the parts of the coat in view.
@@ -388,8 +388,9 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
     use(P.body, { ...common, uSide: 1, uBone: bones[0] }); show(body); limbs(P.body);
     // Strands hide each other properly because they write depth; the screen's own multisampling softens their edges.
+    if (over) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA) }      // over a page, a strand's share of a pixel must count towards the picture's own see-through
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); use(P.hair, common); coat(P.hair, share, pieces); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const M = all.uM, order = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, k]) => { const c = put(wm[2 * i + k], wings[k].mid); return [M[2] * c[0] * (i ? -1 : 1) + M[6] * c[1] + M[10] * c[2] + (k ? 0 : .02), i, k] }).sort((a, b) => a[0] - b[0]);   // clear things are laid down back to front
     for (const [, i, k] of order) { use(P.wing, common); wing(P.wing, i, k, 'sheet'); use(P.vein, common); wing(P.vein, i, k, 'veins') }
     gl.depthMask(true); gl.bindVertexArray(null);

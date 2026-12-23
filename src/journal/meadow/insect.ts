@@ -33,6 +33,8 @@ export class Insect {
   /** 0 not here yet, 1 here */
   life = 0;
   leaving = false;
+  /** its 3D body lies over it (creature/creature.ts), so it is not drawn */
+  covered = false;
   /** which side it comes and goes by when walking along the meadow; 0: the nearer one */
   side = 0;
   /** where it is drawn this frame, metres from the spot */

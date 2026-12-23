@@ -134,6 +134,15 @@ async function monarch(page) {
   await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
   await settled(page, 'portrait');
 }
+/** The open insect has its body. */
+const alive = (page) => until(page, 'the insect comes alive', () => document.querySelector('#creature.up') && window.journal.scene.insects.some((b) => b.covered));
+/** So close that it fills the screen. */
+async function deep(page) {
+  await alive(page);
+  for (let k = 0; k < 4; k++) await page.keyboard.press('+');
+  await until(page, 'it fills the screen', () => document.body.classList.contains('deep') && history.state.deep);
+  await page.waitForTimeout(600);
+}
 const upTo = (page, what) => until(page, what, () => !window.journal.store.get().spot && !history.state.meadow && !document.querySelector('#creature.on'));
 /** Leave, and arrive at a meadow by its link. */
 async function anew(page) {
@@ -171,7 +180,8 @@ const checks = {
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
     await until(page, 'the card says it is asleep', () => /A sleeping adult/.test(document.getElementById('c-seen').textContent));
-    if (await page.locator('#c-pick').isVisible()) throw new Error('a sleeping insect can be picked up');
+    await page.waitForTimeout(800);
+    if (await page.locator('#creature.on').count()) throw new Error('a sleeping insect came alive');
     await page.locator('#c-wake').click();
     await until(page, 'it wakes on its best day, still open', () => window.journal.store.get().day < 338 && window.journal.store.get().insect !== null && /Photographed/.test(document.getElementById('c-seen').textContent));
     await page.evaluate(() => window.journal.store.set({ insect: null, day: 190 }));
@@ -370,16 +380,39 @@ const checks = {
     await page.goto(`${home}forecast.html?noauto`);
     await until(page, 'the forecast map, with no signal', () => document.querySelector('#map.drawn'));
   }],
-  creature: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
+  // an open insect is alive: a tap goes down to its scales, one step back returns to its card, a tap beside it closes it
+  creature: ['all', PHONE, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
     await settled(page, 'portrait');
-    await page.locator('#c-pick').click();
-    await until(page, 'the creature opens', () => document.querySelector('#creature.on'));
+    await alive(page);
+    await page.waitForTimeout(1800); // it opens its wings
     await page.screenshot({ path: `${out}/creature.png` });
-    await page.evaluate(() => document.getElementById('creature').shadowRoot.getElementById('back').click());
-    await until(page, 'and closes, leaving nothing behind', () => !document.querySelector('#creature'));
+    const p = await page.evaluate(() => {
+      const { scene, view } = window.journal;
+      const { now } = scene.insects.find((b) => b.covered);
+      return scene.onScreen(now.x, now.y, now.z, view());
+    });
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, 'a tap goes closer', () => document.body.classList.contains('deep') && history.state.deep);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${out}/deep.png` });
+    await page.locator('#back').click();
+    await until(page, 'back to the whole animal', () => !document.body.classList.contains('deep') && !history.state.deep && window.journal.store.get().insect !== null);
+    await alive(page);
+    await page.touchscreen.tap(30, 400);
+    await settled(page, 'meadow');
+    await until(page, 'the drawing is back', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
+    const tag = await page.locator('.tag.on').first().boundingBox();
+    await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
-    await page.locator('#c-pick').click();
-    await until(page, 'it can be picked up again', () => document.querySelector('#creature.on'));
+  }],
+  // two fingers closing on it draw the whole meadow back, as they do on a drawing
+  shrink: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    await settled(page, 'portrait');
+    await alive(page);
+    await page.waitForTimeout(600);
+    await pinch(page, 195, 300, 260, 90);
+    await until(page, 'the insect is closed', () => window.journal.store.get().insect === null);
+    await until(page, 'and flat again', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
   }],
   // the phone's Back button: up from the meadow even while the season still plays, and out of the creature to its card
   back: ['all', PHONE, '', async (page) => {
@@ -402,11 +435,9 @@ const checks = {
     if ((await page.evaluate(() => history.length)) > length + 1) throw new Error('extra steps in the history');
     await page.goto(`${home}${MADISON}&insect=monarch`);
     await settled(page, 'portrait');
-    await page.locator('#c-pick').click();
-    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
-    await page.waitForTimeout(600);
+    await deep(page);
     await page.goBack();
-    await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
+    await until(page, 'Back returns to the whole animal', () => !document.body.classList.contains('deep') && !document.getElementById('card').hidden);
     await settled(page, 'portrait');
   }],
   // Quick hands on the Back button, and leaving the page in the middle of things.
@@ -414,28 +445,21 @@ const checks = {
   // (tried on GitHub, 23 December 2026).
   hasty: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
-    await page.locator('#c-pick').click();
-    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
-    await page.waitForTimeout(600);
+    await deep(page);
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo(page, 'two quick Backs reach the map');
   }],
   leaving: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
-    await page.locator('#c-pick').click();
-    await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
-    await page.waitForTimeout(600);
+    await deep(page);
     await anew(page);
   }],
   sooner: ['all', PHONE, '?date=2026-07-10', async (page) => {
-    await monarch(page);
     slow = /exo\/species/;
-    await page.locator('#c-pick').click();
-    await page.waitForTimeout(300);
+    await monarch(page);
     await page.goBack();
     await upTo(page, 'Back while the creature loads reaches the map');
-    await until(page, 'it has finished loading', () => !document.body.classList.contains('lifting'));
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(2500); // it has finished loading
     await upTo(page, 'and it stays away');
     slow = null;
     await anew(page);

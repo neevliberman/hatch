@@ -17,7 +17,7 @@ function size(sp: Species): string {
 
 /** "Photographed 3 times within 25 miles in 3 weeks." and its quieter cousins. */
 export function sightings(seen: Uint16Array, lately: number, day: number, year: number): string {
-  if (lately) return `Photographed ${lately === 1 ? 'once' : `${lately.toLocaleString('en-US')} times`} within 25 miles in 3 weeks.`;
+  if (lately) return `Photographed ${lately === 1 ? 'once' : lately === 2 ? 'twice' : `${lately.toLocaleString('en-US')} times`} within 25 miles in 3 weeks.`;
   const before = seen.filter((d) => d <= day);
   if (before.length) return `Last photographed near here ${dateOf(year, before[before.length - 1]!)}.`;
   return seen.length ? `Not seen yet. It turned up ${dateOf(year, seen[0]!)}.` : `Nobody photographed it near here in ${year}.`;

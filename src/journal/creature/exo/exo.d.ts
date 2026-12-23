@@ -1,29 +1,46 @@
 // What Hatch uses of Exo (exo.js, copied in by scripts/take-exo.mjs).
-export interface ExoEntry {
-  species: string;
-  /** photos per day of the year, [0..365] */
-  per: number[];
-  day: number;
-  last: number;
-  year: number;
-  place: string;
-  screen: { x: number; y: number; length: number };
+/** Where the animal is on the screen, how long it is drawn, and how far from its middle a tap still counts: pixels. */
+export interface Resting {
+  x: number;
+  y: number;
+  length: number;
+  reach: number;
 }
 export interface Exo {
-  ready: Promise<unknown>;
-  load(species: string): Promise<unknown>;
-  /** done once the first picture is drawn; false when someone left before that */
-  enter(e: ExoEntry): Promise<unknown>;
+  /** done once the first picture is drawn; false when another was asked for before that */
+  enter(e: { species: string; seen: boolean; screen: Resting }): Promise<unknown>;
+  place(at: Resting): void;
+  draw(): void;
+  /** fold flat, as the meadow draws it; `flat` says when it has */
   leave(): void;
-  stop(): void;
+  flat(): boolean;
+  /** go to this zoom, about a point on the screen (its middle, if none) */
+  closer(x?: number, y?: number, zoom?: number): void;
+  /** compile the shaders */
+  warm(): void;
+  /** stop drawing, but keep it in hand */
+  sleep(): void;
   close(): void;
-  S: { leaving?: boolean };
+  readonly S: {
+    /** photographed: ink and colour, and alive */
+    seen: boolean;
+    /** 1: at rest over its drawing */
+    readonly Z: number;
+    readonly goal: { z: number } | null;
+    spin: number[];
+  };
 }
 export function mount(options: {
   canvas: HTMLCanvasElement;
   root: ShadowRoot;
   embedded: boolean;
+  /** drawn over a page that stays in view */
+  over: boolean;
   url(path: string): string;
-  manual?: boolean;
-  onLeave(day: number): void;
-}): Exo;
+  /** a wheel turned outwards */
+  onLeave(): void;
+  /** two fingers closing past its resting size: how far, about where, and whether they have let go */
+  onOut(share: number, x: number, y: number, done?: boolean): void;
+  /** a tap beside it */
+  onTap(x: number, y: number): void;
+}): Exo | null;

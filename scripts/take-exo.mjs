@@ -19,6 +19,6 @@ for (const { folder, name, atlas } of JSON.parse(readFileSync(join(code, 'index.
   if (!/^species\/[a-z0-9-]+\/$/.test(folder)) throw new Error(`odd folder name: ${folder}`);
   // left behind: the thumbnails of Exo's own drawer, its photo days (Hatch hands over the meadow's), and notes for its makers
   cpSync(join(from, folder), join(data, folder), { recursive: true, filter: (f) => !/(thumb\.webp|near\.json|tones\.json)$/.test(f) });
-  if (!sizes.includes(` ${atlas}: `)) console.warn(`${name} (${atlas}) needs its number in src/journal/creature/sizes.ts, or it cannot be picked up`);
+  if (!sizes.includes(` ${atlas}: `)) console.warn(`${name} (${atlas}) needs its number in src/journal/creature/sizes.ts, or it stays a drawing`);
   console.log(name, statSync(join(data, folder, 'geo.json')).size >> 10, 'KB of lines');
 }

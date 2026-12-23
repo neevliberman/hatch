@@ -264,7 +264,9 @@ export class Scene {
       const art = this.shelf.get(b.s, b.look);
       const mine = b.s === held;
       const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (mine ? this.life.itself : 1 - this.apart);
-      if (art && alpha > 0) painter.draw(b.quads(art, v.time, mine, this.still, open.spot), b.ink, b.noise, alpha);
+      if (!art || alpha <= 0) continue;
+      const quads = b.quads(art, v.time, mine, this.still, open.spot); // this moves it, too
+      if (!b.covered) painter.draw(quads, b.ink, b.noise, alpha);
     }
     this.life.draw(painter, open.spot, v.rise);
   }

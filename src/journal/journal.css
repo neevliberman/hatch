@@ -594,10 +594,6 @@ body.one #hint,
   line-height: 1.15;
   color: #a3410f;
 }
-/* an egg or a caterpillar is not for picking up */
-body.young #c-pick {
-  display: none;
-}
 #sheet {
   touch-action: pan-y;
   position: fixed;
@@ -914,20 +910,44 @@ body.young #c-pick {
 #creature {
   position: fixed;
   inset: 0;
-  z-index: 5;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transition:
-    opacity 0.38s ease,
-    visibility 0s 0.38s;
+    opacity 0.22s linear,
+    visibility 0s 0.22s;
 }
 #creature.on {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.38s ease;
+  transition: none; /* it lies exactly over the drawing, so nothing is seen to change */
 }
-body.lifting #c-pick {
-  opacity: 0.55;
+#creature.up {
+  pointer-events: auto;
+}
+/* So close that the insect fills the screen: the meadow is a blur behind it. */
+#view {
+  transition:
+    filter 0.5s,
+    scale 0.7s;
+}
+#card,
+#dock,
+header .ib:not(#back) {
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+body.deep :is(#back svg, h1) {
+  filter: drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 5px var(--halo)) drop-shadow(0 0 8px var(--halo)); /* over dark wings */
+}
+body.deep #view {
+  filter: blur(9px);
+  scale: 1.12;
+}
+body.deep :is(#card, #dock, #hint, #sub, header .ib:not(#back)) {
+  opacity: 0;
+  visibility: hidden;
 }
 [tabindex='-1']:focus-visible,
 #sheet-body:focus-visible,
