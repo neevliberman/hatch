@@ -575,7 +575,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     // A screenshot waits for a frame, and a software-GL frame can take 10-25 s on a busy runner (rerun timed out at 30 s).
     const shotL = (step) => page.screenshot({ path: `${out}/live-${label.replace(/\W+/g, '-')}-${step}.png`, timeout: 60000 });
     try {
-      await page.goto(origin + '/' + query);
+      await page.goto(origin + '/forecast.html' + query);
       await page.waitForTimeout(1500);
       if (label === 'off-season pick') {
         // Off-season, the live file (the biggest a visit could load) waits until the reader reaches for the season menu.
@@ -745,7 +745,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     const shotS = (step) => page.screenshot({ path: `${out}/species-${label.replace(/\W+/g, '-')}-${step}.png` });
     try {
-      await page.goto(origin + '/?species=japanese-beetle&noauto&today=2027-01-15&date=07-05');
+      await page.goto(origin + '/forecast.html?species=japanese-beetle&noauto&today=2027-01-15&date=07-05');
       await page.waitForFunction(() => window.__hatch.current().id === 'japanese-beetle-replay', null, { polling: 400, timeout: 30000 })
         .catch(() => fail('a ?species=japanese-beetle link never opened on the beetle'));
       await page.waitForTimeout(1500);
@@ -806,7 +806,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     const isOn = (id) => page.waitForFunction((id) => window.__hatch.current().id === id, id, { polling: 400, timeout: 30000 }).then(() => true, () => false);
     const clearSpot = (box) => clearSpotOn(page, box);
     try {
-      await page.goto(origin + '/?species=papilio-glaucus&noauto&date=08-01');
+      await page.goto(origin + '/forecast.html?species=papilio-glaucus&noauto&date=08-01');
       if (!(await isOn('papilio-glaucus-atlas'))) fail('a ?species=papilio-glaucus link never opened the Atlas swallowtail');
       await page.waitForTimeout(4000);
       const drawn = await page.evaluate(() => {
@@ -907,7 +907,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         const hex = h.current().render({ t: h.time.cursor, zoom: 5, theme: { bg: '#000', hexEdge: [0, 0, 0, 0], text: '#000' } }).find((l) => /-forecast-r4$/.test(l.id));
         return hex ? hex.props.data.reduce((a, d) => a + Math.max(0, hex.props.getFillColor(d)[3] - 90), 0) : 0;
       });
-      await page.goto(origin + '/?species=poecilocapsus-lineatus&noauto&date=05-20');
+      await page.goto(origin + '/forecast.html?species=poecilocapsus-lineatus&noauto&date=05-20');
       await isOn('poecilocapsus-lineatus-atlas');
       await page.waitForTimeout(3000);
       const before = await ink();
@@ -922,7 +922,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await shotA('4-warm');
       await page.waitForFunction(() => new URL(location.href).searchParams.get('warm') === '3', null, { timeout: 5000, polling: 250 })
         .catch(() => fail(`the link dropped the warmth: ${page.url()}`));
-      await page.goto(origin + '/?species=poecilocapsus-lineatus&noauto&date=05-20&warm=-2');
+      await page.goto(origin + '/forecast.html?species=poecilocapsus-lineatus&noauto&date=05-20&warm=-2');
       await isOn('poecilocapsus-lineatus-atlas');
       await page.waitForFunction(() => /later/.test(document.getElementById('warm-out').textContent), null, { polling: 400, timeout: 30000 })
         .catch(() => fail('a ?warm=-2 link did not open spring 2 °F cooler'));
@@ -932,7 +932,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         .catch(() => fail('closing the slider left ?warm= in the link'));
       // Expected vs seen: 2026 draws the photos seen against the ones expected on the time bar, and the card says how
       // the year went (spotted lanternflies: far more than expected, still spreading west).
-      await page.goto(origin + '/?species=lycorma-delicatula&noauto&year=2026&date=09-10');
+      await page.goto(origin + '/forecast.html?species=lycorma-delicatula&noauto&year=2026&date=09-10');
       await isOn('lycorma-delicatula-atlas');
       // The year's photo counts land while the first field is worked out, which holds the page's one thread for seconds
       // a step on software GL: on a busy runner they can draw 20 s+ after the request (they did, and failed at 20 s).
@@ -945,7 +945,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         .catch(async () => fail(`the 2026 card does not say how the year went: "${await page.locator('#probe').innerText()}"`));
       await shotA('5-seen');
       // A pinned card names others out here; one tap switches to it.
-      await page.goto(origin + '/?species=papilio-glaucus&noauto&date=08-01');
+      await page.goto(origin + '/forecast.html?species=papilio-glaucus&noauto&date=08-01');
       await isOn('papilio-glaucus-atlas');
       await page.waitForTimeout(3000);
       const at = await clearSpot([-89.5, 40.5, -87.75, 42]);
@@ -976,7 +976,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     const shotF = (step) => page.screenshot({ path: `${out}/find-${phone ? 'phone' : 'desktop'}-${step}.png` });
     try {
-      await page.goto(origin + '/?noauto&today=2027-01-15');
+      await page.goto(origin + '/forecast.html?noauto&today=2027-01-15');
       await page.waitForTimeout(1500);
       await page.locator('#find').click();
       const [f, b] = await Promise.all(['#finder', '#find'].map((sel) => page.locator(sel).boundingBox()));
@@ -1046,7 +1046,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await shotF('4-share');
       }
       // The last town found is kept for the next visit, and speaks for whichever species is on screen; its cross forgets it.
-      await page.goto(origin + '/?noauto&today=2027-01-15&species=papilio-glaucus');
+      await page.goto(origin + '/forecast.html?noauto&today=2027-01-15&species=papilio-glaucus');
       // (Luna's line shows first, while the swallowtail loads.)
       await page.waitForFunction(() => /Swallowtails/.test(document.getElementById('near-go').textContent), null, { timeout: 30000, polling: 250 }).catch(() => {});
       if (!/^Near Cincinnati: Eastern Tiger Swallowtails in \d+ days/.test((await near()) ?? '')) fail(`on the next visit, the swallowtail's near line reads ${JSON.stringify(await near())}`);
@@ -1131,7 +1131,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         if (page.viewportSize().width !== w || page.viewportSize().height !== h) await page.setViewportSize({ width: w, height: h });
         await page.waitForFunction(() => window.__hatch.map.moved() === false && Math.abs(window.__hatch.map.zoom() - window.__hatch.map.fitZoom()) < 0.05,
           null, { timeout: 30000, polling: 200 }).catch(() => fail('the page handed on was not at the whole Midwest'));
-      } else await page.goto(origin + (reduce ? `/?radar=${id}&noauto&today=2027-01-15` : '/?noauto&today=2027-01-15'));
+      } else await page.goto(origin + (reduce ? `/forecast.html?radar=${id}&noauto&today=2027-01-15` : '/?noauto&today=2027-01-15'));
       if (!reduce) {
         // The page has fetched all it fetches by itself (nothing on the wire for half a second).
         await page.waitForLoadState('networkidle');
@@ -1278,7 +1278,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       null, { timeout: 30000, polling: 250 }).then(() => true, () => false);
     try {
       if (!reuse) {
-        await page.goto(origin + '/?noauto&today=2027-01-15');
+        await page.goto(origin + '/forecast.html?noauto&today=2027-01-15');
         await page.waitForLoadState('networkidle');
       }
       await about();
@@ -1353,7 +1353,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await page.locator('#species-sheet').waitFor({ state: 'visible' });
     };
     const go = async (key) => {
-      await page.goto(`${origin}/?noauto&today=2027-01-15&date=08-01${key ? `&species=${key}` : ''}`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15&date=08-01${key ? `&species=${key}` : ''}`);
       if (key) await page.waitForFunction((k) => window.__hatch?.current?.().id === `${k}-atlas`, key, { polling: 400, timeout: 30000 }).catch(() => fail(`${key} never opened`));
       await page.waitForTimeout(1200);
     };
@@ -1449,7 +1449,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await blocked.addInitScript(() => {
         Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('blocked', 'SecurityError'); } });
       });
-      await blocked.goto(`${origin}/?noauto&today=2027-01-15`);
+      await blocked.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await blocked.waitForTimeout(2500);
       await blocked.locator('#species').click();
       await blocked.locator('.sp-star').click();
@@ -1485,7 +1485,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     try {
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await page.waitForTimeout(1500);
       await page.locator('#species').click();
       const chip = page.locator('#sp-quiet [data-season="2026"]');
@@ -1549,7 +1549,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       .then(() => true, () => (fail(`${what} did not zoom in`), false));
     const settle = () => page.waitForTimeout(800); // a flight takes 520 ms
     try {
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await page.locator('#species').click({ timeout: 60000 });
       await page.waitForFunction(() => Number(document.querySelector('.tol-canvas')?.dataset.branches) > 1500, null, { timeout: 30000, polling: 300 })
         .catch(() => fail('the tree of life never drew'));
@@ -1656,7 +1656,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     try {
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await page.waitForTimeout(1500);
       await page.locator('#species').click();
       const chip = page.locator('#sp-twins [data-key]');
@@ -1738,7 +1738,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     await ctx.route('**/atlas/seen-2027.bin*', (rt) => rt.fulfill({ body: file('seen-2026.bin') }));
     await ctx.route('**/atlas/ahead-2027.bin*', (rt) => rt.fulfill({ body: file('ahead-2026.bin') }));
     try {
-      await page.goto(`${origin}/?species=lycorma-delicatula&noauto&year=2027&date=09-10`);
+      await page.goto(`${origin}/forecast.html?species=lycorma-delicatula&noauto&year=2027&date=09-10`);
       await isOn('lycorma-delicatula-atlas');
       await page.waitForFunction(() => window.__hatch.current().mode() === '2027', null, { timeout: 60000, polling: 250 }).catch(() => fail('a ?year=2027 link did not open on 2027'));
       const opts = await page.locator('#season option').evaluateAll((els) => els.map((e) => e.value));
@@ -1749,7 +1749,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await page.waitForFunction(() => /Across the map in 2027 so far \(1,760 photos\): \d+(\.\d)?× as many photos as expected/.test(document.getElementById('probe').textContent), null, { timeout: 60000, polling: 250 })
         .catch(async () => fail(`the 2027 card does not say its count is so far: "${await page.locator('#probe').innerText()}"`));
       await page.screenshot({ path: `${out}/thisyear-card.png`, timeout: 60000 }).catch(() => {});
-      await page.goto(`${origin}/?species=poecilocapsus-lineatus&noauto&year=2027&date=05-25`);
+      await page.goto(`${origin}/forecast.html?species=poecilocapsus-lineatus&noauto&year=2027&date=05-25`);
       await isOn('poecilocapsus-lineatus-atlas');
       await page.waitForFunction(() => window.__hatch.current().mode() === '2027', null, { timeout: 60000, polling: 250 }).catch(() => fail('the plant bug did not open on 2027'));
       await page.locator('#bar .ribbon .seen-only').waitFor({ state: 'attached', timeout: 60000 }).catch(() => {});
@@ -1785,7 +1785,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
       const isOn = (id) => page.waitForFunction((k) => window.__hatch.current().id === k, id, { polling: 400, timeout: 60000 });
       try {
-        await page.goto(`${origin}/?species=poecilocapsus-lineatus&noauto&date=05-25`);
+        await page.goto(`${origin}/forecast.html?species=poecilocapsus-lineatus&noauto&date=05-25`);
         await isOn('poecilocapsus-lineatus-atlas');
         await page.locator('#bar .ribbon .range').waitFor({ state: 'attached', timeout: 20000 }).catch(() => fail('a typical year drew no band of usual years'));
         const p = await page.evaluate(() => window.__hatch.current().profile());
@@ -1802,7 +1802,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         // The first fetch of 2026's photos drops (as a reset connection would): the year asks again and still draws them.
         let dropped = 0;
         await page.route('**/seen-2026.bin*', (rt) => (dropped++ ? rt.continue() : rt.abort('connectionreset')));
-        await page.goto(`${origin}/?species=poecilocapsus-lineatus&noauto&year=2026&date=05-25`);
+        await page.goto(`${origin}/forecast.html?species=poecilocapsus-lineatus&noauto&year=2026&date=05-25`);
         await isOn('poecilocapsus-lineatus-atlas');
         await page.locator('#bar .ribbon .seen-only').waitFor({ state: 'attached', timeout: 60000 }).catch(() => fail(`2026 drew no photos seen (after ${dropped} tries)`));
         if (dropped < 2) fail(`the dropped fetch of 2026's photos was not tried again (${dropped} tries)`);
@@ -1810,12 +1810,12 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         if (await page.locator('#bar .ribbon .range').count()) fail('2026 (expected vs seen) still draws the usual years\' band');
         if (await page.locator('#strip .range-note').isVisible()) fail('2026 still shows the band\'s key line');
         // A two-brood skipper: a shade for each brood, in order, never overlapping (overlaps merge, never darken).
-        await page.goto(`${origin}/?species=lon-zabulon&noauto&date=07-01`);
+        await page.goto(`${origin}/forecast.html?species=lon-zabulon&noauto&date=07-01`);
         await isOn('lon-zabulon-atlas');
         await page.locator('#bar .ribbon .range').first().waitFor({ state: 'attached', timeout: 20000 }).catch(() => fail('the zabulon skipper drew no band'));
         const sw = (await page.evaluate(() => window.__hatch.current().profile())).range ?? [];
         if (sw.length !== 2 || sw[1].from <= sw[0].to) fail(`the zabulon skipper's two broods' shades are ${JSON.stringify(sw)}`);
-        await page.goto(`${origin}/?species=forficula-auricularia&noauto&date=07-01`);
+        await page.goto(`${origin}/forecast.html?species=forficula-auricularia&noauto&date=07-01`);
         await isOn('forficula-auricularia-atlas');
         await page.waitForTimeout(3000);
         if (await page.locator('#bar .ribbon .range').count()) fail('a species with too few years of photos draws a band');
@@ -1886,7 +1886,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await page.screenshot({ path: `${out}/near-${phone ? 'phone' : 'desktop'}-${what.replace(/\W+/g, '-')}.png`, timeout: 60000 }).catch(() => {});
     };
     const open = async (query, id, ready) => {
-      await page.goto(`${origin}/?${query}&noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?${query}&noauto&today=2027-01-15`);
       await poll((k) => window.__hatch?.current().id === k, id);
       if (ready && !(await poll(ready))) fail(`${query}: never ready`);
       await page.locator('#locate').click();
@@ -1936,7 +1936,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     })));
     const tap = (loc) => (phone ? loc.tap(T) : loc.click(T));
     const open = async (query, id) => {
-      await page.goto(`${origin}/?${query}&noauto&today=2027-01-15`, T);
+      await page.goto(`${origin}/forecast.html?${query}&noauto&today=2027-01-15`, T);
       if (!(await poll((k) => window.__hatch?.current().id === k, id))) throw new Error(`${id} never loaded`);
     };
     try {
@@ -2088,7 +2088,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       return null;
     });
     try {
-      await page.goto(`${origin}/?species=${first}&noauto&date=06-15`, { timeout: 90000 });
+      await page.goto(`${origin}/forecast.html?species=${first}&noauto&date=06-15`, { timeout: 90000 });
       await isOn(page, first);
       await page.evaluate(() => (window.__firstLayer = new WeakRef(window.__hatch.current())));
       for (const [k, q] of rest) await pick(k, q);
@@ -2109,7 +2109,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         const lit = back.cells.filter((c) => c[3] > 0).length;
         if (lit < 300) fail(`${first} came back with only ${lit} coloured cells`);
         // The same page, loaded afresh (a second Atlas page at once would share the one software-GL process and starve both).
-        await page.goto(`${origin}/?species=${first}&noauto&date=${back.day}`, { timeout: 90000 });
+        await page.goto(`${origin}/forecast.html?species=${first}&noauto&date=${back.day}`, { timeout: 90000 });
         await isOn(page, first);
         const ref = await colours(page);
         const differ = ref ? ref.cells.filter((c, i) => c.join() !== back.cells[i]?.join()).length : -1;
@@ -2140,7 +2140,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // The species list fails once, then loads.
       let block = true;
       await page.route('**/atlas/species.json*', (r) => (block ? r.abort() : r.continue()));
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await page.waitForTimeout(1500);
       await page.locator('#species').click();
       const retry = page.locator('#sp-list [data-retry]');
@@ -2214,7 +2214,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     try {
       // Still photographed when the Atlas season ends (31 Oct), and so once "Out now" all winter. Then its real season.
       for (const [day, out] of [['2026-12-22', false], ['2027-01-15', false], ['2026-10-10', true]]) {
-        await page.goto(`${origin}/?noauto&species=harmonia-axyridis&today=${day}`);
+        await page.goto(`${origin}/forecast.html?noauto&species=harmonia-axyridis&today=${day}`);
         await page.waitForFunction(() => window.__hatch?.current().id === 'harmonia-axyridis-atlas' && document.getElementById('countdown').textContent, null, { timeout: 60000, polling: 250 });
         const said = await page.locator('#countdown').textContent();
         if (/Out now/.test(said) !== out) fail(`on ${day} the Asian Lady Beetle's countdown reads "${said}"`);
@@ -2222,7 +2222,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // Typing before the full list is in: only featured species that fit show.
       const slow = await ctx.newPage();
       await slow.route('**/atlas/species.json*', () => {}); // never answers
-      await slow.goto(`${origin}/?noauto&today=2027-01-15`);
+      await slow.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await slow.locator('#species').click({ timeout: 60000 });
       await slow.locator('#sp-q').fill('monarch');
       const early = await slow.locator('#sp-list .sp-row').evaluateAll((bs) => bs.map((b) => b.dataset.key));
@@ -2230,7 +2230,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await slow.locator('#sp-q').fill('cicada');
       if (await slow.locator('#sp-list .sp-row').count()) fail('typing "cicada" while the list loads shows other species');
       await slow.close();
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       await page.locator('#species').click({ timeout: 60000 });
       await page.waitForFunction(() => document.querySelectorAll('#sp-list .sp-row').length >= 5, null, { timeout: 30000, polling: 250 });
       // [query, the top row's key, or a test of its name]
@@ -2277,7 +2277,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         .catch(async () => fail(`Enter on "luna" opened ${await page.evaluate(() => window.__hatch.current().id)}`));
       // A group's name (reconcile.py: two species GBIF files as one) fits the species button whole, on one line.
       for (const key of ['lethe-eurydice-appalachia', 'polistes-carolina-rubiginosus', 'meganola-minuscula-phylla', 'neokolla-hieroglyphica-amphigonalia-gothica']) {
-        await page.goto(`${origin}/?noauto&today=2027-01-15&species=${key}`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15&species=${key}`);
         if (!(await page.waitForFunction((k) => window.__hatch?.current?.().id === `${k}-atlas`, key, { timeout: 60000, polling: 400 }).then(() => true, () => false))) {
           fail(`${key} never opened`);
           continue;
@@ -2290,7 +2290,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       const old = ['polites-coras', 'papilio-cresphontes', 'lethe-eurydice', 'limenitis-arthemis', 'limenitis-arthemis-astyanax'];
       const now = ['polites-peckius', 'heraclides-cresphontes', 'lethe-eurydice-appalachia', 'limenitis-arthemis-astyanax'];
       await page.evaluate((v) => localStorage.setItem('hatch-watch', JSON.stringify(v)), old);
-      await page.goto(`${origin}/?noauto&today=2027-01-15&species=limenitis-arthemis`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15&species=limenitis-arthemis`);
       await page.waitForFunction(() => window.__hatch?.current?.().id === 'limenitis-arthemis-astyanax-atlas', null, { timeout: 60000, polling: 400 })
         .catch(async () => fail(`?species=limenitis-arthemis opened ${await page.evaluate(() => window.__hatch?.current?.().id)}`));
       await page.locator('#species').click({ timeout: 60000 });
@@ -2336,7 +2336,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     ];
     try {
       for (const [key, want, notes] of cases) {
-        await page.goto(`${origin}/?species=${key}&noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?species=${key}&noauto&today=2027-01-15`);
         if (!(await poll((k) => window.__hatch?.current()?.id === `${k}-atlas`, key))) { fail(`${key}: never opened`); continue; }
         await (phone ? page.locator('#why').tap() : page.locator('#why').click());
         // The drawer slides in (0.28 s, or a few slow software-GL frames): wait until it has stopped and every stamp is
@@ -2395,7 +2395,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     ];
     try {
       for (const [key, want, opens = key] of cases) {
-        await page.goto(`${origin}/?species=${key}&noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?species=${key}&noauto&today=2027-01-15`);
         if (!(await poll((k) => window.__hatch?.current()?.id === `${k}-atlas`, opens))) { fail(`${key}: never opened ${opens}`); continue; }
         await page.locator('#why').click();
         if (!(await poll(() => {
@@ -2456,7 +2456,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     try {
       for (const [key, strip, way, days, date, peakNote] of cases) {
         // 10 June first: the chip must move the day, not keep it.
-        await page.goto(`${origin}/?noauto&today=2027-01-15&date=06-10`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15&date=06-10`);
         if (!(await poll(() => !!window.__hatch?.current()))) { fail('the page never loaded'); break; }
         const chip = await openChip(key, strip);
         if (!chip) { fail(`${key}: no chip on #${strip}`); continue; }
@@ -2506,7 +2506,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await page.screenshot({ path: `${out}/earlylate-${phone ? 'phone' : 'desktop'}-${way}.png`, timeout: 60000 }).catch(() => {});
       }
       // Warmed: the chip keeps the calendar day and the bar draws no slide.
-      await page.goto(`${origin}/?species=toxomerus-marginatus&noauto&today=2027-01-15&date=06-10&warm=3`);
+      await page.goto(`${origin}/forecast.html?species=toxomerus-marginatus&noauto&today=2027-01-15&date=06-10&warm=3`);
       if (!(await poll(() => /earlier|later|hardly/.test(document.getElementById('warm-out')?.textContent ?? '')))) fail('warmed: +3 °F never took');
       else {
         const chip = await openChip('toxomerus-marginatus', 'sp-odd');
@@ -2595,7 +2595,8 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     const page = await ctx.newPage();
     watch(page);
     try {
-      // [what, link, the species' layer id, where to tap]
+      // [what, link, the species' layer id, where to tap]. The links are as they were before the map moved to forecast.html: the home page
+      // must send them on.
       const cases = [
         ['luna', '/?noauto&today=2027-01-15&date=06-10', 'luna-replay', [-91, 40, -87, 43]],
         ['firefly', '/?species=firefly&noauto&today=2027-01-15&date=07-01', 'firefly-replay', [-91, 40, -87, 43]],
@@ -2623,7 +2624,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await tap(page, page.locator('#probe .probe-close'));
       }
       // My area: the link gives the card's hexagon, never the reader's own spot (to any rounding).
-      await page.goto(origin + '/?noauto&today=2027-01-15&date=06-10');
+      await page.goto(origin + '/forecast.html?noauto&today=2027-01-15&date=06-10');
       await poll(page, () => window.__hatch?.current()?.cellAt([-89.2, 40.1]) != null);
       await tap(page, page.locator('#locate'));
       if (!(await poll(page, () => !!document.querySelector('#probe:not([hidden]) .probe-close'), null, 30000))) fail('My area pinned no card');
@@ -2651,7 +2652,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       // has loaded. A species that never loads (an unknown key) leaves luna on screen: its pin goes too, unpinned.
       for (const bad of phone ? [] : ['abc,-89', '41.9', '41.88,-87.63,5', '10,10', ',', '41.88,', '1e400,-89', '43.0,-87.0', '40.12,-89.20&species=no-such-bug']) {
         const [pinPart, extra = ''] = bad.split('&');
-        await page.goto(`${origin}/?noauto&today=2027-01-15&date=06-10&pin=${encodeURIComponent(pinPart)}${extra && `&${extra}`}`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15&date=06-10&pin=${encodeURIComponent(pinPart)}${extra && `&${extra}`}`);
         if (!(await poll(page, () => window.__hatch?.current()?.cellAt([-89.2, 40.1]) != null))) { fail(`pin=${bad}: never loaded`); continue; }
         await page.waitForTimeout(2500);
         if (await card(page)) fail(`pin=${bad} pinned a card`);
@@ -2711,7 +2712,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (reduce && d > 0) fail(`${what} still moves under reduced motion (${d * 1000} ms)`);
     };
     try {
-      await page.goto(`${origin}/?noauto`);
+      await page.goto(`${origin}/forecast.html?noauto`);
       // The map is ready once its forecast answers for a place (central Illinois).
       await page.waitForFunction(() => window.__hatch?.current()?.cellAt([-89.2, 40.1]) != null, null, { polling: 400, timeout: 60000 });
       const tap = (loc) => (phone ? loc.tap() : loc.click());
@@ -2798,7 +2799,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       };
     });
     try {
-      await page.goto(origin + '/?noauto&today=2027-01-15&year=2019&date=06-02');
+      await page.goto(origin + '/forecast.html?noauto&today=2027-01-15&year=2019&date=06-02');
       if (!(await poll(() => window.__hatch?.current()?.cellAt([-89.2, 40.1]) != null))) throw new Error('luna never loaded');
       await page.waitForTimeout(1500); // the first frame, so the click lands on a drawn hexagon
       const at = await clearSpotOn(page, [-91, 40, -87, 43]);
@@ -2847,7 +2848,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       let release = () => {};
       const held = new Promise((r) => (release = r));
       await ctx.route('**/atlas/model.bin*', async (r) => (await held, r.continue()));
-      await page.goto(origin + '/?noauto&today=2027-01-15&year=2019&date=06-02&radar=karx-2014-07-20');
+      await page.goto(origin + '/forecast.html?noauto&today=2027-01-15&year=2019&date=06-02&radar=karx-2014-07-20');
       await page.waitForSelector('#radar', { timeout: 30000 });
       if ((await look()).species !== 'Giant Mayfly') fail('a replay from a link does not name the Giant Mayfly while the Atlas loads');
       await page.locator('#radar .rd-x').click();
@@ -2874,7 +2875,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     const fail = (m) => problems.push(`update: ${m}`);
     let next = false;
     let down = false;
-    const html = readFileSync(join(distDir, 'index.html'), 'utf8');
+    const html = readFileSync(join(distDir, 'forecast.html'), 'utf8');
     const stamp = html.match(/<meta name="hatch-build" content="([0-9a-f]{12})"/)?.[1];
     if (!stamp || !readFileSync(join(distDir, 'sw.js'), 'utf8').includes(`const VERSION = '${stamp}'`)) return fail(`the page's build stamp (${stamp}) is not the worker's version`);
     const site = createServer((req, res) => {
@@ -2884,7 +2885,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
       if (!f.startsWith(distDir) || !existsSync(f)) return res.writeHead(404).end();
       let body = readFileSync(f);
-      if (next && /(^|[/\\])(index\.html|sw\.js)$/.test(f)) body = body.toString().replaceAll(stamp, 'bbbbbbbbbbbb');
+      if (next && /(^|[/\\])(index\.html|forecast\.html|sw\.js)$/.test(f)) body = body.toString().replaceAll(stamp, 'bbbbbbbbbbbb');
       if (next && path.endsWith('species.json')) body = body.toString().replaceAll('"common":"', '"common":"Newer ');
       res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(body);
     });
@@ -2901,7 +2902,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
         await row.waitFor({ timeout: 30000 });
         return row.innerText();
       };
-      await page.goto(`http://127.0.0.1:${site.address().port}/?noauto`);
+      await page.goto(`http://127.0.0.1:${site.address().port}/forecast.html?noauto`);
       await page.evaluate(async () => {
         const ready = new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
         await navigator.serviceWorker.register('./sw.js');
@@ -2910,7 +2911,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (/Newer/.test(await top(page))) fail('the first deploy already has the second one\'s data');
       // Another page of the site must not take Hatch's place in the offline copy.
       await page.evaluate(() => new Promise((r) => document.body.append(Object.assign(document.createElement('iframe'), { src: 'exo/index.html', onload: r }))));
-      const kept = await page.evaluate(async () => (await (await caches.match('./')).text()).includes('hatch-build'));
+      const kept = await page.evaluate(async () => (await (await caches.match('./')).text()).includes('id="b-ear"'));
       if (!kept) fail('opening exo/ replaced the offline copy of Hatch');
       next = true;
       await page.reload();
@@ -2924,7 +2925,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       await blank.waitForTimeout(1500);
       down = true;
       const again = await ctx.newPage();
-      await again.goto(`http://127.0.0.1:${site.address().port}/?noauto`);
+      await again.goto(`http://127.0.0.1:${site.address().port}/forecast.html?noauto`);
       const offline = await top(again).catch(() => 'no list');
       const names = await again.evaluate(() => caches.keys());
       if (names.join() !== 'hatch-bbbbbbbbbbbb') fail(`after the last old tab closed, the caches are ${names.join(', ')}`);

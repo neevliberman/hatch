@@ -846,9 +846,9 @@ async function start(): Promise<void> {
   if (!('HOLD' in window)) requestAnimationFrame(tick);
 }
 
-// Offline, by the same worker as Hatch's home page (src/sw.js): it keeps each file this page asks for, so a place seen once opens without a signal.
+// Offline, by src/sw.js, shared with the forecast map: it keeps each file this page asks for, so a place seen once opens without a signal.
 if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-  window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 
 start().catch((e: unknown) => {
   console.error(e);

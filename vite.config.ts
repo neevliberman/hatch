@@ -8,8 +8,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
 // Writes dist/sw.js (the offline service worker, src/sw.js) once everything else is built. Its version is a hash of
-// every file in dist/ and of the template, so any change at all, code or data, rolls out a fresh cache. The precache list is the app
-// shell: the page, its bundles and fonts, the manifest and the tab icons. The finer hexagons (~2 MB) are cached as viewed. The
+// every file in dist/ and of the template, so any change at all, code or data, rolls out a fresh cache. The precache lists are the
+// two pages' shells: the page, its bundles and fonts, the manifest and the tab icons. The finer hexagons (~2 MB) are cached as viewed. The
 // home-screen icons (icons/, ~57 KB) are left out: a phone fetches them once, when it installs the app, and keeps its own copy.
 function serviceWorker(): Plugin {
   let outDir = 'dist';
@@ -29,12 +29,15 @@ function serviceWorker(): Plugin {
       const hash = createHash('sha256').update(src);
       // Not the nightly live forecast: the worker fetches it network-first, so a new night needn't replace the whole cache.
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
-      // Not the radar replay's code (assets/radar*): few open it, so it is cached when it is, like its frames.
-      // Nor the pencil-and-ink page (journal/), which is not linked from Hatch yet.
-      const shell = files.filter((f) => /^assets\/|^(index\.html|manifest\.webmanifest|favicon[^/]*)$/.test(f) && !/^assets\/(radar|journal|InstrumentSerif)/.test(f));
+      // Two shells. The home page's is kept for everyone. The forecast map's (forecast.html, ~500 KB more) only once someone opens it.
+      // Neither has the radar replay's code or the 3D creature's: few open them, so they are cached when they are, like their data.
+      const code = files.filter((f) => /^assets\//.test(f) && !/^assets\/(radar|journal-(exo|bee)|creature|jointed|shaders)/.test(f));
+      const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif|caveat)/.test(f);
+      const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
+      const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
       const version = hash.digest('hex').slice(0, 12);
       // Each page's own build, which it asks for its data files by (src/core/files.ts).
-      for (const name of ['index.html', 'journal/index.html']) {
+      for (const name of ['index.html', 'forecast.html']) {
         const page = join(outDir, name);
         const html = readFileSync(page, 'utf8');
         if (!html.includes('<meta name="hatch-build" content=""')) throw new Error(`${name} has no hatch-build meta to stamp`);
@@ -42,7 +45,8 @@ function serviceWorker(): Plugin {
       }
       const sw = src
         .replace('__VERSION__', version)
-        .replace('__PRECACHE__', JSON.stringify(['./', ...shell.filter((f) => f !== 'index.html')]));
+        .replace('__HOME__', JSON.stringify(home))
+        .replace('__FORECAST__', JSON.stringify(forecast));
       writeFileSync(join(outDir, 'sw.js'), sw);
     },
   };
@@ -122,7 +126,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     minify: 'terser',
     terserOptions: TERSER,
-    rollupOptions: { input: ['index.html', 'journal/index.html'], output: { manualChunks: chunkOf } },
+    rollupOptions: { input: ['index.html', 'forecast.html'], output: { manualChunks: chunkOf } },
   },
   define: { __BASEMAP__: true, __HATCH_SW__: 'true' },
 });

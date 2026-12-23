@@ -79,9 +79,9 @@ export interface Meadow {
 const PAGE_REACH = 0.03 ** 0.5; // pack.py's
 
 export type Fetch = (path: string) => Promise<ArrayBuffer>;
-/** From the site, beside index.html (this page lives one folder down). */
+/** From the site, in the journal folder. */
 export const fromSite: Fetch = async (path) => {
-  const r = await fetch(fileUrl(`data/${path}`));
+  const r = await fetch(fileUrl(`journal/data/${path}`));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.arrayBuffer();
 };

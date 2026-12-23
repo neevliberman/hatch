@@ -185,6 +185,9 @@ select:focus-visible, .season select:focus-visible, .year select:focus-visible {
 #top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
   align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) var(--gr) 0 var(--gl); pointer-events: none; }
 #top > * { pointer-events: auto; }
+#home { flex: none; }
+/* Where the row has no room for it, the way back to the home page hangs under it. */
+@media (max-width: 820px) and (min-height: 480px) { #home { position: absolute; top: calc(100% + 10px); left: var(--gl); } }
 .brand { margin: 0 0 0 -8px; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; display: flex; align-items: baseline; gap: 8px;
   padding: 6px 10px; border-radius: var(--radius); flex: none; font-family: var(--font-display);
   text-shadow: 0 0 6px var(--panel-solid), 0 0 14px var(--panel-solid), 0 0 2px var(--panel-solid); }

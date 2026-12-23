@@ -73,7 +73,7 @@ export class Creature {
       canvas: root.querySelector('canvas')!,
       root,
       embedded: true,
-      url: (path) => fileUrl(`exo/${path}`),
+      url: (path) => fileUrl(`journal/exo/${path}`),
       onLeave: (day) => this.close(day),
     });
     if (!exo) throw new Error(`${host.id}: no second WebGL2`);

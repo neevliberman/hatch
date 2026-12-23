@@ -422,7 +422,7 @@ if (existsSync(join(distDir, 'radar'))) {
           return true;
         };
         try {
-          await page.goto(`${origin}/?radar=${id}&noauto&today=2027-01-15`);
+          await page.goto(`${origin}/forecast.html?radar=${id}&noauto&today=2027-01-15`);
           await page.waitForSelector('#radar', { timeout: 30000 });
           const cap = (await page.locator('#radar .rd-cap').innerText()).replace(/\s+/g, ' ');
           if (!cap.includes(ev.tz) || !/[Mm]ayflies/.test(cap)) fail(`the caption reads "${cap}"`);
@@ -488,7 +488,7 @@ if (existsSync(join(distDir, 'radar'))) {
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
       const stored = () => page.evaluate(() => localStorage.getItem('hatch-watch'));
       const fresh = async () => {
-        await page.goto(`${origin}/?noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
         await page.waitForTimeout(1500);
       };
       const tapW = async (sel) => {
@@ -564,13 +564,13 @@ if (existsSync(join(distDir, 'radar'))) {
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     try {
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       // season.bin asked for (the strips need it): the navigation lands while it is in flight.
       const season = page.waitForRequest(/\/atlas\/season\.bin(\?|$)/, { timeout: 20000 }).catch(() => fail('the species sheet never asked for season.bin'));
       await page.locator('#species').click({ timeout: 20000 });
       await page.waitForFunction(() => document.querySelector('#species-sheet') && !document.querySelector('#species-sheet').hidden, null, { timeout: 20000, polling: 250 });
       await season;
-      await page.goto(`${origin}/?noauto&today=2027-01-15`);
+      await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
       release();
       // Errors from the page that left arrive within a few ms of the navigation; give them ample time.
       await page.waitForTimeout(1500);
@@ -596,7 +596,7 @@ if (existsSync(join(distDir, 'radar'))) {
       page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
       try {
-        await page.goto(`${origin}/?noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
         await page.waitForTimeout(1500);
         await page.locator('#species').click({ timeout: 20000 });
         const chip = page.locator('#sp-quiet [data-season="2026"]');
@@ -633,7 +633,7 @@ if (existsSync(join(distDir, 'radar'))) {
       page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
       try {
-        await page.goto(`${origin}/?noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
         await page.waitForTimeout(1500);
         await page.locator('#species').click({ timeout: 20000 });
         const chip = page.locator('#sp-twins [data-key]');
@@ -679,7 +679,7 @@ if (existsSync(join(distDir, 'radar'))) {
       const settle = () => page.waitForTimeout(800); // a flight takes 520 ms
       const shot = (step) => page.screenshot({ path: `${out}/tree-${phone}-${orient}-${step}.png` });
       try {
-        await page.goto(`${origin}/?noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
         await page.locator('#species').click({ timeout: 60000 });
         await page.waitForFunction(() => Number(document.querySelector('.tol-canvas')?.dataset.branches) > 1500, null, { timeout: 30000, polling: 300 })
           .catch(() => fail('the tree of life never drew'));
@@ -768,7 +768,7 @@ if (existsSync(join(distDir, 'radar'))) {
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
     page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
     try {
-      await page.goto(`${origin}/?species=poecilocapsus-lineatus&noauto&date=05-25`);
+      await page.goto(`${origin}/forecast.html?species=poecilocapsus-lineatus&noauto&date=05-25`);
       await page.waitForFunction(() => window.__hatch.current().id === 'poecilocapsus-lineatus-atlas', null, { polling: 400, timeout: 60000 });
       await page.locator('#bar .ribbon .range').waitFor({ state: 'attached', timeout: 20000 }).catch(() => fail('a typical year drew no band of usual years'));
       const key = await page.locator('#strip .range-note').boundingBox();
@@ -809,7 +809,7 @@ if (existsSync(join(distDir, 'radar'))) {
         const f = document.querySelector('#species .sp-face');
         const r = f.getBoundingClientRect();
         const lines = Math.round(r.height / parseFloat(getComputedStyle(f).lineHeight));
-        const row = [...document.querySelectorAll('#top > :not(.brand):not(#explore):not(.sr)')].filter((el) => el.getBoundingClientRect().width > 0)
+        const row = [...document.querySelectorAll('#top > :not(.brand):not(#home):not(#explore):not(.sr)')].filter((el) => el.getBoundingClientRect().width > 0)
           .map((el) => el.getBoundingClientRect()).every((b, _, all) => Math.abs(b.top + b.height / 2 - all[0].top - all[0].height / 2) < 6);
         const top = document.getElementById('top').getBoundingClientRect();
         const bf = parseFloat(getComputedStyle(f.parentElement).fontSize), sf = parseFloat(getComputedStyle(document.getElementById('season')).fontSize);
@@ -817,7 +817,7 @@ if (existsSync(join(distDir, 'radar'))) {
           whole: f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1, lines, row };
       });
       try {
-        await page.goto(`${origin}/?noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?noauto&today=2027-01-15`);
         await page.waitForTimeout(1500);
         for (const [want, pick] of [['Luna moth', null], ['Lunate Zale Moth', ['lunate zale', 'zale-lunata']], ['Red-spotted Purple', ['red-spotted purple', 'limenitis-arthemis-astyanax']],
           // The groups reconcile.py names for two species: short enough for the button too.
@@ -843,7 +843,7 @@ if (existsSync(join(distDir, 'radar'))) {
           if (a.overflowX) fail(`with "${want}" the page scrolls sideways`);
           await page.screenshot({ path: `${out}/header-${phone}-${orient}-${want.replace(/\W+/g, '-')}.png` });
         }
-        await page.goto(`${origin}/?radar=karx-2014-07-20&noauto&today=2027-01-15`);
+        await page.goto(`${origin}/forecast.html?radar=karx-2014-07-20&noauto&today=2027-01-15`);
         await page.waitForSelector('#radar', { timeout: 30000 });
         // The replay's map is the Giant Mayfly's (src/main.ts): the header names it, the season menu steps aside, no luna
         // hexagon is drawn, and its line on the card fits; × puts luna back. (Desktop: desktop.mjs ONLY=radarmayfly.)
@@ -906,7 +906,7 @@ if (existsSync(join(distDir, 'radar'))) {
       page.on('request', (r) => asked.push(r.url()));
       page.on('pageerror', (e) => fail(`${key}: pageerror: ${e.message}`));
       try {
-        await page.goto(`${origin}/?species=${key}&noauto`);
+        await page.goto(`${origin}/forecast.html?species=${key}&noauto`);
         await page.waitForFunction(lunaDrawn, null, { timeout: 60000, polling: 400 }).catch(() => fail(`?species=${key} did not draw luna`));
         await page.waitForTimeout(1500);
         if (asked.some((u) => /atlas\/model\.bin/.test(u))) fail(`?species=${key} downloaded the network (atlas/model.bin)`);
@@ -938,7 +938,7 @@ if (existsSync(join(distDir, 'radar'))) {
       await route.continue();
     });
     try {
-      await page.goto(`${origin}/?species=papilio-glaucus&noauto&date=06-15`);
+      await page.goto(`${origin}/forecast.html?species=papilio-glaucus&noauto&date=06-15`);
       const name = 'Eastern Tiger Swallowtail';
       // Before the list lands: the cue is up with no name yet, and nothing drawn but the basemap.
       await page.waitForFunction(() => document.querySelector('#map.drawn') && document.querySelector('#loader.small'), null, { timeout: 60000, polling: 250 })
