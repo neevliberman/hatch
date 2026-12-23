@@ -46,12 +46,6 @@ class Areas:
         out[at[ok], s[ok]] = True
         return out
 
-    def best(self, m):
-        """[areas, species] an area is as good as its best page."""
-        out = np.full((len(self), m.shape[1]), -np.inf, np.float32)
-        np.maximum.at(out, self.of, m)
-        return out
-
     def any(self, chance):
         """[areas, species] chance that at least one page of the area gets it."""
         out = np.zeros((len(self), chance.shape[1]), np.float64)
