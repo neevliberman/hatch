@@ -1,5 +1,4 @@
 // The three sheets of paper that slide over the drawing: find a place, what is missing here, and how this works.
-import { drawInsect } from '../art/insects.ts';
 import type { Species } from '../art/species.ts';
 import type { Journal, Missing } from '../data/journal.ts';
 import { TOWNS } from '../data/towns.ts';
@@ -8,12 +7,13 @@ import { odds } from '../rules/meadow.ts';
 import { dateOf } from '../rules/season.ts';
 import { type Point, xOf, zOf } from '../rules/space.ts';
 import { $, make, say } from './dom.ts';
+import { thumbnail } from './thumbnail.ts';
 
-type Name = 'find' | 'page' | 'about';
+type Name = 'find' | 'page' | 'mine' | 'about';
 const sheet = () => $<HTMLDialogElement>('sheet');
 
 export function openSheet(name: Name): void {
-  for (const n of ['find', 'page', 'about'] as const) $(n).hidden = n !== name;
+  for (const n of ['find', 'page', 'mine', 'about'] as const) $(n).hidden = n !== name;
   sheet().setAttribute('aria-labelledby', `${name}-title`);
   if (!sheet().open) sheet().showModal();
   $('sheet-body').scrollTop = 0;
@@ -97,26 +97,4 @@ export function openMissing(journal: Journal, cast: readonly Species[], scene: S
     $(`p-${id}`).replaceChildren(...list.map(row));
   }
   openSheet('page');
-}
-
-/** A small pencil drawing of an insect. */
-function thumbnail(sp: Species): HTMLCanvasElement {
-  const c = make('canvas');
-  c.width = c.height = 112;
-  const { body, wing } = drawInsect(sp, false);
-  const g = c.getContext('2d')!;
-  const parts = wing ? [wing, body] : [body];
-  const low = Math.min(...parts.map((p) => p.box.y));
-  const high = Math.max(...parts.map((p) => p.box.y + p.box.h));
-  const half = Math.max(...parts.map((p) => p.box.x + p.box.w));
-  const scale = 108 / Math.max(high - low, 2 * half);
-  const middle = (low + high) / 2;
-  const put = ({ box, canvas }: typeof body, mirror: 1 | -1) => {
-    g.setTransform(mirror, 0, 0, 1, 56, 56);
-    g.drawImage(canvas, box.x * scale, (middle - box.y - box.h) * scale, box.w * scale, box.h * scale);
-  };
-  if (wing) for (const side of [1, -1] as const) put(wing, side);
-  put(body, 1);
-  for (const p of parts) p.canvas.width = p.canvas.height = 0; // free its memory now
-  return c;
 }

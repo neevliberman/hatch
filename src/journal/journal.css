@@ -123,6 +123,57 @@ body.close #tags {
 #cities {
   transition: opacity 0.3s;
 }
+/* where a guess came true: a ring the size of a fingertip */
+#rings {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.ring.on {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.ring::before {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border: 2.5px solid #a3410f;
+  border-radius: 52% 48% 55% 45%;
+  box-shadow: 0 0 0 2px #fdf8eacc;
+}
+.ring::after {
+  content: '';
+  position: absolute;
+  inset: 19.5px;
+  border-radius: 9px;
+  background: #a3410f;
+}
+.ring span {
+  position: absolute;
+  left: 50%;
+  top: 33px;
+  translate: -50%;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 700;
+  color: #a3410f;
+  text-shadow:
+    0 0 3px #fdf8ea,
+    0 0 5px #fdf8ea,
+    0 0 7px #fdf8ea;
+}
 .tag {
   position: absolute;
   left: 0;
@@ -157,9 +208,7 @@ body.close #tags {
   color: var(--soft);
 }
 .tag.first::after {
-  content: 'never recorded here';
-  display: block;
-  font-size: 14px;
+  /* never recorded here, first here, you saw it */
   font-weight: 700;
   color: var(--rust);
 }
@@ -186,11 +235,18 @@ h1 {
     400 31px/1.02 'Instrument Serif',
     Georgia,
     serif;
+  white-space: nowrap; /* ui/title.ts makes it fit */
+}
+h1.long {
+  white-space: normal;
   text-wrap: balance;
 }
 #line,
 h1,
-#date {
+#date,
+#now,
+#b-firsts,
+#unfollow {
   text-shadow:
     0 0 2px var(--halo),
     0 0 4px var(--halo),
@@ -200,8 +256,17 @@ h1,
 #line:empty {
   display: none;
 }
+#sub {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 5px -140px 0 0; /* on under the buttons */
+}
+#sub > * {
+  flex: none;
+}
 #line {
-  margin: 5px 0 0;
+  margin: 0;
   font-size: 20px;
   line-height: 1.1;
   font-weight: 600;
@@ -230,17 +295,22 @@ h1,
 body.low #back {
   display: grid;
 }
-body.low #b-about {
+body.low #b-about,
+body.low #b-mine {
+  display: none;
+}
+#b-ear[aria-pressed='false'] .waves,
+#b-ear[aria-pressed='true'] .mute {
   display: none;
 }
 body.low h1 {
   font-size: 26px;
 }
-#b-page {
-  margin-top: -4px;
+#b-firsts {
+  margin: -8px 0;
 }
 #unfollow,
-#b-page {
+#b-firsts {
   font-size: 18px;
   font-weight: 600;
   color: var(--rust);
@@ -251,18 +321,27 @@ body.low h1 {
 }
 #key {
   display: flex;
-  gap: 3px 12px;
+  gap: 14px;
   font-size: 17px;
   font-weight: 600;
-  margin: 7px -112px 0 0; /* on under the buttons */
-  flex-wrap: wrap;
+  margin: 7px -156px 0 0; /* on under the buttons */
+  white-space: nowrap;
 }
 #key span {
+  flex: none;
+  transition: opacity 0.5s;
   display: flex;
   gap: 6px;
   align-items: center;
 }
+/* during the opening each comes as the map starts to show it */
+#key[data-shown='0'] span,
+#key[data-shown='1'] span:nth-child(n + 2),
+#key[data-shown='2'] span:nth-child(3) {
+  opacity: 0;
+}
 #key i {
+  flex: none;
   width: 24px;
   height: 15px;
   border-radius: 7px 9px 8px 10px;
@@ -333,12 +412,28 @@ body.night #sun::after {
     400 27px/1 'Instrument Serif',
     Georgia,
     serif;
+  white-space: nowrap;
+}
+#when {
   grid-column: 1/3;
   padding-left: 60px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+#dock #when {
   pointer-events: none;
 }
-#dock {
-  position: fixed;
+#now {
+  pointer-events: auto;
+  color: var(--rust);
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 12px 8px;
+  margin: -12px -8px;
 }
 #more {
   position: absolute;
@@ -390,7 +485,7 @@ body.night #sun::after {
 #say {
   position: fixed;
   left: 50%;
-  bottom: calc(138px + var(--b));
+  top: calc(88px + var(--t)); /* on the map: over the north, clear of the insects below */
   transform: translate(-50%, 8px);
   opacity: 0;
   transition: 0.4s;
@@ -447,36 +542,37 @@ body.night #sun::after {
   right: 4px;
   top: 10px;
 }
-dl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
-  gap: 5px 10px;
-  font-size: 20px;
-  line-height: 1.1;
+#card p {
+  text-wrap: pretty; /* no last word by itself */
 }
-dt {
+#card p:empty {
+  display: none;
+}
+#c-seen,
+#c-expect {
+  margin: 0 0 4px;
+  font-size: 21px;
+  line-height: 1.12;
+  font-weight: 700;
+}
+#c-expect {
   font-weight: 500;
   color: #5b565c;
-}
-dd {
-  margin: 0;
-  font-weight: 700;
 }
 #card.pencil #c-seen {
   color: #5b565c;
 }
 .row {
   display: flex;
-  gap: 6px 18px;
-  margin-top: 6px;
+  gap: 0 14px;
+  margin-top: 4px;
   flex-wrap: wrap;
 }
 .row > * {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   color: #a3410f;
   text-decoration: underline;
@@ -487,6 +583,17 @@ dd {
   font-size: 19px;
   font-weight: 600;
   line-height: 1.15;
+}
+#c-life {
+  margin: 7px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #a3410f;
+}
+/* an egg or a caterpillar is not for picking up */
+body.young #c-pick {
+  display: none;
 }
 #sheet {
   touch-action: pan-y;
@@ -527,6 +634,9 @@ dd {
   }
 }
 #sheet h2 {
+  position: relative;
+  z-index: 2; /* over that strip */
+  text-wrap: balance;
   margin: 0 44px 10px 0;
   font:
     400 30px/1.05 'Instrument Serif',
@@ -548,6 +658,14 @@ dd {
   border-radius: 12px;
   z-index: 1;
 }
+#sheet .x::before {
+  /* text scrolls away under a strip of paper, not under half a button */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12px -8px 0 -100vw;
+  background: var(--paper);
+}
 #q {
   width: 100%;
   height: 48px;
@@ -558,7 +676,8 @@ dd {
   font-size: 21px;
   color: #29262c;
 }
-#blank {
+#blank,
+#hits {
   width: 100%;
   text-align: left;
   padding: 13px 14px;
@@ -569,7 +688,8 @@ dd {
   font-weight: 700;
   line-height: 1.1;
 }
-#blank small {
+#blank small,
+#hits small {
   display: block;
   font-size: 17px;
   font-weight: 500;
@@ -621,6 +741,40 @@ dd {
 .ready #load {
   opacity: 0;
   pointer-events: none;
+}
+#mine-l {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 14px 8px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.05;
+  font-weight: 500;
+  color: #5b565c;
+}
+#mine-l li {
+  position: relative;
+  padding-top: 79px; /* the picture's place, before it is drawn */
+}
+#mine-l canvas {
+  position: absolute;
+  left: calc(50% - 37.5px);
+  top: 0;
+  width: 75px;
+  height: 75px;
+}
+#mine-l .own {
+  color: #29262c;
+  font-weight: 700;
+}
+#mine-l i {
+  display: block;
+  font-style: normal;
+  font-size: 15px;
+  color: #a3410f;
 }
 #page h3 {
   font:
@@ -689,13 +843,18 @@ dd {
   }
   #key {
     flex-direction: column;
+    gap: 3px;
     margin-right: 0;
+  }
+  #when {
+    position: relative;
+    z-index: 1;
+    margin-bottom: -10px; /* down to the season line, out of the last row's names */
   }
   #hint,
   #say {
     left: 18px;
     top: 150px;
-    bottom: auto;
     width: 210px;
     text-align: left;
     transform: none;
@@ -710,7 +869,16 @@ dd {
     right: 16px;
     translate: none;
     bottom: 90px;
-    width: min(48vw, 380px);
+    width: min(50vw, 420px);
+    max-height: calc(100% - 98px);
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  .row > * {
+    font-size: 17px;
+  }
+  body.close header {
+    right: calc(min(50vw, 420px) + 28px); /* its buttons stand beside the card */
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -761,6 +929,18 @@ body.lifting #c-pick {
   #line {
     font-size: 17px;
   }
+  #sub {
+    gap: 8px;
+  }
+  #more-n {
+    margin: 0 -6px;
+  }
+}
+@media (max-width: 389px), (max-height: 559px) {
+  /* beside "2 of 5" there is room for "today" only */
+  #dock:has(#more:not([hidden])) #now span {
+    display: none;
+  }
 }
 @media (max-height: 639px) and (orientation: portrait) {
   /* the card and its insect share what a small phone has */
@@ -768,24 +948,35 @@ body.lifting #c-pick {
     bottom: calc(92px + var(--b));
     padding: 10px 14px 6px;
   }
-  #card dl {
+  #c-seen,
+  #c-expect {
     font-size: 18px;
+    margin-bottom: 2px;
   }
-  #card #c-log {
+  #c-log,
+  #c-life {
     font-size: 17px;
     margin-top: 5px;
   }
   .row {
+    column-gap: 13px;
     margin-top: 0;
   }
+  .row > * {
+    font-size: 17px;
+  }
+  #hint,
+  #say {
+    top: calc(68px + var(--t));
+  }
   body.close #line,
-  body.close #date {
+  body.close #when {
     display: none;
   }
 }
 /* going down, the words wait until the map is out from under them */
 body.low #line,
-body.low #b-page,
+body.low #b-firsts,
 body.low #more {
   animation: appear 0.4s 0.3s both;
 }
@@ -796,6 +987,8 @@ body.low #more {
 }
 /* over the plants, words need paper under them */
 body.low #say {
+  top: auto;
+  bottom: calc(138px + var(--b));
   width: min(84vw, 340px);
   padding: 9px 14px;
   background: var(--halo);
@@ -812,6 +1005,7 @@ body.close #say {
 @media (max-height: 559px) {
   body.low #say {
     top: 98px;
+    bottom: auto;
     width: 300px;
     padding: 5px 10px;
     font-size: 17px;

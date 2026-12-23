@@ -1,6 +1,7 @@
 // The paper, the washes, the pencil hatching and, close in, the meadow's own ground: one large square, all in its shader.
 import { NOISE } from '../gl/noise.ts';
 import { bind, drawingTexture, program, type Program, unitSquare } from '../gl/gl.ts';
+import { haze } from '../rules/outdoors.ts';
 import { type Point, xOf, zOf } from '../rules/space.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
@@ -23,7 +24,7 @@ const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;out vec2 vW;
 void main(){vW=(at-.5)*${GROUND}.;gl_Position=uCam*vec4(vW.x,0.,vW.y,1.);}`;
 
 const FRAGMENT = `
-uniform sampler2D uLand,uField;uniform float uDive,uNight,uFollow,uFar;uniform vec2 uAt;uniform vec3 uPig;in vec2 vW;${NOISE}
+uniform sampler2D uLand,uField;uniform float uDive,uNight,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig,uHaze;in vec2 vW;${NOISE}
 /* pencil strokes a steady width on screen at any zoom: two spacings, one fading into the next */
 float hatch(vec2 p,float px){float per=px*7.,l=log2(per),f=fract(l),a=exp2(floor(l)),b=a*2.;
  float w=vn(p/a*.35)*.5;float u=p.x*.8+p.y*.6;
@@ -41,25 +42,41 @@ void main(){
   vec2 wob=(vec2(fbm(w*1.7),fbm(w*1.7+9.))-.5)*.02;
   vec2 F=texture(uField,uv+wob).rg;
   float land=b.x*(1.-b.y);
+  /* the opening: the lakes fill in behind the pen (pen.ts), then pencil comes up from the south */
+  float wet=1.,pencil=1.;
+  if(uDraw<1.){float from=length((w-vec2(1.3,-.2))*vec2(.85,1.));wet=1.-smoothstep(-.9,.2,from+2.4*(vn(w*.9)-.5)*min(1.,from*.5)-(uDraw-.16)*17.);pencil=1.-smoothstep(-.8,.2,7.-w.y+1.6*(n-.5)-(uDraw-.42)*30.);}
   /* lakes: a cool wash, deeper off the shore */
-  float wv=b.y*(1.-smoothstep(6.05,6.55,w.x));c=mix(c,vec3(.63,.75,.88),wv*(.34+.34*n+wash(fbm(w*1.3+7.),.5)*.2));
-  /* pencil: hatching where insects are expected */
-  float want=mix(.8,F.g,uFollow);
-  float ht=hatch(w,px)*smoothstep(.06,.5,want)+hatch(vec2(w.x,-w.y)*1.02+3.,px)*smoothstep(.55,.9,want)*uFollow;
+  float wv=b.y*(1.-smoothstep(6.05,6.55,w.x));c=mix(c,vec3(.63,.75,.88),wet*wv*(.34+.34*n+wash(fbm(w*1.3+7.),.5)*.2));
   float ink=F.r*(1.-uFollow);
-  c=mix(c,vec3(.33,.32,.36),land*ht*(.5-.36*smoothstep(.2,.8,ink))*(.5+.6*n2)*mix(1.,.3+1.5*F.g,uFollow));
+  /* pencil: hatching where insects are expected; none beyond a meadow or under snow */
+  float bare=pencil*(1.-uDive)*(1.-uSnow);
+  if(bare>0.){
+   float want=mix(.8,F.g,uFollow);
+   float ht=hatch(w,px)*smoothstep(.06,.5,want)+hatch(vec2(w.x,-w.y)*1.02+3.,px)*smoothstep(.55,.9,want)*uFollow;
+   c=mix(c,vec3(.33,.32,.36),bare*land*ht*(.5-.36*smoothstep(.2,.8,ink))*(.5+.6*n2)*mix(1.,.3+1.5*F.g,uFollow));
+  }
   /* ink: washes laid one over another as more of what is expected is photographed */
   float v=ink+(n-.5)*.34+(n2-.5)*.1;vec3 p2=mix(uPig,uPig*uPig,.55);
   float L=wash(v,.16)*.26+wash(v,.36)*.24+wash(v,.56)*.26+wash(v,.76)*.3;
-  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)),land);
+  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)*pencil),land);
+  /* snow: from the north, in patches with a dried edge, blue in its hollows; ice on the lakes */
+  if(uSnow>0.){
+   float lies=smoothstep(-.05,.05,uSnow*1.7-.45*(w.y+7.)/14.-.12-n*.75-n2*.3)*pencil;
+   vec3 white=mix(vec3(.985,.985,.99),vec3(.80,.86,.95),clamp(wash(fbm(w*3.3+30.),.56)*.4+wash(fbm(w*8.+3.),.62)*.22,0.,1.));
+   c=mix(c,white,land*lies*.92);c=mix(c,vec3(.90,.94,.98),wet*wv*uSnow*.5*smoothstep(.54,.56,n));
+  }
  }
  if(uDive>0.){
   /* the meadow's own ground takes over close in */
   vec3 gg=mix(uPig,vec3(.62,.74,.42),.35);
   vec3 gr=paper*mix(vec3(1.),gg,.75*clamp((wash(g,.53)*.42+wash(g,.63)*.36+wash(g,.76)*.34)*(1.-.55*smoothstep(.1,1.1,m.y)),0.,1.));
+  if(uSnow>0.){
+   vec3 white=mix(vec3(.985),vec3(.74,.82,.94),clamp(wash(fbm(m*vec2(.6,1.7)+9.),.5)*.34+wash(fbm(m*vec2(1.1,2.6)),.62)*.3,0.,1.));
+   gr=mix(gr,white,smoothstep(-.04,.04,uSnow*1.25-g*.72-.18)*.96);
+  }
   c=mix(c,gr,uDive*(1.-far));
-  c=mix(c,vec3(.965,.945,.905),smoothstep(uFar*.25,uFar,length(w-uAt))*uDive);
   c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);
+  c=mix(c,uHaze,smoothstep(uFar*.25,uFar,length(w-uAt))*uDive);
  }
  colour=vec4(c,1.);}`;
 
@@ -164,6 +181,7 @@ export class Ground {
     this.prog.use();
     this.prog.set({
       uCam: v.camera, uDive: v.dive, uNight: v.night, uFollow: v.following, uFar: v.horizon, uAt: [v.spot.x, v.spot.z], uPig: v.pigment,
+      uSnow: v.snow, uDraw: v.drawn, uHaze: haze(v.night),
       uNoise: bind(gl, 0, this.noise), uLand: bind(gl, 1, this.land), uField: bind(gl, 2, this.field),
     });
     this.square.draw();

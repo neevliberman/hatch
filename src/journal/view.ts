@@ -27,4 +27,12 @@ export interface View {
   spot: Point;
   /** the land's colour today, 0-1 */
   pigment: readonly [number, number, number];
+  /** 0 bare ground, 1 snow everywhere */
+  snow: number;
+  /** how low the sun stands, 0-1 */
+  low: number;
+  /** which sky this spot has (rules/outdoors.ts) */
+  seed: number;
+  /** the opening: how far the pen has got, 0-1; 1 when the map is finished */
+  drawn: number;
 }

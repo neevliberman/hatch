@@ -1,29 +1,25 @@
-// Every photo: a drop of its insect's own colour that lands, spreads and dries over three weeks.
-import { dark, hex, mix } from '../art/pen.ts';
+// Every photo: a drop of orange that lands, spreads and dries over three weeks. All oranges, as in the key: a map of 148 colours says
+// nothing. Neighbouring species differ a little, so that a crowd of drops keeps its grain.
 import type { Species } from '../art/species.ts';
 import type { Dots } from '../data/journal.ts';
 import { program, type Program } from '../gl/gl.ts';
-import { clamp } from '../rules/maths.ts';
+import { clamp, ease } from '../rules/maths.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
 
-const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform vec3 uCast[CAST];uniform float uDay,uPx;uniform int uOnly;out vec3 vC;out float vA,vS;
+const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform float uDay,uPx;uniform int uOnly;out vec3 vC;out float vA,vS;
 void main(){int s=int(dot_.w);float jit=fract(float(gl_VertexID)*.618),age=uDay-float(dot_.z)-jit;bool on=age>=0.&&age<21.&&(uOnly<0||s==uOnly);
  if(!on){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=0.;return;}
- vC=uCast[s];vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*.72;
+ vC=mix(vec3(.867,.455,.200),(s&1)==1?vec3(.725,.314,.165):vec3(.914,.627,.290),mod(float(s)*.37,.5));vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*.72;
  vec2 p=uBox.xy+vec2(dot_.xy)/4095.*uBox.zw;gl_Position=uCam*vec4(p.x,0.,p.y,1.);
  gl_PointSize=uPx*(.65+vS*.8)*(1.+1.3*exp(-age*1.6))*(uOnly<0?1.:1.7);}`;
 const FRAGMENT = `uniform float uA;in vec3 vC;in float vA,vS;
 void main(){vec2 p=gl_PointCoord-.5;float a=atan(p.y,p.x),r=length(p)*2.*(1.+.13*sin(a*3.+vS*40.)+.07*sin(a*5.+vS*90.));if(r>1.)discard;
  float e=smoothstep(.62,.95,r),o=vA*uA*(.62+.38*e)*(1.-smoothstep(.93,1.,r));colour=vec4(vC*(1.-.24*e)*o,o);}`;
 
-/** The drop's colour; near-black insects are lightened, or the map would look dirty. */
-export const dropColour = (sp: Species) => (dark(sp.f) < 0.16 ? mix(sp.f, '#b7a98a', 0.45) : sp.f);
-
 export class DotLayer {
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
-  private readonly colours: Float32Array;
   private readonly box: number[];
   private readonly parts: { array: WebGLVertexArrayObject; count: number; from: number; to: number }[] = [];
   /** the one species to show, or null for all */
@@ -33,8 +29,7 @@ export class DotLayer {
 
   constructor(gl: WebGL2RenderingContext, cast: readonly Species[], box: readonly [s: number, n: number, w: number, e: number]) {
     this.gl = gl;
-    this.prog = program(gl, VERTEX.replace('CAST', String(cast.length)), FRAGMENT);
-    this.colours = Float32Array.from(cast.flatMap((s) => hex(dropColour(s)).map((v) => v / 255)));
+    this.prog = program(gl, VERTEX, FRAGMENT);
     const [s, n, w, e] = box;
     this.byWeek = cast.map(() => new Uint16Array(53));
     this.box = [xOf(w), zOf(s), xOf(e) - xOf(w), zOf(n) - zOf(s)];
@@ -69,13 +64,15 @@ export class DotLayer {
   weeks = (s: number): Uint16Array => this.byWeek[s]!;
 
   draw(v: View): void {
-    if (v.dive > 0.98) return;
+    // last, once the opening has drawn the map; and gone before the snow, when the map counts who is hiding instead
+    const alpha = (1 - v.dive) * ease(0.7, 1, v.drawn) * (1 - ease(336, 346, v.day));
+    if (v.dive > 0.98 || alpha <= 0) return;
     const { gl } = this;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.prog.use();
     this.prog.set({
-      uCam: v.camera, uBox: this.box, 'uCast[0]': this.colours, uDay: v.day, uOnly: this.only ?? -1, uA: 1 - v.dive,
+      uCam: v.camera, uBox: this.box, uDay: v.day, uOnly: this.only ?? -1, uA: alpha,
       uPx: v.ratio * clamp(3.1 * (30 / v.R) ** 0.55, 2.6, 9) * clamp(v.h / 760, 0.62, 1),
     });
     // a part is about three weeks: only those with a drop still wet

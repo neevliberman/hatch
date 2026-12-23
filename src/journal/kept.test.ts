@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Kept } from './kept.ts';
+import { xOf, zOf } from './rules/space.ts';
+
+const at = (lat: number, lng: number) => ({ x: xOf(lng), z: zOf(lat) });
+const MADISON = at(43.0731, -89.4012);
+const CHICAGO = at(41.88, -87.63);
+const REACH = 0.36; // 25 miles
+const DAY = new Date(2026, 11, 23, 23, 30);
+
+/** A browser's storage and its tabs: a write in one tab is heard in the others. */
+function browser(first: string | null = null) {
+  let text = first;
+  const tabs = new Set<EventTarget>();
+  const b = {
+    full: false,
+    blocked: false,
+    stored: () => JSON.parse(text ?? 'null') as unknown,
+    put(value: string | null, from?: EventTarget, key: string | null = 'hatch') {
+      text = value;
+      for (const t of tabs) if (t !== from) t.dispatchEvent(Object.assign(new Event('storage'), { key, newValue: value }));
+    },
+    tab() {
+      const self = new EventTarget();
+      tabs.add(self);
+      return new Kept(() => {
+        if (b.blocked) throw new Error('SecurityError');
+        return {
+          getItem: () => text,
+          setItem(_, value) {
+            if (b.full) throw new Error('QuotaExceededError');
+            b.put(value, self);
+          },
+        };
+      }, self);
+    },
+  };
+  return b;
+}
+
+test('what was seen is still there next time, within reach of the place', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.home = MADISON;
+  kept.lived = true;
+  const later = b.tab();
+  assert.equal(later.mine(7, MADISON, REACH)?.on, '2026-12-23', 'the date where the visitor is');
+  assert.equal(later.mine(7, CHICAGO, REACH), undefined);
+  assert.equal(later.mine(8, MADISON, REACH), undefined);
+  assert.equal(later.lived, true);
+  assert.ok(Math.abs(later.home!.x - MADISON.x) < 0.01);
+});
+
+test('no doorstep is stored', () => {
+  const b = browser('{"mine":[{"i":1,"lng":-89.401234,"lat":43.073456,"on":"2026-06-01"}]}');
+  const kept = b.tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.home = MADISON;
+  assert.deepEqual(b.stored(), {
+    mine: [
+      { i: 1, lng: -89.4, lat: 43.07, on: '2026-06-01' },
+      { i: 7, lng: -89.4, lat: 43.07, on: '2026-12-23' },
+    ],
+    home: [-89.4, 43.07],
+  });
+});
+
+test('a second tap undoes the first, and only here', () => {
+  const kept = browser().tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.toggle(7, CHICAGO, REACH, DAY);
+  kept.toggle(7, MADISON, REACH, DAY);
+  assert.equal(kept.mine(7, MADISON, REACH), undefined);
+  assert.equal(kept.all.length, 1);
+});
+
+test('odd contents are read as far as they make sense', () => {
+  for (const text of ['', '{', 'null', '[]', '"x"', '3', '{"mine":4,"home":"x"}', '{"mine":[null,3,{"i":"7"},{"i":7,"lng":null,"lat":43}],"home":[1]}', '{"home":[-89,400]}']) {
+    const kept = browser(text).tab();
+    assert.deepEqual(kept.all, [], text);
+    assert.equal(kept.home, null, text);
+    assert.equal(kept.lived, false, text);
+  }
+  const some = browser('{"mine":[{"i":7,"lng":-89.4,"lat":43.07,"on":5},{"i":8}],"lived":true}').tab();
+  assert.equal(some.mine(7, MADISON, REACH)?.on, '');
+  assert.equal(some.lived, true);
+});
+
+test('blocked storage: the journal lasts for this visit', () => {
+  const b = browser();
+  b.blocked = true;
+  const kept = b.tab();
+  kept.toggle(7, MADISON, REACH, DAY);
+  kept.home = CHICAGO;
+  assert.ok(kept.mine(7, MADISON, REACH));
+  assert.ok(kept.home);
+});
+
+test('full storage: nothing is lost, and all of it is stored once there is room', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.toggle(1, MADISON, REACH, DAY);
+  b.full = true;
+  kept.toggle(2, MADISON, REACH, DAY);
+  kept.toggle(1, MADISON, REACH, DAY);
+  assert.deepEqual(kept.all.map((m) => m.i), [2]);
+  b.full = false;
+  kept.lived = true;
+  assert.deepEqual(b.tab().all.map((m) => m.i), [2]);
+});
+
+test('two tabs: each hears the other, and neither overwrites it', () => {
+  const b = browser();
+  const [one, two] = [b.tab(), b.tab()];
+  let heard = 0;
+  two.watch(() => heard++);
+  one.toggle(1, MADISON, REACH, DAY);
+  assert.equal(heard, 1);
+  assert.ok(two.mine(1, MADISON, REACH));
+  two.toggle(2, MADISON, REACH, DAY);
+  assert.deepEqual(one.all.map((m) => m.i), [1, 2]);
+  two.toggle(1, MADISON, REACH, DAY);
+  assert.deepEqual(one.all.map((m) => m.i), [2], 'an undo is an undo in every tab');
+});
+
+test('two tabs, one of which cannot store: it keeps its own through the other’s changes', () => {
+  const b = browser();
+  const [one, two] = [b.tab(), b.tab()];
+  b.full = true;
+  one.toggle(1, MADISON, REACH, DAY);
+  b.full = false;
+  two.toggle(2, MADISON, REACH, DAY);
+  assert.deepEqual(one.all.map((m) => m.i), [2, 1]);
+  b.put(null, undefined, null); // "clear site data"
+  assert.deepEqual(two.all, []);
+});
+
+test('other keys are none of its business', () => {
+  const b = browser();
+  const kept = b.tab();
+  let heard = 0;
+  kept.watch(() => heard++);
+  b.put(null, undefined, 'hatch-place');
+  assert.equal(heard, 0);
+  kept.lived = true;
+  kept.lived = true;
+  assert.equal(heard, 1, 'told once: it is set on every step of the season');
+});

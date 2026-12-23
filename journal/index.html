@@ -14,6 +14,7 @@
     <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or use Find a place."></canvas>
     <div id="cities" aria-hidden="true"></div>
+    <div id="rings" role="group" aria-label="Guesses that came true"></div>
     <div id="tags"></div>
     <button id="sun" aria-label="Turn to night"><span id="sun-drawing"></span></button>
     <header>
@@ -22,12 +23,23 @@
       </button>
       <div id="title">
         <h1 id="where">Hatch</h1>
-        <p id="line" aria-live="polite"></p>
+        <div id="sub"><p id="line" aria-live="polite"></p><button id="b-firsts" hidden></button></div>
         <div id="key">
-          <span><i class="p"></i>pencil: expected</span><span><i class="i"></i>ink: photographed</span><span><i class="d"></i>one photo</span>
+          <span><i class="p"></i>expected</span><span><i class="i"></i>photographed</span><span><i class="d"></i>one photo</span>
         </div>
-        <button id="b-page" hidden></button><button id="unfollow" hidden>Show every insect</button>
+        <button id="unfollow" hidden>Show every insect</button>
       </div>
+      <button class="ib" id="b-ear" hidden aria-label="Listen to this meadow" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9.500v5.200l3.700.1 4.800 4V5.200l-4.800 4.200z" /><path class="waves" d="M15.500 9c1.500 1.700 1.500 4.300 0 6M18.300 6.500c3 3.200 3 7.800 0 11" />
+          <path class="mute" d="M16 9.500l5 5M21 9.500l-5 5" />
+        </svg>
+      </button>
+      <button class="ib" id="b-mine" aria-label="Your journal">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 6.500C9.500 4.700 6.500 4.300 3.500 4.800v13.400c3-.5 6-.1 8.500 1.700 2.500-1.800 5.500-2.200 8.500-1.700V4.800c-3-.5-6-.1-8.500 1.700zM12 6.500v13.200" />
+        </svg>
+      </button>
       <button class="ib" id="b-find" aria-label="Find a place">
         <svg viewBox="0 0 24 24">
           <path
@@ -42,27 +54,26 @@
       </button>
     </header>
     <div id="say" role="status"></div>
-    <div id="hint">Tap a place to go down into it</div>
+    <div id="hint">Tap your town</div>
     <section id="card" tabindex="-1" hidden aria-labelledby="c-name">
       <button class="ib x" id="c-close" aria-label="Close">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
       <h2 id="c-name"></h2>
       <p class="l"><span id="c-latin"></span>, <span id="c-size"></span></p>
-      <dl>
-        <dt>Pencil</dt>
-        <dd id="c-expect"></dd>
-        <dt>Ink</dt>
-        <dd id="c-seen"></dd>
-      </dl>
-      <p id="c-log">Spot one, log it on iNaturalist, and it gets inked in.</p>
+      <p id="c-seen"></p>
+      <p id="c-expect"></p>
+      <p id="c-log" hidden></p>
+      <p id="c-life" hidden>Drag the season to live its year.</p>
       <div class="row">
-        <button id="c-pick" hidden>Pick it up</button><button id="c-map">On the map</button
-        ><a id="c-taxon" target="_blank" rel="noopener">iNaturalist</a>
+        <button id="c-mine">I saw one</button
+        ><a id="c-inat" href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener" hidden>Log it for everyone</a
+        ><button id="c-pick" hidden>Pick it up</button><button id="b-page" hidden>More firsts here</button><button id="c-map">On the map</button
+        ><a id="c-taxon" target="_blank" rel="noopener">Photos</a>
       </div>
     </section>
     <div id="dock">
-      <div id="date"></div>
+      <div id="when"><span id="date"></span><button id="now" hidden aria-label="Back to today"><span>back to </span>today</button></div>
       <div id="more" hidden>
         <button class="ib" id="prev" aria-label="Back along the meadow">
           <svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500" /></svg></button
@@ -74,7 +85,7 @@
       <button id="play" aria-label="Play the season">
         <svg class="a" viewBox="0 0 24 24"><path d="M7 4.500c4.500 2.200 8.500 4.600 12.500 7.500-4 3-8 5.400-12.500 7.500.4-5 .4-10 0-15z" /></svg
         ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg></button
-      ><canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="332"></canvas>
+      ><canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="424"></canvas>
     </div>
     </main>
     <dialog id="sheet">
@@ -85,9 +96,14 @@
         <div id="find">
           <h2 id="find-title" tabindex="-1">Find a place</h2>
           <input id="q" type="search" placeholder="Town" aria-label="Town" autocomplete="off" /><button id="blank">
-            Take me somewhere still in pencil<small>A spot where hardly anyone has looked</small>
-          </button>
+            Take me somewhere still in pencil<small>A spot where hardly anyone has looked</small></button
+          ><button id="hits" hidden>See a guess come true<small>Penciled first, then photographed for the first time</small></button>
           <div id="towns"></div>
+        </div>
+        <div id="mine">
+          <h2 id="mine-title">Your journal</h2>
+          <p id="mine-n"></p>
+          <ul id="mine-l"></ul>
         </div>
         <div id="page">
           <h2 id="page-title">Not recorded here yet</h2>
@@ -108,14 +124,24 @@
             When someone really photographs that insect within 25 miles, in the last three weeks, it turns to <b>ink</b> and color. The map does the same for
             the 16 likeliest insects at each spot.
           </p>
+          <p><b>Your journal</b> is kept only in this browser. “I saw one” inks an insect in for you and tells nobody.</p>
           <p>Pencil does not mean an insect is gone. It means nobody has photographed it here lately. That makes the pencil a to-do list.</p>
+          <p>
+            <b>Guesses that came true</b> are ringed on the map. <span id="about-score"></span> Each has two years, and winter is the slowest part.
+          </p>
+          <p>
+            Open one of 16 insects and drag the season to follow one animal’s year, from egg to adult. Dates are typical for northern Illinois and
+            Wisconsin.
+          </p>
+          <p>In winter you see where each insect really spends the cold. There, ink means it was photographed nearby in 2026.</p>
           <p>
             <b>Never recorded here</b> marks an insect missing from a place’s whole iNaturalist record, though a model of 19,796 US species expects it to turn
             up.
           </p>
           <p>
             Drawn so far: 148 of the Atlas’s 1,945 species. “1 in 40 insect photos” is a share of photos, not a count of insects. The 2026 season is replayed
-            from research-grade iNaturalist records. Plants are scenery, and small insects are drawn larger than life.
+            from research-grade iNaturalist records. The orange mark on the season line is today. Plants, snow and sound are typical for the date, not
+            measured. Small insects are drawn larger than life. Sounds are made by the page from published descriptions of each call.
           </p>
           <p>Photos: iNaturalist observers. Weather: Daymet, PRISM and Open-Meteo. Rivers and lakes: Natural Earth and US Census.</p>
         </div>
