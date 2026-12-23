@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, late: moths sit on the finger like the monarch (replaces `HAND` below)
+Neev: the landing did not look natural beside the monarch, which "looks like it's sitting on my finger". Facing the viewer was the wrong fix: seen head-on and from above, a moth looks as if it is diving.
+- `exo.js`: on a finger a moth is now seen from the side with its weight over its feet. Kinds that rest with spread wings (`rest.flap[0] > -.2`: luna, cecropia, polyphemus, imperial) take the butterflies' `PERCH` and hold their wings `RAISED`. Kinds that fold them take `ROOF`. A family can override with `rest.hand` ([head, back]).
+- `exo.js`: moths and the bee arrive with weight: the body rocks about its feet, tail down, and settles (`S.rock`). The feet do not move. Butterflies are unchanged.
+- `creature.js`: `GRIP` draws a moth's six feet in so they share one fingertip.
+- Estimates: both stances, `GRIP` and the raised wings are set by eye. A luna usually rests with its wings flat; raised is how we show one that has just come down.
+- `exo-landing.diff` and `landing/` in `fresh-look-2026-12/exo-from-build/` are replaced, and now hold four files: `creature.js` is new.
+
 ## 23 December, night: "I saw one" counts
 No new screen; it is all in the insect's own note (`card()`).
 - After "I saw one": "You saw it Dec 23." and "Post your photo and it can turn to ink for everyone." Buttons: Undo, **Post it on iNaturalist**, More. For a "Never recorded here" insect: "It would be a first here."
