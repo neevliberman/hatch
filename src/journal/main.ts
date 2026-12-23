@@ -1093,6 +1093,8 @@ async function start(): Promise<void> {
   };
   let last = 0;
   let odd = false;
+  /** One late frame must not make the picture jump, so a step is short; but where every frame is late, short steps would be slow motion. */
+  let usual = 0;
   const tick = (ms: number) => {
     requestAnimationFrame(tick);
     const passed = (ms - last) / 1000 || 0;
@@ -1105,7 +1107,9 @@ async function start(): Promise<void> {
     }
     if (creature.up && R === goal() && !changed && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
-    frame(Math.min(0.05, passed), Math.min(0.25, passed));
+    const real = Math.min(0.25, passed);
+    frame(Math.min(real, Math.max(0.05, usual)), real);
+    usual = lerp(usual, real, 0.2);
     last = ms;
   };
 
