@@ -1,6 +1,11 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 Dec 2026, later: 53 creatures
+- **join.js** takes Exo v3 (`fresh-look-2026-12/exo/v3/exo-v3.tgz`): 39 butterflies, 13 moths, a bumble bee. `SIZE` was measured for all 53, so the drawing and the 3D animal line up. `before` carries December into January. `enter()` returning false means someone left. The credit reads "Drawn from ...", since not all come from one museum.
+- "Pick it up" is hidden for sleeping insects, as for eggs and caterpillars.
+- **"See it awake"** (`awake`, `#c-wake`) on every winter card goes to that insect's best day here, at night for night fliers. `meadow.woken` keeps a place for it on quiet days.
+
 ## 23 Dec 2026: predictions that came true, every photo
 - **Data**: `build_photos.py` (new) packs every photo of the drawn insects (203,331, to 20 Dec) in place of the 5,000 a species; `build_pages.py` takes the round 2 predictions and the photos, and writes `found` and `made`. Loading size in `load()` changed.
 - **A guess comes true** (`page.found`, `unseen`): an insect predicted for a page and photographed there after 27 November is pencil before the day of the photo and ink from it, tagged "first here, Dec 19". It stands in front in its meadow; its card gives the date and the odds.

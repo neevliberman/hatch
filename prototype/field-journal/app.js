@@ -382,6 +382,7 @@ function gather(first) {
   };
   const [F, C] = cold ? asleep() : [line(true, g.flyers), line(false, g.crawlers)];
   for (const [s, f] of page.found) if (cold || Math.abs(day - f.doy) < 12) { const l = [F, C].find((l) => l.includes(s)) || (flies(s) ? F : C); if (l.includes(s)) l.splice(l.indexOf(s), 1); l.unshift(s); } // a prediction that came true stands in front
+  const w = meadow.woken; if (w && !cold && Math.abs(day - w.day) < 4 && !F.includes(w.s) && !C.includes(w.s)) (flies(w.s) ? F : C).unshift(w.s);           // the one just woken always has a place
   meadow.here = [...F, ...C]; meadow.leaves = Math.max(1, Math.ceil(F.length / g.flyers), Math.ceil(C.length / g.crawlers)); meadow.leaf = Math.min(meadow.leaf, meadow.leaves - 1);
   for (const [key, l, per, fly] of [['F', F, g.flyers, true], ['C', C, g.crawlers, false]]) {
     const want = l.slice(meadow.leaf * per, (meadow.leaf + 1) * per); const at0 = meadow.held || close; if (at0 && at0.slot.fly !== fly) { const i = want.indexOf(at0.s); if (i >= 0) want.splice(i, 1); } else if (at0 && (meadow.held || !at0.gone) && !want.includes(at0.s)) { if (want.length >= per) want.pop(); want.push(at0.s); }
@@ -455,6 +456,12 @@ function handOver() {
   if (live.key || !close) return false; const b = close, box = b.root.getWorldPosition(v3).project(camera), px = b.len * S * innerHeight / (2 * R * Math.tan(FOV * Math.PI / 360));
   return !dispatchEvent(new CustomEvent('hatch:creature', { cancelable: true, detail: { atlas: b.sp.i, name: b.sp.name, latin: data.species[b.s].latin, lat: LAT(at.z), lng: LNG(at.x), place: meadow.place, day: Math.round(day), night: nightTo > .5, ink: inked(b.s), screen: { x: (box.x + 1) / 2 * innerWidth, y: (1 - box.y) / 2 * innerHeight, length: px } } }));
 }
+/** From its winter bed to its best day of the year, still open. */
+function awake() {
+  const s = close.s; let m = 0, d = 200; for (const k of data.days) { const v = share(s, meadow.cell, k) * data.weeks[Math.min(51, k / 7 | 0)]; if (v > m) { m = v; d = k; } }
+  stop(); close = null; day = d; nightTo = CAST[s].n ? 1 : 0; dirty = true; meadow.woken = { s, day }; let b; gather();
+  for (let k = 0; k < meadow.leaves && !b; k++) { meadow.leaf = k; gather(); b = [...meadow.F, ...meadow.C].find((b) => b.s === s); } if (b) look(b); else unlook();
+}
 function unlook() { close = null; dirty = true; $('card').hidden = true; Rto = R_MEADOW; }
 function follow(s) { followed = s; world.drops.material.uniforms.uOnly.value = s; rise(); dirty = true; ribbon(); }
 let sayT; function say(t) { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 3600); }
@@ -472,7 +479,7 @@ function card(b) {
   if (meadow.cold) { const w = WINTER[sp.name], d = wakes(s); $('c-seen').textContent = w.say; $('c-expect').textContent = d ? `Expected out again around ${dateOf(d + 365)}.` : ''; $('c-log').hidden = true; }
   const now = lived(b); $('c-life').hidden = !LIFE[sp.name] || !!kept.lived; if (now) { if (now.stage === 'adult' && !meadow.cold) $('c-expect').textContent = now.say; else { $('c-seen').textContent = now.say; if (!meadow.cold) $('c-expect').textContent = ''; $('c-log').hidden = true; } }
   if (true1) { $('c-log').textContent = true1; $('c-log').hidden = false; }
-  const my = yours(s); $('c-mine').textContent = my ? 'You saw it. Undo' : 'I saw one'; $('c-inat').hidden = !my; $('b-page').hidden = !chance || meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
+  const my = yours(s); $('c-mine').textContent = my ? 'You saw it. Undo' : 'I saw one'; $('c-inat').hidden = !my; $('b-page').hidden = !chance || meadow.cold; $('c-wake').hidden = !meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
 }
 
 // ------------------------------------------------------------------------------------------------ the season ribbon
@@ -652,7 +659,7 @@ const nudge = (n) => { arrive(); stop(); day = clamp(day + n, D0, D1); };
 rib.addEventListener('keydown', (e) => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -7, PageUp: 7 }[e.key]; if (k) { e.preventDefault(); nudge(k); } });
 addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
   if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else if (close) unlook(); else if (Rto < 1) rise(); } });
-$('play').onclick = () => { arrive(); hint(''); playing ? stop() : play(D1, meadow ? 9 : 16); }; $('back').onclick = () => (close ? unlook() : rise()); $('c-x').onclick = unlook; $('c-map').onclick = () => follow(close.s);
+$('play').onclick = () => { arrive(); hint(''); playing ? stop() : play(D1, meadow ? 9 : 16); }; $('back').onclick = () => (close ? unlook() : rise()); $('c-x').onclick = unlook; $('c-wake').onclick = awake; $('c-map').onclick = () => follow(close.s);
 $('unfollow').onclick = () => { followed = -1; world.drops.material.uniforms.uOnly.value = -1; dirty = true; }; sun.onclick = () => { nightTo = nightTo > .5 ? 0 : 1; dirty = true; sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); };
 const wide = (p) => { $('sheet').hidden = false; $('find').hidden = p !== 'find'; $('about').hidden = p !== 'about'; $('page').hidden = p !== 'page'; $('mine').hidden = p !== 'mine'; $('page').parentNode.scrollTop = 0; };
 /** The page as a list: what nobody has recorded here yet, the likely ones and the rare ones. */
@@ -730,7 +737,7 @@ $('b-mine').onclick = openMine; $('now').onclick = () => { arrive(); stop(); day
     if (document.fonts) await Promise.race([document.fonts.load('600 15px Caveat'), new Promise((r) => setTimeout(r, 1500))]);
     data.regional = CAST.map((_, s) => data.days.map((d) => { let t = 0; for (let c = 0; c < data.cells.length; c += 9) t += share(s, c, d); return t; }));
     $('load-n').textContent = 'Sharpening pencils'; await new Promise((q) => setTimeout(q, 30)); build(); drawSun(); size(); addEventListener('resize', size); document.body.classList.add('ready');
-    window.journal = { go, look, unlook, reveal, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive };
+    window.journal = { go, look, unlook, awake, reveal, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive };
     const back = !!kept.home?.length; if (back) day = clamp(TODAY, D0, D1);
     if (calm) { if (back) dive(X(kept.home[0]), Z(kept.home[1])); else { day = stopAt(); hint(invite()); } } else { intro = { t: 0, back }; U.uDraw.value = 0; }
     if (!window.HOLD) requestAnimationFrame(tick);
