@@ -1,7 +1,7 @@
 {
   "name": "Hatch: when insects come out",
   "short_name": "Hatch",
-  "description": "When will insects like luna moths and fireflies come out near you? A forecast for the Midwest, checked against real sightings.",
+  "description": "Which insects should be out near you today, and which people have seen. A field journal of the Midwest.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

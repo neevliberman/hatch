@@ -19,7 +19,7 @@ const srv = createServer((q, r) => {
 const port = srv.address().port;
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +(process.env.W ?? 1366), height: +(process.env.H ?? 768) } });
-await page.goto(`http://localhost:${port}/?z=7`);
+await page.goto(`http://localhost:${port}/forecast.html?z=7`);
 await page.waitForFunction(() => window.__hatch?.map?.zoom?.() != null && !document.getElementById('loader'), null, { timeout: 30000 });
 await page.waitForTimeout(1500);
 await page.evaluate(() => {

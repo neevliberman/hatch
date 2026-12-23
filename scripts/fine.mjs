@@ -101,7 +101,7 @@ for (const [name, width, height, mobile] of shots) {
     page.on('response', (r) => r.status() >= 400 && problems.push(`${tag}: HTTP ${r.status()} ${r.url()}`));
     page.on('console', (m) => m.type() === 'error' && problems.push(`${tag}: console error: ${m.text()}`));
     page.on('pageerror', (e) => problems.push(`${tag}: pageerror: ${e.message}`));
-    await page.goto(`${origin}/${query}`);
+    await page.goto(`${origin}/forecast.html${query}`);
     await page.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 }).catch(() => problems.push(`${tag}: the map never drew its first frame`));
     await page.waitForTimeout(1200);
     if (label === 'wheel-back-out') {
@@ -132,7 +132,7 @@ for (const [name, width, height, mobile] of shots) {
     if (label === 'wheel-back-out') {
       // After zooming in and out, the map must look like a fresh load of the same view: no small hexagons left over.
       const fresh = await ctx.newPage();
-      await fresh.goto(`${origin}/${query}`);
+      await fresh.goto(`${origin}/forecast.html${query}`);
       await fresh.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 }).catch(() => {});
       await fresh.waitForTimeout(1200);
       await fresh.evaluate((c) => window.__hatch.map.focus(c.lngLat, c.zoom, window.__hatch.padding()), at);
@@ -186,7 +186,7 @@ for (const [name, width, height, mobile] of shots) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const probe = await ctx.newPage();
-  await probe.goto(`${origin}/?noauto`);
+  await probe.goto(`${origin}/forecast.html?noauto`);
   await probe.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 });
   await probe.waitForTimeout(1500);
   const keys = SPECIES_KEYS;
@@ -198,7 +198,7 @@ for (const [name, width, height, mobile] of shots) {
       const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
       const page = await c.newPage();
       page.on('pageerror', (e) => problems.push(`${tag}: pageerror: ${e.message}`));
-      await page.goto(`${origin}/?noauto&species=${key}&season=${season}&date=06-20`);
+      await page.goto(`${origin}/forecast.html?noauto&species=${key}&season=${season}&date=06-20`);
       await page.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 }).catch(() => problems.push(`${tag}: never drew`));
       await page.waitForTimeout(2500);
       if (await page.evaluate(() => window.__hatch.current().tracker === true)) {
@@ -230,7 +230,7 @@ for (const [name, width, height, mobile] of shots) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const probe = await ctx.newPage();
-  await probe.goto(`${origin}/?noauto`);
+  await probe.goto(`${origin}/forecast.html?noauto`);
   await probe.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 });
   const keys = SPECIES_KEYS;
   await ctx.close();
@@ -242,7 +242,7 @@ for (const [name, width, height, mobile] of shots) {
         const c = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, colorScheme: scheme, reducedMotion: 'reduce' });
         const page = await c.newPage();
         page.on('pageerror', (e) => problems.push(`${tag}: pageerror: ${e.message}`));
-        await page.goto(`${origin}/?noauto&species=${key}&date=06-20`);
+        await page.goto(`${origin}/forecast.html?noauto&species=${key}&date=06-20`);
         await page.waitForFunction(() => !document.getElementById('loader'), null, { timeout: 15000 }).catch(() => problems.push(`${tag}: never drew`));
         // The species loads after the page does: wait for its own layer, or this would score the luna moth again.
         await page.waitForFunction((k) => window.__hatch.current().id.startsWith(k + '-'), key, { timeout: 15000 }).catch(() => problems.push(`${tag}: its layer never loaded`));
@@ -371,7 +371,7 @@ for (const [name, width, height, mobile] of shots) {
       if (navigator.share) navigator.share = grab;
       else Object.defineProperty(navigator, 'clipboard', { value: { writeText: grab } });
     });
-    await page.goto(`${origin}/?noauto&${v.q}`);
+    await page.goto(`${origin}/forecast.html?noauto&${v.q}`);
     await ready(page, tag, key);
     const before = await state(page);
     await page.waitForFunction(() => /date=/.test(location.search), null, { timeout: 5000 }).catch(() => {}); // the address bar follows the view on a short timer
@@ -410,7 +410,7 @@ for (const [name, width, height, mobile] of shots) {
     const c = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
     const page = await c.newPage();
     page.on('pageerror', (e) => problems.push(`${tag}: pageerror: ${e.message}`));
-    await page.goto(`${origin}/?noauto&year=2021&date=06-20`);
+    await page.goto(`${origin}/forecast.html?noauto&year=2021&date=06-20`);
     await page.waitForFunction(() => !document.getElementById('loader') && window.__hatch, null, { timeout: 15000 }).catch(() => problems.push(`${tag}: never drew`));
     await page.waitForTimeout(2000);
     // A card for a past year says how its peak compares with a typical year.

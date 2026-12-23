@@ -1420,6 +1420,9 @@ function start() {
 start();
 
 // Offline + install to home screen: only the deployed build has a dist/sw.js, and only https (not file://, artifacts).
-if (__HATCH_SW__ && 'serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    void navigator.serviceWorker.ready.then((r) => r.active?.postMessage('forecast')); // keep this page for offline too (src/sw.js)
+  });
 }

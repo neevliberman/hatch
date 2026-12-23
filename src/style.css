@@ -185,6 +185,7 @@ select:focus-visible, .season select:focus-visible, .year select:focus-visible {
 #top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
   align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) var(--gr) 0 var(--gl); pointer-events: none; }
 #top > * { pointer-events: auto; }
+#home { flex: none; }
 .brand { margin: 0 0 0 -8px; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; display: flex; align-items: baseline; gap: 8px;
   padding: 6px 10px; border-radius: var(--radius); flex: none; font-family: var(--font-display);
   text-shadow: 0 0 6px var(--panel-solid), 0 0 14px var(--panel-solid), 0 0 2px var(--panel-solid); }
@@ -864,6 +865,8 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   .season select { --chev: var(--chev-img) no-repeat right 10px center / 10px 6px;
     color: transparent; background: var(--chev), var(--panel); }
   /* Mark and arrow sit 10px in from either edge with 14px between them. */
+  /* The way back to the home page hangs under the row, which has no room for it. */
+  #home { position: absolute; top: calc(100% + 10px); left: var(--gl); }
   .season.species { flex: none; } /* the label shrinking would cap the select's width (max-width: 100%) */
   .season.species select { width: 72px; padding: 0; background: var(--mark) no-repeat 10px 50% / 28px 28px, var(--chev), var(--panel); }
   .season.species option, .season.species optgroup { color: var(--text); background: var(--panel-solid); }

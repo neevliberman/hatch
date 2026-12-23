@@ -15,7 +15,7 @@
     "shoot": "node scripts/shoot.mjs screenshots p2",
     "budget": "node scripts/budget.mjs",
     "icons": "node scripts/logo.mjs && node scripts/icons.mjs",
-    "og": "npm run build:single && node scripts/og.mjs",
+    "og": "npm run build:all && node scripts/og.mjs && node scripts/og-journal.mjs",
     "check": "npm run build && npm run build:single && npm run budget && npm run shoot && npm run mobile && npm run desktop && npm run fine && npm run firstframes && npm run labels",
     "mobile": "node scripts/mobile.mjs screenshots/mobile && node scripts/journal.mjs screenshots/mobile/journal webkit",
     "desktop": "node scripts/desktop.mjs screenshots/desktop",

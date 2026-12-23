@@ -24,7 +24,7 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: 375, height: 667 } });
-await page.goto(`http://127.0.0.1:${server.address().port}/?noauto`);
+await page.goto(`http://127.0.0.1:${server.address().port}/forecast.html?noauto`);
 const names = () => page.evaluate(() => [...document.querySelectorAll('.place')].filter((n) => n.style.display !== 'none').map((n) => n.textContent));
 await page.waitForFunction(() => [...document.querySelectorAll('.place')].some((n) => n.style.display !== 'none'), null, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(1500);

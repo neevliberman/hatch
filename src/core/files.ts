@@ -8,7 +8,7 @@
  * deploy ran new code on the last deploy's data, for as long as that tab lived. Analogy: a library card with the
  * edition on it, so asking for the new edition never hands you the old one from the returns shelf.
  *
- * vite.config.ts writes the stamp into index.html, scripts/atlas-overlay.mjs renews it when the weekly Atlas data
+ * vite.config.ts writes the stamp into each page, scripts/atlas-overlay.mjs renews it when the weekly Atlas data
  * goes on top. No stamp (the dev server, the one-file build, Node) = the plain address.
  */
 const build = typeof document === 'undefined' ? '' : (document.querySelector<HTMLMetaElement>('meta[name="hatch-build"]')?.content ?? '');

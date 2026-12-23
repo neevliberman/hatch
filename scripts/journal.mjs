@@ -1,4 +1,4 @@
-// The pencil-and-ink page (journal/) in a real browser: fingers, links, the Back button, a lost connection, accessibility.
+// The home page, the pencil-and-ink journal, in a real browser: fingers, links, the Back button, a lost connection, accessibility.
 // Usage: node scripts/journal.mjs [outDir] [only this engine]      builds dist/ if it is not there
 // Env: PLAYWRIGHT_PATH, CHROMIUM, ENGINES (default "chromium,webkit"), ONLY (one check by name)
 // What needs no browser (dates, spacing, who is out, links) is tested by `npm run unit` instead.
@@ -39,7 +39,7 @@ const server = createServer((req, res) => {
   setTimeout(() => res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body), slow?.test(path) ? 1500 : 0);
 });
 await new Promise((r) => server.listen(0, r));
-const home = `http://localhost:${server.address().port}/journal/`;
+const home = `http://localhost:${server.address().port}/`;
 const MADISON = '?at=43.07,-89.40&date=2026-07-10';
 const TODAY = 'Dec 23'; // the page always believes it is 23 December 2026, or its checks would change with the seasons
 const calendar = (today = '2026-12-23') => {
@@ -308,6 +308,23 @@ const checks = {
     await page.goto(`${home}?at=10,10&date=nonsense&insect=none`);
     await settled(page, 'map');
   }],
+  // the forecast map lived at this address before: links to it go on to where it is now, and the page's own first address still works
+  moved: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const lands = async (from, to) => {
+      await page.goto(home + from, { waitUntil: 'commit' });
+      await page.waitForURL((u) => u.pathname + u.search === to, { timeout: 20000, waitUntil: 'commit' });
+    };
+    for (const q of ['?date=06-10', '?date=07-01&species=firefly', '?date=06-20&at=43.05,-89.40,8.0', '?season=live']) await lands(q, `/forecast.html${q}`);
+    await lands('journal/?at=41.88,-87.65&date=2026-08-20', '/?at=41.88,-87.65&date=2026-08-20');
+    await settled(page, 'meadow');
+    await page.goBack(); // to the forecast map, and from there by its own way home
+    await page.locator('#home').click({ timeout: 60000 });
+    await settled(page, 'map');
+    await page.locator('#b-find').click();
+    await page.locator('#find a').click();
+    await page.waitForURL(/forecast\.html$/, { waitUntil: 'commit' });
+  }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
     const p = await onMap(page, 40, -83);
@@ -339,6 +356,19 @@ const checks = {
     await page.context().setOffline(true);
     await page.reload();
     await settled(page, 'meadow');
+  }],
+  // the home page opens without a signal after one visit; so does the forecast map
+  first: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const kept = (what) => until(page, `${what} is kept`, async (w) => !!(await caches.match(w)), what);
+    await kept('./');
+    await page.goto(`${home}forecast.html?noauto`);
+    await kept('forecast.html');
+    await page.context().setOffline(true);
+    await page.goto(home);
+    await until(page, 'the map, with no signal', () => document.body.classList.contains('ready'));
+    await page.goto(`${home}forecast.html?noauto`);
+    await until(page, 'the forecast map, with no signal', () => document.querySelector('#map.drawn'));
   }],
   creature: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-20&insect=monarch', async (page) => {
     await settled(page, 'portrait');
@@ -480,12 +510,12 @@ for (const engine of engines) {
     if ((who !== 'all' && who !== engine) || (process.env.ONLY && process.env.ONLY !== name)) continue;
     if (turn++ % shards !== shard - 1) continue;
     // no offline worker unless it is what is tested: it would answer in place of the test's broken connection
-    const context = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: name === 'worker' ? 'allow' : 'block', ...options });
+    const context = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: ['worker', 'first'].includes(name) ? 'allow' : 'block', ...options });
     await context.addInitScript(calendar);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !((name === 'offline' || name === 'worker') && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(['offline', 'worker', 'first'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
     let memory = '';
     const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;

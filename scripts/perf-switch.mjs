@@ -111,7 +111,7 @@ const oneRun = async (profile) => {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
   }
-  await page.goto(`${origin}/?species=${FIRST}&noauto&date=06-15`);
+  await page.goto(`${origin}/forecast.html?species=${FIRST}&noauto&date=06-15`);
   const fid = `${FIRST}-forecast-r4`;
   await page.waitForFunction((id) => window.__perf.drawnAt[id], fid, { timeout: 180000, polling: 250 });
   await page.waitForTimeout(SETTLE);
@@ -249,7 +249,7 @@ const scrubRun = async (season) => {
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-  await page.goto(`${origin}/?species=${FIRST}&noauto&date=06-01${season ? `&season=${season}` : ''}`);
+  await page.goto(`${origin}/forecast.html?species=${FIRST}&noauto&date=06-01${season ? `&season=${season}` : ''}`);
   const fid = `${FIRST}-forecast-r4`;
   await page.waitForFunction((id) => window.__perf.drawnAt[id], fid, { timeout: 180000, polling: 250 });
   const first = await page.evaluate((id) => window.__perf.drawnAt[id], fid);
@@ -313,7 +313,7 @@ const firstRun = async (kind) => {
     await cdp.send('Profiler.start');
   }
   const fid = `${FIRST}-forecast-r4`;
-  await page.goto(kind === 'link' ? `${origin}/?species=${FIRST}&noauto&date=06-15` : `${origin}/`);
+  await page.goto(kind === 'link' ? `${origin}/forecast.html?species=${FIRST}&noauto&date=06-15` : `${origin}/`);
   const at = kind === 'link' ? (id) => window.__perf.drawnAt[id] : () => window.__perf.hexAt;
   await page.waitForFunction(at, fid, { timeout: 180000, polling: 250 });
   // And the longest long task in the AFTER ms after it (the first moments a reader would try the map).
