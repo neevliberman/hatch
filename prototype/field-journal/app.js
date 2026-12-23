@@ -37,7 +37,7 @@ async function bytes(url, onGet) {
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all.buffer;
 }
 async function load() {
-  let got = 0; const seenBytes = (n) => { got += n; $('load-n').textContent = `${(got / 1e6).toFixed(1)} of 6.3 MB`; $('load-bar').style.transform = `scaleX(${clamp(got / 6311787)})`; };
+  let got = 0; const seenBytes = (n) => { got += n; $('load-n').textContent = `${(got / 1e6).toFixed(1)} of 6.4 MB`; $('load-bar').style.transform = `scaleX(${clamp(got / 6442658)})`; };
   const text = async (u) => JSON.parse(new TextDecoder().decode(await bytes(u, seenBytes)));
   const packed = async (u) => Uint8Array.from(atob(await text(u)), (c) => c.charCodeAt(0)).buffer; // bytes as base64 JSON: any static host serves it
   const [pages, cast, base, seen, photos, expect] = await Promise.all([text('data/pages.json'), text('data/cast.json'), text('data/base.json'), packed('data/seen.json'), packed('data/photos.json'), packed('data/expect.json')]);
@@ -356,11 +356,14 @@ function pageAt(x, z) {
   let p = null, bd = 1e9; for (const q of data.pages.pages) { const d = (X(q[1]) - x) ** 2 + (Z(q[0]) - z) ** 2; if (d < bd) { bd = d; p = q; } }
   const list = (l) => { const o = []; for (let k = 0; k < l.length; k += 2) { const [name, latin, taxon, s] = data.pages.species[l[k]]; o.push({ name: s >= 0 ? CAST[s].name : name, latin, taxon, s, chance: l[k + 1] / 100 }); } return o; };
   const near = bd < .03, likely = near ? list(p[3]) : [], rare = near ? list(p[4]) : [];
-  return { likely, rare, recorded: near ? p[2] : 0, first: new Map([...likely, ...rare].filter((o) => o.s >= 0).map((o) => [o.s, o.chance])) };
+  const found = new Map((near ? data.pages.found : []).filter((f) => f[0] === p[0] && f[1] === p[1]).map((f) => [f[2], { chance: f[3] / 100, doy: f[4] }]));
+  return { likely, rare, found, recorded: near ? p[2] : 0, first: new Map([...[...likely, ...rare].filter((o) => o.s >= 0).map((o) => [o.s, o.chance]), ...[...found].map(([s, f]) => [s, f.chance])]) };
 }
+/** Never recorded on this page, as of the day shown. A prediction that came true stops being one on the day of the photo. */
+const unseen = (s) => meadow.page.first.has(s) && !(meadow.page.found.get(s)?.doy <= day);
 const odds = (c) => (c > .94 ? 'almost certain' : c >= .15 ? `about ${Math.round(c * 10)} in 10` : `about 1 in ${Math.round(1 / c)}`);
 const yours = (s) => kept.mine.find((m) => m.i === CAST[s].i && (!meadow || Math.hypot(X(m.lng) - at.x, Z(m.lat) - at.z) < data.near_km / 111));
-const inked = (s) => !!yours(s) || (meadow.cold ? meadow.seen[s].length > 0 && WINTER[CAST[s].name].as !== 'away' : lately(s) > 0 && !meadow.page.first.has(s));           // a first for the page stays in pencil, even if the next town has one
+const inked = (s) => !!yours(s) || (meadow.page.found.has(s) ? !unseen(s) : meadow.cold ? meadow.seen[s].length > 0 && WINTER[CAST[s].name].as !== 'away' : lately(s) > 0 && !unseen(s));           // a first for the page stays in pencil, even if the next town has one
 function gather(first) {
   if (!meadow) return; const { cell, peak, grid: g, page } = meadow, dk = nightTo > .5, cold = day >= COLD;
   if (meadow.cold !== undefined && meadow.cold !== cold) { if (close && !LIFE[close.sp.name]) unlook(); meadow.insects.forEach((b) => { b.gone = true; }); meadow.held = close; meadow.F = []; meadow.C = []; meadow.leaf = 0; } meadow.cold = cold;
@@ -377,7 +380,9 @@ function gather(first) {
     }
     return out;
   };
-  const [F, C] = cold ? asleep() : [line(true, g.flyers), line(false, g.crawlers)]; meadow.here = [...F, ...C]; meadow.leaves = Math.max(1, Math.ceil(F.length / g.flyers), Math.ceil(C.length / g.crawlers)); meadow.leaf = Math.min(meadow.leaf, meadow.leaves - 1);
+  const [F, C] = cold ? asleep() : [line(true, g.flyers), line(false, g.crawlers)];
+  for (const [s, f] of page.found) if (cold || Math.abs(day - f.doy) < 12) { const l = [F, C].find((l) => l.includes(s)) || (flies(s) ? F : C); if (l.includes(s)) l.splice(l.indexOf(s), 1); l.unshift(s); } // a prediction that came true stands in front
+  meadow.here = [...F, ...C]; meadow.leaves = Math.max(1, Math.ceil(F.length / g.flyers), Math.ceil(C.length / g.crawlers)); meadow.leaf = Math.min(meadow.leaf, meadow.leaves - 1);
   for (const [key, l, per, fly] of [['F', F, g.flyers, true], ['C', C, g.crawlers, false]]) {
     const want = l.slice(meadow.leaf * per, (meadow.leaf + 1) * per); const at0 = meadow.held || close; if (at0 && at0.slot.fly !== fly) { const i = want.indexOf(at0.s); if (i >= 0) want.splice(i, 1); } else if (at0 && (meadow.held || !at0.gone) && !want.includes(at0.s)) { if (want.length >= per) want.pop(); want.push(at0.s); }
     const add = want.filter((s) => !meadow[key].some((b) => b.s === s)), row = [];                       // a newcomer takes the place of one that left
@@ -400,7 +405,7 @@ function asleep() {
 const wakes = (s) => { const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
 const firstWings = () => { const d = CAST.flatMap((c, s) => (c.k === 'fly' && !c.n ? meadow.seen[s] : [])).filter((d) => d >= 46).sort((a, b) => a - b); return Math.min(d[2] || 120, Math.max(75, wakes(CAST.findIndex((c) => c.name === 'Mourning Cloak')) || 120)); };
 function enter(s, fly, first) {
-  const b = new (meadow.cold && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.ink = inked(s) ? 1 : 0; }
+  const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.ink = inked(s) ? 1 : 0; }
   b.label = document.createElement('button'); b.label.className = 'tag'; b.label.textContent = b.name = calledNow(s); b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b;
 }
 /** Walk along the meadow: the next screenful of the insects that are out here today. */
@@ -460,11 +465,13 @@ function card(b) {
   $('c-name').textContent = calledNow(s); $('c-latin').textContent = row.latin; $('c-size').textContent = `${sp.k === 'fly' || /dragon|damsel/.test(sp.k) && 0 ? 'wingspan' : 'length'} ${sp.mm >= 10 ? `${(sp.mm / 10).toFixed(sp.mm % 10 ? 1 : 0)} cm` : `${sp.mm} mm`}`;
   $('c-expect').textContent = inked(s) ? '' : `Expected: about 1 in ${Math.max(2, Math.round(1 / Math.max(e, 1e-5))).toLocaleString('en-US')} insect photos here.`;
   $('c-seen').textContent = n ? `Photographed ${n === 1 ? 'once' : `${n} times`} within 25 miles in 3 weeks.` : year ? `Last photographed near here ${dateOf(Math.max(...meadow.seen[s].filter((d) => d <= day)))}.` : first ? `Not seen yet. It turned up ${dateOf(first)}.` : 'Nobody photographed it near here in 2026.';
-  const chance = meadow.page.first.get(s); if (chance) $('c-seen').textContent = 'Never recorded within about 5 miles.';
+  const hit = meadow.page.found.get(s), chance = unseen(s) ? meadow.page.first.get(s) : 0; if (chance) $('c-seen').textContent = 'Never recorded within about 5 miles.';
   $('c-log').textContent = chance ? `Chance of a first here within two years: ${odds(chance)}.` : '';
   $('card').classList.toggle('pencil', !inked(s)); $('c-log').hidden = !chance || inked(s);
+  const true1 = hit && !chance ? `First recorded here ${dateOf(hit.doy)}. Hatch had guessed ${odds(hit.chance)} within two years.` : '';
   if (meadow.cold) { const w = WINTER[sp.name], d = wakes(s); $('c-seen').textContent = w.say; $('c-expect').textContent = d ? `Expected out again around ${dateOf(d + 365)}.` : ''; $('c-log').hidden = true; }
   const now = lived(b); $('c-life').hidden = !LIFE[sp.name] || !!kept.lived; if (now) { if (now.stage === 'adult' && !meadow.cold) $('c-expect').textContent = now.say; else { $('c-seen').textContent = now.say; if (!meadow.cold) $('c-expect').textContent = ''; $('c-log').hidden = true; } }
+  if (true1) { $('c-log').textContent = true1; $('c-log').hidden = false; }
   const my = yours(s); $('c-mine').textContent = my ? 'You saw it. Undo' : 'I saw one'; $('c-inat').hidden = !my; $('b-page').hidden = !chance || meadow.cold; $('c-taxon').href = `https://www.inaturalist.org/taxa/${row.taxon}`; $('card').hidden = false; ribbon();
 }
 
@@ -580,20 +587,20 @@ function frame(dt) {
       meadow.plants.forEach((m) => { m.material.uniforms.uRise.value = clamp(U.uRise.value * 1.5 - (m.userData.n % 7) * .07) * ease(0, 1, m.userData.up); m.material.uniforms.uA.value = m.userData.a * (close ? .3 : 1); }); weather();
     }
   }
-  cities(dive); sun.style.opacity = clamp(dive * 3 - 2) * (close ? .0 : 1); sun.style.pointerEvents = dive > .9 && !close ? 'auto' : 'none';
+  cities(dive); ringed(dive); revealing(dt); sun.style.opacity = clamp(dive * 3 - 2) * (close ? .0 : 1); sun.style.pointerEvents = dive > .9 && !close ? 'auto' : 'none';
   if ((wordT += dt) > .5) { wordT = 0; words(); }
   if (Rto === Rfit && !hands.pts.size && !intro) { const k = 1 - Math.exp(-dt * 3); for (const a of ['x', 'z']) focus[a] = Math.abs(focus[a] - REST[a]) < .002 ? REST[a] : lerp(focus[a], REST[a], k); }
   const key = [R, focus.x, focus.z, U.uDay.value, U.uFollow.value, night, U.uDraw.value].join(); if (meadow || parade.length && !calm || key !== frame.key) still = 0; else still++; frame.key = key;
   if (still < 3 || !tick.on) renderer.render(scene, camera);
 }
 function tagAt(b, dive) {
-  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const n = lately(b.s), sub = yours(b.s) ? 'you saw it' : meadow.cold ? '' : meadow.page.first.has(b.s) ? 'never recorded here' : n ? `${n} photo${n > 1 ? 's' : ''}` : ''; if (b.sub !== sub) { b.sub = sub; b.label.classList.toggle('first', sub[0] === 'n' || sub[0] === 'y'); if (sub) b.label.dataset.n = sub; else delete b.label.dataset.n; } if (!shown) return;
+  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const n = lately(b.s), hit = meadow.page.found.get(b.s), sub = yours(b.s) ? 'you saw it' : hit && !unseen(b.s) ? `first here, ${dateOf(hit.doy)}` : meadow.cold && !hit ? '' : unseen(b.s) ? 'never recorded here' : n ? `${n} photo${n > 1 ? 's' : ''}` : ''; if (b.sub !== sub) { b.sub = sub; b.label.classList.toggle('first', /^[nyf]/.test(sub)); if (sub) b.label.dataset.n = sub; else delete b.label.dataset.n; } if (!shown) return;
   v3.set(b.at[0], b.at[1] - (b.slot.fly ? .185 : .16) * meadow.grid.size - .025, 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-22%)`;
 }
 let cityEls; function cities(dive) {
   if (!cityEls) cityEls = data.base.cities.filter((c) => !/St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Aurora/.test(c[0])).map(([n, a, b], k) => { const e = document.createElement('span'); e.textContent = n; e.className = 'city'; $('cities').append(e); return { e, x: X(a), z: Z(b), k }; });
   const show = dive < .05 && R > 2 && !intro; $('cities').style.opacity = show ? 1 : 0; if (!show) return; const cap = R > 22 ? 6 : R > 12 ? 14 : 40;
-  const used = []; for (const c of cityEls) { v3.set(c.x, 0, c.z).project(camera); const x = (v3.x + 1) / 2 * innerWidth, y = (1 - v3.y) / 2 * innerHeight, on = c.k < cap && x > 0 && x < innerWidth - 12 - c.e.textContent.length * 7.4 && y > 90 && y < innerHeight - 100 && !used.some(([a, b]) => Math.abs(a - x) < 74 && Math.abs(b - y) < 20); if (on) used.push([x, y]); c.e.style.opacity = on ? 1 : 0; c.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  const used = data.pages.found.filter((f) => day >= f[4] && followed < 0).map((f) => { v3.set(X(f[1]), 0, Z(f[0])).project(camera); return [(v3.x + 1) / 2 * innerWidth - 24, (1 - v3.y) / 2 * innerHeight]; }); for (const c of cityEls) { v3.set(c.x, 0, c.z).project(camera); const x = (v3.x + 1) / 2 * innerWidth, y = (1 - v3.y) / 2 * innerHeight, on = c.k < cap && x > 0 && x < innerWidth - 12 - c.e.textContent.length * 7.4 && y > 90 && y < innerHeight - 100 && !used.some(([a, b]) => Math.abs(a - x) < 74 && Math.abs(b - y) < 20); if (on) used.push([x, y]); c.e.style.opacity = on ? 1 : 0; c.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 }
 function size() {
   const w = innerWidth, h = innerHeight; ratio ||= Math.min(devicePixelRatio, 2); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); still = 0; camera.aspect = w / h; camera.updateProjectionMatrix(); U.uAsp.value = w / h;
@@ -666,6 +673,23 @@ $('b-page').onclick = openPage; $('next').onclick = () => walk(1); $('prev').onc
 $('b-find').onclick = () => { wide('find'); list(''); if (matchMedia('(pointer: fine)').matches) $('q').focus(); }; $('b-about').onclick = () => wide('about'); $('sheet').onclick = (e) => { if (e.target === $('sheet') || e.target.closest('.x')) $('sheet').hidden = true; };
 function list(q) { q = q.trim().toLowerCase(); $('towns').replaceChildren(...TOWNS.filter((t) => t[0].toLowerCase().includes(q)).sort((a, b) => a[0].localeCompare(b[0])).slice(0, 60).map((t) => { const b = document.createElement('button'); b.textContent = t[0]; b.onclick = () => go(X(t[1]), Z(t[2])); return b; })); if (!$('towns').children.length) $('towns').textContent = 'No town by that name here yet. Tap the map instead.'; }
 $('q').oninput = (e) => list(e.target.value);
+/** A prediction that came true: go to its page a few days before the photo, and let the season run through that day. */
+let cameTrue = -1; function reveal(k) {
+  const [lat, lng, s, , doy] = data.pages.found[k]; cameTrue = k; arrive(); $('sheet').hidden = true; hint(''); hinted = true; stop(); follow(-1); close = null; $('card').hidden = true; nightTo = 0; if (Rto < 1) R = Math.max(R, .9);
+  day = calm ? doy : doy < COLD ? doy - 6 : Math.max(COLD, doy - 7); land(X(lng), Z(lat)); Rto = R_MEADOW; dirty = true; reveal.on = calm ? null : { s, doy, page: meadow, t: 0 }; if (calm) say(cheer(s));
+}
+const cheer = (s) => `A guess came true: ${CAST[s].name}`;
+function revealing(dt) {
+  const v = reveal.on; if (!v) return; if (meadow !== v.page || close || hands.scrub) { reveal.on = null; return; }
+  if (!v.ran && R < .5 && (v.t += dt) > 1.3) { v.ran = true; play(v.doy < COLD ? Math.min(COLD - .5, v.doy + 1) : v.doy + 1, 2.4); }
+  if (v.ran && day >= v.doy) { say(cheer(v.s)); reveal.on = null; }
+}
+/** Where predictions came true, ringed on the map once the season reaches the day. */
+let rings; function ringed(dive) {
+  if (!rings) rings = data.pages.found.map(([lat, lng, , , doy], k) => { const e = document.createElement('button'); e.className = 'ring'; e.setAttribute('aria-label', `See a guess that came true: ${CAST[data.pages.found[k][2]].name}`); if (!k) e.innerHTML = '<span>a guess came true</span>'; e.onclick = () => reveal(k); $('cities').after(e); return { e, x: X(lng), z: Z(lat), doy }; });
+  const show = dive < .05 && R > 2 && !intro && Rto > 1 && followed < 0; for (const o of rings) { const on = show && day >= o.doy; o.e.classList.toggle('on', on); if (!on) continue; v3.set(o.x, 0, o.z).project(camera); o.e.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; }
+}
+$('hits').onclick = () => reveal((cameTrue + 1) % data.pages.found.length);
 function go(x, z) { arrive(); $('sheet').hidden = true; if (Rto < 1) { R = Math.max(R, .9); } dive(x, z); }
 $('blank').onclick = () => { const C = data.cells.length, k = clamp(Math.round((day - data.days[0]) / 8), 0, data.days.length - 1), l = data.cells.map((_, c) => [data.seen[k * C + c] + Math.random() * 30, c]).sort((a, b) => a[0] - b[0]); go(...data.cells[(l.find(([, c]) => pageAt(...data.cells[c]).first.size > 3) || l[0])[1]]); };
 
@@ -706,7 +730,7 @@ $('b-mine').onclick = openMine; $('now').onclick = () => { arrive(); stop(); day
     if (document.fonts) await Promise.race([document.fonts.load('600 15px Caveat'), new Promise((r) => setTimeout(r, 1500))]);
     data.regional = CAST.map((_, s) => data.days.map((d) => { let t = 0; for (let c = 0; c < data.cells.length; c += 9) t += share(s, c, d); return t; }));
     $('load-n').textContent = 'Sharpening pencils'; await new Promise((q) => setTimeout(q, 30)); build(); drawSun(); size(); addEventListener('resize', size); document.body.classList.add('ready');
-    window.journal = { go, look, unlook, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive };
+    window.journal = { go, look, unlook, reveal, rise, follow, play, stop, dive, set: (d) => { arrive(); stop(); day = d; }, frame, state: () => ({ R, Rto, day, mine: kept.mine, home: kept.home, intro: !!intro, n: meadow?.insects.map((b) => [b.sp.name, lately(b.s)]) }), night: () => sun.onclick(), insects: () => meadow.insects, skip: arrive };
     const back = !!kept.home?.length; if (back) day = clamp(TODAY, D0, D1);
     if (calm) { if (back) dive(X(kept.home[0]), Z(kept.home[1])); else { day = stopAt(); hint(invite()); } } else { intro = { t: 0, back }; U.uDraw.value = 0; }
     if (!window.HOLD) requestAnimationFrame(tick);

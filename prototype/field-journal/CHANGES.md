@@ -1,6 +1,13 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 Dec 2026: predictions that came true, every photo
+- **Data**: `build_photos.py` (new) packs every photo of the drawn insects (203,331, to 20 Dec) in place of the 5,000 a species; `build_pages.py` takes the round 2 predictions and the photos, and writes `found` and `made`. Loading size in `load()` changed.
+- **A guess comes true** (`page.found`, `unseen`): an insect predicted for a page and photographed there after 27 November is pencil before the day of the photo and ink from it, tagged "first here, Dec 19". It stands in front in its meadow; its card gives the date and the odds.
+- `reveal(k)`, `revealing`: from "See a guess come true" in Find, or a ring on the map (`ringed`), the season runs through that day. City names give way to rings.
+- About states the score: 5 of 16,649 in three and a half winter weeks. **Fixed text: update it with the data.**
+- Say "guesses use records up to 27 November", not "pencilled in November": they were computed on 22 and 23 December from those records.
+
 ## 22 Dec 2026, night: one insect's whole year
 - **Life of an insect** (`live`, `lived`, `stages`, `shown`; life.js `LIFE`, `lifeAt`, `drawStage`): open one of 16 species and move the season; the portrait becomes its egg, caterpillar, chrysalis or adult of that date. It stays as you found it until the season moves. 78 stages, each drawn on first need. Dates are typical for northern Illinois and Wisconsin, not computed per place, and About says so.
 - `gather()` keeps the open insect when the season turns to winter or back (`meadow.held`). `BARE` swaps the snowy winter picture once the snow has gone. "Pick it up" is hidden while the insect is not an adult (`body.young`).
