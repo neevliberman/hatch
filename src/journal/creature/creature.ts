@@ -83,10 +83,16 @@ export class Creature {
     return true;
   }
 
-  /** The page is being left: stop drawing and hand the graphics memory back, whatever it was in the middle of. */
+  /**
+   * Take it down whole: its loop, its graphics context and its canvas. Hidden but kept, it would hold a second set of screen-sized
+   * pictures for the rest of the visit, more than a phone has room for once the page is left as well.
+   * Also called when the page is being left, whatever it is in the middle of.
+   */
   drop(): void {
-    this.exo?.stop();
+    this.exo?.close();
     this.host?.shadowRoot?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    this.host?.remove();
+    this.exo = this.host = null;
   }
 
   async enter(s: number, at: PickedUp): Promise<void> {
@@ -115,7 +121,7 @@ export class Creature {
     } catch (e) {
       console.error(e);
       this.open = false;
-      this.exo?.stop();
+      this.drop();
       this.failed();
     } finally {
       document.body.classList.remove('lifting');
@@ -127,7 +133,7 @@ export class Creature {
     this.returned(clampDay(day));
     this.host?.classList.remove('on');
     setTimeout(() => {
-      this.exo?.stop();
+      this.drop();
       this.open = false;
     }, FADE);
   }

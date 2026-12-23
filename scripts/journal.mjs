@@ -233,8 +233,10 @@ const checks = {
     await until(page, 'the creature opens', () => document.querySelector('#creature.on'));
     await page.screenshot({ path: `${out}/creature.png` });
     await page.evaluate(() => document.getElementById('creature').shadowRoot.getElementById('back').click());
-    await until(page, 'and closes', () => !document.querySelector('#creature.on'));
+    await until(page, 'and closes, leaving nothing behind', () => !document.querySelector('#creature'));
     await settled(page, 'portrait');
+    await page.locator('#c-pick').click();
+    await until(page, 'it can be picked up again', () => document.querySelector('#creature.on'));
   }],
   // the phone's Back button: up from the meadow even while the opening season still plays, and out of the creature to its card
   back: ['all', PHONE, '', async (page) => {
