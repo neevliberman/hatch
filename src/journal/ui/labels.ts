@@ -7,7 +7,7 @@ import type { Scene } from '../meadow/scene.ts';
 import { project } from '../gl/gl.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
-import { COLD, dateOf } from '../rules/season.ts';
+import { COLD } from '../rules/season.ts';
 import { calledOn } from '../rules/winter.ts';
 import { $, make } from './dom.ts';
 import type { Taken } from './rings.ts';
@@ -56,10 +56,8 @@ export class InsectLabels {
   focusOn: number | null = null;
   private readonly made = new Map<Insect, HTMLButtonElement>();
   private readonly cast: readonly Species[];
-  private readonly year: number;
   private readonly look: (s: number) => void;
-  constructor(cast: readonly Species[], year: number, look: (s: number) => void) {
-    this.year = year;
+  constructor(cast: readonly Species[], look: (s: number) => void) {
     this.cast = cast;
     this.look = look;
   }
@@ -67,7 +65,7 @@ export class InsectLabels {
   private under(scene: Scene, s: number, day: number): [text: string, news: boolean] {
     const hit = scene.open!.found.get(s);
     if (scene.isYours(s)) return ['you saw it', true];
-    if (hit && !scene.unseen(s, day)) return [`first here, ${dateOf(this.year, hit.day)}`, true];
+    if (hit && !scene.unseen(s, day)) return [`first here, ${hit.date.replaceAll(' ', '\u00a0')}`, true];
     if (day >= COLD && !hit) return ['', false];
     if (scene.unseen(s, day)) return ['never recorded here', true];
     const n = scene.photosLately(s, day);

@@ -100,8 +100,7 @@ export class Scene {
   /** Never recorded on this page, as of the day shown. */
   unseen(s: number, day: number): boolean {
     if (!this.open?.firsts.has(s)) return false;
-    const found = this.open.found.get(s);
-    return !found || found.day > day;
+    return !this.open.found.get(s)?.by(day);
   }
   isYours = (s: number) => this.open !== null && this.yours(s, this.open.spot);
   /** Seen nearby lately; in winter, at any time this year. A first for the page stays in pencil even if the next town has one. */

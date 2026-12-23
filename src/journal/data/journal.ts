@@ -1,7 +1,7 @@
 // The page's data, fetched a piece at a time (pipeline/journal/pack.py cuts it up): the map first, the dots month by month, and for a
 // meadow only its own corner.
 import { fileUrl } from '../../core/files.ts';
-import { between, COLD } from '../rules/season.ts';
+import { anyDay, between, calendar, COLD } from '../rules/season.ts';
 import { lerp } from '../rules/maths.ts';
 import { shareOf } from '../rules/meadow.ts';
 import { landing, latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
@@ -47,7 +47,12 @@ export interface CameTrue {
   spot: Point;
   s: number;
   chance: number;
+  /** the day of its season it happened on, whichever year that was */
   day: number;
+  /** "Jun 20", or "Mar 3, 2027" when not in the year on show */
+  date: string;
+  /** whether it had happened by a day on the page */
+  by(day: number): boolean;
 }
 export interface Dots {
   day: Uint16Array;
@@ -96,10 +101,10 @@ export class Journal {
   private readonly get: Fetch;
   private readonly kept = new Map<string, Promise<ArrayBuffer>>();
 
-  static async open(get: Fetch): Promise<Journal> {
-    return new Journal(openBox<MapMeta>(await get('map.bin')), get);
+  static async open(get: Fetch, now = new Date()): Promise<Journal> {
+    return new Journal(openBox<MapMeta>(await get('map.bin')), get, now);
   }
-  private constructor(box: Box<MapMeta>, get: Fetch) {
+  private constructor(box: Box<MapMeta>, get: Fetch, now: Date) {
     this.get = get;
     this.meta = box.meta;
     this.squares = new Set(box.meta.squares);
@@ -110,7 +115,12 @@ export class Journal {
     this.species = box.meta.species.map(([row, latin, taxon, photos, top]) => ({ row, latin, taxon, photos, top: shareOf(top) }));
     this.firsts = box.u8('firsts');
     this.seen = box.u8('seen');
-    this.found = box.meta.found.map(([lat, lng, s, chance, day]) => ({ spot: { x: xOf(lng), z: zOf(lat) }, s, chance: chance / 100, day }));
+    const { year } = box.meta;
+    const really = calendar(year, now);
+    this.found = box.meta.found.map(([lat, lng, s, chance, counted]) => {
+      const { on, inSeason: day, date } = anyDay(year, counted);
+      return { spot: { x: xOf(lng), z: zOf(lat) }, s, chance: chance / 100, day, date, by: (d) => on <= really(d) };
+    });
     this.regional = this.shareIn(box.u8('regional'));
   }
 

@@ -55,7 +55,7 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
     if (day < COLD) out.expect = '';
   }
   const hit = found.get(s);
-  if (hit && !unseen) out.log = `First recorded here ${dateOf(year, hit.day)}. Hatch had guessed ${odds(hit.chance)} within two years.`;
+  if (hit && !unseen) out.log = `First recorded here ${hit.date}. Hatch had guessed ${odds(hit.chance)} within two years.`;
   return out;
 }
 
