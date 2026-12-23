@@ -127,7 +127,7 @@ export class Scene {
       line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room });
     }
     for (const [s, f] of found) {
-      if (state.day < COLD && Math.abs(state.day - f.day) >= NEWS) continue;
+      if (state.day < COLD ? Math.abs(state.day - f.day) >= NEWS : WINTER[this.cast[s]!.name]?.as === 'away') continue;
       const row = line.fliers.includes(s) || (!line.crawlers.includes(s) && flies(this.cast[s]!)) ? line.fliers : line.crawlers;
       if (row.includes(s)) row.splice(row.indexOf(s), 1);
       row.unshift(s);

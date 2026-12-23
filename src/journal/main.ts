@@ -173,6 +173,8 @@ async function start(): Promise<void> {
   );
   document.addEventListener('keydown', arrive, true);
 
+  addEventListener('wheel', arrive, { capture: true, passive: true });
+
   // ---- going places ----
   const play = (to = LAST_DAY, speed = 16) => {
     playing = { to, speed };
@@ -182,6 +184,11 @@ async function start(): Promise<void> {
     playing = null;
     showPlaying();
     save();
+  };
+  /** The visitor takes the season into their own hands: whatever was moving it stops. */
+  const takeOver = () => {
+    revealing = null;
+    if (playing) pause();
   };
   const showPlaying = () => {
     $('play').classList.toggle('on', playing !== null);
@@ -207,10 +214,12 @@ async function start(): Promise<void> {
   function reveal(k: number): void {
     const f = journal.found[k]!;
     shown = k;
-    pause();
+    takeOver();
     rest = fit;
     store.set({ follow: null, insect: null, night: false, day: still ? f.day : f.day < COLD ? f.day - 6 : Math.max(COLD, f.day - 7) });
     land(f.spot.x, f.spot.z);
+    // what was pressed to get here has gone; the way back up takes its place
+    setTimeout(() => document.activeElement === document.body && $('back').focus({ preventScroll: true }), 60);
     const { spot } = store.get();
     if (still || !spot) tell(cheer(f.s));
     else revealing = { spot, day: f.day, s: f.s, wait: 1.3 };
@@ -223,7 +232,7 @@ async function start(): Promise<void> {
     if (s.spot !== v.spot || s.insect !== null) revealing = null; // the visitor went elsewhere
     else if (v.wait > 0) {
       // once the meadow has settled
-      if (scene.open && R < 0.5) v.wait -= dt;
+      if (meadow() && R < 0.5) v.wait -= dt;
       if (v.wait <= 0) play(v.day < COLD ? Math.min(COLD - 0.5, v.day + 1) : v.day + 1, 2.4);
     } else if (s.day >= v.day) {
       tell(cheer(v.s));
@@ -360,6 +369,7 @@ async function start(): Promise<void> {
       returning = false;
       return record();
     }
+    takeOver();
     clearTimeout(saving);
     if (creature.leave()) return;
     if (entry().creature) return stepBack(); // Forward, to an insect long since put down
@@ -388,11 +398,12 @@ async function start(): Promise<void> {
     $('sun-drawing').replaceChildren(drawSun(phase));
     $('sun').setAttribute('aria-label', s.night ? 'Bring back the day' : 'Turn to night');
   };
-  /** "in 13 weeks" while it is winter outside too, "around Mar 21" otherwise. */
+  /** "in 13 weeks", counted from the day shown, or "around Mar 21" once it is close. */
   const soon = (day: number) => {
-    const left = day + 365 - today;
-    return today >= COLD && left > 0 ? `in ${Math.round(left / 7)} weeks` : `around ${dateOf(meta.year, day + 365)}`;
+    const left = day + 365 - store.get().day;
+    return left > 10 ? `in ${Math.round(left / 7)} weeks` : `around ${dateOf(meta.year, day + 365)}`;
   };
+  const wintering = CAST.filter((sp) => WINTER[sp.name]!.as !== 'away').length;
   const words = () => {
     const s = store.get();
     const level = levelOf(s);
@@ -410,19 +421,20 @@ async function start(): Promise<void> {
     if (inMeadow) {
       title = placeName(TOWNS, s.spot!.x, s.spot!.z);
       const all = scene.here.length;
-      const seen = scene.here.filter((k) => scene.inked(k, s.day)).length;
+      const seen = scene.here.filter((k) => scene.photosLately(k, s.day)).length;
       if (!open) line = 'Looking around...';
-      else if (cold) line = `${all} asleep. Butterflies ${soon(firstWings(CAST, open.data.seen, open.data.share, meta.days, meta.weeks))}.`;
+      else if (cold) line = `${all} wintering here. Butterflies ${soon(firstWings(CAST, open.data.seen, open.data.share, meta.days, meta.weeks))}.`;
       else if (!all) line = s.night ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.';
       else line = all > seen ? `${seen} of ${all} photographed lately` : `All ${all} photographed lately`;
     } else if (s.follow !== null) title = CAST[s.follow]!.name;
     else {
       title = cold && !intro ? 'Asleep till spring' : 'Midwest insects';
-      if (cold && !intro) line = `${CAST.length} insects are hiding here.`;
+      if (cold && !intro) line = `${wintering} insects are hiding here.`;
     }
     // while the season plays the count would be read out without end
     $('line').setAttribute('aria-live', playing || intro ? 'off' : 'polite');
     say($('line'), line);
+    $('key').style.setProperty('--land', cssColour(pigment(s.day)));
     $('key').hidden = !inMeadow && cold && !intro;
     say($('hint'), cold ? 'Tap your town. See who is asleep.' : 'Tap your town. See what is flying.');
     const missing = open ? open.data.likely.length + open.data.rare.length : 0;
@@ -452,14 +464,11 @@ async function start(): Promise<void> {
   });
   const ribbon = new Ribbon($<HTMLCanvasElement>('ribbon'), meta.year, today, {
     drag(day) {
-      if (playing) pause();
-      revealing = null;
-      const { insect } = store.get();
-      if (insect !== null && hasLife(CAST[insect]!.name)) kept.lived = true;
+      takeOver();
       store.set({ day });
     },
     nudge(days) {
-      pause();
+      takeOver();
       store.set({ day: Math.round(store.get().day) + days });
     },
     drop: save,
@@ -554,6 +563,8 @@ async function start(): Promise<void> {
       } else if (to === 'meadow') store.set({ insect: null });
       pinch = null;
       changed = true;
+      const { spot } = store.get();
+      if (spot) kept.home = spot;
       record();
     },
   });
@@ -565,9 +576,11 @@ async function start(): Promise<void> {
   });
   $('play').onclick = () => {
     invite(false);
-    if (playing) pause();
-    else {
-      if (store.get().day >= COLD) store.set({ day: FIRST_DAY }); // out of winter, into spring
+    const was = playing;
+    takeOver();
+    if (!was) {
+      const { day } = store.get();
+      if (day >= LAST_DAY - 1 || (day >= COLD && Math.abs(day - today) < 1.5)) store.set({ day: FIRST_DAY }); // out of winter, into spring
       play(LAST_DAY, store.get().spot ? 9 : 16);
     }
   };
@@ -590,8 +603,9 @@ async function start(): Promise<void> {
     if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
   };
   $('now').onclick = () => {
-    pause();
+    takeOver();
     store.set({ day: today });
+    $('ribbon').focus({ preventScroll: true }); // the button goes away
   };
   kept.watch(() => (changed = true));
   $('hits').hidden = !journal.found.length;
@@ -605,6 +619,7 @@ async function start(): Promise<void> {
     $('about-score'),
     `The guesses use records up to ${through}. By ${dateOf(meta.year, meta.last_day)}, ${came.toLocaleString('en-US')} of ${made.toLocaleString('en-US')} had been photographed for the first time.`,
   );
+  for (const el of document.querySelectorAll('.year')) el.textContent = String(meta.year);
   wireSheets({
     go: ({ x, z }) => land(x, z),
     blank() {
@@ -725,18 +740,21 @@ async function start(): Promise<void> {
     if (scene.open) {
       const was = scene.life.moment;
       scene.step(dt, s.day, s.insect);
-      if (scene.life.moment?.say !== was?.say) changed = true;
+      if (scene.life.moment?.say !== was?.say) {
+        changed = true;
+        if (was && scene.life.moment) kept.lived = true; // from one part of its life to the next: no need to be told how
+      }
       document.body.classList.toggle('young', scene.life.young);
     }
-    const wide = !scene.open && !s.spot && s.follow === null && R > fit * (intro ? 0.88 : 0.8);
+    const wide = !scene.open && !s.spot && s.follow === null && R > fit * (intro && screen.w > screen.h ? 0.88 : 0.8);
     const south = project(v.camera, 0, 0, 7, screen.w, screen.h).y; // where Kentucky would start
-    parade.step(dt, s.day, wide && (screen.h > screen.w || screen.w > 1000), screen, south);
+    parade.step(dt, s.day, wide, screen, south);
     names.place(scene, v, s.day, s.insect !== null);
     towns.place(v, rings.place(v, s.day, p.dive < 0.05 && R > 2 && !intro && !s.spot && s.follow === null));
     placeSun();
 
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, screen.w, screen.h, ratio, drawn].join();
-    idle = scene.open || picture !== pictured ? 0 : idle + 1;
+    idle = scene.open || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
     // with only the insects beside the map moving, every other frame is enough, and spares the battery
     if (idle > 2 && (!parade.here || still || idle % 2)) return;

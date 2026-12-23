@@ -11,7 +11,7 @@ import type { Insect } from './insect.ts';
 import type { Painter } from './painter.ts';
 
 /** The winter bed as it looks once the snow has gone. */
-const BARE: Readonly<Record<string, Exclude<Look, 'itself' | 'winter'>>> = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };
+const BARE: Readonly<Record<string, Look>> = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };
 
 /** What an insect is doing on a day, and the picture for it, or null when it is its grown self (or away). */
 export function stageOn(name: string, day: number): { moment: Moment; look: Look | null } | null {
@@ -19,7 +19,7 @@ export function stageOn(name: string, day: number): { moment: Moment; look: Look
   if (!moment) return null;
   const { stage } = moment;
   if (stage === 'adult' || stage === 'away') return { moment, look: null };
-  return { moment, look: (stage === 'winter' && snowOn(day) < 0.3 && BARE[name]) || stage };
+  return { moment, look: stage === 'winter' && snowOn(day) < 0.3 ? (BARE[name] ?? 'thawed') : stage };
 }
 
 interface Shown {

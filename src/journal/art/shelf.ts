@@ -30,8 +30,8 @@ interface Drawn {
 
 const KEEP = 24; // about 4 MB each on the graphics card
 
-/** How an insect is drawn: as itself, in its winter bed, or as the egg, caterpillar or pupa it is on another day. */
-export type Look = 'itself' | 'winter' | DrawnStage;
+/** How an insect is drawn: as itself, in its winter bed (`thawed`: once the snow has gone), or as the egg, caterpillar or pupa it is on another day. */
+export type Look = 'itself' | 'winter' | 'thawed' | DrawnStage;
 type Key = `${number} ${Look}`;
 
 export class Shelf {
@@ -58,7 +58,7 @@ export class Shelf {
       const { body, wing } = drawInsect(sp, ink);
       return { body: sheet(body), wing: wing && sheet(wing) };
     }
-    const pen = look === 'winter' ? hides()?.drawHide(sp, s * 7 + 3, ink) : stages()?.drawStage(sp.name, look, ink);
+    const pen = look === 'winter' || look === 'thawed' ? hides()?.drawHide(sp, s * 7 + 3, ink, look === 'winter') : stages()?.drawStage(sp.name, look, ink);
     return pen ? { body: sheet(pen), wing: null } : null;
   }
 

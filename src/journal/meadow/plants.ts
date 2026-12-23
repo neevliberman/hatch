@@ -65,9 +65,9 @@ export function heightFor(x: number, z: number, full: number, grid: Grid): numbe
   const q = camera / (camera - z);
   const foot = EYE - EYE * q;
   return SHORTER.map((f) => f * full).find((height) => {
-    const half = 0.24 * height * q;
+    const half = 0.31 * height * q;
     const top = EYE + (height - EYE) * q;
-    return !grid.cells.some(([px, py]) => Math.abs(px - x * q) < half + grid.wide * 0.47 && foot < py + 0.17 && top > py - grid.name);
+    return !grid.cells.some(([px, py]) => Math.abs(px - x * q) < half + grid.wide * 0.52 && foot < py + 0.17 && top > py - grid.name);
   });
 }
 

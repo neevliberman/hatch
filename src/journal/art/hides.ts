@@ -28,6 +28,8 @@ const moved = (points: readonly Point[], dx: number, dy = 0) => points.map(([x, 
 
 /** A Pen that can draw one thing inside another. */
 class HidePen extends Pen {
+  /** Is there snow on it? */
+  snowy = true;
   /** How strongly pencil marks are made. Under 1 for a setting. */
   faint = 1;
   /** While true, shapes only rub out what lies behind them. */
@@ -159,6 +161,7 @@ function grain(pen: Pen, path: Path2D, points: readonly Point[], width: number, 
 
 /** Snow lying along the top of something. `surface` runs left to right. */
 function snow(pen: HidePen, surface: readonly Point[], depth: number): void {
+  if (!pen.snowy) return;
   const last = surface.length - 1;
   const top = surface.map(([x, y], k): Point => {
     const swell = sin(PI * (k + 0.35) / (last + 0.7)) ** 0.6;
@@ -270,18 +273,20 @@ function litter(pen: HidePen, sleeper: () => void, covered = true): void {
     [0.42, -0.14], [0.35, -0.31], [0.16, -0.36], [0.02, -0.42], [-0.2, -0.37], [-0.36, -0.3],
   ]);
   pen.faint = 0.45;
-  pen.solid(bank, SNOW, 0);
-  pen.line(bank, 0.9, SNOW_LINE, 0.9);
-  pen.clip(bank, () => {
-    pen.wash(
-      smooth([[-0.6, -0.15], [-0.3, -0.36], [0, -0.42], [0.3, -0.36], [0.6, -0.15], [0.5, -0.6], [-0.5, -0.6]]), SNOW_SHADOW,
-      0.55,
-    );
-    const dimples = [
-      [-0.3, 0.25], [-0.14, 0.33], [0.1, 0.33], [0.29, 0.28], [0.41, 0.14], [-0.45, 0.04], [0.46, -0.1], [-0.42, -0.2],
-    ] as const;
-    for (const [x, y] of dimples) pen.line(seg([x - 0.03, y], [x, y + 0.014], [x + 0.035, y + 0.004]), 0.7, '#7d93ad', 0.8);
-  });
+  if (pen.snowy) {
+    pen.solid(bank, SNOW, 0);
+    pen.line(bank, 0.9, SNOW_LINE, 0.9);
+    pen.clip(bank, () => {
+      pen.wash(
+        smooth([[-0.6, -0.15], [-0.3, -0.36], [0, -0.42], [0.3, -0.36], [0.6, -0.15], [0.5, -0.6], [-0.5, -0.6]]), SNOW_SHADOW,
+        0.55,
+      );
+      const dimples = [
+        [-0.3, 0.25], [-0.14, 0.33], [0.1, 0.33], [0.29, 0.28], [0.41, 0.14], [-0.45, 0.04], [0.46, -0.1], [-0.42, -0.2],
+      ] as const;
+      for (const [x, y] of dimples) pen.line(seg([x - 0.03, y], [x, y + 0.014], [x + 0.035, y + 0.004]), 0.7, '#7d93ad', 0.8);
+    });
+  }
   pen.solid(scrape, '#4f3a2c', 0);
   deadLeaf(pen, -0.45, -0.1, 0.46, 0.45, 'beech', '#c29a63');
   deadLeaf(pen, 0.44, -0.12, 0.5, 2.72, 'oak', '#a56b3c');
@@ -1800,10 +1805,11 @@ function youngHopper(pen: HidePen, colour: string, stripe: string): void {
 }
 
 /** Where a species spends the winter, with the sleeper in its own colours; null for one that is away. */
-export function drawHide(sp: Species, seed: number, ink: boolean): Pen | null {
+export function drawHide(sp: Species, seed: number, ink: boolean, snowy = true): Pen | null {
   const kind = hideOf(sp.name);
   if (!kind) return null;
   const pen = new HidePen(BOX, PIXELS, ink, seed, 0.8);
+  pen.snowy = snowy;
   HIDES[kind](pen, sp);
   return pen;
 }

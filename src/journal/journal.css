@@ -20,6 +20,7 @@
   color-scheme: light;
   --ink: #29262c;
   --soft: #5b565c;
+  --faint: #48434c;
   --paper: #fbf6ea;
   --rust: #b04a1c;
   --halo: #fbf6ea;
@@ -53,6 +54,7 @@ body {
 body.night {
   --ink: #f1efe6;
   --soft: #c9cfe2;
+  --faint: #c9cfe2;
   --rust: #ffc08a;
   --halo: #28304f;
 }
@@ -168,11 +170,11 @@ body.close #tags {
   white-space: nowrap;
   font-size: 16px;
   font-weight: 700;
+  line-height: 1;
+  padding: 1px 6px 2px;
   color: #a3410f;
-  text-shadow:
-    0 0 3px #fdf8ea,
-    0 0 5px #fdf8ea,
-    0 0 7px #fdf8ea;
+  background: #fdf8ea; /* coasts and rivers run right under it */
+  border-radius: 8px 6px 9px 7px;
 }
 .tag {
   position: absolute;
@@ -197,7 +199,7 @@ body.close #tags {
   opacity: 1;
 }
 .tag.pencil {
-  color: var(--soft);
+  color: var(--faint);
   font-weight: 500;
 }
 .tag[data-n]::after {
@@ -351,8 +353,8 @@ body.low h1 {
   border: 1px solid #8a868b;
 }
 #key .i {
-  background: #7db865;
-  box-shadow: inset 0 0 0 1.5px #568f49;
+  background: var(--land, #7db865);
+  box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.28);
 }
 #key .d {
   width: 9px;
@@ -505,6 +507,7 @@ body.night #sun::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+body.one #hint,
 #say.on + #hint {
   opacity: 0; /* one thing at a time */
 }
@@ -646,7 +649,8 @@ body.young #c-pick {
 #sheet p {
   margin: 0 0 12px;
   font:
-    400 17px/1.5 Georgia,
+    400 20px/1.32 'Instrument Serif',
+    Georgia,
     serif;
 }
 #sheet .x {
@@ -821,7 +825,7 @@ body.young #c-pick {
 }
 #page .f {
   margin-top: 14px;
-  font-size: 15px;
+  font-size: 17px;
 }
 [hidden] + #p-rare {
   display: none;

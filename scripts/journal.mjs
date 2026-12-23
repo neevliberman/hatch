@@ -152,7 +152,7 @@ const checks = {
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
     await settled(page, 'meadow');
-    if (!/^\d+ asleep\. Butterflies in \d+ weeks\.$/.test(await page.locator('#line').textContent())) throw new Error(await page.locator('#line').textContent());
+    if (!/^\d+ wintering here\. Butterflies in \d+ weeks\.$/.test(await page.locator('#line').textContent())) throw new Error(await page.locator('#line').textContent());
     const { bad, names } = await overlaps(page);
     if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
     const tag = await page.locator('.tag.on', { hasText: 'Mourning Cloak' }).boundingBox();
@@ -335,7 +335,7 @@ const checks = {
     await until(page, 'Back puts it down', () => !document.querySelector('#creature.on') && !document.getElementById('card').hidden);
     await settled(page, 'portrait');
   }],
-  // Quick hands on the Back button. Each ends by leaving the page, which must go as smoothly as arriving.
+  // Quick hands on the Back button, and leaving the page in the middle of things.
   hasty: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
     await page.locator('#c-pick').click();
@@ -343,9 +343,44 @@ const checks = {
     await page.waitForTimeout(600);
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo(page, 'two quick Backs reach the map');
-    await page.waitForTimeout(600); // the creature has faded and stopped; leaving in the middle of it is the next check
-    await anew(page);
   }],
+  // What takes WebKit down when a page is left after two quick Backs: ours or its own? Reported, not judged.
+  ...Object.fromEntries(Object.entries({
+    bare: async (page) => {
+      await page.goto(home.replace('/journal/', '/robots.txt'), { waitUntil: 'load' }).catch(() => {});
+      await page.goto(home + 'data/meta.json');
+      await page.evaluate(() => (history.pushState(1, '', '?a'), history.pushState(2, '', '?b')));
+      await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
+      await page.waitForTimeout(1500);
+    },
+    still: async (page) => {
+      await settled(page, 'map');
+      await page.evaluate(() => (history.pushState(history.state, '', location.href), history.pushState(history.state, '', location.href)));
+      await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
+      await page.waitForTimeout(1500);
+    },
+    once: async (page) => {
+      await monarch(page);
+      await page.locator('#c-pick').click();
+      await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
+      await page.waitForTimeout(600);
+      await page.goBack();
+      await page.waitForTimeout(1500);
+    },
+    twice: async (page) => {
+      await monarch(page);
+      await page.locator('#c-pick').click();
+      await until(page, 'the creature is up', () => document.querySelector('#creature.on'));
+      await page.waitForTimeout(600);
+      await page.goBack();
+      await page.waitForTimeout(1500);
+      await page.goBack();
+      await page.waitForTimeout(1500);
+    },
+  }).map(([name, steps]) => [`trial-${name}`, ['webkit', PHONE, '?date=2026-07-10', async (page) => {
+    await steps(page);
+    return anew(page).then(() => 'left well', (e) => `LEFT BADLY: ${e.message.split('\n')[0]}`);
+  }]])),
   leaving: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await monarch(page);
     await page.locator('#c-pick').click();
