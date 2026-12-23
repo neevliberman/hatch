@@ -42,7 +42,8 @@ def score(pages):
 
 
 def refresh(raw, kept, year, last_day, species, ahead_file, out):
-    """raw: every photo of the year; kept: label_photos' table within the seven states. Writes the page's files to `out`."""
+    """raw: every photo since the predictions were made, in any year; kept: label_photos' table of `year`'s photos within
+    the seven states. Writes the page's files to `out`."""
     from pipeline.journal.inputs import DAYS, cast_rows, expect
     from pipeline.journal.pack import build
     rows = cast_rows()
