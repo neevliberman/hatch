@@ -9,13 +9,13 @@ import type { Exo, Resting } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
 import { openProof } from '../ui/proof.ts';
-import { SIZES } from './sizes.ts';
+import { LOW, SIZES } from './sizes.ts';
 
 /** By species line in the cast: its folder, and whose specimen it was drawn from. An animal that did not pass its accuracy check
  *  (`pass` in Exo's index) is left out and stays a drawing. */
 const BODIES = new Map(ready.flatMap((r) => {
   const s = CAST.findIndex((c) => c.i === r.atlas);
-  return s < 0 || !SIZES[r.atlas] || ('pass' in r && !r.pass) ? [] : [[s, { ...r, size: SIZES[r.atlas]! }] as const];
+  return s < 0 || !SIZES[r.atlas] || ('pass' in r && !r.pass) ? [] : [[s, { ...r, size: SIZES[r.atlas]!, low: LOW[r.atlas] ?? 0 }] as const];
 }));
 const SHOW = 0.16; // s, each a little over #creature's in journal.css
 const HIDE = 0.24;
@@ -171,15 +171,17 @@ export class Creature {
 
   private resting(b: Insect): Resting {
     const at = this.side.place(b);
-    const length = at.length * BODIES.get(b.s)!.size;
+    const { size, low } = BODIES.get(b.s)!;
+    const length = at.length * size;
+    const y = at.y + at.length * low;
     const half = ((b.sp.mm * length) / 104) * 0.55;
     // the larger it is, the more it shrinks as it wakes, to spread its wings between the title and the card
     const { top, bottom, width } = this.room;
     const awake = this.exo?.S.life ?? 0;
     const fits = Math.min(1, width / 2 / half, (bottom - top) / 2 / half);
     const k = 1 + (fits - 1) * awake;
-    const low = Math.max(at.y, Math.min(top + half * fits, bottom - half * fits));
-    return { x: at.x, y: at.y + (low - at.y) * awake, length: length * k, reach: half * k, sway: SIZES[0]! / BODIES.get(b.s)!.size };
+    const clear = Math.max(y, Math.min(top + half * fits, bottom - half * fits));
+    return { x: at.x, y: y + (clear - y) * awake, length: length * k, reach: half * k, sway: SIZES[0]! / size };
   }
 
   private measure(): void {
