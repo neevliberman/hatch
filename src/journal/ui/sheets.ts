@@ -117,5 +117,6 @@ function thumbnail(sp: Species): HTMLCanvasElement {
   };
   if (wing) for (const side of [1, -1] as const) put(wing, side);
   put(body, 1);
+  for (const p of parts) p.canvas.width = p.canvas.height = 0; // free its memory now
   return c;
 }
