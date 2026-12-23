@@ -1,6 +1,19 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December: the open insect is the 3D one (Neev asked: no link to Exo)
+
+There is no way in to find. Opening an insect lays Exo over its drawing, see-through, in the same place and at the same size, and it comes alive there with its card, season line and meadow still on screen.
+
+- `app.js`: `handOver()` and the `hatch:creature` event are gone. New: `whereOn(b)` (an insect's place and length on the screen), `back()` (one step back), `deep()`. If a page sets `window.body3d`, `frame()` calls it each time; `tick()` runs the meadow at half speed while an insect is alive and rests it while `body3d.deep`. `words()` titles the page with the insect's name while deep. Tapping the open insect in the meadow's own canvas no longer does anything: Exo's canvas is above it.
+- `join.js` is rewritten around `body3d(dt)`: fetch, in, up, down, out. `wanted()` says which insect should have a body: not an egg or caterpillar, not in winter, not without a species folder. Exo's host sits after `#tags` at z-index 0, so the card, header and dock stay on top.
+- Touch: drag turns it, a tap on it or a pinch goes down to the scales, holding still calls it. Pinching out past its resting size moves the meadow's camera with the same two fingers (`onOut` calls `reach` and `settle`). A tap beside it closes it, or opens the insect tapped.
+- `index.html`: `body.deep` blurs the meadow and hides the card, dock and right-hand buttons.
+- The season line inks and pencils the living insect as it is dragged (`exo.S.seen = inked(b.s)`).
+- A failed download leaves the drawing in place and tries again after 5 seconds. No message.
+- Exo needs `mount({ over: true })`: a patch on Exo v3.1, `exo-over.diff` beside this file in the shared folder.
+- "Photographed twice", not "2 times".
+
 ## 23 Dec 2026, later: 53 creatures
 - **join.js** takes Exo v3 (`fresh-look-2026-12/exo/v3/exo-v3.tgz`): 39 butterflies, 13 moths, a bumble bee. `SIZE` was measured for all 53, so the drawing and the 3D animal line up. `before` carries December into January. `enter()` returning false means someone left. The credit reads "Drawn from ...", since not all come from one museum.
 - "Pick it up" is hidden for sleeping insects, as for eggs and caterpillars.
