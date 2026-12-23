@@ -234,8 +234,8 @@ class Insect {
     this.p.set(sx + wx + leave * side * (this.side ? .8 : w * .9), sy + wy + (this.side ? 0 : leave * w * .6), .02 * (this.s % 9));
     this.root.position.copy(this.p); this.root.scale.setScalar(this.len * (w ? 1 : lerp(.3, 1, ease(0, 1, this.life))));
     if (this.sp.k === 'fly') {
-      const cyc = t * this.beat + q, glide = ease(.25, .75, .5 + .5 * Math.sin(t * .37 + q * 5)), amp = still * (focusMe ? .35 : lerp(1, .22, glide)), fl = .24 + amp * (.42 + .5 * Math.sin(cyc * 2.2));
-      this.R.rotation.y = -fl; this.L.rotation.y = fl; this.root.rotation.set(focusMe ? -.18 : -.42 - .1 * Math.sin(cyc * 2.2), 0, focusMe ? 0 : this.face + Math.sin(t * .5 + q) * .16 * k);
+      const cyc = t * this.beat + q, glide = ease(.25, .75, .5 + .5 * Math.sin(t * .37 + q * 5)), amp = still * (focusMe ? .35 : lerp(1, .22, glide)), up = 1 - (this.flat = lerp(this.flat || 0, this.lying ? 1 : 0, 1 - Math.exp(-dt * (this.lying ? 18 : 5)))), fl = (.24 + amp * (.42 + .5 * Math.sin(cyc * 2.2))) * up;   // lying: wings spread flat, the pose in which it and its 3D body are one picture
+      this.R.rotation.y = -fl; this.L.rotation.y = fl; this.root.rotation.set(focusMe ? -.18 * up : -.42 - .1 * Math.sin(cyc * 2.2), 0, focusMe ? 0 : this.face + Math.sin(t * .5 + q) * .16 * k);
       this.root.position.y += (focusMe ? .003 : .012) * Math.sin(cyc * 2.2 + 2.6) * amp;
     } else if (this.R) {
       const buzz = /dragon|damsel|cicada/.test(this.sp.k) ? .07 : .22; if (this.sp.k !== 'cicada') { const f = still * buzz * Math.sin(t * 31 + q); this.R.rotation.y = -.1 - f; this.L.rotation.y = .1 + f; }
