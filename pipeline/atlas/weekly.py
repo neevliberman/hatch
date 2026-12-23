@@ -17,6 +17,7 @@ What one run does (analogy: a teacher re-marking this term's exams as new papers
 4. season.bin (the time bar's typical and this-year curves, export.py's), dots-year/<i>.bin (this year's photos only,
    dots.py's format) and year.json (which year; where real warmth ends; the species, cells and model it was built for;
    every file's sha256). The app reads year.json to pick its year.
+5. journal/: the pencil-and-ink page's files (pipeline/journal/refresh.py), every photo of its drawn insects.
 
 Before FLIP (15 April), or with too few photos (MIN_PHOTOS), it writes nothing and exits 0: the site keeps the last
 year it had. The outputs go to --out; the workflow packs them into the `atlas-data` release, and deploy-pages lays
@@ -623,6 +624,7 @@ def build(year, today, out, cache_dir=CACHE, taxa=None, full=False, max_pages=No
         (out / "dots-year").mkdir(exist_ok=True)
         for i, b in dot_files.items():
             (out / "dots-year" / f"{i}.bin").write_bytes(b)
+        journal(photos, p, year, last_day, species, out)
     files = sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())
     summary = {
         **head, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -643,6 +645,18 @@ def build(year, today, out, cache_dir=CACHE, taxa=None, full=False, max_pages=No
     for i in picks:
         print(f"  surprise: {names[i]} {rows[i]}")
     return summary
+
+
+def journal(raw, p, year, last_day, species, out):
+    """The pencil-and-ink page's files -> out/journal/, served from atlas/journal/. If they can't be made, the rest of
+    the Atlas still goes out, and the page falls back to the copy built with the site."""
+    try:
+        from pipeline.journal.refresh import refresh
+        kept = p[in_states(p.lat.to_numpy(), p.lng.to_numpy())]
+        refresh(raw, kept, year, last_day, species, out / f"ahead-{year}.bin", out / "journal")
+    except Exception as e:  # noqa: BLE001  (any failure, same answer)
+        shutil.rmtree(out / "journal", ignore_errors=True)
+        print(f"::warning::the journal page was not refreshed: {type(e).__name__}: {e}", flush=True)
 
 
 def compare(out, ref, year):
