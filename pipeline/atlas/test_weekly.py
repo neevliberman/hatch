@@ -370,7 +370,9 @@ def test_a_whole_run_on_fixtures(run_2026):
     head = struct.unpack("<4sII", (OUT / "spread.bin").read_bytes()[:12])
     assert (y["species"], y["species_hash"]) == (head[1], head[2])            # the same hash the app checks
     on_disk = sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file() and p.name != "year.json")
-    assert sorted(y["files"]) == on_disk and len(on_disk) == 4 + n            # the manifest lists every file
+    assert sorted(y["files"]) == on_disk                                      # the manifest lists every file
+    assert len([f for f in on_disk if not f.startswith("journal/")]) == 4 + n
+    assert "journal/map.bin" in on_disk                                       # and the pencil-and-ink page's own
     assert not (out / "dots").exists() and (out / "dots-year" / "0.bin").exists()
 
 
@@ -491,6 +493,14 @@ def test_overlay_swaps_this_years_dots_and_restamps_the_worker(run_2026, tmp_pat
     assert re.search(r"VERSION = '(\w+)'", v)[1] == re.search(r'content="(\w+)"', (dist / "index.html").read_text())[1]   # the page asks for its own
     assert "files" not in json.loads((site / "year.json").read_text())      # the manifest is for the overlay, not visitors
     assert "abcdef012345" not in v and "const VERSION = '" in v       # returning visitors get the new files
+    # the pencil-and-ink page: a site that draws the same insects takes the files, any other keeps its own
+    assert "that page keeps the ones it was built with" in said and not (site.parent / "journal").exists()
+    page = site.parent / "journal/data"
+    page.mkdir(parents=True)
+    (page / "map.bin").write_bytes((ROOT / "public/journal/data/map.bin").read_bytes())
+    assert "keeps the ones" not in overlay(node, out, site)
+    assert (page / "map.bin").read_bytes() == (out / "journal/map.bin").read_bytes() and (page / "dots/0.bin").exists()
+
     # the same overlay again changes nothing but proves it is repeatable (dots swapped, not appended)
     overlay(node, out, site)
     assert (site / "dots" / "0.bin").read_bytes() == now0
