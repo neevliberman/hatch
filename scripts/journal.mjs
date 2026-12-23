@@ -159,11 +159,19 @@ const checks = {
     await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && /^\d+ insects are asleep out there\. Tap your town\.$/.test(document.getElementById('tip').textContent), TODAY);
     const kb = sent / 1024;
     if (kb > 900) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 900)`);
-    await page.reload();
-    await until(page, 'it plays again', () => window.journal?.store.get().day > 80);
-    const p = await onMap(page, 43.07, -89.4);
-    await page.touchscreen.tap(p.x, p.y);
-    await until(page, 'a tap ends it', (today) => document.getElementById('date').textContent === today, TODAY);
+    // on a slow machine the opening can be over before the finger gets there, and then the tap rightly opens the meadow: play it again
+    await page.addInitScript(() => localStorage.clear()); // each time as a new visitor
+    for (let k = 1; ; k++) {
+      await page.goto(home);
+      await until(page, 'it plays again', () => window.journal?.store.get().day > 80);
+      await page.evaluate(() => addEventListener('pointerdown', () => (window.touched ??= document.getElementById('date').textContent), true));
+      const p = await onMap(page, 43.07, -89.4);
+      await page.touchscreen.tap(p.x, p.y);
+      await until(page, 'a tap ends it', (today) => window.touched && document.getElementById('date').textContent === today, TODAY);
+      const touched = await page.evaluate(() => window.touched);
+      if (touched !== TODAY) break;
+      if (k === 4) throw new Error('the opening was always over before the tap');
+    }
     if ((await state(page)).spot) throw new Error('the tap that ended the opening also went down to a meadow');
     await settled(page, 'map');
     const q = await onMap(page, 43.07, -89.4);
