@@ -8,13 +8,15 @@ import h3
 import numpy as np
 import pandas as pd
 
+from pipeline.pages import model as M
 from pipeline.pages.clues import positions
-from pipeline.pages.config import folder
+from pipeline.pages.config import TEST, folder
 
+CUT = 2026
 AREA_RES = 4
 BLUR_M = 30_000         # iNaturalist blurs an at-risk insect's spot to ~28 km: close enough for an area
 SURVEY_BLUR_M = 10_000
-TOP = 10
+TOP = 10                # areas worth showing for one insect
 INAT_GBIF = "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
 
 
@@ -67,6 +69,14 @@ def top_hits(score, known, hit, k=TOP):
     s = np.where(known, -np.inf, score)
     top = np.argpartition(-s, k, 0)[:k]
     return np.take_along_axis(hit & ~known, top, 0).mean(0)
+
+
+def chances(areas, species):
+    """[pages, species] round 2's model, trained on what turned up in 2025-26, on every record so far; kept on disk."""
+    path = areas.dir / "chance.npy"
+    if not path.exists():
+        np.save(path, M.predict(M.fit(M.Pages(TEST[0])), M.Pages(CUT)))
+    return np.load(path, mmap_mode="r")[:, np.searchsorted(areas.species, species)]
 
 
 def likely(areas, chance):

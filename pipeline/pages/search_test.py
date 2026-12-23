@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from pipeline.pages import search as S  # noqa: E402
 from pipeline.pages.config import DATA, SHARED  # noqa: E402
 
-CUT, TOP, VISITS = 2026, 25, 0.5
+TOP, VISITS = 25, 0.5
 HERE = SHARED / "search"
 
 
@@ -41,7 +41,7 @@ def surveyed_auc(score, known, hit):
 
 
 def main(which):
-    areas = S.Areas(CUT)
+    areas = S.Areas(S.CUT)
     listed = pd.read_csv(HERE / f"{which}.csv").set_index("id").sort_index()
     species = listed.index.to_numpy()
     inat = S.inside(pd.read_parquet(HERE / "inat.parquet"), S.BLUR_M)
@@ -50,7 +50,7 @@ def main(which):
     other = pd.read_parquet(HERE / f"surveys_{which}.parquet").rename(columns={"unc": "blur"})
     hit = areas.matrix(S.inside(other[other.dataset != S.INAT_GBIF], S.SURVEY_BLUR_M), species) & ~known
 
-    chance = np.load(areas.dir / "chance.npy", mmap_mode="r")[:, np.searchsorted(areas.species, species)]
+    chance = S.chances(areas, species)
     near = S.neighbours(areas, inat[inat.quality_grade == "research"], species, lists())
     visits = np.repeat(areas.visits()[:, None], len(species), 1)
     scores = {"hatch": S.likely(areas, chance), "neighbours": near, "neighbours_and_visits": near + VISITS * visits,

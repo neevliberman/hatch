@@ -19,15 +19,25 @@
 **Weakest spot.** For the rarest (49 G1, G2 and GH species) Hatch only ties the rival over 25 areas (7.5% v 7.7%). Over
 10 it leads (11.0% v 8.0%). So a view should show about 10 areas per insect.
 
+**The 1.10 bar was cleared with little to spare.** The rival's weight on visits (0.5) was picked on practice species. At
+0.25 it does better on the at-risk ones (6.6%), and Hatch would be 1.097 x that, with the gain still above 0 (+0.03 to
++1.2 points). "Better than neighbours" is solid; "at least 10% better" is not.
+
 ## A mistake in the rules, found after the run
-The rules say the 2,996 areas are in the lower 48. About 400 are across the border in Canada, where the US-only surveys
+The rules say the 2,996 areas are in the lower 48. About 385 lie wholly in Canada, Mexico or offshore, where the US-only surveys
 can't confirm anything. The result above stands as run. Counting US areas only (after the fact): Hatch 7.6%, neighbours +
 visits 6.5%, gain +0.4 to +1.7 points; 10 best 10.1% v 7.6%. Same verdict.
-Also, iNaturalist records blurred beyond 30 km (0.7%) can't name an area, so they don't count as known.
+Also, iNaturalist records blurred beyond 30 km (0.7%) can't name an area, so they don't count as known, and
+neither do casual ones. That touches 6 of the 1,923 areas.
 
 ## Read it as
 - About 1 in 10 of the 10 best areas already has a record elsewhere. The other 9 are unknown, not empty.
 - Old records count, so some of these insects may be gone from there.
 - The scores order areas. They are not tested as percentages, so don't show them as such.
 
-`search_today.py` writes today's suggestions: US areas of ~45 km, never a finer place.
+## Rerunning
+`surveys.py` is a cleaned-up copy of the scripts that made the sealed file, so a new download won't match its hash. The
+practice file was capped at 3,000 records per species and batch of sources, and lost 4 species to download errors. The
+species lists and iNaturalist extract were made by hand from NatureServe's ranks and the open-data file.
+
+`search_today.py` writes today's suggestions: 10 US areas of ~45 km per insect, never a finer place.
