@@ -248,13 +248,15 @@ const checks = {
     await page.evaluate(() => (history.back(), setTimeout(() => history.back(), 150)));
     await upTo('two quick Backs reach the map');
     await card();
-    await page.route(/exo\/species/, (r) => setTimeout(() => r.continue().catch(() => {}), 3000));
+    await page.route(/exo\/species/, (r) => setTimeout(() => r.continue().catch(() => {}), 1500));
     await page.locator('#c-pick').click();
     await page.waitForTimeout(300);
     await page.goBack();
     await upTo('Back while it loads reaches the map');
-    await page.waitForTimeout(3500);
+    await until(page, 'it has finished loading', () => !document.body.classList.contains('lifting'));
+    await page.waitForTimeout(500);
     await upTo('and it stays away');
+    await page.unroute(/exo\/species/);
     await page.goto(home + MADISON);
     await settled(page, 'meadow');
     await page.locator('#play').click();
