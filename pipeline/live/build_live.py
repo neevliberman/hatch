@@ -246,6 +246,22 @@ def _paths(sp):
     return (REPLAY, FOLD_FITS) if sp.key == "luna" else (sp.replay, sp.fits)
 
 
+def forecast_ahead(clat, clng, as_of, offsets):
+    """Open-Meteo's days after as_of on the Daymet scale -> (tmin, tmax, last day). Raises if it is down, covers fewer
+    than MIN_FORECAST_DAYS for every cell, or sends impossible temperatures."""
+    f_start, f_end = as_of + dt.timedelta(days=1), as_of + dt.timedelta(days=FORECAST_DAYS)
+    f_min, f_max = sources.open_meteo(clat, clng, f_start, f_end)
+    months = np.array([d.month - 1 for d in sources.dates(f_start, f_end)])
+    f_min, f_max = f_min + offsets[:, months, 0], f_max + offsets[:, months, 1]
+    keep = ~(np.isnan(f_min).any(0) | np.isnan(f_max).any(0))       # trim days the API did not cover for all cells
+    n_ok = int(np.argmin(keep)) if not keep.all() else len(keep)
+    if n_ok < MIN_FORECAST_DAYS:
+        raise RuntimeError(f"Open-Meteo: only {n_ok} complete forecast days for all cells")
+    f_min, f_max = f_min[:, :n_ok], f_max[:, :n_ok]
+    check_temps("Open-Meteo", f_min, f_max)
+    return f_min, f_max, as_of + dt.timedelta(days=n_ok)
+
+
 def weather(season, as_of, use_forecast, cells):
     """The season's weather at every cell, shared by every species: Daymet analog years with real PRISM written over
     them from the model's first day to as_of, then the 7-day forecast. -> dict, with each analog year's daily
@@ -264,21 +280,15 @@ def weather(season, as_of, use_forecast, cells):
     o_min, o_max, n_borrowed = observed(cells, start, as_of, offsets)
     check_temps("PRISM", o_min, o_max)
     i0, i1 = day_index(start), day_index(as_of) + 1             # observed day indices [i0, i1)
-    # 3. forecast days after as_of
+    # 3. forecast days after as_of. They sharpen the dates very little (LEADTIME.md), so a night Open-Meteo does not answer
+    #    goes out without them: real weather to as_of, then past years, as a rebuilt file does.
     f_min = f_max = np.zeros((len(cells), 0))
     f_end = as_of
     if use_forecast:
-        f_start, f_end = as_of + dt.timedelta(days=1), as_of + dt.timedelta(days=FORECAST_DAYS)
-        f_min, f_max = sources.open_meteo(clat, clng, f_start, f_end)
-        months = np.array([d.month - 1 for d in sources.dates(f_start, f_end)])
-        f_min, f_max = f_min + offsets[:, months, 0], f_max + offsets[:, months, 1]
-        keep = ~(np.isnan(f_min).any(0) | np.isnan(f_max).any(0))   # trim days the API did not cover for all cells
-        n_ok = int(np.argmin(keep)) if not keep.all() else len(keep)
-        if n_ok < MIN_FORECAST_DAYS:
-            raise SystemExit(f"Open-Meteo: only {n_ok} complete forecast days for all cells; not writing.")
-        f_min, f_max = f_min[:, :n_ok], f_max[:, :n_ok]
-        f_end = as_of + dt.timedelta(days=n_ok)
-        check_temps("Open-Meteo", f_min, f_max)
+        try:
+            f_min, f_max, f_end = forecast_ahead(clat, clng, as_of, offsets)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 -- whatever broke, the observed weather above still stands
+            print(f"::warning::no 7-day forecast tonight ({e!r:.300}); past years follow the observed weather", flush=True)
     i2 = i1 + f_min.shape[1]
 
     # 4. one weather ending per analog year: daily degree-days
@@ -382,7 +392,8 @@ def forecast_species(sp, wx, season, as_of, today, prev=None, model_id=None, sig
                   "frozen": "one model for the whole season; never refit in-season"},
         "sources": {
             "observed": "PRISM daily (via RCC-ACIS), adjusted to the Daymet scale the model was fitted on",
-            "forecast": (f"Open-Meteo {wx['forecast_days']}-day forecast (CC BY 4.0)" if use_forecast
+            "forecast": (f"Open-Meteo {wx['forecast_days']}-day forecast (CC BY 4.0)" if wx["forecast_days"]
+                         else "none tonight: the forecast service did not answer" if use_forecast
                          else "none (rebuilt after the fact: real weather up to the as-of date, then past years)"),
             "after": f"Daymet {years[0]}-{years[-1]}, each year's weather run forward",
             "sightings": "iNaturalist (CC0 / CC BY / CC BY-NC only; research grade and needs-ID)"},
@@ -489,6 +500,8 @@ def main(argv=None):
     newest = last_prism_day(today) if (a.as_of is None or a.as_of >= today - dt.timedelta(days=10)) else None
     if a.as_of and newest and a.as_of > newest:
         raise SystemExit(f"--as-of {a.as_of} is after PRISM's newest day ({newest}); not inventing weather.")
+    if a.auto and newest < today - dt.timedelta(days=4):    # a stalled feed is an outage: the last good file stands, the alarm opens
+        raise SystemExit(f"PRISM has stopped updating: its newest day is {newest}, {(today - newest).days} days ago; not writing.")
     as_of = a.as_of or min(newest, dt.date(season, 9, 30))
     if a.auto:   # PRISM can lag a few days on 2 March; weather before the model's first day is ignored anyway
         as_of = max(as_of, dt.date(season, 1, 1) + dt.timedelta(days=START_DOY - 2))

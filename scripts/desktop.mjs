@@ -541,6 +541,8 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   // The first real night of a season can carry data only to 28 Feb: the whole track is forecast, the map still opens on April.
   const early = { ...real, as_of: `${stub.season}-02-28`, generated: `${stub.season}-03-02T06:00:00Z` };
   const rerun = { ...late, backfill: true }; // rebuilt after the fact: old, but never "stale"
+  // The night's normal rhythm: weather 3 days behind the run, looked at the next morning, before the next run.
+  const nextMorning = { ...real, as_of: `${stub.season}-06-07`, generated: `${stub.season}-06-10T19:30:00Z` };
   const inSeason = `${stub.season}-06-11T12:00:00Z`;
   // Every species with a part in the file gets live mode; one without (here the beetle) does not.
   const someSpecies = { ...real, species: Object.fromEntries(Object.entries(real.species ?? {}).filter(([k]) => k !== 'japanese-beetle')) };
@@ -550,6 +552,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     ['off-season pick', '?noauto&today=2027-01-15', real, 1440, 900, false],
     ['shared link keeps its year', `?year=2021&noauto&today=${inSeason}`, real, 1440, 900, false],
     ['late file', `?noauto&today=${inSeason}`, late, 1440, 900, false],
+    ['next morning', `?noauto&today=${inSeason}`, nextMorning, 1280, 720, false],
     ['phone', `?noauto&today=${inSeason}`, real, 390, 844, true],
     ['small phone', `?season=live&noauto&today=${inSeason}&date=06-20`, real, 320, 640, true],
     ['early file', `?noauto&today=${stub.season}-03-02T12:00:00Z`, early, 1280, 720, false],
@@ -590,7 +593,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       const wantOption = !['stub hidden', 'no file'].includes(label);
       if (wantOption !== hasLive) fail(hasLive ? 'offers live mode' : `no live option at the top of the season menu (${opts.slice(0, 2).join(' | ')})`);
       if (hasLive && !new RegExp(`^${stub.season}( live)?( \\(|$)`).test(opts[0][1])) fail(`live option reads "${opts[0][1]}"`);
-      const wantLive = ['in-season default', 'late file', 'phone', 'small phone', 'early file', 'rerun', 'stub on request', 'file as built'].includes(label);
+      const wantLive = ['in-season default', 'late file', 'next morning', 'phone', 'small phone', 'early file', 'rerun', 'stub on request', 'file as built'].includes(label);
       if (wantLive !== (value === 'live')) fail(`season menu opened on ${value}`);
       if (label === 'shared link keeps its year' && value !== '2021') fail(`a ?year=2021 link opened on ${value}`);
       if (label === 'off-season pick' && hasLive) {

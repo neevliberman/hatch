@@ -181,7 +181,7 @@ export function liveNotice(L: Live): { title: string; bullets: string[] } {
     bullets: [
       ...(L.stub ? ['Test data, not a real forecast.'] : []),
       ...(L.backfill ? [`Rebuilt after the season${Number.isFinite(L.generated) ? `, on ${f(L.generated)},` : ''} as the nightly forecast would have run. Not updated.`] : []),
-      `Real weather up to ${f(L.asOf)}${src(L.sources.observed)}, then the 7-day forecast${src(L.sources.forecast)}, then each past year\u2019s weather replayed from there${src(L.sources.after)}. Each is one way the season could go.`,
+      `Real weather up to ${f(L.asOf)}${src(L.sources.observed)}, ${L.forecastThrough !== null && L.forecastThrough > L.asOf ? `then the 7-day forecast${src(L.sources.forecast)}, ` : ''}then each past year\u2019s weather replayed from there${src(L.sources.after)}. Each is one way the season could go.`,
       'Colors use the middle of those runs. "Peak likely" adds their spread and the model\u2019s past misses: wide early, narrower as real weather arrives.',
       `Days after ${f(L.asOf)} are forecast (paler on the time bar).${L.backfill ? '' : ` Updated nightly${Number.isFinite(L.generated) ? `, last on ${f(L.generated)}` : ''}.`}`,
       `Model ${L.model.id} is frozen for the season. Sightings check it, never tune it.`,
