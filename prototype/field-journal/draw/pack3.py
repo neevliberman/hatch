@@ -1,4 +1,4 @@
-"""Exo's flat pictures (shots.js) into the same files export.py writes."""
+"""Exo's flat pictures (shots.cjs) into the same files export.py writes."""
 import sys,json,glob,os,cv2,numpy as np
 from PIL import Image
 src,out=sys.argv[1:3]

@@ -12,7 +12,7 @@ Think of it as an engraver's bench. The photo gives the shape and the marks; the
 6. `specs.py` has one line per species: midline, better side, outline, legs, feelers, pins to paint out, colours that fade in a drawer.
 7. `export.py out Genus_species ...` writes the picture; `pack.py out ../drawn` writes `draw.json` (boxes), `credits.json` and `small.webp` (the list's small pictures).
 
-The animals that have a 3D body are not drawn here: `shots.js` photographs Exo's own flat pose, body and wings apart, and `pack3.py` puts it in the same files. So the drawing and the body are one picture and nothing jumps when one becomes the other. Run both again when Exo changes an animal's look.
+The animals that have a 3D body are not drawn here: `shots.cjs` photographs Exo's own flat pose, body and wings apart, and `pack3.py` puts it in the same files. So the drawing and the body are one picture and nothing jumps when one becomes the other. Run both again when Exo changes an animal's look.
 
 What is not from the specimen, and is said so on the page under "Is it accurate?":
 - the pose of legs and feelers (all);

@@ -1,4 +1,4 @@
-// The 3D animals as flat drawings: Exo's own picture at rest, body and wings apart, in ink and in pencil. node shots.js out [folder...]
+// The 3D animals as flat drawings: Exo's own picture at rest, body and wings apart, in ink and in pencil. node shots.cjs out [folder...]
 const {chromium}=require('playwright'),fs=require('fs');(async()=>{
 const [out,...only]=process.argv.slice(2),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:1000,height:1000},deviceScaleFactor:2});
 p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8123/STYLE.md');
