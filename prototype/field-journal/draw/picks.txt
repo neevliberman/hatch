@@ -1,0 +1,81 @@
+Callophrys_niphon 4701 0
+Cisseps_fulvicollis 0071 0
+Psychomorpha_epimenis 97fd 0
+Malacosoma_americana 9812 0
+Lymantria_dispar 4666 0
+Atteva_aurea 3e7e 0
+Acronicta_americana 8c5f 0
+Campaea_perlata 540f 0
+Haematopis_grataria 9ff3 0
+Epimecis_hortaria 8ec9 0
+Scopula_limboundata fb67 0
+Phigalia_titea 891a 0
+Bombus_griseocollis f4e9 0
+Bombus_bimaculatus 4914 270
+Bombus_ternarius b472 0
+Bombus_pensylvanicus 7da8 0
+Xylocopa_virginica 1c83 270
+Apis_mellifera d56a 0
+Colletes_inaequalis 9b0a 90
+Melissodes_bimaculatus 3fb7 270
+Polistes_fuscatus fb29 270
+Polistes_dominula b498 270
+Vespula_maculifrons a084 270
+Dolichovespula_maculata 76a2 270
+Sphecius_speciosus 4e88 0
+Sphex_ichneumoneus 6cc2 270
+Scolia_dubia cc24 0
+Camponotus_pennsylvanicus a3a4 270
+Prenolepis_imparis 095a 270
+Helophilus_fasciatus bc04 270
+Eristalis_dimidiata 3 270
+Toxomerus_marginatus c827 0
+Toxomerus_geminatus 0fa5 0
+Bombylius_major ff2a 270
+Harmonia_axyridis 79e0 0
+Coleomegilla_maculata 35f6 270
+Cicindela_repanda 1b4 0
+Popillia_japonica 2b3d 0
+Cotinis_nitida b 0
+Pelidnota_punctata 01f2 0
+Chauliognathus_pensylvanicus a7d0 0
+Chauliognathus_marginatus 393c 0
+Tetraopes_tetrophthalmus 582c 0
+Monochamus_scutellatus f4 0
+Megacyllene_robiniae dd42 0
+Photinus_corruscus 5d14 0
+Lucidota_atra 28c4 0
+Diabrotica_undecimpunctata d64e 0
+Chrysochus_auratus 43 0
+Labidomera_clivicollis c4c7 0
+Odontotaenius_disjunctus e6da 0
+Lucanus_capreolus 2b7f 0
+Necrophila_americana 0a2d 0
+Boisea_trivittata 7db 0
+Oncopeltus_fasciatus e829 0
+Lygaeus_kalmii 8b56 0
+Leptoglossus_occidentalis 13d5 0
+Arilus_cristatus 0e73 0
+Zelus_luridus 7ff6 0
+Halyomorpha_halys d0e3 0
+Chinavia_hilaris e14b 0
+Plathemis_lydia 8c77 0
+Libellula_pulchella 8a0c 0
+Libellula_luctuosa e8c 0
+Libellula_incesta 0ff2 0
+Ladona_julia 2817 0 0,.42,1,1
+Anax_junius 310b 270
+Erythemis_simplicicollis bf93 0 0,.42,1,1
+Pachydiplax_longipennis 51f3 0
+Sympetrum_vicinum dcce 0
+Perithemis_tenera 2f10 0 0,.42,1,1
+Celithemis_eponina 6261 0 0,.42,1,1
+Celithemis_elisa c4d1 0 0,.42,1,1
+Melanoplus_bivittatus b151 0
+Melanoplus_differentialis d5eb 0
+Chortophaga_viridifasciata a075 0 .56,0,1,1
+Dissosteira_carolina 53c1 0
+Pterophylla_camellifolia 006a 0
+Tenodera_sinensis 764b 0 .0,0,.82,1
+Stagmomantis_carolina e5a9 270
+Neotibicen_pruinosus 149762873 0

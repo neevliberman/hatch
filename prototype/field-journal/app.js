@@ -203,7 +203,27 @@ function paint() {                                                        // the
 // ------------------------------------------------------------------------------------------------ drawings as textures
 const tex = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.premultiplyAlpha = true; t.anisotropy = 4; return t; };
 const art = new Map();
-function artOf(s) { if (!art.has(s)) { const a = drawInsect(CAST[s], true), b = drawInsect(CAST[s], false); art.set(s, ['body', 'wing'].map((k) => a[k] && { box: a[k].box, ink: tex(a[k].canvas), pen: tex(b[k].canvas) })); } return art.get(s); }
+/** Drawings engraved from museum specimens (made by draw/, see its README). Each is one picture: ink above, pencil below as grey on
+ *  black; the body on the left, its right wing beside it. Fetched when an insect first needs it; without a signal the pen kit draws it. */
+const Drawn = {
+  of: {}, busy: new Map(), lost: new Set(),
+  async open() { try { const j = await (await fetch('drawn/draw.json')).json(); this.small = await this.image('drawn/small.webp'); this.rows = j.rows; this.of = j.of; } catch { this.of = {}; } },
+  image: (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = src; }),
+  has(s) { return !!this.of[CAST[s].i] && !this.lost.has(s); },
+  fetch(s) {
+    if (!this.busy.has(s)) this.busy.set(s, this.image(`drawn/${CAST[s].i}.webp`).then((im) => { if (!art.has(s)) art.set(s, this.split(im, this.of[CAST[s].i])); }, () => { this.lost.add(s); }).finally(() => this.busy.delete(s)));
+    return this.busy.get(s);
+  },
+  split(im, [H, at]) {
+    const cut = (x, y, w, h, pencil) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: pencil }); g.drawImage(im, x, y, w, h, 0, 0, w, h);
+      if (pencil) { const d = g.getImageData(0, 0, w, h), p = d.data; for (let k = 0; k < p.length; k += 4) { p[k + 3] = p[k]; p[k] = 68; p[k + 1] = 65; p[k + 2] = 70; } g.putImageData(d, 0, 0); } return tex(c); };
+    return [0, 1].map((k) => at[k] && { box: { x: at[k][4], y: at[k][5], w: at[k][6], h: at[k][7] }, ink: cut(at[k][0], at[k][1], at[k][2], at[k][3], false), pen: cut(at[k][0], at[k][1] + H, at[k][2], at[k][3], true) });
+  },
+  thumb(c, s, own) { const n = this.of[CAST[s].i][2]; c.getContext('2d').drawImage(this.small, n % 10 * 112, (Math.floor(n / 10) + (own ? 0 : this.rows)) * 112, 112, 112, 0, 0, c.width, c.height); },
+  async proof(s) { this.credits ||= await (await fetch('drawn/credits.json')).json(); return this.credits[CAST[s].i]; },
+};
+/** An insect's drawing as textures, or null while its picture is still on the way. */
+function artOf(s) { if (!art.has(s) && Drawn.has(s)) { Drawn.fetch(s); return null; } if (!art.has(s)) { const a = drawInsect(CAST[s], true), b = drawInsect(CAST[s], false); art.set(s, ['body', 'wing'].map((k) => a[k] && { box: a[k].box, ink: tex(a[k].canvas), pen: tex(b[k].canvas) })); } return art.get(s); }
 const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 const quad = (b) => { const g = new THREE.PlaneGeometry(b.w, b.h); g.translate(b.x + b.w / 2, b.y + b.h / 2, 0); return g; };
 const plantArt = new Map();
@@ -216,31 +236,35 @@ class Insect {
   }
   make(s) {
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ';
-    const [body, wing] = artOf(s), mk = (a) => new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed));
-    this.mats = []; const add = (a) => { const m = mk(a); this.mats.push(m.material); return m; };
-    if (wing) { this.R = add(wing); this.L = add(wing); this.L.scale.x = -1; this.root.add(this.R, this.L); }
-    this.B = add(body); this.root.add(this.B); if (this.sp.k === 'cicada') this.root.children.reverse();
+    this.mats = []; this.fill();
     this.len = (this.sp.k === 'fly' ? innerWidth < innerHeight ? .2 : .235 : .215) * (this.sp.k === 'mantis' ? .82 : 1) * (Math.min(innerWidth, innerHeight * .56) < 385 ? .94 : 1) * (Math.min(this.sp.mm, 98) / 130) ** .27; // small ones are drawn larger than life
-    this.root.children.forEach((m, k) => { m.renderOrder = 20 + s * 4 + k; });
     this.face = (this.seed % 1 - .5) * 1.1;
     this.beat = this.sp.k === 'fly' ? (this.sp.mm > 60 ? 3.1 : 5.2) : 0;
   }
+  /** Puts the drawing on, once it is here. Until then the insect has not arrived (its life stays at 0). */
+  fill() {
+    const a = artOf(this.s); if (!a) return; const [body, wing] = a, mk = (a) => new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed));
+    const add = (a) => { const m = mk(a); this.mats.push(m.material); return m; };
+    if (wing) { this.R = add(wing); this.L = add(wing); this.L.scale.x = -1; this.root.add(this.R, this.L); }
+    this.B = add(body); this.root.add(this.B); if (this.sp.k === 'cicada') this.root.children.reverse();
+    this.root.children.forEach((m, k) => { m.renderOrder = 20 + this.s * 4 + k; });
+  }
   step(dt, t, on, focusMe) {
     const near = 1 - Math.exp(-dt * 4); for (const k of [0, 1]) this.at[k] += (this.slot.p[k] - this.at[k]) * near;
-    this.life = clamp(this.life + (this.gone ? -dt * 1.6 : dt * 1.1)); this.ink += (on - this.ink) * (1 - Math.exp(-dt * 2.2));
+    if (!this.mats.length) this.fill(); this.life = this.mats.length || this.gone ? clamp(this.life + (this.gone ? -dt * 1.6 : dt * 1.1)) : 0; this.ink += (on - this.ink) * (1 - Math.exp(-dt * 2.2));
     const a = ease(0, 1, this.life) * (this.air ?? U.uRise.value), [sx, sy] = this.at, w = this.slot.fly ? 1 : 0, k = focusMe ? .12 : 1, q = this.seed;
     const leave = this.gone ? (1 - this.life) ** 2 : (1 - ease(0, 1, this.life)) ** 2, side = this.side || (sx > 0 ? 1 : -1), still = calm ? 0 : 1;
     const wx = (Math.sin(t * .53 + q) * .014 + Math.sin(t * 1.31 + q * 2) * .006) * w * k * still, wy = (Math.sin(t * .71 + q * 3) * .014 + Math.sin(t * 1.9 + q) * .006) * w * k * still;
     this.p.set(sx + wx + leave * side * (this.side ? .8 : w * .9), sy + wy + (this.side ? 0 : leave * w * .6), .02 * (this.s % 9));
     this.root.position.copy(this.p); this.root.scale.setScalar(this.len * (w ? 1 : lerp(.3, 1, ease(0, 1, this.life))));
-    if (this.sp.k === 'fly') {
+    if (this.sp.k === 'fly' && this.R) {
       const cyc = t * this.beat + q, glide = ease(.25, .75, .5 + .5 * Math.sin(t * .37 + q * 5)), amp = still * (focusMe ? .35 : lerp(1, .22, glide)), up = 1 - (this.flat = lerp(this.flat || 0, this.lying ? 1 : 0, 1 - Math.exp(-dt * (this.lying ? 18 : 5)))), fl = (.24 + amp * (.42 + .5 * Math.sin(cyc * 2.2))) * up;   // lying: wings spread flat, the pose in which it and its 3D body are one picture
       this.R.rotation.y = -fl; this.L.rotation.y = fl; this.root.rotation.set(focusMe ? -.18 * up : -.42 - .1 * Math.sin(cyc * 2.2), 0, focusMe ? 0 : this.face + Math.sin(t * .5 + q) * .16 * k);
       this.root.position.y += (focusMe ? .003 : .012) * Math.sin(cyc * 2.2 + 2.6) * amp;
     } else if (this.R) {
       const buzz = /dragon|damsel|cicada/.test(this.sp.k) ? .07 : .22; if (this.sp.k !== 'cicada') { const f = still * buzz * Math.sin(t * 31 + q); this.R.rotation.y = -.1 - f; this.L.rotation.y = .1 + f; }
       this.root.rotation.set(-.25, 0, focusMe ? 0 : this.face * (w ? 1 : .5) + Math.sin(t * .7 + q) * .08 * w);
-    } else this.root.rotation.set(0, 0, focusMe ? 0 : /hopper|mantis/.test(this.sp.k) ? this.face * .2 : this.face * .7 + Math.sin(t * .4 + q) * .02);
+    } else this.root.rotation.set(0, 0, focusMe ? 0 : this.sp.k === 'mantis' ? this.face * .2 : this.face * .7 + Math.sin(t * .4 + q) * .02);
     this.mats.forEach((m) => { m.uniforms.uInk.value = this.ink; m.uniforms.uA.value = a * (close && !focusMe ? 0 : 1) * (this.sp.glow && night > .5 ? .75 + .25 * Math.sin(t * 2 + q) : 1); });
   }
   free() { this.home.remove(this.root); this.root.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); this.label?.remove(); }
@@ -426,7 +450,7 @@ function asleep() {
 const wakes = (s) => { const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
 const firstWings = () => { const d = CAST.flatMap((c, s) => (c.k === 'fly' && !c.n ? meadow.seen[s] : [])).filter((d) => d >= 46).sort((a, b) => a - b); return Math.min(d[2] || 120, Math.max(75, wakes(CAST.findIndex((c) => c.name === 'Mourning Cloak')) || 120)); };
 function enter(s, fly, first) {
-  const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.wait = first && intro && !intro.back ? 1.9 : 0; b.ink = inked(s) ? 1 : 0; }
+  const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); else if (!meadow.cold) b.len = Math.min(b.len * (/hopper|mantis|cicada/.test(b.sp.k) ? 1.1 : 1.32), meadow.grid.cw * .56);   // engraved bodies carry detail worth the room b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.wait = first && intro && !intro.back ? 1.9 : 0; b.ink = inked(s) ? 1 : 0; }
   b.label = document.createElement('button'); b.label.className = 'tag'; b.label.textContent = b.name = calledNow(s); b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b;
 }
 /** Walk along the meadow: the next screenful of the insects that are out here today. */
@@ -461,7 +485,7 @@ function sprout(ms = 6) {
 }
 const pull = (m) => { patch.remove(m); m.geometry.dispose(); m.material.dispose(); };
 function leaveMeadow() { if (!meadow) return; close = null; shown.splice(0).forEach((o) => pull(o.m)); live.b = -1; live.key = ''; meadow.insects.forEach((b) => b.free()); meadow.plants.forEach(pull); meadow = null; sow.length = 0;
-  if (art.size > 70) { for (const [k, a] of art) { a.forEach((p) => p && (p.ink.dispose(), p.pen.dispose())); art.delete(k); } parade.forEach((b) => b.free()); parade.length = 0; }
+  if (art.size > 34) { for (const [k, a] of art) { a.forEach((p) => p && (p.ink.dispose(), p.pen.dispose())); art.delete(k); } parade.forEach((b) => b.free()); parade.length = 0; }
   $('card').hidden = true; }
 
 // ------------------------------------------------------------------------------------------------ going places
@@ -500,7 +524,7 @@ let sayT; function say(t) { $('say').textContent = t; $('say').classList.add('on
 function card(b) {
   const s = b.s, sp = CAST[s], e = share(s, meadow.cell, day), n = lately(s), row = data.species[s], year = meadow.seen[s].filter((d) => d <= day).length, first = meadow.seen[s].length ? Math.min(...meadow.seen[s]) : 0;
   $('card').setAttribute('aria-label', calledNow(s)); $('c-latin').textContent = row.latin; $('c-best').textContent = meadow.peak[s] ? `At its best here around ${dateOf(bestDay(s, meadow.cell))}.` : ''; $('c-size').textContent = `${sp.k === 'fly' ? 'wingspan' : 'length'} ${sp.mm >= 10 ? `${(sp.mm / 10).toFixed(sp.mm % 10 ? 1 : 0)} cm` : `${sp.mm} mm`}`;
-  $('c-proof').hidden = !window.body3d?.proof?.(s) || live.key || meadow.cold;
+  $('c-proof').hidden = !window.body3d?.proof?.(s) && !Drawn.has(s) || live.key || meadow.cold;
   $('c-expect').textContent = inked(s) ? '' : `Expected: about 1 in ${Math.max(2, Math.round(1 / Math.max(e, 1e-5))).toLocaleString('en-US')} insect photos here.`;
   $('c-seen').textContent = n ? `Photographed ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} nearby in the last 3 weeks.` : year ? `Last photographed near here ${dateOf(Math.max(...meadow.seen[s].filter((d) => d <= day)))}.` : first ? `Not seen yet. It turned up ${dateOf(first)}.` : 'Nobody photographed it near here in 2026.';
   const hit = meadow.page.found.get(s), chance = unseen(s) ? meadow.page.first.get(s) : 0; if (chance) $('c-seen').textContent = 'Never recorded within about 5 miles.';
@@ -802,6 +826,7 @@ function openPage() {
     t.append(n, i); a.append(t, q, c); return a; })); }
 }
 function thumb(c, s, own) {
+  if (Drawn.has(s)) return Drawn.thumb(c, s, own);
   const had = art.has(s), [body, wing] = artOf(s), z = c.width / 112, g = c.getContext('2d'), y0 = Math.min(body.box.y, wing ? wing.box.y : 9), y1 = Math.max(body.box.y + body.box.h, wing ? wing.box.y + wing.box.h : -9), w = Math.max(body.box.x + body.box.w, wing ? wing.box.x + wing.box.w : 0), u = 108 / Math.max(y1 - y0, 2 * w), my = (y0 + y1) / 2;
   const put = (p, f) => { g.save(); g.scale(z, z); g.translate(56, 56); if (f) g.scale(-1, 1); g.drawImage((own ? p.ink : p.pen).image, p.box.x * u, (my - p.box.y - p.box.h) * u, p.box.w * u, p.box.h * u); g.restore(); }; if (wing) { put(wing); put(wing, 1); } put(body); if (!had) { for (const p of art.get(s)) if (p) { p.ink.dispose(); p.pen.dispose(); } art.delete(s); }
 }
@@ -881,9 +906,14 @@ function openWhat() {
 $('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]);
 /** How this animal's drawing was checked, and what in it is still an estimate. */
 $('c-proof').onclick = async () => {
-  const s = close.s, box = $('proof').lastElementChild, get = window.body3d.proof(s), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
+  const s = close.s, box = $('proof').lastElementChild, get = window.body3d?.proof?.(s) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
   let e; try { e = await get(); } catch { box.textContent = 'No signal. Try again.'; return; } if (!close || close.s !== s) return; box.replaceChildren();
   const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b).map((p) => p.what))].join(', ');
+  if (!e.parts) {
+    const a = e.credit && (e.link ? el('a', e.credit, e.link) : e.credit);
+    if (e.from_ === 'marks') tell('Drawn from its field marks.', 'No museum photo of one with open wings is free to use yet.'); else tell(e.from_ === 'photo' ? 'Drawn from a photo of a living one:' : 'Drawn from a museum specimen:', a, e.sex ? `. A ${e.sex}.` : '.');
+    if (e.colour) tell('Colours:', 'museum insects fade, so some are set by eye to match living ones.'); tell('Estimated:', `how it holds its legs and feelers${e.wings ? `; its wings follow ${e.wings}` : ''}.`); return;
+  }
   const alive = [...new Set(e.living)], src = [...new Set(e.parts.filter((p) => p.basis === 'sourced').flatMap((p) => p.links))], from = [e.specimen.place, e.specimen.date].filter(Boolean).join(', ');
   tell('Drawn from a museum specimen:', e.specimen.record ? el('a', e.specimen.credit, e.specimen.record) : e.specimen.credit, from ? `. ${from}.` : '.', ` ${e.form.replace(/\.?$/, '.')}`);
   tell('Colours checked', `against ${alive.length} photos of living ones: `, ...links(alive.slice(0, 8)), '.');
@@ -893,7 +923,7 @@ $('c-proof').onclick = async () => {
 
 (async () => {
   try {
-    await load(); data.top = CAST.map((_, s) => { let m = 0; const T = data.days.length, C = data.cells.length; for (let k = s * T * C; k < (s + 1) * T * C; k++) m = Math.max(m, data.expect[k]); return 10 ** (m / 255 * 5 - 5); });
+    await Promise.all([load(), Drawn.open()]); data.top = CAST.map((_, s) => { let m = 0; const T = data.days.length, C = data.cells.length; for (let k = s * T * C; k < (s + 1) * T * C; k++) m = Math.max(m, data.expect[k]); return 10 ** (m / 255 * 5 - 5); });
     if (document.fonts) await Promise.race([document.fonts.load('600 15px Caveat'), new Promise((r) => setTimeout(r, 1500))]);
     data.regional = CAST.map((_, s) => data.days.map((d) => { let t = 0; for (let c = 0; c < data.cells.length; c += 9) t += share(s, c, d); return t; }));
     $('load-n').textContent = 'Sharpening pencils'; await new Promise((q) => setTimeout(q, 30)); build(); drawSun(); size(); addEventListener('resize', size); document.body.classList.add('ready');

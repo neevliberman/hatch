@@ -1,0 +1,682 @@
+[
+{
+"i": 826,
+"latin": "Callophrys niphon",
+"taxon": 58550,
+"name": "Eastern Pine Elfin",
+"k": "fly",
+"mm": 28.0
+},
+{
+"i": 83,
+"latin": "Cisseps fulvicollis",
+"taxon": 119789,
+"name": "Yellow-collared Scape Moth",
+"k": "fly",
+"mm": 34.0
+},
+{
+"i": 454,
+"latin": "Psychomorpha epimenis",
+"taxon": 60774,
+"name": "Grapevine Epimenis",
+"k": "fly",
+"mm": 26.0
+},
+{
+"i": 118,
+"latin": "Malacosoma americana",
+"taxon": 211100,
+"name": "Eastern Tent Moth",
+"k": "fly",
+"mm": 32.0
+},
+{
+"i": 80,
+"latin": "Lymantria dispar",
+"taxon": 47802,
+"name": "Spongy Moth",
+"k": "fly",
+"mm": 45.0
+},
+{
+"i": 24,
+"latin": "Atteva aurea",
+"taxon": 116681,
+"name": "Ailanthus Webworm Moth",
+"k": "fly",
+"mm": 24.0
+},
+{
+"i": 74,
+"latin": "Acronicta americana",
+"taxon": 145659,
+"name": "American Dagger",
+"k": "fly",
+"mm": 58.0
+},
+{
+"i": 99,
+"latin": "Campaea perlata",
+"taxon": 81681,
+"name": "Pale Beauty",
+"k": "fly",
+"mm": 40.0
+},
+{
+"i": 69,
+"latin": "Haematopis grataria",
+"taxon": 118490,
+"name": "Chickweed Geometer",
+"k": "fly",
+"mm": 24.0
+},
+{
+"i": 214,
+"latin": "Epimecis hortaria",
+"taxon": 83090,
+"name": "Tulip-tree Beauty",
+"k": "fly",
+"mm": 50.0
+},
+{
+"i": 97,
+"latin": "Scopula limboundata",
+"taxon": 81680,
+"name": "Large Lace-border",
+"k": "fly",
+"mm": 27.0
+},
+{
+"i": 810,
+"latin": "Phigalia titea",
+"taxon": 209713,
+"name": "Half-wing Moth",
+"k": "fly",
+"mm": 38.0
+},
+{
+"i": 5,
+"latin": "Bombus griseocollis",
+"taxon": 120215,
+"name": "Brown-belted Bumble Bee",
+"k": "bee",
+"mm": 17.0
+},
+{
+"i": 19,
+"latin": "Bombus bimaculatus",
+"taxon": 52779,
+"name": "Two-spotted Bumble Bee",
+"k": "bee",
+"mm": 15.0
+},
+{
+"i": 183,
+"latin": "Bombus ternarius",
+"taxon": 127905,
+"name": "Tricolored Bumble Bee",
+"k": "bee",
+"mm": 14.0
+},
+{
+"i": 92,
+"latin": "Bombus pensylvanicus",
+"taxon": 56887,
+"name": "American Bumble Bee",
+"k": "bee",
+"mm": 20.0
+},
+{
+"i": 8,
+"latin": "Xylocopa virginica",
+"taxon": 51110,
+"name": "Eastern Carpenter Bee",
+"k": "bee",
+"mm": 22.0
+},
+{
+"i": 2,
+"latin": "Apis mellifera",
+"taxon": 47219,
+"name": "Western Honey Bee",
+"k": "bee",
+"mm": 13.0
+},
+{
+"i": 521,
+"latin": "Colletes inaequalis",
+"taxon": 199041,
+"name": "Cellophane Bee",
+"k": "bee",
+"mm": 13.0
+},
+{
+"i": 107,
+"latin": "Melissodes bimaculatus",
+"taxon": 567666,
+"name": "Two-spotted Longhorn Bee",
+"k": "bee",
+"mm": 13.0
+},
+{
+"i": 40,
+"latin": "Polistes fuscatus",
+"taxon": 52757,
+"name": "Northern Paper Wasp",
+"k": "wasp",
+"mm": 18.0
+},
+{
+"i": 73,
+"latin": "Polistes dominula",
+"taxon": 84640,
+"name": "European Paper Wasp",
+"k": "wasp",
+"mm": 17.0
+},
+{
+"i": 72,
+"latin": "Vespula maculifrons",
+"taxon": 119994,
+"name": "Eastern Yellowjacket",
+"k": "wasp",
+"mm": 13.0
+},
+{
+"i": 47,
+"latin": "Dolichovespula maculata",
+"taxon": 52911,
+"name": "Bald-faced Hornet",
+"k": "wasp",
+"mm": 18.0
+},
+{
+"i": 134,
+"latin": "Sphecius speciosus",
+"taxon": 51954,
+"name": "Eastern Cicada-killer",
+"k": "wasp",
+"mm": 40.0
+},
+{
+"i": 116,
+"latin": "Sphex ichneumoneus",
+"taxon": 85362,
+"name": "Great Golden Digger Wasp",
+"k": "wasp",
+"mm": 24.0
+},
+{
+"i": 162,
+"latin": "Scolia dubia",
+"taxon": 1129479,
+"name": "Blue-winged Scoliid Wasp",
+"k": "wasp",
+"mm": 22.0
+},
+{
+"i": 84,
+"latin": "Camponotus pennsylvanicus",
+"taxon": 129902,
+"name": "Black Carpenter Ant",
+"k": "ant",
+"mm": 12.0
+},
+{
+"i": 189,
+"latin": "Prenolepis imparis",
+"taxon": 68142,
+"name": "Winter Ant",
+"k": "ant",
+"mm": 5.0
+},
+{
+"i": 132,
+"latin": "Helophilus fasciatus",
+"taxon": 119561,
+"name": "Narrow-headed Marsh Fly",
+"k": "hover",
+"mm": 13.0
+},
+{
+"i": 236,
+"latin": "Eristalis dimidiata",
+"taxon": 155106,
+"name": "Black-shouldered Drone Fly",
+"k": "hover",
+"mm": 13.0
+},
+{
+"i": 44,
+"latin": "Toxomerus marginatus",
+"taxon": 126889,
+"name": "Margined Calligrapher",
+"k": "hover",
+"mm": 6.0
+},
+{
+"i": 75,
+"latin": "Toxomerus geminatus",
+"taxon": 126532,
+"name": "Eastern Calligrapher",
+"k": "hover",
+"mm": 7.0
+},
+{
+"i": 331,
+"latin": "Bombylius major",
+"taxon": 51557,
+"name": "Greater Bee Fly",
+"k": "hover",
+"mm": 11.0
+},
+{
+"i": 3,
+"latin": "Harmonia axyridis",
+"taxon": 48484,
+"name": "Asian Lady Beetle",
+"k": "beetle",
+"mm": 7.0
+},
+{
+"i": 86,
+"latin": "Coleomegilla maculata",
+"taxon": 126267,
+"name": "Spotted Pink Lady Beetle",
+"k": "beetle",
+"mm": 6.0
+},
+{
+"i": 307,
+"latin": "Cicindela repanda",
+"taxon": 82425,
+"name": "Bronzed Tiger Beetle",
+"k": "beetle",
+"mm": 12.0
+},
+{
+"i": 22,
+"latin": "Popillia japonica",
+"taxon": 67760,
+"name": "Japanese Beetle",
+"k": "beetle",
+"mm": 11.0
+},
+{
+"i": 115,
+"latin": "Cotinis nitida",
+"taxon": 118538,
+"name": "Green June Beetle",
+"k": "beetle",
+"mm": 22.0
+},
+{
+"i": 137,
+"latin": "Pelidnota punctata",
+"taxon": 48259,
+"name": "Grapevine Beetle",
+"k": "beetle",
+"mm": 26.0
+},
+{
+"i": 25,
+"latin": "Chauliognathus pensylvanicus",
+"taxon": 216649,
+"name": "Goldenrod Soldier Beetle",
+"k": "beetle",
+"mm": 12.0
+},
+{
+"i": 68,
+"latin": "Chauliognathus marginatus",
+"taxon": 84040,
+"name": "Margined Leatherwing",
+"k": "beetle",
+"mm": 10.0
+},
+{
+"i": 32,
+"latin": "Tetraopes tetrophthalmus",
+"taxon": 118559,
+"name": "Red Milkweed Beetle",
+"k": "beetle",
+"mm": 12.0
+},
+{
+"i": 276,
+"latin": "Monochamus scutellatus",
+"taxon": 82043,
+"name": "White-spotted Sawyer",
+"k": "beetle",
+"mm": 22.0
+},
+{
+"i": 152,
+"latin": "Megacyllene robiniae",
+"taxon": 83802,
+"name": "Locust Borer",
+"k": "beetle",
+"mm": 18.0
+},
+{
+"i": 350,
+"latin": "Photinus corruscus",
+"taxon": 1616267,
+"name": "Winter Firefly",
+"k": "beetle",
+"mm": 13.0
+},
+{
+"i": 175,
+"latin": "Lucidota atra",
+"taxon": 224157,
+"name": "Black Firefly",
+"k": "beetle",
+"mm": 9.0
+},
+{
+"i": 46,
+"latin": "Diabrotica undecimpunctata",
+"taxon": 55487,
+"name": "Spotted Cucumber Beetle",
+"k": "beetle",
+"mm": 7.0
+},
+{
+"i": 128,
+"latin": "Chrysochus auratus",
+"taxon": 84162,
+"name": "Dogbane Leaf Beetle",
+"k": "beetle",
+"mm": 10.0
+},
+{
+"i": 98,
+"latin": "Labidomera clivicollis",
+"taxon": 82582,
+"name": "Swamp Milkweed Leaf Beetle",
+"k": "beetle",
+"mm": 10.0
+},
+{
+"i": 191,
+"latin": "Odontotaenius disjunctus",
+"taxon": 122214,
+"name": "Horned Passalus",
+"k": "beetle",
+"mm": 34.0
+},
+{
+"i": 100,
+"latin": "Lucanus capreolus",
+"taxon": 60812,
+"name": "Reddish-brown Stag Beetle",
+"k": "beetle",
+"mm": 28.0
+},
+{
+"i": 182,
+"latin": "Necrophila americana",
+"taxon": 81746,
+"name": "American Carrion Beetle",
+"k": "beetle",
+"mm": 17.0
+},
+{
+"i": 59,
+"latin": "Boisea trivittata",
+"taxon": 53227,
+"name": "Eastern Boxelder Bug",
+"k": "bug",
+"mm": 12.0
+},
+{
+"i": 18,
+"latin": "Oncopeltus fasciatus",
+"taxon": 55556,
+"name": "Large Milkweed Bug",
+"k": "bug",
+"mm": 15.0
+},
+{
+"i": 120,
+"latin": "Lygaeus kalmii",
+"taxon": 62045,
+"name": "Small Milkweed Bug",
+"k": "bug",
+"mm": 11.0
+},
+{
+"i": 111,
+"latin": "Leptoglossus occidentalis",
+"taxon": 67771,
+"name": "Western Conifer Seed Bug",
+"k": "bug",
+"mm": 18.0
+},
+{
+"i": 43,
+"latin": "Arilus cristatus",
+"taxon": 48957,
+"name": "Wheel Bug",
+"k": "bug",
+"mm": 32.0
+},
+{
+"i": 71,
+"latin": "Zelus luridus",
+"taxon": 129423,
+"name": "Pale Green Assassin Bug",
+"k": "bug",
+"mm": 14.0
+},
+{
+"i": 27,
+"latin": "Halyomorpha halys",
+"taxon": 81923,
+"name": "Brown Marmorated Stink Bug",
+"k": "bug",
+"mm": 15.0
+},
+{
+"i": 61,
+"latin": "Chinavia hilaris",
+"taxon": 485010,
+"name": "Green Stink Bug",
+"k": "bug",
+"mm": 16.0
+},
+{
+"i": 173,
+"latin": "Neotibicen pruinosus",
+"taxon": 469268,
+"name": "Scissor Grinder Cicada",
+"k": "cicada",
+"mm": 45.0
+},
+{
+"i": 9,
+"latin": "Plathemis lydia",
+"taxon": 84549,
+"name": "Common Whitetail",
+"k": "dragon",
+"mm": 46.0
+},
+{
+"i": 67,
+"latin": "Libellula pulchella",
+"taxon": 81495,
+"name": "Twelve-spotted Skimmer",
+"k": "dragon",
+"mm": 50.0
+},
+{
+"i": 15,
+"latin": "Libellula luctuosa",
+"taxon": 47934,
+"name": "Widow Skimmer",
+"k": "dragon",
+"mm": 46.0
+},
+{
+"i": 94,
+"latin": "Libellula incesta",
+"taxon": 104580,
+"name": "Slaty Skimmer",
+"k": "dragon",
+"mm": 50.0
+},
+{
+"i": 263,
+"latin": "Ladona julia",
+"taxon": 57458,
+"name": "Chalk-fronted Corporal",
+"k": "dragon",
+"mm": 42.0
+},
+{
+"i": 50,
+"latin": "Anax junius",
+"taxon": 67731,
+"name": "Common Green Darner",
+"k": "dragon",
+"mm": 74.0
+},
+{
+"i": 12,
+"latin": "Erythemis simplicicollis",
+"taxon": 61495,
+"name": "Eastern Pondhawk",
+"k": "dragon",
+"mm": 42.0
+},
+{
+"i": 14,
+"latin": "Pachydiplax longipennis",
+"taxon": 59774,
+"name": "Blue Dasher",
+"k": "dragon",
+"mm": 38.0
+},
+{
+"i": 48,
+"latin": "Sympetrum vicinum",
+"taxon": 68139,
+"name": "Autumn Meadowhawk",
+"k": "dragon",
+"mm": 33.0
+},
+{
+"i": 30,
+"latin": "Perithemis tenera",
+"taxon": 59776,
+"name": "Eastern Amberwing",
+"k": "dragon",
+"mm": 23.0
+},
+{
+"i": 79,
+"latin": "Celithemis eponina",
+"taxon": 50147,
+"name": "Halloween Pennant",
+"k": "dragon",
+"mm": 38.0
+},
+{
+"i": 122,
+"latin": "Celithemis elisa",
+"taxon": 63160,
+"name": "Calico Pennant",
+"k": "dragon",
+"mm": 31.0
+},
+{
+"i": 21,
+"latin": "Calopteryx maculata",
+"taxon": 84481,
+"name": "Ebony Jewelwing",
+"k": "damsel",
+"mm": 48.0
+},
+{
+"i": 17,
+"latin": "Ischnura verticalis",
+"taxon": 84722,
+"name": "Eastern Forktail",
+"k": "damsel",
+"mm": 28.0
+},
+{
+"i": 28,
+"latin": "Ischnura posita",
+"taxon": 103498,
+"name": "Fragile Forktail",
+"k": "damsel",
+"mm": 26.0
+},
+{
+"i": 62,
+"latin": "Argia apicalis",
+"taxon": 47975,
+"name": "Blue-fronted Dancer",
+"k": "damsel",
+"mm": 36.0
+},
+{
+"i": 194,
+"latin": "Melanoplus bivittatus",
+"taxon": 129305,
+"name": "Two-striped Grasshopper",
+"k": "hopper",
+"mm": 40.0
+},
+{
+"i": 37,
+"latin": "Melanoplus differentialis",
+"taxon": 63518,
+"name": "Differential Grasshopper",
+"k": "hopper",
+"mm": 38.0
+},
+{
+"i": 250,
+"latin": "Chortophaga viridifasciata",
+"taxon": 126600,
+"name": "Green-striped Grasshopper",
+"k": "hopper",
+"mm": 28.0
+},
+{
+"i": 165,
+"latin": "Dissosteira carolina",
+"taxon": 126206,
+"name": "Carolina Grasshopper",
+"k": "hopper",
+"mm": 42.0
+},
+{
+"i": 240,
+"latin": "Pterophylla camellifolia",
+"taxon": 118951,
+"name": "Common True Katydid",
+"k": "hopper",
+"mm": 48.0
+},
+{
+"i": 39,
+"latin": "Tenodera sinensis",
+"taxon": 71034,
+"name": "Chinese Mantis",
+"k": "mantis",
+"mm": 95.0
+},
+{
+"i": 45,
+"latin": "Stagmomantis carolina",
+"taxon": 119989,
+"name": "Carolina Mantis",
+"k": "mantis",
+"mm": 52.0
+}
+]

@@ -1,6 +1,16 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 23 December, late: every insect redrawn from a real one (PREVIEW ONLY until Neev has seen it)
+Neev: "the drawings that aren't 3D look kind of silly". All 148 insects now have an engraved drawing; the pen kit in insects.js is only the fallback when a picture cannot be fetched.
+- `drawn/` (git-ignored, 14 MB, copy in the shared folder): one WebP each, 55 to 140 KB, fetched when that insect first appears; `draw.json` boxes, `small.webp` the list's pictures, `credits.json`. How they are made: `draw/README.md`.
+- 85 come from museum specimens. The 63 with a 3D body use Exo's own flat pose, so the drawing and the body are one picture (edges agree within 4 px, checked on 11; a bee's feelers 8). Make them again when Exo changes a look. `SIZE` and `LOW` in join.js are unchanged.
+- `Drawn` (app.js) fetches and splits a picture; `artOf()` returns null until it is here, and the insect only then arrives (`Insect.fill`). Blocked pictures fall back to the old drawing.
+- Bodies without broad wings are drawn a third larger in the meadow (hoppers, mantises, cicada a tenth).
+- "Is it accurate?" now works for the 85 too: the specimen and its licence, and what is estimated. Hoppers and mantises are seen from above, not from the side.
+- `art` keeps at most 34 drawings between meadows, down from 70, because each is about 3 MB.
+- Not redone: eggs, caterpillars, chrysalises and winter beds.
+
 ## 23 December, night: the open insect drifted into a corner (bug, Neev's iPhone)
 Open an insect in its winter bed, then drag the season until it is awake: the bed and the animal differ in size, but the camera stayed at the bed's distance, so the insect ended up small and off to one side. Small ones (lady beetle) went furthest. `gather()`: when the open insect is handed over between bed and body (`meadow.held`), `Rto = closeR()` again, unless fingers are pinching. Checked for all 16 insects with a drawn year, at seven dates each: 25 of 112 were off centre, now none.
 
