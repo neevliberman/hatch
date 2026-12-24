@@ -328,7 +328,7 @@ function live(dt) {
   if (!b) { live.b = -1; live.key = ''; shown.forEach((o) => { o.going = true; }); }
   for (let k = shown.length - 1; k >= 0; k--) {
     const o = shown[k]; o.a = clamp(o.a + (o.going ? -dt * 3.2 : dt * 3.2)); if (o.going && !o.a) { o.t.used--; pull(o.m); shown.splice(k, 1); continue; }
-    const u = o.m.material.uniforms, q = o.b === b || !b ? o.b : b; o.m.position.copy(q.p); o.m.scale.setScalar((q.reach || q.len) / .5 * lerp(.8, .86, ease(0, 1, o.a))); u.uA.value = ease(0, 1, o.a) * U.uRise.value; u.uInk.value = yours(q.s) || meadow.seen[q.s].length ? 1 : 0;
+    const u = o.m.material.uniforms, q = o.b === b || !b ? o.b : b; o.m.position.copy(q.p); o.m.scale.setScalar((q.reach || q.len) / .5 * lerp(.94, 1, ease(0, 1, o.a)) * .86); u.uA.value = ease(0, 1, o.a) * U.uRise.value; u.uInk.value = yours(q.s) || meadow.seen[q.s].length ? 1 : 0;
   }
   const top = shown.reduce((m, o) => Math.max(m, o.going ? 0 : o.a), 0), under = shown.some((o) => !o.going) ? 1 - top : 1; if (b) b.mats.forEach((m) => { m.uniforms.uA.value *= e && e.stage === 'away' ? .5 : under; }); document.body.classList.toggle('young', !!key);
 }
@@ -931,7 +931,7 @@ function openWhat() {
 $('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]);
 /** How this animal's drawing was checked, and what in it is still an estimate. */
 $('c-proof').onclick = async () => {
-  const s = close.s, box = $('proof').lastElementChild, young = stageOf(close), get = young ? () => Young.proof(s, young) : window.body3d?.proof?.(s) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = young ? 'Is this picture accurate?' : `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
+  const s = close.s, box = $('proof').lastElementChild, young = stageOf(close), get = window.body3d?.proof?.(s, young) || (young ? () => Young.proof(s, young) : null) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = young ? 'Is this picture accurate?' : `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
   let e; try { e = await get(); } catch { box.textContent = 'No signal. Try again.'; return; } if (!close || close.s !== s) return; box.replaceChildren();
   const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b).map((p) => p.what))].join(', ');
   if (e.young) {

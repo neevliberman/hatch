@@ -1,6 +1,12 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, later: a grasshopper that leaps and a caterpillar that crawls (PREVIEW ONLY until Neev has seen them)
+Exo v3.6. The Differential Grasshopper leaps onto a finger; the Monarch's big caterpillar (June and August on the season line) is 3D, climbs a finger and drops off.
+- `join.js`: a body can belong to a stage: `kinds`, `SIZE` and `LOW` take `'0young2'` beside `'0'`; `part` is the stage that has a body, `drawing()` hides the right picture beneath it, `wanted()` lets go when the stage changes. `body3d.proof(s, stage)`.
+- `drawn/37.webp` and `young/0-young2.webp` are Exo's own flat pose (`draw/shots.cjs`, `draw/pack3.py`, `draw/young/caterpillar3d.py`).
+- Three changes to Exo's files, sent to its thread: `place({ roam })` is how far a crawler may wander, in pixels, and a caterpillar with little room turns tighter and gets up facing the middle (it used to crawl under the text and out of sight); `gather()` no longer fails when its tail has already passed the finger's tip, which stopped the drawing for good.
+
 ## 24 December: the young stages and the winter beds redrawn too (PREVIEW ONLY until Neev has seen it)
 Finishes the request below. 213 pictures: 78 stages of 16 insects, and the winter bed of all 135 that stay.
 - `young/` (git-ignored, 17 MB, copy in the shared folder): `<atlas number>-<stage>.webp`, ink above, pencil below, about 80 KB each, fetched when needed; `young.json` boxes, `credits.json`. How they are made: `draw/README.md`, last part.

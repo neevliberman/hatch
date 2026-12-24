@@ -7,6 +7,7 @@ for f in sorted(glob.glob(f'{src}/*.json')):
     if os.path.exists(f'{out}/{i}.part.json') and os.path.getmtime(f'{out}/{i}.part.json')>os.path.getmtime(f): continue
     R=lambda n:(lambda a: np.dstack([a[...,2::-1]*(a[...,3:]/255),a[...,3]]))(cv2.imread(f'{src}/{i}-{n}.png',-1).astype(np.float32)); half=lambda a: cv2.resize(a,(1000,1000),interpolation=cv2.INTER_AREA); cells=[]
     for part in('body','wing'):
+        if not os.path.exists(f'{src}/{i}-ink-{part}.png'): continue      # a jumper or crawler is one piece
         ink,pen=half(R('ink-'+part)),half(R('pen-'+part))
         if ink[...,3].max()<20: continue
         if part=='wing': ink[:,:500]=0; pen[:,:500]=0
