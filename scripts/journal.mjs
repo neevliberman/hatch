@@ -32,6 +32,7 @@ function inSpring(raw) {
   return Buffer.concat([start, label, raw.subarray(8 + long)]);
 }
 let slow = null; // paths the server takes its time over. (Done here and not with page.route: WebKit crashes when it leaves a page whose requests were held.)
+let drawn = 0; // of `sent`, the insects' pictures
 let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is already squeezed
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
@@ -40,7 +41,9 @@ const server = createServer((req, res) => {
   if (!existsSync(file)) return res.writeHead(404).end();
   const body = spring && path.endsWith('map.bin') ? inSpring(readFileSync(file)) : readFileSync(file);
   const ext = extname(file);
-  sent += ext === '.woff2' || ext === '.webp' ? body.length : gzipSync(body).length;
+  const size = ext === '.woff2' || ext === '.webp' ? body.length : gzipSync(body).length;
+  sent += size;
+  if (path.includes('/drawn/')) drawn += size;
   setTimeout(() => res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream' }).end(body), slow?.test(path) ? 1500 : 0);
 });
 await new Promise((r) => server.listen(0, r));
@@ -183,13 +186,16 @@ const checks = {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/opening.png` });
     await until(page, 'and runs on to today', (today) => document.getElementById('date').textContent === today && /^\d+ asleep here\. Butterflies in \d+ weeks\.Not your place\?$/.test(document.getElementById('tip').textContent), TODAY);
-    const kb = sent / 1024;
-    if (kb > 1600) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 1600)`);
+    // How many insects pass by as the year runs depends on the machine: some 20 to 30.
+    // The rest hardly varies, so it has a limit of its own.
+    const [kb, pictures] = [sent / 1024, drawn / 1024];
+    if (kb - pictures > 750) throw new Error(`the opening without its pictures is ${(kb - pictures).toFixed(0)} KB (limit 750)`);
+    if (pictures > 1050) throw new Error(`the opening's pictures are ${pictures.toFixed(0)} KB (limit 1050)`);
     await page.touchscreen.tap(...(await middle(page, '#tip .act')));
     await until(page, 'the guess can be put right', () => document.getElementById('sheet').open);
     await page.locator('#towns button', { hasText: 'Chicago' }).tap();
     await until(page, 'and is no longer a guess', () => document.getElementById('w-where').textContent.trim().startsWith('near Chicago, IL') && !document.querySelector('#tip .act') && document.getElementById('tip').textContent);
-    return `${kb.toFixed(0)} KB with the whole year played`;
+    return `${kb.toFixed(0)} KB, ${pictures.toFixed(0)} of it pictures, with the whole year played`;
   }],
   // every way out of the opening: a tap, an insect of the evening, Back; and the second visit
   enough: ['all', PHONE, '', async (page) => {
@@ -303,6 +309,7 @@ const checks = {
   mine: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');
     await page.locator('#c-mine').click();
+    await alive(page); // cut off halfway, the pictures of its 3D body would be logged as errors in Safari
     await page.reload();
     await settled(page, 'portrait');
     await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Jul 10.');
@@ -314,6 +321,7 @@ const checks = {
     await form.close();
     await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
     // it still has a life to follow
+    await alive(page);
     await page.evaluate(() => window.journal.store.set({ day: 165 }));
     await until(page, 'its story goes on', () => /jade/.test(document.getElementById('c-seen').textContent) && document.getElementById('c-mine').textContent === 'Undo');
     await page.goto(home + '?date=2026-07-10');
@@ -936,7 +944,7 @@ for (const engine of engines) {
     let memory = '';
     const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;
     try {
-      sent = 0;
+      sent = drawn = 0;
       slow = null;
       await page.goto(home + query);
       await until(page, 'the page is ready', () => document.body.classList.contains('ready'));
