@@ -18,6 +18,7 @@ export interface BaseMap {
 /** The map picture's side, degrees, centred on the origin. */
 const MAP = 14.6;
 const FIELD = 112; // the washes' grid
+const REACH = Math.sqrt(2.5); // how far a cell's wash runs
 const GROUND = 90; // the paper runs on well past the map
 
 const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;out vec2 vW;
@@ -109,7 +110,7 @@ function landPicture(gl: WebGL2RenderingContext, base: BaseMap): WebGLTexture {
   fill(base.water.filter((r) => turns(r) < 0), '#0f0');
   g.globalCompositeOperation = 'multiply'; // islands, listed among the waters but going round the other way
   fill(base.water.filter((r) => turns(r) >= 0), '#f00');
-  return drawingTexture(gl, canvas, true);
+  return drawingTexture(gl, canvas);
 }
 
 export class Ground {
@@ -139,18 +140,29 @@ export class Ground {
   }
 
   private findNeighbours(cells: readonly Point[]): void {
+    // only the cells in the squares around a texel are measured: a tenth of the time
+    const square = (x: number, z: number) => Math.floor(x / REACH) * 1000 + Math.floor(z / REACH);
+    const squares = new Map<number, number[]>();
+    cells.forEach(({ x, z }, k) => {
+      const at = square(x, z);
+      squares.set(at, [...(squares.get(at) ?? []), k]);
+    });
     for (let j = 0; j < FIELD; j++)
       for (let i = 0; i < FIELD; i++) {
         const x = ((i + 0.5) / FIELD - 0.5) * MAP;
         const z = ((j + 0.5) / FIELD - 0.5) * MAP;
+        // the five nearest, nearest first
         const close: [distance: number, cell: number][] = [];
-        for (let k = 0; k < cells.length; k++) {
-          const d = (cells[k]!.x - x) ** 2 + (cells[k]!.z - z) ** 2;
-          if (d < 2.5) close.push([d, k]);
-        }
-        close.sort((a, b) => a[0] - b[0]);
+        for (let r = -1; r <= 1; r++)
+          for (let c = -1; c <= 1; c++)
+            for (const k of squares.get(square(x + c * REACH, z + r * REACH)) ?? []) {
+              const d = (cells[k]!.x - x) ** 2 + (cells[k]!.z - z) ** 2;
+              if (d >= REACH ** 2 || (close.length === 5 && d >= close[4]![0])) continue;
+              const at = close.findIndex(([other]) => d < other);
+              close.splice(at < 0 ? close.length : at, 0, [d, k]);
+              close.length = Math.min(5, close.length);
+            }
         if (!close.length || close[0]![0] > 0.5) continue;
-        close.length = Math.min(5, close.length);
         const w = close.map(([d]) => 1 / (d + 0.012));
         const total = w.reduce((a, b) => a + b);
         this.near.push({ texel: j * FIELD + i, cells: close.map(([, k]) => k), weights: w.map((v) => v / total) });

@@ -1,15 +1,15 @@
 // Beyond the meadow: a far line of oaks and hedge, and what drifts in the air. One flat picture and a few hundred points.
+import { TREES_HIGH, TREES_WIDE } from '../art/flora.ts';
 import { rng } from '../art/pen.ts';
+import { make } from '../art/studio.ts';
 import { bind, drawingTexture, program, type Program, unitSquare } from '../gl/gl.ts';
 import { NOISE } from '../gl/noise.ts';
+import { clamp, ease } from '../rules/maths.ts';
 import { type Falling, falling, leaves } from '../rules/outdoors.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
 // ---- the trees ----
-/** The picture, pixels; it repeats along the horizon. */
-const W = 2048;
-const H = 170;
 /** How far off the trees stand, and how much of the horizon they cover, metres. */
 const FAR = 26;
 const WIDE = 76;
@@ -20,72 +20,13 @@ void main(){vU=at;gl_Position=uCam*vec4(uAt+vec3((at.x-.5)*${WIDE}.,at.y*uRise*$
 // The leaves are one soft cloud a tree; the lower `uOut` is, the fewer places are thick enough to show.
 const TREES = `uniform sampler2D uTree;uniform float uOut,uNight,uRise,uSnow,uSeed;uniform vec3 uLeaf;in vec2 vU;${NOISE}
 void main(){
- vec4 t=texture(uTree,vec2(vU.x*${((WIDE * H) / (W * TALL)).toFixed(2)}+uSeed*.31,vU.y));if(t.r+t.g<.004)discard;
+ vec4 t=texture(uTree,vec2(vU.x*${((WIDE * TREES_HIGH) / (TREES_WIDE * TALL)).toFixed(2)}+uSeed*.31,vU.y));if(t.r+t.g<.004)discard;
  float n=fbm(vU*vec2(560.,18.)),big=vn(vU*vec2(120.,3.)+uSeed);
  float leaf=uOut>0.?smoothstep(0.,.16,t.g-(1.-uOut)*(.75+.5*n)):0.,line=t.b*leaf;
  vec3 c=mix(vec3(.40,.35,.35),uLeaf*mix(vec3(1.),vec3(.78,.82,.86),big)*(.92+.2*n),leaf);
  c=mix(c,vec3(.2,.2,.24),line*.7);c=mix(c,vec3(.93,.95,.985),(1.-leaf)*uSnow*.35);
  float a=clamp(max(leaf*.38,t.r*(1.-.75*leaf)*.42)+line*.2,0.,.55)*smoothstep(0.,.05,vU.y)*uRise;
  c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);colour=vec4(c*a,a);}`;
-
-/** Trunks and twigs in red; leaves in green, densest in the middle of each crown; the crown's pen line in blue. */
-function treeLine(): HTMLCanvasElement {
-  const sheet = (width: number) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = H;
-    const g = canvas.getContext('2d', { alpha: false })!;
-    g.fillRect(0, 0, width, H);
-    g.globalCompositeOperation = 'lighter';
-    return { canvas, g };
-  };
-  const edge = 100; // room for a crown that hangs over either end
-  const { canvas: long, g } = sheet(W + 2 * edge);
-  g.lineCap = 'round';
-  const random = rng(77);
-  const bough = (x: number, y: number, angle: number, length: number, order: number): void => {
-    const toX = x + Math.cos(angle) * length;
-    const toY = y - Math.sin(angle) * length;
-    g.strokeStyle = `rgba(255,0,0,${0.35 + 0.1 * order})`;
-    g.lineWidth = 0.6 + order * 0.75;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo((x + toX) / 2 + (random() - 0.5) * length * 0.3, (y + toY) / 2, toX, toY);
-    g.stroke();
-    if (order) for (let k = 0; k < 3; k++) bough(toX, toY, angle + (random() - 0.5) * 1.7, length * (0.55 + random() * 0.2), order - 1);
-  };
-  const foot = H - 4;
-  for (let x = edge; x < W + edge; ) {
-    const oak = random() < 0.5;
-    const height = (oak ? 78 : 34) + random() * (oak ? 62 : 30);
-    const width = height * (oak ? 0.62 : 0.8);
-    bough(x, foot, Math.PI / 2 + (random() - 0.5) * 0.2, height * 0.36, 3);
-    for (let k = 0; k < 15; k++) {
-      const angle = random() * 7;
-      const out = Math.sqrt(random());
-      const cx = x + Math.cos(angle) * width * 0.42 * out;
-      const cy = foot - height * 0.62 + Math.sin(angle) * height * 0.3 * out;
-      const r = height * (0.12 + random() * 0.1);
-      g.fillStyle = 'rgba(0,255,0,.34)';
-      g.beginPath();
-      g.ellipse(cx, cy, r * 1.2, r, 0, 0, 7);
-      g.fill();
-      if (cy < foot - height * 0.6 && random() < 0.8) {
-        g.strokeStyle = 'rgba(0,0,255,.8)';
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.arc(cx, cy, r, 3.5 + random() * 0.6, 5.4 + random() * 0.8);
-        g.stroke();
-      }
-    }
-    x += width * (random() < 0.16 ? 1.9 : 0.55 + random() * 0.45); // now and then a gap
-  }
-  // what hangs over one end comes in at the other, so the repeat has no seam
-  const { canvas, g: tile } = sheet(W);
-  for (const shift of [-W, 0, W]) tile.drawImage(long, shift - edge, 0);
-  long.width = long.height = 0;
-  return canvas;
-}
 
 // ---- the air ----
 const EACH = 160; // points of each kind, all of them for the fireflies: each is dark most of the time
@@ -122,6 +63,9 @@ export class Outdoors {
   private readonly square: { draw(): void };
   private readonly points: WebGLVertexArrayObject;
   private picture: WebGLTexture | null = null;
+  private asked = false;
+  /** how far they have come up since their picture arrived, for a visitor who was there first */
+  private shown = 1;
   private warmed = false;
 
   constructor(gl: WebGL2RenderingContext, noise: WebGLTexture, still: boolean) {
@@ -149,15 +93,21 @@ export class Outdoors {
       this.warmed = true;
       return true;
     }
-    if (this.picture) return false;
     this.treePicture();
-    return true;
+    return false;
   }
-  private treePicture(): WebGLTexture {
-    if (this.picture) return this.picture;
-    const t = drawingTexture(this.gl, treeLine());
-    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.REPEAT);
-    return (this.picture = t);
+  private treePicture(): WebGLTexture | null {
+    if (this.asked) return this.picture;
+    this.asked = true;
+    make({ make: 'trees' }).then(
+      ([sheet]) => {
+        const { gl } = this;
+        this.picture = drawingTexture(gl, sheet!);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      },
+      () => setTimeout(() => (this.asked = false), 4000),
+    );
+    return null;
   }
 
   /** The far trees: after the ground, before the plants. */
@@ -166,11 +116,13 @@ export class Outdoors {
     const { gl, trees } = this;
     const leaf = leaves(v.day);
     const picture = this.treePicture();
+    this.shown = picture ? clamp(this.shown + (this.still ? 1 : 0.04)) : 0;
+    if (!picture) return;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     trees.use();
     trees.set({
-      uCam: v.camera, uAt: [v.spot.x, 0, v.spot.z], uRise: v.rise, uNight: v.night, uSnow: v.snow, uSeed: v.seed, uOut: leaf.out, uLeaf: leaf.colour,
+      uCam: v.camera, uAt: [v.spot.x, 0, v.spot.z], uRise: v.rise * ease(0, 1, this.shown), uNight: v.night, uSnow: v.snow, uSeed: v.seed, uOut: leaf.out, uLeaf: leaf.colour,
       uTree: bind(gl, 1, picture), uNoise: bind(gl, 0, this.noise),
     });
     this.square.draw();

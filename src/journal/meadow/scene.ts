@@ -236,7 +236,10 @@ export class Scene {
     this.hush -= dt;
     const alone = Number(held !== null);
     this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
-    if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || this.shelf.get(b.s, b.look) !== null, this.still);
+    // the one in the portrait is drawn before the others are even asked for
+    const first = this.find(held);
+    const rest = !first || first.life > 0 || this.shelf.get(first.s, first.look) !== null;
+    if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || (rest && this.shelf.get(b.s, b.look) !== null), this.still);
     this.insects = this.insects.filter((b) => !(b.leaving && b.life <= 0));
     this.life.step(dt, this.find(held) ?? null, day);
     this.garden.step(dt);
@@ -290,6 +293,7 @@ export class Scene {
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;
+      if (!mine && b.life <= 0) continue; // `step` asks for its drawing
       const art = this.shelf.get(b.s, b.look, mine && this.flat(b));
       const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (mine ? this.life.itself : 1 - this.apart);
       if (!art || alpha <= 0) continue;

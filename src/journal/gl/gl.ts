@@ -1,4 +1,5 @@
 // The little of WebGL2 this page needs, in place of a 600 KB 3D library: programs, textures, a unit square, matrices.
+import type { Sheet } from '../art/easel.ts';
 
 export type Value = number | readonly number[] | Float32Array;
 export interface Program {
@@ -69,18 +70,16 @@ export function bind(gl: WebGL2RenderingContext, slot: number, t: WebGLTexture):
   return slot;
 }
 
-/** A drawing as a texture, with smaller copies for when it is drawn small. `mask`: keep only red and green (a quarter to a half of
- *  the memory). */
-export function drawingTexture(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, mask = false): WebGLTexture {
+/** A drawing as a texture, with smaller copies for when it is drawn small. A canvas is a mask: only its red and green are kept, a quarter
+ *  to a half of the memory. */
+export function drawingTexture(gl: WebGL2RenderingContext, from: Sheet | HTMLCanvasElement): WebGLTexture {
   const t = gl.createTexture();
   bind(gl, 0, t);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !mask);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !mask);
-  if (mask) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, canvas);
-  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  canvas.width = canvas.height = 0; // Safari counts a canvas's memory until it is collected, and allows a phone only so much
+  if ('pixels' in from) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, from.w, from.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, from.pixels);
+  else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, from);
+    from.width = from.height = 0; // Safari counts a canvas's memory until it is collected, and allows a phone only so much
+  }
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

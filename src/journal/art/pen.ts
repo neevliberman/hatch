@@ -79,6 +79,15 @@ export function ell(x: number, y: number, rx: number, ry: number, rotation = 0):
   return path;
 }
 
+/** An empty canvas. A worker's has everything the pen uses of a page's. */
+export function sheetOfPaper(w: number, h: number): HTMLCanvasElement {
+  if (typeof document === 'undefined') return new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
 export class Pen {
   /** What the sheet covers. A pen that draws one thing inside another changes it on the way (hides.ts). */
   box: Box;
@@ -97,10 +106,8 @@ export class Pen {
     this.nib = nib;
     this.random = rng(seed);
     const scale = pixels / Math.max(box.w, box.h);
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = Math.ceil(box.w * scale);
-    this.canvas.height = Math.ceil(box.h * scale);
-    this.ctx = this.canvas.getContext('2d')!;
+    this.canvas = sheetOfPaper(Math.ceil(box.w * scale), Math.ceil(box.h * scale));
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: typeof document === 'undefined' })!;
     this.ctx.setTransform(scale, 0, 0, -scale, -box.x * scale, (box.y + box.h) * scale);
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
