@@ -39,6 +39,8 @@ export class Scene {
   leaves = 1;
   /** does this one stay a drawing in its portrait? Then it needs a fine one. */
   flat: (b: Insect) => boolean = () => true;
+  /** seconds before anyone arrives: an empty meadow first */
+  hush = 0;
   /** the year of the insect in the portrait */
   readonly life: LifeStory;
   /** did the visitor see it here themselves? */
@@ -218,12 +220,23 @@ export class Scene {
     return leaf;
   }
 
+  /** Everyone leaves. */
+  dismiss(): void {
+    for (const b of this.insects) b.leaving = true;
+    this.rows = { fliers: [], crawlers: [] };
+  }
+  /** The plants alone, for a year that runs too fast for the insects to keep changing. */
+  tend(state: State, screen: Screen): void {
+    if (this.open && this.grid) this.garden.tend(state.day, this.open.spot, state.leaf, this.grid, screen);
+  }
+
   find = (s: number | null) => (s === null ? undefined : this.insects.find((b) => b.s === s && !b.leaving));
 
   step(dt: number, day: number, held: number | null): void {
+    this.hush -= dt;
     const alone = Number(held !== null);
     this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
-    for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || this.shelf.get(b.s, b.look) !== null, this.still);
+    if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || this.shelf.get(b.s, b.look) !== null, this.still);
     this.insects = this.insects.filter((b) => !(b.leaving && b.life <= 0));
     this.life.step(dt, this.find(held) ?? null, day);
     this.garden.step(dt);
@@ -240,7 +253,7 @@ export class Scene {
     let best: Insect | null = null;
     let nearest = Infinity;
     for (const b of this.insects) {
-      if (b.leaving) continue;
+      if (b.leaving || b.life <= 0) continue;
       const p = this.onScreen(b.now.x, b.now.y, b.now.z, v);
       const [dx, dy] = [x - p.x, y - p.y];
       const d = Math.hypot(dx, dy);

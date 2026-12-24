@@ -1,5 +1,5 @@
-// What this visitor keeps between visits, in this browser only: the insects they saw themselves, their last meadow, and whether they
-// have lived an insect's year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
+// What this visitor keeps between visits, in this browser only: the insects they saw themselves, their last meadow, the day of their
+// last visit, and whether they have lived an insect's year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
 import { isoOf } from './rules/season.ts';
 import { latOf, lngOf, type Point, xOf, zOf } from './rules/space.ts';
 
@@ -17,7 +17,11 @@ export interface Sighting {
 interface Contents {
   mine: Sighting[];
   home?: [lng: number, lat: number];
+  /** `home` is the page's guess: the visitor has not chosen a place */
+  guess?: 1;
   lived?: 1;
+  /** the last visit, milliseconds; missing until the opening has played once */
+  last?: number;
 }
 type Change = (c: Contents) => Contents;
 export type KeptStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -48,7 +52,9 @@ function understand(text: string | null): Contents {
   const out: Contents = { mine };
   const home: unknown[] = Array.isArray(raw.home) ? raw.home : [];
   if (isPlace(home[0], home[1])) out.home = [coarse(home[0] as number), coarse(home[1] as number)];
+  if (raw.guess && out.home) out.guess = 1;
   if (raw.lived) out.lived = 1;
+  if (typeof raw.last === 'number' && Number.isFinite(raw.last)) out.last = raw.last;
   return out;
 }
 
@@ -124,7 +130,21 @@ export class Kept {
   }
   set home(spot: Point | null) {
     const home: Contents['home'] = spot ? [coarse(lngOf(spot.x)), coarse(latOf(spot.z))] : undefined;
-    this.change((c) => ({ ...c, home }));
+    this.change((c) => ({ ...c, home, ...(String(home) === String(c.home) ? {} : { guess: undefined }) }));
+  }
+  /** Is it the page's guess? */
+  get guessed(): boolean {
+    return this.now.guess === 1;
+  }
+  set guessed(yes: boolean) {
+    if (yes !== this.guessed) this.change((c) => ({ ...c, guess: yes ? 1 : undefined }));
+  }
+
+  /** The visitor is here. Answers how many days they were away, or null on a first visit. */
+  visit(now = Date.now()): number | null {
+    const { last } = this.now;
+    this.change((c) => ({ ...c, last: now }));
+    return last === undefined ? null : Math.max(0, Math.round((now - last) / 864e5));
   }
 
   /** Has the visitor followed an insect through its year? */

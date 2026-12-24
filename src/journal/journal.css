@@ -777,7 +777,7 @@ body.close #say {
   color: var(--soft);
   margin-top: 2px;
 }
-#sheet .how {
+#sheet :is(.how, #again) {
   display: block;
   margin: 18px auto 0;
   min-height: 44px;

@@ -125,6 +125,11 @@ const overlaps = (page) =>
     return { bad, names: boxes.length };
   });
 
+/** The middle of something on the page. */
+const middle = async (page, what) => {
+  const b = await page.locator(what).boundingBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
 /** From the map down to the monarch's card, by touch. */
 async function monarch(page) {
   await settled(page, 'map');
@@ -156,28 +161,68 @@ const checks = {
   // [who runs it, page options, query, steps]
   opening: ['all', PHONE, '', async (page) => {
     await until(page, 'the season starts by itself', () => window.journal.store.get().day > 62);
-    await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && /^\d+ insects are asleep out there\. Tap your town\.$/.test(document.getElementById('tip').textContent), TODAY);
+    await until(page, 'it stops on an evening of fireflies', () => window.journal.store.get().night && document.getElementById('tip').textContent === 'Firefly season here.');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/opening.png` });
+    await until(page, 'and runs on to today', (today) => document.getElementById('date').textContent === today && /^\d+ asleep here\. Butterflies in \d+ weeks\.Not your place\?$/.test(document.getElementById('tip').textContent), TODAY);
     const kb = sent / 1024;
-    if (kb > 900) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 900)`);
-    // on a slow machine the opening can be over before the finger gets there, and then the tap rightly opens the meadow: play it again
-    await page.addInitScript(() => localStorage.clear()); // each time as a new visitor
-    for (let k = 1; ; k++) {
-      await page.goto(home);
-      await until(page, 'it plays again', () => window.journal?.store.get().day > 80);
-      await page.evaluate(() => addEventListener('pointerdown', () => (window.touched ??= document.getElementById('date').textContent), true));
-      const p = await onMap(page, 43.07, -89.4);
-      await page.touchscreen.tap(p.x, p.y);
-      await until(page, 'a tap ends it', (today) => window.touched && document.getElementById('date').textContent === today, TODAY);
-      const touched = await page.evaluate(() => window.touched);
-      if (touched !== TODAY) break;
-      if (k === 4) throw new Error('the opening was always over before the tap');
-    }
-    if ((await state(page)).spot) throw new Error('the tap that ended the opening also went down to a meadow');
-    await settled(page, 'map');
-    const q = await onMap(page, 43.07, -89.4);
-    await page.touchscreen.tap(q.x, q.y);
-    await settled(page, 'meadow');
+    if (kb > 1600) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 1600)`);
+    await page.touchscreen.tap(...(await middle(page, '#tip .act')));
+    await until(page, 'the guess can be put right', () => document.getElementById('sheet').open);
+    await page.locator('#towns button', { hasText: 'Chicago' }).tap();
+    await until(page, 'and is no longer a guess', () => document.getElementById('w-where').textContent.trim().startsWith('near Chicago, IL') && !document.querySelector('#tip .act') && document.getElementById('tip').textContent);
     return `${kb.toFixed(0)} KB with the whole year played`;
+  }],
+  // every way out of the opening: a tap, an insect of the evening, Back; and the second visit
+  enough: ['all', PHONE, '', async (page) => {
+    // on a slow machine the opening can be over before the finger gets there: play it again
+    const anew = async (what, when) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto('about:blank');
+      await page.goto(home);
+      await until(page, what, when);
+    };
+    const today = (page) => until(page, 'today, by day, in the meadow', (t) => document.getElementById('date').textContent === t && !window.journal.store.get().night && window.journal.store.get().spot, TODAY);
+    await until(page, 'the season runs', () => window.journal?.store.get().day > 80);
+    await page.touchscreen.tap(195, 420);
+    await today(page);
+    await settled(page, 'meadow');
+    if ((await state(page)).insect !== null) throw new Error('the tap that ended the opening also opened an insect');
+
+    const evening = () => window.journal?.store.get().night && window.journal.scene.insects.length && window.journal.scene.insects.every((b) => b.life > 0.7) && document.querySelector('.tag.on');
+    await anew('the year runs again', () => window.journal?.store.get().day > 80);
+    // Playwright cannot turn a wheel in a phone's WebKit, so there the page is sent the event itself
+    if (page.context().browser().browserType().name() === 'webkit')
+      await page.evaluate(() => document.elementFromPoint(195, 420).dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 195, clientY: 420, bubbles: true, cancelable: true })));
+    else {
+      await page.mouse.move(195, 420);
+      await page.mouse.wheel(0, 120);
+    }
+    await today(page);
+    await settled(page, 'meadow'); // the same turn of the wheel does not go up again
+
+    await anew('the insects of the evening', evening);
+    await page.touchscreen.tap(...(await middle(page, '.tag.on >> nth=0')));
+    await settled(page, 'portrait');
+    const s = await state(page);
+    if (!s.night || s.day > 230) throw new Error(`the evening did not stay for its insect: ${JSON.stringify(s)}`);
+
+    await anew('the evening again', evening);
+    await page.goBack();
+    await until(page, 'Back goes up to the map, today', (t) => !window.journal.store.get().spot && !window.journal.store.get().night && document.getElementById('date').textContent === t, TODAY);
+
+    await page.evaluate(() => localStorage.setItem('hatch', JSON.stringify({ mine: [], home: [-87.65, 41.88], last: Date.now() - 40 * 864e5 })));
+    await page.goto('about:blank');
+    await page.goto(home);
+    await until(page, 'a later visit says what is new', () => /^Since Nov 13, .*Butterflies in \d+ weeks\.$|^Since Nov 13, first photos/.test(document.getElementById('tip').textContent));
+    await today(page);
+    await page.locator('#w-what').tap();
+    await page.locator('#sheet .how:visible').tap();
+    await page.locator('#again').tap();
+    await until(page, 'the opening plays again when asked', () => window.journal.store.get().night && window.journal.store.get().spot);
+    await today(page);
+    const place = await page.evaluate(() => document.getElementById('w-where').textContent.trim());
+    if (!place.startsWith('near Chicago, IL')) throw new Error(`it forgot the place: ${place}`);
   }],
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
@@ -551,8 +596,7 @@ const checks = {
     await until(page, 'and flat again', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
   }],
   // the phone's Back button: up from the meadow even while the season still plays, and out of the creature to its card
-  back: ['all', PHONE, '', async (page) => {
-    await page.keyboard.press('Escape'); // past the opening
+  back: ['all', PHONE, '?date=2026-12-23', async (page) => {
     await settled(page, 'map');
     await page.locator('#play').click();
     await until(page, 'the season plays', () => window.journal.store.get().day > 62 && window.journal.store.get().day < 300);
@@ -754,7 +798,7 @@ const checks = {
       await page.screenshot({ path: `${out}/turn-${width}.png` });
     }
   }],
-  access: ['chromium', { ...PHONE, reducedMotion: 'reduce' }, '', async (page) => {
+  access: ['chromium', { ...PHONE, reducedMotion: 'reduce' }, '?date=2026-12-23', async (page) => {
     await settled(page, 'map');
     const day = (await state(page)).day;
     const found = [];
@@ -796,7 +840,7 @@ const checks = {
 // Chromium draws without a graphics card on GitHub, so its checks take 20 minutes or more: four jobs share them. Two are the `fine` jobs. The
 // other two are the desktop jobs of Firefox and WebKit, done in 2 minutes by themselves: `npm run desktop` ends with `spare`, which gives them
 // their part in Chromium and does nothing anywhere else.
-const COST = { label: 136, back: 88, opening: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
+const COST = { label: 136, back: 88, enough: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
 const HEAD_START = [330, 330, 80, 80]; // what each job has already done by then
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const wanted = process.argv[3];

@@ -7,7 +7,8 @@ import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
 import { bestDay, flies, group, isOut, lineup, odds, oneIn, shareOf } from './meadow.ts';
-import { between, busyness, dateOf, dayFromIso, dayOf, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
+import { leanIn, news, runOn, townOf } from './opening.ts';
+import { between, busyness, COLD, dateOf, dayFromIso, dayOf, FIRST_DAY, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
 import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
 
@@ -184,4 +185,25 @@ test('a link reopens the same page', () => {
   const night = { ...base, night: true, evening: EVENINGS[1]!.id };
   assert.deepEqual({ ...base, ...fromLink(toLink(night, 2026, slugs), slugs) }, night);
   assert.equal(fromLink(`?evening=${night.evening}`, slugs).night, true, 'an evening is always at night');
+});
+
+test('the opening ends where it should, for a first and a later visit', () => {
+  const plan = { back: false, at: { x: 0, z: 0 }, guessed: true, best: 188, fire: true, from: 357 };
+  assert.deepEqual([leanIn(0, plan).day, leanIn(0, plan).drawn], [FIRST_DAY, 0]);
+  const end = leanIn(4.8, plan);
+  assert.ok(end.done && end.dusk && end.drawn === 1 && end.day === 188);
+  assert.equal(leanIn(1, { ...plan, back: true }).day, 357);
+  assert.deepEqual(runOn(3.1, 188, 357), { day: 357, done: true });
+  assert.equal(townOf('America/Indiana/Knox'), 'Indianapolis, IN');
+  assert.equal(townOf('Europe/Paris'), 'Madison, WI');
+  for (const zone of ['America/Detroit', 'America/New_York', 'America/Chicago', 'UTC', 'America/Indiana/Knox']) assert.ok(TOWNS.some(([name]) => name === townOf(zone)), zone);
+});
+
+test('what is new since the last visit', () => {
+  const o = { names: ['A', 'B', 'C'], seen: [[100, 210], [205], [208]], from: 200, today: 212, cold: COLD, year: 2026, spring: 'Butterflies in 9 weeks.' };
+  assert.equal(news(o), 'Since Jul 19, first photos of the year near here: C and B.');
+  assert.equal(news({ ...o, seen: [[100, 210], [], []] }), 'Since Jul 19: 1 new photo near here.');
+  assert.equal(news({ ...o, seen: [[100], [], []] }), '');
+  assert.equal(news({ ...o, seen: [], from: 330, today: 350 }), 'Since Nov 26, everything here has gone to sleep. Butterflies in 9 weeks.');
+  assert.equal(news({ ...o, seen: [], from: 345, today: 350 }), '5 days closer to spring. Butterflies in 9 weeks.');
 });
