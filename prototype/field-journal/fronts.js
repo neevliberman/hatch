@@ -88,44 +88,44 @@ const Fronts = {
       const runs = this.line(o, d).map((l) => l.map(at)), past = d < day; g.globalAlpha = now ? 1 : past || !on ? .9 : .55; g.setLineDash([]);
       for (const l of runs) { const path = () => { g.beginPath(); l.forEach((p, k) => (k ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }; if (now) { g.strokeStyle = halo; g.lineWidth = 7; g.globalAlpha = .7; path(); g.globalAlpha = 1; } g.setLineDash(now ? [] : [9, 7]); g.strokeStyle = now ? gold : pale; g.lineWidth = now ? 3.6 : 1.7; path(); g.setLineDash([]); }
       // its date sits on the line where nothing else is written; it stays where it was while that still works
-      const long = runs.flat().filter((p, k, a) => p[0] > 40 && p[0] < W - 40 && p[1] > 120 && p[1] < foot.y - 24 && !(k % Math.ceil(a.length / 60))), cost = (p) => towns.reduce((v, [x, y, w]) => v + (p[0] > x - 44 && p[0] < x + w + 40 && Math.abs(p[1] - y) < 26 ? 9 : 0), 0) + names.reduce((v, n) => v + (Math.hypot((n.x - p[0]) / 1.5, n.y - p[1]) < 42 ? 7 : 0), 0) + Math.abs(p[0] - W * (now ? .5 : .32)) / W; let best = null, bc = 1e9; const id = now ? 'now' : d, was = this.spot.get(id);
+      const long = runs.flat().filter((p, k, a) => p[0] > 40 && p[0] < W - 40 && p[1] > 40 && !(p[1] < 70 && p[0] > W - 130) && p[1] < foot.y - 24 && !(k % Math.ceil(a.length / 60))), cost = (p) => towns.reduce((v, [x, y, w]) => v + (p[0] > x - 44 && p[0] < x + w + 40 && Math.abs(p[1] - y) < 26 ? 9 : 0), 0) + names.reduce((v, n) => v + (Math.hypot((n.x - p[0]) / 1.5, n.y - p[1]) < 42 ? 7 : 0), 0) + Math.abs(p[0] - W * (now ? .5 : .32)) / W; let best = null, bc = 1e9; const id = now ? 'now' : d, was = this.spot.get(id);
       for (const p of long) { const v = cost(p) + (was ? Math.min(1.2, Math.hypot(p[0] - was[0], p[1] - was[1]) / 60) : 0); if (v < bc) { bc = v; best = p; } } if (best && bc < 7) { this.spot.set(id, best); names.push({ x: best[0], y: best[1], now, text: now ? (nowish() ? (dark1 ? 'tonight' : 'today') : dateOf(day)) : dateOf(d), alpha: now || past || !on ? 1 : .8 }); }
     }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 21px Caveat, cursive'; for (const n of names) { g.globalAlpha = 1; g.strokeStyle = halo; g.lineWidth = 7; g.strokeText(n.text, n.x, n.y); g.globalAlpha = n.alpha; g.fillStyle = n.now ? (dark1 ? gold : '#9a6206') : pale; g.fillText(n.text, n.x, n.y); } g.globalAlpha = 1;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 19px "Instrument Serif", Georgia, serif'; for (const n of names) { g.globalAlpha = 1; g.strokeStyle = halo; g.lineWidth = 7; g.strokeText(n.text, n.x, n.y); g.globalAlpha = n.alpha; g.fillStyle = n.now ? (dark1 ? gold : '#9a6206') : pale; g.fillText(n.text, n.x, n.y); } g.globalAlpha = 1;
     this.had = this.boxes = names.map((n) => [n.x - 30, n.y]);
   },
   run(s) { const o = this.of(s); arrive(); stop(); nightTo = who(s).n; day = Math.max(D0, o.lo - 5); dirty = true; play(Math.min(COLD - 2, o.hi + 6), (o.hi - o.lo + 11) / 7); },
   /** The note at the foot: [words, button, what it does]. */
   note(s) {
-    const o = this.of(s); if (o.lo === undefined || !o.moves && o.hi - o.lo > 7) return null; const at = kept.home && this.reach(s, X(kept.home[0]), Z(kept.home[1])), near1 = at ? ` Near you ${day < at - 1 ? '' : 'since '}about ${dateOf(at)}.` : '', plain = o.hi - o.lo <= 7, run = () => this.run(s);
-    if (day > o.lo - .5 && day < o.hi + .5) return [plain ? `Arriving everywhere this week.${near1}` : `It has reached the gold line.${near1}`, at && s !== GUEST ? 'Your place' : '', () => dive(X(kept.home[0]), Z(kept.home[1]))];
-    if (day < o.lo || day >= COLD) return [`${day >= COLD ? 'Back' : 'First ones'} around ${dateOf(o.lo)}${o.from ? `, from the ${o.from}` : ''}.${at && !plain ? ` Near you about ${dateOf(at)}.` : ''}`, 'Watch it arrive', run];
+    const o = this.of(s); if (o.lo === undefined || !o.moves && o.hi - o.lo > 7) return null; const at = kept.home && this.reach(s, X(kept.home[0]), Z(kept.home[1])), near1 = at ? ` Your area: ${dateOf(at)}.` : '', plain = o.hi - o.lo <= 7, run = () => this.run(s);
+    if (day > o.lo - .5 && day < o.hi + .5) return [plain ? `Arriving everywhere this week.${near1}` : `Arriving at the gold line.${near1}`, at && s !== GUEST ? 'Your area' : '', () => dive(X(kept.home[0]), Z(kept.home[1]))];
+    if (day < o.lo || day >= COLD) return [`Arrives from ${dateOf(o.lo)}${o.from ? `, from the ${o.from}` : ''}.${at && !plain ? ` Your area: ${dateOf(at)}.` : ''}`, 'Play', run];
     return null;
   },
 };
 
 /** "How sure?": what the map learned from, how it did when tested, and how this year went. */
 async function howSure(s) {
-  await All.open(); const r = All.row(s), name = who(s).name, [, , , , , hide, n, rec, spread, seen1, trend] = r, box = $('proof').lastElementChild, num = (v) => v.toLocaleString('en-US'); $('proof').firstElementChild.textContent = `How sure? ${name}`; box.replaceChildren();
-  const say1 = (b, t) => { const p = document.createElement('p'), k = document.createElement('b'); k.textContent = b; p.append(k, ' ' + t); box.append(p); }, went = { 1: 'better than a plain calendar', 0: 'about as well as a plain calendar', '-1': 'worse than a plain calendar' };
-  if (Live.key[CAST[s]?.i]) await Live.sure(s, box, say1); const w = Fronts.of(s); if (w.moves && !Live.part(s)) say1('The lines', 'show where the first 1 in 20 should be out. Checked against past photos of 180 insects, they are typically 5 days off.');
-  say1('Learned from', `${num(n)} photos of it, 2015 to 2025, and how warm each spring was.`);
-  if (rec && rec[0] !== null) say1('Tested on 2026,', `a year it had not seen: ${went[rec[0]]} (${num(rec[1])} photos).`); if (rec && rec[2] !== null) say1('Tested on Wisconsin and Minnesota,', `states it had not seen: ${went[rec[2]]} (${num(rec[3])} photos).`); if (!rec || rec[0] === null && rec[2] === null) say1('Not tested:', 'too few photos to score it fairly.');
-  if (spread) say1('From year to year,', `its best days move by about ${spread} ${spread > 1 ? 'days' : 'day'} either way.`);
-  if (seen1) { const [got, want, ratio, days] = seen1, a = days ? `${Math.abs(days)} days ${days > 0 ? 'early' : 'late'}` : '', b = ratio ? `${num(got)} photos where about ${num(Math.round(want))} were expected` : ''; if (want >= 20) say1('This year, to late October,', a || b ? `${[a && `it came about ${a}`, b].filter(Boolean).join(', with ')}.` : 'it came about when, and as often as, expected.'); }
-  if (trend) { const [, v, lo, hi] = trend; say1('Over the years,', `Ohio’s volunteers counted ${hi < 0 ? `about ${-v}% fewer each year` : lo > 0 ? `about ${v}% more each year` : 'no clear change'}, 1996 to 2016 (Wepprich and others, 2019).`); }
-  if (hide) say1('At risk:', 'its photos are left off the map to protect it.'); if (s === GUEST) { const p = document.createElement('p'), a = document.createElement('a'); a.href = `https://www.inaturalist.org/taxa/${r[12]}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Photos on iNaturalist'; p.append(a); box.append(p); }
+  await All.open(); const r = All.row(s), name = who(s).name, [, , , , , hide, n, rec, spread, seen1, trend] = r, box = $('proof').lastElementChild, num = (v) => v.toLocaleString('en-US'); $('proof').firstElementChild.textContent = `Accuracy: ${name}`; box.replaceChildren();
+  const say1 = (b, t) => { const p = document.createElement('p'), k = document.createElement('b'); k.textContent = b; p.append(k, ' ' + t); box.append(p); }, went = { 1: 'better than using average dates', 0: 'about the same as using average dates', '-1': 'worse than using average dates' };
+  if (Live.key[CAST[s]?.i]) await Live.sure(s, box, say1); const w = Fronts.of(s); if (w.moves && !Live.part(s)) say1('Arrival lines:', 'the date the first 1 in 20 are out. Typically 5 days off, checked on 180 insects.');
+  say1('Based on:', `${num(n)} photos, 2015 to 2025, and each spring’s temperatures.`);
+  if (rec && rec[0] !== null) say1('Tested on 2026:', `${went[rec[0]]} (${num(rec[1])} photos).`); if (rec && rec[2] !== null) say1('Tested on Wisconsin and Minnesota:', `${went[rec[2]]} (${num(rec[3])} photos).`); if (!rec || rec[0] === null && rec[2] === null) say1('Not tested:', 'too few photos.');
+  if (spread) say1('Year to year:', `the peak shifts by about ${spread} ${spread > 1 ? 'days' : 'day'}.`);
+  if (seen1) { const [got, want, ratio, days] = seen1, a = days ? `${Math.abs(days)} days ${days > 0 ? 'early' : 'late'}` : '', b = ratio ? `${num(got)} photos, about ${num(Math.round(want))} expected` : ''; if (want >= 20) say1('2026, to late October:', a || b ? `${[a, b].filter(Boolean).join(', ')}.` : 'as expected.'); }
+  if (trend) { const [, v, lo, hi] = trend; say1('Ohio trend, 1996 to 2016:', `${hi < 0 ? `down about ${-v}% a year` : lo > 0 ? `up about ${v}% a year` : 'no clear change'} (Wepprich et al., 2019).`); }
+  if (hide) say1('At risk:', 'photo locations are hidden.'); if (s === GUEST) { const p = document.createElement('p'), a = document.createElement('a'); a.href = `https://www.inaturalist.org/taxa/${r[12]}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Photos on iNaturalist'; p.append(a); box.append(p); }
   wide('proof');
 }
 /** An insect without a drawing, by name: its map, its lines, its photos. */
 async function visit(i) {
-  const b = $('mine-l'); b.setAttribute('aria-busy', 'true'); try { await All.bring(i); } catch { b.removeAttribute('aria-busy'); say('That map could not load. Try again.'); return; } b.removeAttribute('aria-busy');
+  const b = $('mine-l'); b.setAttribute('aria-busy', 'true'); try { await All.bring(i); } catch { b.removeAttribute('aria-busy'); say('Could not load. Try again.'); return; } b.removeAttribute('aria-busy');
   arrive(); $('sheet').hidden = true; if (Rare.open) Rare.shut?.(); if (Rto < 1) R = Math.max(R, .9); followed = -1; dirty = true; follow(GUEST);
 }
 /** Names that match, for insects that have no drawing. */
 function others(q) {
   const box = $('all-l'); box.replaceChildren(); $('all-n').hidden = !!q; if (!All.rest) { $('all-n').textContent = ''; All.open().then(() => !$('mine').hidden && openWhat(), () => {}); return 0; }
-  $('all-n').textContent = `${All.rest.length.toLocaleString('en-US')} more insects have a map but no drawing yet. Type a name.`; if (q.length < 2) return 0;
+  $('all-n').textContent = `${All.rest.length.toLocaleString('en-US')} more have a map but no drawing. Search by name.`; if (q.length < 2) return 0;
   const risk = new Set((Rare.list || []).map((o) => o.latin)), hit = All.rest.filter((r) => !risk.has(r[2]) && `${r[1]} ${r[2]} ${r[3]}`.toLowerCase().includes(q)).sort((a, b) => b[1].toLowerCase().startsWith(q) - a[1].toLowerCase().startsWith(q) || b[6] - a[6]);
-  for (const r of hit.slice(0, 40)) { const b = document.createElement('button'), k = document.createElement('small'); b.className = 'big'; k.textContent = `${r[3][0].toUpperCase() + r[3].slice(1)}, map only`; b.append(r[1], k); b.onclick = () => visit(r[0]); box.append(b); } if (hit.length > 40) { const p = document.createElement('p'); p.textContent = `And ${hit.length - 40} more. Type more of the name.`; box.append(p); } return hit.length;
+  for (const r of hit.slice(0, 40)) { const b = document.createElement('button'), k = document.createElement('small'); b.className = 'big'; k.textContent = `${r[3][0].toUpperCase() + r[3].slice(1)}, map only`; b.append(r[1], k); b.onclick = () => visit(r[0]); box.append(b); } if (hit.length > 40) { const p = document.createElement('p'); p.textContent = `${hit.length - 40} more matches.`; box.append(p); } return hit.length;
 }

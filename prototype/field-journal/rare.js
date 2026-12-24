@@ -25,10 +25,10 @@ const Rare = {
   months() { if (Plan.can()) return Plan.can().peak; const m = Rare.open.months, n = m.map((k) => MONTHS[k - 1]); return m.length === 1 ? n[0] : m.every((k, i) => !i || k === m[i - 1] + 1) ? `${n[0]} to ${n.at(-1)}` : `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`; },
   note() {
     const s = Rare.open, n = s.areas.length, a = s.areas[Rare.at];
-    if (Rare.how) return 'Each circle is about 30 miles wide. Darker ranks higher. When tested, about 1 in 10 already had a museum or agency record. The rest are unknown, not empty.';
-    const L = a && Plan.logs(Rare.at).at(-1); if (L) return `You looked on ${dateOf(L.day)}: ${L.found ? 'signs of it. Someone else should see them too.' : 'nothing, in ' + (L.n < 50 ? 'a few' : L.n < 200 ? 'about 50' : '200') + ' plants.'}`;
-    if (a) return `${Rare.town(a[0], a[1]).replace(/^n/, 'N')}. ${a[2] ? `Last on record here in ${a[2]}, but not on iNaturalist.` : 'Not on iNaturalist here yet.'}`;
-    return `At risk. ${n > 1 ? `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n]} areas` : 'One area'} worth a look, ${Rare.months()}.`;
+    if (Rare.how) return 'Each circle is about 30 miles wide. Darker means more likely. In tests, about 1 in 10 circles already had a museum or agency record.';
+    const L = a && Plan.logs(Rare.at).at(-1); if (L) return `${dateOf(L.day)}: you checked ${L.n < 50 ? 'a few' : L.n < 200 ? 'about 50' : '200'} plants and found ${L.found ? 'signs' : 'nothing'}.`;
+    if (a) return `${Rare.town(a[0], a[1]).replace(/^n/, 'N')}. ${a[2] ? `Last record: ${a[2]}.` : 'No record yet.'}`;
+    return `At risk. ${n} area${n > 1 ? 's' : ''} to search, ${Rare.months()}.`;
   },
   /** One frame: the circles keep to their true size on the ground. The nearest one takes a tap, so small ones are still easy to hit. */
   step(dive) {

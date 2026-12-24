@@ -3,7 +3,7 @@
 // line and the arrow go on meaning what they always mean (what, where, when), with the line now one evening long.
 const NIGHTS = [
   { id: 'karx-2014-07-20', at: [-91.25, 43.72], near: 'La Crosse, WI', date: 'Jul 20, 2014', say: 'Mayflies rising off the Mississippi.', site: 'La Crosse', down: 'the upper Mississippi, down 52% from 2012 to 2019' },
-  { id: 'kdvn-2012-06-23', at: [-90.35, 41.70], near: 'Davenport, IA', date: 'Jun 23, 2012', say: 'A cloud along the river fits mayflies. The rest may be storms.', site: 'Davenport', down: 'the upper Mississippi, down 52% from 2012 to 2019' },
+  { id: 'kdvn-2012-06-23', at: [-90.35, 41.70], near: 'Davenport, IA', date: 'Jun 23, 2012', say: 'Mayflies along the river. Some of this may be storms.', site: 'Davenport', down: 'the upper Mississippi, down 52% from 2012 to 2019' },
   { id: 'kcle-2019-06-26', at: [-82.94, 41.51], near: 'Port Clinton, OH', date: 'Jun 26, 2019', say: 'Mayflies rising off Lake Erie.', site: 'Cleveland', down: 'western Lake Erie, down 84% from 2015 to 2019' },
 ];
 const Nights = {

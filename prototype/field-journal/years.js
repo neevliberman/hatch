@@ -40,7 +40,7 @@ const Years = {
   async show() {
     wide('when-s'); const box = $('when-l'); box.replaceChildren(); $('when-p').textContent = ''; try { await this.open(); } catch { $('when-p').textContent = 'No signal. Try again.'; return; } if ($('when-s').hidden) return;
     const v = this.waves(), n = v && Live.when(v.s), l = v ? [...(n ? [[NEXT, n.d]] : []), ...v.on] : this.list().map((y) => [y, y === THIS ? 0 : -this.w.years[y].spring]), d = l.map((o) => o[1]), a = Math.min(...d), b = Math.max(...d), mid = [...d].sort((p, q) => p - q)[d.length >> 1];
-    $('when-p').textContent = v ? `When ${who(v.s).name}’s first wave reached ${v.here ? (meadow && Rto < 1 ? 'here' : 'your place') : 'the middle of the Midwest'}, worked out from each spring’s warmth.` : 'How early or late each spring’s warmth came.';
+    $('when-p').textContent = v ? `Estimated arrival ${v.here ? (meadow && Rto < 1 ? 'here' : 'in your area') : 'in the central Midwest'}, from each spring’s temperatures.` : 'How early or late spring was.';
     $('when-n').replaceChildren(Live.row()); box.replaceChildren(...l.map(([y, t]) => {
       const e = document.createElement('button'), n = document.createElement('span'), w = document.createElement('i'), m = document.createElement('b'), k = Math.round(t); e.className = y === YEAR ? 'on' : ''; if (y === YEAR) e.setAttribute('aria-current', 'true'); n.textContent = y; m.textContent = v ? dateOf(t) : !k ? (y === THIS ? 'this year' : 'the same') : `${Math.abs(k)} day${Math.abs(k) > 1 ? 's' : ''} ${k > 0 ? 'later' : 'earlier'}`;
       const f = (t - a) / Math.max(1, b - a); w.style.setProperty('--x', f.toFixed(3)); w.style.setProperty('--m', ((mid - a) / Math.max(1, b - a)).toFixed(3)); w.className = f > .55 ? 'r' : ''; w.append(m); e.append(n, w); e.onclick = () => this.pick(y); return e;
@@ -48,8 +48,8 @@ const Years = {
   },
   /** The one thing to say about the year on show. */
   note() {
-    if (YEAR === THIS) return ''; if (Live.on) return Live.note(followed); const s = followed, w = this.waves(), say1 = (n, a) => (n ? `${Math.abs(n)} day${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'later' : 'earlier'} than ${a}` : `the same day as ${a}`);
-    if (w) { const t = new Map(w.on), k = Math.round(t.get(YEAR)) - Math.round(t.get(THIS)); return `In ${YEAR} it reached ${w.here ? 'your place' : 'the middle of the Midwest'} around ${dateOf(t.get(YEAR))}, ${say1(k, 'this year')}.`; }
-    if (s === GUEST) return `What was expected in ${YEAR}. Its photos are kept for this year only.`; if (s >= 0) return ''; const n = -this.w.years[YEAR].spring; return `Spring ${YEAR} came ${n ? `about ${say1(n, THIS)}` : `when ${THIS}’s did`}.${YEAR < 2020 ? ' Fewer people took photos then.' : ''}`;
+    if (YEAR === THIS) return ''; if (Live.on) return Live.note(followed); const s = followed, w = this.waves(), say1 = (n, a) => (n ? `${Math.abs(n)} day${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'later' : 'earlier'} than ${a}` : `same as ${a}`);
+    if (w) { const t = new Map(w.on), k = Math.round(t.get(YEAR)) - Math.round(t.get(THIS)); return `Arrived ${w.here ? 'in your area' : 'in the central Midwest'} around ${dateOf(t.get(YEAR))}, ${say1(k, 'this year')}.`; }
+    if (s === GUEST) return `Expected in ${YEAR}. No photos for this year.`; if (s >= 0) return ''; const n = -this.w.years[YEAR].spring; return `Spring was ${n ? say1(n, THIS) : `about the same as ${THIS}`}.`;
   },
 };

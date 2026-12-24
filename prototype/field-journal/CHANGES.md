@@ -1,6 +1,21 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 19:50 UTC: a plate and its caption, plain words, one way of drawing (PREVIEW ONLY until Neev has reacted)
+Neev: "All the text is very obviously ai, and the way it floats there seems pretty poor from a UI perspective", and "Some of these designs are outside the stylistic preference we decided on, for like winter insect images, cocoons".
+
+**Where text goes.** The drawing has the screen to itself, and everything written or tapped is printed on the paper under it, like the caption of a plate.
+- `#dock` is that paper: solid, with an inked upper edge. In order: what (h1) and where on the left, date, Today and play on the right; the key, the pages and "Accuracy"; one fact and at most two buttons; the season line. From 700 px wide it is one row.
+- Over the drawing: only the names beside things, and three icons (back, sound, sun). Nothing written moves: `ride()` is gone and `say()` takes the fact's place for a moment. Photo counts under names are gone. A first-ever insect has a small rust ring instead of a sentence.
+- `foot.y` is the caption's top edge; the map, the meadow's rows, the beds and the open insect all fit above it (`dockRoom()`, `grid()`, `Beds.clear`). `Beds.names()` leaves out a name that would run into another.
+- One typeface, Instrument Serif. Caveat is gone. Four sizes: 28, 21, 19, 16 px. One solid button per screen.
+
+**Words.** Plain facts, no similes, no sayings, no "you" where it is not needed. All 148 winter lines are at most 62 characters and the 185 life-story lines at most 66 (`winter.js`, `life.js`). Take the strings from these files as they are. The live site has the old ones.
+
+**Drawings.** All 210 eggs, young, pupae, cocoons and sleepers, the winter scene and the prairie dock are redrawn; no photo textures are left. Places are drawn by the page's own pens, animals are cut from open photos and reduced to four flat washes under pen lines (`draw/ink/`, see draw/README.md). File names, boxes and `young.json` keep their form, so it is a swap of files. The live site still shows the old ones.
+
+**Correction** to the entry of 10:30 below: the tree, the star list and "Flies with" are not dropped. Neev wants them rethought and joined to the map; sketches first.
+
 ## 24 December, 11:30 UTC: the nightly 2027 forecast on the one map (PREVIEW ONLY until Neev has seen it)
 **Needed on the live site by 2 March 2027**: until then only forecast.html reads `live/latest.json`.
 - `live.js` (new). In the live season an insect with a nightly forecast (Luna Moth, Big Dipper Firefly, Japanese Beetle) takes its lines from the file and not from the Atlas: `Fronts.of` reads `median[cell][0]`, the day its first 1 in 20 are out, which is what the lines already meant.

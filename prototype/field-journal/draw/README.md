@@ -32,3 +32,11 @@ Like the insects, but from open photos of living ones on iNaturalist, set in a d
 
 ## The winter scene (draw/young/, for beds.js)
 Run from a folder that holds `big/` and `cut/`: `beds.py out 0 1` cuts every winter bed free of its slab, `section.py out` draws the scene and says where the places to sleep are, `atlas.py beds section ../../beds` puts them on one sheet. Copy the pictures of the first two into `beds/` as well.
+
+## The second hand: draw/ink/ (24 December, replaces the looks of the two sections above)
+The choice of photos, the cut-outs (`cut/`) and `scenes.py` are still used; places and engraving are new. The scripts expect to lie in `/tmp/ink`, `pen2.py` and draw/young/ in `/tmp/young`.
+1. `bash all.sh`: `compose.py plan` lists the places needed, `run.js` draws them in a browser with the app's own pens (`grounds.js`, `lib.js`), `compose.py draw` lays the animals on them. About 6 minutes for all.
+2. `pen2.py ink()` turns a cut-out into a drawing: the photo's light is taken out, `washes()` leaves four flat steps of tone, never too dark for the pen, then hatching along the form and a bold outline. Blue casts are held back, because pale grubs and grey nymphs turned blue. Exceptions for single animals: `LOOK` in `sprites.py`.
+3. `bash sv.sh` draws the winter scene (`scene.js`, `section.js`), `plant_run.js` then `plant.py` the prairie dock.
+4. `bash install.sh` puts everything into the app and makes the packs.
+

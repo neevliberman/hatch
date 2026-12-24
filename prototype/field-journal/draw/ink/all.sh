@@ -1,0 +1,1 @@
+cd /tmp/ink; export NODE_PATH=$(npm root -g); PY=/tmp/art/bin/python; $PY compose.py plan $PWD/rq.json; $PY compose.py bedplan $PWD/rb.json; node run.js rq.json gr; node run.js rb.json gr; for m in draw beddraw; do o=out; [ $m = beddraw ] && o=outb; for i in 0 1 2 3; do $PY compose.py $m $PWD/gr $PWD/$o $i 4 & done; wait; done; echo ok

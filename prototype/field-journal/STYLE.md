@@ -3,7 +3,13 @@
 **Grammar.** Pencil = expected here today. Ink + colour = photographed within 25 mi (40 km), past 3 weeks. Nothing else means anything, so nothing else gets a legend.
 
 **Kit** (`insects.js`): `Pen` draws wash first, then line (ink vs pencil; `nib` = weight), then hairs. `drawInsect(sp, ink)` returns `{body, wing}` canvases: head up, body axis on x = 0, units where the fly's wing reach is about 1. `species.js` holds one short recipe per species. `sheet.html` shows all (add `?pencil`, `?from=72`).
-Colours: paper #fbf6ea, ink #29262c, soft ink #5b565c, night #28304f. Type: Caveat for the hand, Instrument Serif for names. Pencil lines are hatched on one diagonal and slightly doubled; ink lines are heavier at the leading edge of a wing.
+Colours: paper #fbf6ea, ink #29262c, soft ink #5b565c, night #28304f. Type: Instrument Serif only, at 28, 21, 19 and 16 px. Pencil lines are hatched on one diagonal and slightly doubled; ink lines are heavier at the leading edge of a wing.
+
+**Layout.** A plate and its caption: the drawing fills the screen, all text and buttons are on the paper under it. Over the drawing only names and three icons.
+
+**Words.** Plain facts, short, no similes. If the drawing says it, don't write it.
+
+**One hand.** Everything that lives or grows is drawn the same way: a few flat washes, hatching that follows the form, a bold ink outline. No photo textures, soft shadows or blurred edges.
 
 **The join.** `closeR()` in `app.js` sets how near the camera goes to one insect (tap, or pinch past the meadow). Flat art holds up at that size; closer than that is Exo's. Proposal:
 1. Exo takes over on a further pinch (or a tap on the close-up), from the same pose: seen from above, head up, same screen size, same day, place and light.
