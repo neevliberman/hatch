@@ -306,7 +306,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   if (hover) on(canvas, 'pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.map.size) drop() });
   on(canvas, 'pointerdown', e => {
     try { canvas.setPointerCapture(e.pointerId) } catch { } ptr.map.set(e.pointerId, xy(e)); feel(e); S.idle = 0; S.goal = null; glideV = [0, 0]; canvas.classList.add('held');
-    if (ptr.map.size === 1) { ptr.moved = 0; ptr.turning = S.Z < 2.4; clearTimeout(ptr.timer); const p = xy(e); if (S.Z < 1.1) ptr.timer = setTimeout(() => { if (ptr.map.size === 1 && ptr.moved < 9 && S.life > .6) { drop(); ptr.call = [...ptr.map.values()][0]; ptr.turning = false; S.spin = [0, 0, 0] } }, 330) }
+    if (ptr.map.size === 1) { ptr.moved = 0; ptr.turning = S.Z < 2.4; clearTimeout(ptr.timer); const p = xy(e); const hold = () => { if (ptr.map.size !== 1 || ptr.moved > 8) return; if (S.life <= .6) return ptr.timer = setTimeout(hold, 120); drop(); ptr.call = [...ptr.map.values()][0]; ptr.turning = false; S.spin = [0, 0, 0] }; if (S.Z < 1.1) ptr.timer = setTimeout(hold, 330) }      // held before it is awake: it comes once it is
     else { drop(); ptr.turning = false; pinch = ptr.map.size === 2 ? two() : null }
   });
   on(canvas, 'pointermove', e => {
@@ -413,5 +413,5 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   }
   const best = () => { let b = 0, at = 200; for (let d = 1; d < near.per.length; d++) { let n = 0; for (let i = Math.max(1, d - 20); i <= d; i++) n += near.per[i] || 0; if (n > b) { b = n; at = d } } return at };   // the day with the most photos behind it
   const face = (head, back) => { S.q = qmul(pose(head, back), (art?.fly || FLY).map((x, i) => i < 3 ? -x : x)); S.spin = [0, 0, 0] };   // turn it to a chosen view
-  return { spot, face, open, get flight() { return F }, get crawl() { return art?.crawl }, get landing() { return L }, best, stats, get art() { return art }, ready, step, draw, S, ptr, setDay, resize, enter, leave, place, flat, closer, warm: () => { programs() }, sleep() { live = false }, load, stop() { live = false; cancel?.abort(); making = null; scrap(art); art = null; made = drawn = '' }, close() { this.stop(); quit.abort() } };
+  return { spot, face, open, get flight() { return F }, get crawl() { return art?.crawl }, get landing() { return L }, best, stats, get art() { return art }, ready, step, draw, S, ptr, setDay, resize, enter, leave, place, flat, closer, warm: () => { programs() }, sleep() { live = false; drop() }, load, stop() { this.sleep(); cancel?.abort(); making = null; scrap(art); art = null; made = drawn = '' }, close() { this.stop(); quit.abort() } };
 }

@@ -67,12 +67,16 @@
    ]
   },
   {
-   "what": "leap: crouch, push with both hind legs, glide without turning over",
+   "what": "take-off: a push with both hind legs",
    "basis": "sourced",
    "level": "order",
    "links": [
     "https://doi.org/10.1007/s00360-023-01524-2"
    ]
+  },
+  {
+   "what": "crouch before the leap and the glide after it",
+   "basis": "estimated"
   },
   {
    "what": "lengths of thigh and shin, measured on photos",
