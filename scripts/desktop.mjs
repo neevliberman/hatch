@@ -1064,7 +1064,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   // × brings the Midwest back. A ?radar= link with reduced motion opens it paused, on a scan with echo.
   // Per event: the radar, and its time zone and month.
   const RADARS = {
-    'karx-2014-07-20': { at: [-91.19, 43.82], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*July 2014/ },
+    'karx-2014-07-20': { at: [-91.19, 43.82], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*Jul 20, 2014/ },
     'kdvn-2012-06-23': { at: [-90.58, 41.61], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*June 2012/ },
     'kcle-2019-06-26': { at: [-81.86, 41.41], when: /\b\d{1,2}:\d\d (am|pm) EDT\b[\s\S]*June 2019/ },
   };
