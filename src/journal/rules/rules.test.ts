@@ -1,5 +1,6 @@
 // Run with `npm run unit`: plain Node, no browser, under a second.
 import assert from 'node:assert/strict';
+import { wakes } from './winter.ts';
 import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
 import { EVENINGS } from '../data/evenings.ts';
@@ -220,4 +221,13 @@ test('at-risk areas: only by day on the whole map, and never said to be lived in
   assert.equal(sayAreas(o, TOWNS, 1), 'Near Madison, WI. Not on iNaturalist here yet.');
   assert.equal(sayAreas({ ...o, areas: [[-93.3, 45.9, 0]] }, TOWNS, 0), 'About 50 mi NE of St. Cloud, MN. Not on iNaturalist here yet.');
   assert.ok(isInSeason(o, 171) && !isInSeason(o, 200));
+});
+
+test('an insect with a life story is out when that says so, not when people photograph its egg case', () => {
+  const days = [60, 67, 141, 200];
+  const weeks = Array<number>(48).fill(1);
+  const always = () => 1;
+  assert.equal(wakes('Chinese Mantis', 0, always, days, weeks), 141);
+  assert.equal(wakes('Monarch', 0, always, days, weeks), 132);
+  assert.equal(wakes('Pearl Crescent', 0, (_, d) => (d > 100 ? 1 : 0), days, weeks), 141);
 });

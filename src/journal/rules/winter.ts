@@ -1,4 +1,5 @@
 // The meadow in winter: who is asleep in it, where, and when they are expected out again.
+import { hasLife, LIFE, type Moment, type Stage } from '../art/life.ts';
 import type { Species } from '../art/species.ts';
 import { type HideKind, WINTER } from '../art/winter.ts';
 import { flies } from './meadow.ts';
@@ -48,8 +49,12 @@ export function asleep(cast: readonly Species[], peak: ArrayLike<number>, photog
 }
 
 type Share = (s: number, day: number) => number;
-/** The day an insect is expected out again here: when it reaches an eighth of its best week, by the photos people take. 0: never. */
-export function wakes(s: number, share: Share, days: readonly number[], weeks: readonly number[]): number {
+/** Asleep, or not yet hatched. */
+const INDOORS: ReadonlySet<Stage> = new Set(['winter', 'away', 'egg', 'pupa', 'pupabrown', 'cocoon', 'bed']);
+/** The day an insect is expected out again: by its life story, if we have one (people photograph egg cases too), else when it reaches an eighth of its best week, by the photos people take. 0: never. */
+export function wakes(name: string, s: number, share: Share, days: readonly number[], weeks: readonly number[]): number {
+  const own = hasLife(name) && LIFE[name].find((m: Moment) => !INDOORS.has(m.stage));
+  if (own) return own.from;
   const much = days.map((d) => share(s, d) * weeks[Math.min(47, Math.floor(d / 7))]!);
   const most = Math.max(...much);
   return most ? days[much.findIndex((v) => v > 0.12 * most)]! : 0;
@@ -59,7 +64,7 @@ export function wakes(s: number, share: Share, days: readonly number[], weeks: r
 export function firstWings(cast: readonly Species[], seen: readonly Uint16Array[], share: Share, days: readonly number[], weeks: readonly number[]): number {
   const photos = cast.flatMap((sp, s) => (flies(sp) && sp.k === 'fly' && !sp.n ? [...seen[s]!] : [])).filter((d) => d >= 46).sort((a, b) => a - b);
   const cloak = cast.findIndex((sp) => sp.name === 'Mourning Cloak');
-  return Math.min(photos[2] ?? 120, Math.max(75, wakes(cloak, share, days, weeks) || 120));
+  return Math.min(photos[2] ?? 120, Math.max(75, wakes('Mourning Cloak', cloak, share, days, weeks) || 120));
 }
 
 /** The woolly bear is better known than the moth it becomes. */

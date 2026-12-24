@@ -709,6 +709,7 @@ async function start(): Promise<void> {
     $('key').hidden = intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold);
     $('key').style.setProperty('--land', cssColour(s.night ? LAMP : pigment(s.day)));
     say($('k-expected'), inMeadow ? `${scene.here.length - inked} expected` : 'expected');
+    $('k-dot').hidden = inMeadow || s.follow !== null || s.night;
     say($('k-photographed'), inMeadow ? `${inked} photographed` : 'photographed');
 
     const n = evening();
@@ -1059,7 +1060,10 @@ async function start(): Promise<void> {
   };
   $('c-mine').onclick = () => {
     const { insect, spot } = store.get();
-    if (insect !== null && spot) kept.toggle(CAST[insect]!.i, spot, meta.near);
+    if (insect === null || !spot) return;
+    const on = new Date(); // or the day the line shows, if that is past
+    on.setDate(on.getDate() - Math.max(0, Math.round(todayIs() - store.get().day)));
+    kept.toggle(CAST[insect]!.i, spot, meta.near, on);
   };
   $('c-inat').addEventListener('click', () => {
     const { insect, spot } = store.get();

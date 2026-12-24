@@ -455,7 +455,8 @@ body.night #key .p {
   background: repeating-linear-gradient(125deg, #cfd6ea 0 1px, transparent 1px 4px);
   border-color: #aeb7d2;
 }
-/* on one insect's map the ink is its photos */
+/* one photo; on one insect's map that is all the ink there is */
+#key .o,
 body.one #key .i {
   width: 10px;
   height: 10px;
@@ -519,6 +520,9 @@ body:is(.low, .evening) #dock {
   font-size: var(--l);
   line-height: 1.15;
   padding-bottom: 12px;
+}
+body.turn-first #c-life {
+  visibility: hidden; /* the insect asks for a turn first */
 }
 #tip,
 #c-life,

@@ -35,6 +35,7 @@ const BODIES = new Map<string, Body>((ready as Row[]).flatMap((r) => {
 const SHOW = 0.16; // s, each a little over #creature's in journal.css
 const HIDE = 0.24;
 const LIE = 180; // ms, for the drawing to spread its wings
+const PATIENT = 9; // s that an insect waits to be turned before the card says its own
 const AGAIN = 5; // s, before a download that failed is tried once more
 
 /** fetch: on its way. in: laid over the drawing. up: alive, the drawing hidden. down: folding flat. out: fading off the drawing. */
@@ -82,6 +83,8 @@ export class Creature {
   private failed: Insect | null = null;
   private since = 0;
   private wait = 0;
+  /** the visitor knows that an insect turns */
+  private turned = false;
   /** asked back to the whole animal; a finger on the way does not stop it */
   private outward = false;
   /** the part of the screen that is free for it, measured now and then */
@@ -179,6 +182,7 @@ export class Creature {
   }
   private go(stage: Stage): void {
     this.stage = stage;
+    if (stage === 'none' || stage === 'down') document.body.classList.remove('turn-first');
     this.since = 0;
     this.up = stage === 'up';
     this.host?.classList.toggle('on', stage === 'in' || stage === 'up' || stage === 'down');
@@ -282,6 +286,13 @@ export class Creature {
     if (!this.side.here(held)) return this.rest();
     this.measure();
     exo.place(this.resting(held));
+    // one thing asked at a time: turn it (if it is alive), then live its year (on the card), then the rest
+    const { S } = exo;
+    if (this.turned) S.done.turn = true;
+    this.turned = S.done.turn === true;
+    const ask = S.seen && !this.turned && (this.stage === 'in' || (this.stage === 'up' && this.since < PATIENT));
+    document.body.classList.toggle('turn-first', ask);
+    this.host!.classList.toggle('hush', !ask && !document.getElementById('c-life')!.hidden);
     if (held === want) this.say(held, (exo.S.seen = this.side.inked(held)));
     if (this.stage === 'in' && this.since > SHOW) {
       held.covered = true;
@@ -317,8 +328,10 @@ export class Creature {
     if (!exo || this.stage !== 'up' || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') || document.activeElement?.id === 'ribbon') return;
     const turn = { ArrowLeft: [0, -2.4, 0], ArrowRight: [0, 2.4, 0], ArrowUp: [-2.4, 0, 0], ArrowDown: [2.4, 0, 0] }[e.key];
     const zoom = exo.S.goal?.z ?? exo.S.Z;
-    if (turn) exo.S.spin = turn;
-    else if (e.key === '+' || e.key === '=') {
+    if (turn) {
+      exo.S.spin = turn;
+      this.turned = true;
+    } else if (e.key === '+' || e.key === '=') {
       // about the point that brings its middle to the middle of the screen
       const more = (zoom * 1.6) / exo.S.Z;
       const at = this.resting(this.held!);

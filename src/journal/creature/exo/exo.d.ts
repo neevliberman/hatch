@@ -36,6 +36,8 @@ export interface Exo {
     readonly o: number[];
     readonly goal: { z: number } | null;
     spin: number[];
+    /** what it has asked for, and got: a turn, a finger held still, a closer look */
+    readonly done: { turn?: boolean };
   };
 }
 export function mount(options: {

@@ -90,7 +90,8 @@ const settled = (page, level) =>
     const was = (window.lastR ??= []); // one entry a drawn frame: on a slow machine several looks can fall between two frames
     if (time !== window.lastTime) was.push(R);
     window.lastTime = time;
-    return at === l && (l === 'map' ? R > 4 : scene.open && scene.insects.length && scene.insects.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
+    const seen = l === 'portrait' ? scene.insects.filter((b) => b.s === s.insect) : scene.insects; // the others are out of sight, and slow to come there
+    return at === l && (l === 'map' ? R > 4 : scene.open && seen.length && seen.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
   }, level);
 
 /** Two fingers moving apart (to > from) or together, about a point: real touches, through Chromium's own input path. */
@@ -206,8 +207,14 @@ const checks = {
     await today(page);
     await settled(page, 'meadow'); // the same turn of the wheel does not go up again
 
-    await anew('the insects of the evening', evening);
-    await page.touchscreen.tap(...(await middle(page, '.tag.on >> nth=0')));
+    // the evening lasts four seconds, a dozen frames on a slow machine: a finger that comes too late skips to today, so try again
+    for (let tries = 0; tries < 5 && (await state(page)).insect === null; tries++) {
+      await anew('the insects of the evening', evening);
+      const name = page.locator('.tag.on').first();
+      const box = await name.boundingBox({ timeout: 1000 }).catch(() => null);
+      if (box) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(500);
+    }
     await settled(page, 'portrait');
     const s = await state(page);
     if (!s.night || s.day > 230) throw new Error(`the evening did not stay for its insect: ${JSON.stringify(s)}`);
@@ -280,18 +287,18 @@ const checks = {
     await page.locator('#now').click();
     await until(page, 'back to today', (today) => document.getElementById('date').textContent === today, TODAY);
   }],
-  // "I saw one" is kept on this device, and found again after a reload
+  // "I saw one" is kept on this device, on the day the line showed, and found again after a reload
   mine: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');
     await page.locator('#c-mine').click();
     await page.reload();
     await settled(page, 'portrait');
-    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Dec 23.');
+    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Jul 10.');
     // and it can be posted for everyone: the form has the insect and the day, and no place
     await page.context().route(/inaturalist\.org/, (r) => r.fulfill({ contentType: 'text/html', body: 'the form' }));
     const [form] = await Promise.all([page.context().waitForEvent('page'), page.locator('#c-inat').click()]);
     await form.waitForURL(/inaturalist\.org/);
-    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23') throw new Error(`the form is ${form.url()}`);
+    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-07-10') throw new Error(`the form is ${form.url()}`);
     await form.close();
     await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
     // it still has a life to follow
@@ -302,7 +309,7 @@ const checks = {
     await page.locator('#w-what').click();
     await until(page, 'the list of insects says when, first of all', () => {
       const [first] = document.querySelectorAll('#cast-l li');
-      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
+      return /Monarch.*you, Jul 10/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
     });
   }],
   // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
@@ -437,7 +444,8 @@ const checks = {
     await settled(page, 'map');
     await page.locator('#w-what').click();
     await page.locator('#atlas').click();
-    await page.waitForURL(/forecast\.html$/, { waitUntil: 'commit' });
+    await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
+    await until(page, 'its search is open', () => document.getElementById('species-sheet')?.hidden === false && document.getElementById('sp-q') !== null && location.hash === '');
   }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');

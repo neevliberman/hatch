@@ -126,7 +126,7 @@ export class Scene {
     return [
       { why: 'Easy to find', s: best(here.filter((s) => this.inked(s, day)), now) },
       { why: 'Harder', s: best(here.filter((s) => !this.inked(s, day) && !this.unseen(s, day)), now) },
-      { why: 'Never recorded here', s: best(here.filter((s) => this.unseen(s, day)), (s) => (open.firsts.get(s)! * now(s)) / open.data.peak[s]!) },
+      { why: 'A first here', s: best(here.filter((s) => this.unseen(s, day)), (s) => (open.firsts.get(s)! * now(s)) / open.data.peak[s]!) },
     ].filter((o) => o.s >= 0);
   }
 
