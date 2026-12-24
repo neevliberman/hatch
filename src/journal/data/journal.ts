@@ -79,9 +79,14 @@ export interface Meadow {
 const PAGE_REACH = 0.03 ** 0.5; // pack.py's
 
 export type Fetch = (path: string) => Promise<ArrayBuffer>;
+/** What index.html asked for before this code had come; nothing where that failed. */
+type Early = Record<string, Promise<Response | undefined> | undefined>;
 /** From the site, in the journal folder. */
 export const fromSite: Fetch = async (path) => {
-  const r = await fetch(fileUrl(`journal/data/${path}`));
+  const { early = {} } = globalThis as { early?: Early };
+  const asked = early[path];
+  early[path] = undefined;
+  const r = (await asked) ?? (await fetch(fileUrl(`journal/data/${path}`)));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.arrayBuffer();
 };

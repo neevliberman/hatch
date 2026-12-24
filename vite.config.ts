@@ -43,8 +43,7 @@ function serviceWorker(): Plugin {
         const page = join(outDir, name);
         const html = readFileSync(page, 'utf8');
         if (!html.includes('<meta name="hatch-build" content=""')) throw new Error(`${name} has no hatch-build meta to stamp`);
-        const early = /(<link rel="preload" href="[^"]*\/journal\/data\/[^"?]*)(?=")/g;
-        writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`).replace(early, `$1?v=${version}`));
+        writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`));
       }
       const sw = src
         .replace('__VERSION__', version)
