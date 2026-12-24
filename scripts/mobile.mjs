@@ -123,13 +123,20 @@ for (const [phone, engine, pw0, ph0, dpr] of phones) {
       const x = Math.round(width / 2), y = Math.round(box.y + box.height * 0.6);
       const touch = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy, id: 1 }] });
       const full = await page.locator('#drawer.full').count();
-      await page.evaluate(() => (document.querySelector('#drawer').scrollTop = 0));
+      // What the sheet saw of the finger, for the failure message: this check has failed on CI and never on a desk.
+      await page.evaluate(() => {
+        const d = document.querySelector('#drawer');
+        d.scrollTop = 0;
+        const t0 = performance.now(), saw = (window.__swipe = []);
+        for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'scroll'])
+          d.addEventListener(type, () => saw.push(`${type.replace('touch', '')}@${Math.round(performance.now() - t0)}:${Math.round(d.scrollTop)}`), { passive: true });
+      });
       await touch('touchStart', y);
       for (const j of [0, 1, 2, 1]) await touch('touchMove', y + j);
       for (let i = 1; i <= 8; i++) { await touch('touchMove', y - i * 12); await page.waitForTimeout(16); }
       await touch('touchEnd', 0);
       const scrolled = await page.waitForFunction(() => document.querySelector('#drawer').scrollTop > 20, null, { polling: 400, timeout: 5000 }).then(() => true, () => false);
-      if (!scrolled) fail(`a swipe on the About text at the ${stop} stop did not scroll it`);
+      if (!scrolled) fail(`a swipe on the About text at the ${stop} stop did not scroll it (saw ${await page.evaluate(() => window.__swipe.join(' ') || 'nothing')})`);
       await page.waitForTimeout(400);
       if ((await page.locator('#drawer.full').count()) !== full) fail(`a swipe on the About text at the ${stop} stop moved the sheet instead`);
       await cdp.detach();
