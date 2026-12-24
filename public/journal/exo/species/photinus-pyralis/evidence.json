@@ -1,0 +1,126 @@
+{
+ "specimen": {
+  "credit": "Field Museum of Natural History, FMNHINS 0004 429 613, CC BY-NC 4.0",
+  "record": "https://www.gbif.org/occurrence/3436435738",
+  "date": "",
+  "place": ""
+ },
+ "sex": "male",
+ "sexFrom": "The specimen seen from below is recorded as male; the one from above has no sex recorded.",
+ "form": "adult male",
+ "living": [
+  "https://www.inaturalist.org/observations/125255944",
+  "https://www.inaturalist.org/observations/128394875",
+  "https://www.inaturalist.org/observations/128975124",
+  "https://www.inaturalist.org/observations/129371441",
+  "https://www.inaturalist.org/observations/16108509",
+  "https://www.inaturalist.org/observations/173306022",
+  "https://www.inaturalist.org/observations/175754854",
+  "https://www.inaturalist.org/observations/222384925",
+  "https://www.inaturalist.org/observations/223626535",
+  "https://www.inaturalist.org/observations/231513868",
+  "https://www.inaturalist.org/observations/238244178",
+  "https://www.inaturalist.org/observations/245131040",
+  "https://www.inaturalist.org/observations/26899878",
+  "https://www.inaturalist.org/observations/288055347",
+  "https://www.inaturalist.org/observations/304267809",
+  "https://www.inaturalist.org/observations/372494528",
+  "https://www.inaturalist.org/observations/391192872",
+  "https://www.inaturalist.org/observations/392364842",
+  "https://www.inaturalist.org/observations/85516479",
+  "https://www.inaturalist.org/observations/86351847",
+  "https://www.inaturalist.org/observations/86445295",
+  "https://www.inaturalist.org/observations/86833059"
+ ],
+ "parts": [
+  {
+   "what": "outline and proportions",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "height from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "pattern of the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "colours of a living beetle",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/125255944",
+    "https://www.inaturalist.org/observations/128394875",
+    "https://www.inaturalist.org/observations/128975124",
+    "https://www.inaturalist.org/observations/129371441",
+    "https://www.inaturalist.org/observations/16108509"
+   ]
+  },
+  {
+   "what": "lantern",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/5888963437"
+   ]
+  },
+  {
+   "what": "head and face",
+   "basis": "estimated"
+  },
+  {
+   "what": "length of feelers and legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "flight wing and its veins",
+   "basis": "estimated"
+  },
+  {
+   "what": "angle of the raised wing cases",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "lens pattern of the eyes",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [
+  "Fitted by a script to museum photos: one beetle body, stretched to this species.",
+  "Pale line down the seam, pale outer edge and the black spot on the collar redrawn from living beetles: the specimen has a pin through one wing case and a gap at the seam. Lantern drawn as a male's, two full segments.",
+  "Pale outer border is thin from above: about 2% of total width per side, against about 4-5% on specimen and living beetles; widen about twice. Correct width from the side.",
+  "Pale seam lines also thin, and fade out over the last ~8%.",
+  "Rear end somewhat squared; living ones narrow more over the last 15% to rounded tips.",
+  "Small brown ragged smudges beside the seam near the tip come from the worn specimen; remove.",
+  "Lantern position and colour good for a male; its plate lines do not match its edges (should be two full segments plus small tip pieces).",
+  "Collar rim a little lemon-yellow; living is tan-cream. Collar slightly narrow (0.71 of wing-case width vs 0.76)."
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "82acdc9ca4179202"
+}

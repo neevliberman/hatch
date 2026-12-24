@@ -500,6 +500,22 @@ const checks = {
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
   }],
+  // the season takes the living insect with it: the butterfly folds flat, and its caterpillar comes to life. A beetle's body is a file of its own.
+  grown: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-10&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    await alive(page);
+    await page.evaluate(() => window.journal.store.set({ day: 233 }));
+    await until(page, 'the caterpillar comes alive', () => window.journal.scene.life.look === 'young2' && document.querySelector('#creature.up')?.shadowRoot.querySelector('canvas').ariaLabel.startsWith('Monarch caterpillar'));
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/caterpillar.png` });
+    await page.evaluate(() => window.journal.store.set({ day: 226 }));
+    await until(page, 'younger still, it is a drawing', () => window.journal.scene.life.look === 'young1' && !document.querySelector('#creature.on'));
+    await page.goto(`${home}?at=41.88,-87.65&date=2026-06-20&insect=seven-spotted-lady-beetle`);
+    await settled(page, 'portrait');
+    await alive(page);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/beetle.png` });
+  }],
   // two fingers closing on it draw the whole meadow back, as they do on a drawing
   shrink: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');

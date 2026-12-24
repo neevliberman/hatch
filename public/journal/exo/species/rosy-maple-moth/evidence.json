@@ -96,10 +96,13 @@
   },
   {
    "what": "antenna length",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
+    "https://doi.org/10.1002/ece3.81",
     "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
-   ]
+   ],
+   "level": "family",
+   "fact": "0.23 to 0.37 of the forewing in the silk moths measured"
   },
   {
    "what": "tongue",
@@ -131,7 +134,13 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",

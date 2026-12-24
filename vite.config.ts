@@ -31,7 +31,7 @@ function serviceWorker(): Plugin {
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
       // Two shells. The home page's is kept for everyone. The forecast map's (forecast.html, ~500 KB more) only once someone opens it.
       // Neither has the radar replay's code or the 3D creature's: few open them, so they are cached when they are, like their data.
-      const code = files.filter((f) => /^assets\//.test(f) && !/^assets\/(radar|journal-(exo|bee)|creature|jointed|shaders)/.test(f));
+      const code = files.filter((f) => /^assets\//.test(f) && !/^assets\/(radar|journal-exo|creature|shaders)/.test(f));
       const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif|caveat)/.test(f);
       const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
       const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
@@ -68,7 +68,8 @@ const chunkOf = (id: string): string | undefined => {
   // pencil-and-ink page would download all of that for them.
   if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
   // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
-  if (id.endsWith('/src/journal/creature/exo/jointed.js')) return 'journal-bee'; // another body plan, for one species so far
+  const plan = /\/src\/journal\/creature\/exo\/(jointed|beetle|crawler|jumper)\.js$/.exec(id); // bodies other than a butterfly's, each for a few species
+  if (plan) return `journal-exo-${plan[1]}`;
   if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
   // Drawings and sounds the page asks for only when they are needed (src/journal/art/later.ts, ui/ear.ts).
   if (id.endsWith('/src/journal/art/hides.ts')) return 'journal-winter';

@@ -1,7 +1,7 @@
 // What an insect's 3D body rests on: the specimen it was traced from, the living ones its colors were compared with, and which of its
 // finest parts come from a published source and which are estimates. Exo's own sheet for the species (evidence.json), fetched on a tap.
 import { fileUrl } from '../../core/files.ts';
-import { collected, type Evidence, partsOn, sentence } from '../rules/evidence.ts';
+import { collected, type Evidence, factsOf, partsOn, sentence } from '../rules/evidence.ts';
 import { $, make } from './dom.ts';
 import { openSheet } from './sheets.ts';
 
@@ -42,11 +42,22 @@ export async function openProof(name: string, folder: string): Promise<void> {
   };
   const { credit, record, place, date } = e.specimen;
   const from = [place, date && collected(date)].filter(Boolean).join(', ');
-  part(record ? 'Traced from one specimen' : 'Traced from scans', record?.startsWith('https://') ? link(credit, record) : credit, from ? `. ${sentence(from)} ` : '. ', e.sex === 'unknown' ? 'Sex unknown. ' : new RegExp(`\\b${e.sex}\\b`, 'i').test(e.form) ? '' : `${sentence(e.sex)} `, sentence(e.form));
+  const photo = /^Drawn from a (photo[^:]*): (.*)$/.exec(credit); // no specimen: a living one
+  const who = photo?.[2] ?? credit;
+  part(photo ? `Drawn from a ${photo[1]}` : record ? 'Traced from one specimen' : 'Traced from scans', record?.startsWith('https://') ? link(who, record) : who, from ? `. ${sentence(from)} ` : '. ', e.sex === 'unknown' ? 'Sex unknown. ' : new RegExp(`\\b${e.sex}\\b`, 'i').test(e.form) ? '' : `${sentence(e.sex)} `, sentence(e.form));
   const living = [...new Set(e.living)];
   part('Colors checked on the living', `Against ${living.length} seen on iNaturalist. `, numbered(living, 'Sighting'));
+  const facts = factsOf(e);
+  if (facts.length) {
+    const told = facts.flatMap((p) => {
+      const what = `${sentence(`${p.what}: ${p.fact}`)} `;
+      const href = p.links?.find((l) => l.startsWith('https://'));
+      return href ? [what, link(p.level === 'genus' ? '(its genus)' : '(this insect)', href, `Source for ${p.what}`), ' '] : [what];
+    });
+    part('Measured or described', ...told);
+  }
   const sources = [...new Set(e.parts.filter((p) => p.basis === 'sourced').flatMap((p) => p.links ?? []))];
-  part('From published sources', `${sentence(partsOn(e, 'sourced').join(', '))} `, numbered(sources, 'Source'));
+  part('From published sources', `${sentence(partsOn({ ...e, parts: e.parts.filter((p) => !facts.includes(p)) }, 'sourced').join(', '))} `, numbered(sources, 'Source'));
   const guessed = partsOn(e, 'estimated');
   if (guessed.length) part('Estimated: no source found', sentence(guessed.join(', ')));
   const simple = partsOn(e, 'simplified');

@@ -1,0 +1,117 @@
+{
+ "specimen": {
+  "credit": "Drawn from a photo of a living grasshopper: Michael Knox, iNaturalist 300787580, CC BY-NC",
+  "record": "https://www.inaturalist.org/observations/300787580",
+  "date": "",
+  "place": ""
+ },
+ "sex": "female",
+ "sexFrom": "Estimated from the egg-laying prongs at the tail and a length of about 40 mm.",
+ "form": "adult, yellow form",
+ "living": [
+  "https://www.inaturalist.org/observations/300787580",
+  "https://www.inaturalist.org/observations/310928585",
+  "https://www.inaturalist.org/observations/4267348",
+  "https://www.inaturalist.org/observations/298745741",
+  "https://www.inaturalist.org/observations/320964028",
+  "https://www.inaturalist.org/observations/61016662",
+  "https://www.inaturalist.org/observations/310220150",
+  "https://www.inaturalist.org/observations/61749524",
+  "https://www.inaturalist.org/observations/98084972",
+  "https://www.inaturalist.org/observations/17504048",
+  "https://www.inaturalist.org/observations/249062417",
+  "https://www.inaturalist.org/observations/111105056"
+ ],
+ "parts": [
+  {
+   "what": "outline and markings of the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/300787580"
+   ]
+  },
+  {
+   "what": "colours of the yellow form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/310928585",
+    "https://www.inaturalist.org/observations/4267348"
+   ]
+  },
+  {
+   "what": "herringbone of the thigh, black knee, yellow shin with black spines",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.uwyo.edu/entomology/grasshoppers/colorado/fact-sheets/melanoplus-differentialis.html",
+    "https://www.inaturalist.org/observations/298745741"
+   ]
+  },
+  {
+   "what": "face",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/320964028",
+    "https://www.inaturalist.org/observations/310928585"
+   ]
+  },
+  {
+   "what": "back and saddle from above",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/61016662"
+   ]
+  },
+  {
+   "what": "leap: crouch, push with both hind legs, glide without turning over",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://doi.org/10.1007/s00360-023-01524-2"
+   ]
+  },
+  {
+   "what": "lengths of thigh and shin, measured on photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "number of joints in the feelers",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: slowed down so that the leap can be seen",
+   "basis": "estimated"
+  },
+  {
+   "what": "where the feet go on a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "upper lip and jaws: drawn as lines",
+   "basis": "simplified"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "wings stay folded in a short hop",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [
+  "The side comes from a tan animal, tinted to the yellow form using two photos of yellow ones.",
+  "A real leap leaves the ground at about 3 metres a second; this one is much slower."
+ ],
+ "checked": "2026-12-24",
+ "pass": true,
+ "drawing": "e264d4b57b35a1bb"
+}

@@ -1,0 +1,171 @@
+{
+ "specimen": {
+  "credit": "ETHZ, ETHZ ETHZ-ENT AZ12-1163, CC BY",
+  "record": "https://www.gbif.org/occurrence/5761319927",
+  "date": "1996-06-01/1996-06-30",
+  "place": "New York, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "pale, high-contrast form; female-type (simple antennae)",
+ "living": [
+  "https://www.inaturalist.org/observations/117009377",
+  "https://www.inaturalist.org/observations/122349302",
+  "https://www.inaturalist.org/observations/122356207",
+  "https://www.inaturalist.org/observations/13059954",
+  "https://www.inaturalist.org/observations/131844263",
+  "https://www.inaturalist.org/observations/169654856",
+  "https://www.inaturalist.org/observations/182307442",
+  "https://www.inaturalist.org/observations/203913091",
+  "https://www.inaturalist.org/observations/215292703",
+  "https://www.inaturalist.org/observations/215679504",
+  "https://www.inaturalist.org/observations/222431310",
+  "https://www.inaturalist.org/observations/222547880",
+  "https://www.inaturalist.org/observations/225657667",
+  "https://www.inaturalist.org/observations/233020752",
+  "https://www.inaturalist.org/observations/235470209",
+  "https://www.inaturalist.org/observations/258073183",
+  "https://www.inaturalist.org/observations/268495487",
+  "https://www.inaturalist.org/observations/274322292",
+  "https://www.inaturalist.org/observations/281979142",
+  "https://www.inaturalist.org/observations/300568082",
+  "https://www.inaturalist.org/observations/309399822",
+  "https://www.inaturalist.org/observations/356364671",
+  "https://www.inaturalist.org/observations/383417202",
+  "https://www.inaturalist.org/observations/387812857",
+  "https://www.inaturalist.org/observations/6647169",
+  "https://www.inaturalist.org/observations/81928350"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/5761319927"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "about 20 thousandths of a millimetre, worked out from the lens count and eye size of the winter moth"
+  },
+  {
+   "what": "eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "the eyes of the winter moth shine back in lamplight"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.35 of the forewing, the average of four geometer moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "26 beats a second in the one geometer measured; shown about three times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings mostly spread flat",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Parts of the wings that were rubbed, torn or under the legs are redrawn after the living photos.",
+  "Contrast at the strong end; most living moths are greyer brown, but one living photo matches",
+  "Thorax and abdomen plainer than in life (living thorax has black and white tufts and bands)",
+  "Eyes small in side view"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "a9c63534b2d5c357"
+}

@@ -131,14 +131,22 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
     "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf"
-   ]
+   ],
+   "level": "family",
+   "fact": "15 beats a second in the regal moth, a near relative; shown three times slower"
   },
   {
    "what": "resting pose",
@@ -152,5 +160,5 @@
  "notes": [],
  "checked": "2026-12-23",
  "pass": true,
- "drawing": "f6993536a969eacd"
+ "drawing": "e75f87d780726f6d"
 }

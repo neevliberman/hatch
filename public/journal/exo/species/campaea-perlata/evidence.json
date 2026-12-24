@@ -1,0 +1,172 @@
+{
+ "specimen": {
+  "credit": "Alan Rockefeller (CC BY); Steve Waycott (CC BY-NC)",
+  "record": "https://www.inaturalist.org/observations/393860445",
+  "date": null,
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "thread-like antennae, so female (males are feathered)",
+ "living": [
+  "https://www.inaturalist.org/observations/134686512",
+  "https://www.inaturalist.org/observations/151395443",
+  "https://www.inaturalist.org/observations/181467755",
+  "https://www.inaturalist.org/observations/183994531",
+  "https://www.inaturalist.org/observations/217386668",
+  "https://www.inaturalist.org/observations/235917139",
+  "https://www.inaturalist.org/observations/26680705",
+  "https://www.inaturalist.org/observations/283692976",
+  "https://www.inaturalist.org/observations/287035870",
+  "https://www.inaturalist.org/observations/291241838",
+  "https://www.inaturalist.org/observations/291869273",
+  "https://www.inaturalist.org/observations/309382847",
+  "https://www.inaturalist.org/observations/312553016",
+  "https://www.inaturalist.org/observations/318421013",
+  "https://www.inaturalist.org/observations/318428011",
+  "https://www.inaturalist.org/observations/318538631",
+  "https://www.inaturalist.org/observations/319032577",
+  "https://www.inaturalist.org/observations/319266319",
+  "https://www.inaturalist.org/observations/325062929",
+  "https://www.inaturalist.org/observations/325186382",
+  "https://www.inaturalist.org/observations/326421373",
+  "https://www.inaturalist.org/observations/33002195",
+  "https://www.inaturalist.org/observations/371059147",
+  "https://www.inaturalist.org/observations/372315018",
+  "https://www.inaturalist.org/observations/400581709",
+  "https://www.inaturalist.org/observations/47772330",
+  "https://www.inaturalist.org/observations/66708062"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/393860445"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "about 20 thousandths of a millimetre, worked out from the lens count and eye size of the winter moth"
+  },
+  {
+   "what": "eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "the eyes of the winter moth shine back in lamplight"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.35 of the forewing, the average of four geometer moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "26 beats a second in the one geometer measured; shown about three times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings mostly spread flat",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script straight from a photo of a living moth resting with open wings: no whole museum specimen was found online. The underside is from another living moth, https://www.inaturalist.org/observations/59060773. The legs over the wings were painted out. Size from published wingspans.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Parts of the wings that were rubbed, torn or under the legs are redrawn after the living photos.",
+  "Belly: soft blurred patches with faint grey smudges at the forewing and hindwing bases, left from painted-out legs; worth cleaning",
+  "Belly wings are a slightly stronger mint green than the back; within the living range but the two sides do not quite match",
+  "Body hatching reads slightly grey-brown; living body is clean white"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "d7478d7daa2eca18"
+}

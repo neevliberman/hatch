@@ -69,7 +69,12 @@
   },
   {
    "what": "eye surface",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "bare, without hairs",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/hesperid.htm"
+   ]
   },
   {
    "what": "eye colour",
@@ -107,7 +112,12 @@
   },
   {
    "what": "palps",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "rising and pointed",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/hesperid.htm"
+   ]
   },
   {
    "what": "tongue length",
@@ -162,7 +172,12 @@
   },
   {
    "what": "simple eyes",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "none: lost in the common ancestor of silk moths, hawkmoths, skippers and butterflies",
+   "links": [
+    "https://archive.org/details/biostor-243665"
+   ]
   },
   {
    "what": "wingbeat",

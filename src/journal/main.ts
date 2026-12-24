@@ -115,7 +115,8 @@ async function start(): Promise<void> {
   const rings = new Rings(journal.found, CAST, reveal);
   const glows = new Glows((n) => watchEvening(n));
   const creature = new Creature({
-    place: (b) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: (b.length * S) / unitsPerPixel(screen, R) }),
+    // the picture of a young one is twice as large as the frame it is seen in (meadow/life.ts)
+    place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * 2) * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
     here: (b) => scene.insects.includes(b),
     close(wheel) {
@@ -362,11 +363,12 @@ async function start(): Promise<void> {
     way = step;
     store.set({ leaf: (s.leaf + step + scene.leaves) % scene.leaves });
   };
-  /** The insect that should have a body in three dimensions: the open one, unless it is asleep, still an egg or a caterpillar, or not
-   *  built yet. */
+  /** The insect that should have a body in three dimensions: the open one, unless it is asleep, or that stage of its life is not built
+   *  yet. */
   const embodied = () => {
     const b = scene.find(store.get().insect);
-    return b && meadow() && !b.winter && b.life > 0.99 && !scene.life.young && scene.life.itself > 0.99 && creature.has(b.s) ? b : null;
+    const { look, itself, settled } = scene.life;
+    return b && meadow() && !b.winter && b.life > 0.99 && (look ? settled : itself > 0.99) && creature.has(b.s, look ?? 'itself') ? b : null;
   };
 
   // The dots, about a month at a time and only as far as the season has been played, since they are most of the download. A part that
@@ -1097,7 +1099,7 @@ async function start(): Promise<void> {
     if (s.evening === null) dots.draw(v);
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
     scene.draw(v, s.insect);
-    creature.step(clock, embodied());
+    creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };
   // a phone that cannot keep up gets a softer picture, not a jerky one
@@ -1120,7 +1122,7 @@ async function start(): Promise<void> {
     // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it
     if (creature.deep) {
       last = ms;
-      creature.step(passed, embodied());
+      creature.step(passed, embodied(), scene.life.look ?? 'itself');
       if (changed) refresh();
       return;
     }
@@ -1150,7 +1152,7 @@ async function start(): Promise<void> {
   setTimeout(warm, intro && !intro.back ? 10000 : 600);
 
   // for the browser tests and for stepping the page frame by frame
-  Object.assign(window, { journal: { store, frame, scene, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
+  Object.assign(window, { journal: { store, frame, scene, creature, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
   if (!('HOLD' in window)) requestAnimationFrame(tick);
 }
 

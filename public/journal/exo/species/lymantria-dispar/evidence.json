@@ -1,0 +1,186 @@
+{
+ "specimen": {
+  "credit": "NMSU, NMSU NMSU NMSUACP0067502, CC0",
+  "record": "https://www.gbif.org/occurrence/1933473448",
+  "date": null,
+  "place": "Massachusetts, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "male, typical brown form",
+ "living": [
+  "https://www.inaturalist.org/observations/109525501",
+  "https://www.inaturalist.org/observations/130284621",
+  "https://www.inaturalist.org/observations/132702454",
+  "https://www.inaturalist.org/observations/175661398",
+  "https://www.inaturalist.org/observations/224988933",
+  "https://www.inaturalist.org/observations/234589625",
+  "https://www.inaturalist.org/observations/30219163",
+  "https://www.inaturalist.org/observations/31114458",
+  "https://www.inaturalist.org/observations/313537328",
+  "https://www.inaturalist.org/observations/31376295",
+  "https://www.inaturalist.org/observations/379483425",
+  "https://www.inaturalist.org/observations/381367837",
+  "https://www.inaturalist.org/observations/388514274",
+  "https://www.inaturalist.org/observations/389621365",
+  "https://www.inaturalist.org/observations/390870168",
+  "https://www.inaturalist.org/observations/3919588",
+  "https://www.inaturalist.org/observations/63604823",
+  "https://www.inaturalist.org/observations/87434496",
+  "https://www.inaturalist.org/observations/87778566"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1933473448"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371/"
+   ],
+   "level": "genus",
+   "fact": "about 25 thousandths of a millimetre in males, worked out from the lens area of another Lymantria"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "bare, without hairs",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.eje.cz/pdfs/eje/2007/02/15.pdf"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes, in males of another tussock moth, the vapourer"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "species",
+   "fact": "44 to 47 beyond the base in males",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432060/"
+   ]
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "fact": "feathered in males",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432060/",
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ]
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ],
+   "level": "family",
+   "fact": "the adult has no tongue, so it cannot feed"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the male's front shin, one pair of spurs on the middle shin and usually two on the hind"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "fact": "27 to 33 beats a second; shown three times slower",
+   "links": [
+    "https://doi.org/10.1242/jeb.88.1.133"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings folded back over the hindwings and abdomen",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lymantri.htm"
+   ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Parts of the wings that were rubbed, torn or under the legs are redrawn after the living photos.",
+  "Forewing lines, discal crescent, basal dot and dark marginal spots all match the specimen and the living male",
+  "Hindwing orange-brown with dark outer band and pale fringe, correct",
+  "Underside slightly paler and more golden than the specimen, with wing bases washed out; crescents and apical streak correct",
+  "Belly changes abruptly from pale grey thorax to brown abdomen in a straight line; should blend",
+  "Abdomen is an even, blunt cylinder without visible segments; the real one tapers more",
+  "Row of dark dots down the abdomen is real for the male but drawn too neat and regular",
+  "Thorax plain, lacking the faint darker marks of the living male",
+  "Antennae correctly broad and feathery; in the side close-up the near one merges into a flat brown patch",
+  "Legs in the head close-up are thin, plain and tucked up; living male has stouter, hairier forelegs"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "a529a31f4359373f"
+}

@@ -1,0 +1,200 @@
+{
+ "specimen": {
+  "credit": "NMSU, NMSU NMSU NMSUACP0064562, CC0",
+  "record": "https://www.gbif.org/occurrence/1933477389",
+  "date": "2006-07-19",
+  "place": "New Mexico, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "sex not evident (simple antennae)",
+ "living": [
+  "https://www.inaturalist.org/observations/121551772",
+  "https://www.inaturalist.org/observations/172052059",
+  "https://www.inaturalist.org/observations/219622475",
+  "https://www.inaturalist.org/observations/225785265",
+  "https://www.inaturalist.org/observations/229322848",
+  "https://www.inaturalist.org/observations/231850732",
+  "https://www.inaturalist.org/observations/292110213",
+  "https://www.inaturalist.org/observations/301289055",
+  "https://www.inaturalist.org/observations/30346377",
+  "https://www.inaturalist.org/observations/31641736",
+  "https://www.inaturalist.org/observations/345490051",
+  "https://www.inaturalist.org/observations/367915661",
+  "https://www.inaturalist.org/observations/368919003",
+  "https://www.inaturalist.org/observations/37165264",
+  "https://www.inaturalist.org/observations/383426146",
+  "https://www.inaturalist.org/observations/383792815",
+  "https://www.inaturalist.org/observations/50209730",
+  "https://www.inaturalist.org/observations/56042929",
+  "https://www.inaturalist.org/observations/7000011"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1933477389"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ],
+   "level": "family",
+   "fact": "about 75 beyond the base: 74 in males and 77 in females of an armyworm"
+  },
+  {
+   "what": "antenna surface",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "scales in two rows over the top of each joint, sensing hairs beneath",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "a third to four fifths of the forewing in the males measured",
+   "links": [
+    "https://doi.org/10.1002/ece3.81"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "18 to 22 thousandths of a millimetre across, in the bogong moth"
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1007/BF00233623",
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://www.inaturalist.org/observations/81802002"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "a mirror of fine air tubes at the back of the eye, in the bogong moth"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ],
+   "alive": "present, one pair of simple eyes"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "melanin, the commonest pigment in moths, behind most browns and blacks",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7026391/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "a comb on the front shin, one pair of spurs on the middle shin and two on the hind",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.4 of the forewing, the average of seven owlet moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ],
+   "alive": "forester drinks nectar by day; an underwing (C. unijuga) taken feeding at milkweed"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ],
+   "level": "genus",
+   "fact": "49 beats a second in another dagger moth; shown four times slower"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings folded back over the hindwings and abdomen",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Antennae somewhat short; living moths' reach well over half the forewing length",
+  "Thorax and abdomen are plain grey, without the mottling and dark-edged collar/tegulae of living moths",
+  "Checkered pale/dark tarsi not shown in the head view",
+  "Fringe checkering reduced to marginal dots; ground a little whiter than most living moths but within range"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "a42e9767d0bae271"
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { collected, sentence } from './evidence.ts';
+import { collected, type Evidence, factsOf, sentence } from './evidence.ts';
 
 const SPECIES = new URL('../../../public/journal/exo/species/', import.meta.url);
 
@@ -28,4 +28,11 @@ test('its words read like the rest of the page', () => {
   assert.equal(collected('1950'), '1950');
   assert.equal(sentence('collected 12 March, greyish in colour.'), 'Collected March 12, grayish in color.');
   assert.equal(sentence('recolonises the north'), 'Recolonizes the north.');
+});
+
+test('only what was measured in the insect itself, or its genus, is spelled out', () => {
+  const part = (level: 'species' | 'genus' | 'family', fact?: string) => ({ what: level, basis: 'sourced' as const, level, ...(fact && { fact }) });
+  const e = { parts: [part('species', '8 mm'), part('species', 'none'), part('genus', '44 joints'), part('family', 'one pair'), part('genus')] } as unknown as Evidence;
+  assert.deepEqual(factsOf(e).map((p) => p.fact), ['8 mm', '44 joints']);
+  assert.equal(sentence('25 thousandths of a millimetre'), '25 thousandths of a millimeter.');
 });

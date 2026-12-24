@@ -150,7 +150,7 @@ void main(){
   float L=rule(vF.x+wob,vF.y,gx,tone,space,float(uK)+under*3.);
   float cross_=smoothstep(.50,.95,shade+.35*base*(1.-K))*.42+K*mix(.42*uWild,.34*(1.-sheen),ink);
   float C=rule(vF.y+wob*.7+vF.x*.55,vF.x,length(vec2(dx.y+dx.x*.55,dy.y+dy.x*.55)),cross_*(1.-W),space*1.15,5.);
-  L=max(L,C*.9)*drawn;
+  L=max(L,C*.9*smoothstep(.2,.7,uRoot))*drawn;   // a pale wing would show it as rings round the root
   float solid=1.; if(uThin>.5) solid=max(texture(uTint,tile(clamp(vUV,.002,.998),under)).a,max(K,smoothstep(.62,.54,P.b))); L*=mix(.12,1.,smoothstep(.3,.7,solid));
   vec3 paper=cPaper*mix(.992,mix(.94,1.02,day),ink);
   vec3 col=mix(paper,mix(wash,vec3(.985,.955,.89)*mix(.9,1.02,day),W),ink*.96);

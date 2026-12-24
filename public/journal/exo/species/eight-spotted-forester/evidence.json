@@ -59,11 +59,12 @@
   },
   {
    "what": "antenna joints",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://archive.bulletinofinsectology.org/pdfarticles/vol67-2014-063-071zheng.pdf",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215"
-   ]
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ],
+   "level": "family",
+   "fact": "about 75 beyond the base: 74 in males and 77 in females of an armyworm"
   },
   {
    "what": "antenna surface",
@@ -86,11 +87,12 @@
   },
   {
    "what": "lens width",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://link.springer.com/article/10.1007/s00359-025-01786-x",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
-   ]
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "18 to 22 thousandths of a millimetre across, in the bogong moth"
   },
   {
    "what": "lens number",
@@ -110,10 +112,12 @@
   },
   {
    "what": "eye glow",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
-   ]
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "a mirror of fine air tubes at the back of the eye, in the bogong moth"
   },
   {
    "what": "simple eyes",
@@ -150,10 +154,12 @@
   },
   {
    "what": "tongue length",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
-   ]
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "0.29 of the forewing in a close relative, the wood-nymph Eudryas"
   },
   {
    "what": "how it feeds",
@@ -167,14 +173,22 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10072941"
-   ]
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ],
+   "level": "family",
+   "fact": "42 to 58 beats a second in seven owlet moths; shown about four times slower"
   },
   {
    "what": "resting pose",
@@ -184,10 +198,18 @@
     "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
     "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
    ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
   }
  ],
  "notes": [],
  "checked": "2026-12-23",
  "pass": true,
- "drawing": "3a3086caf53586e8"
+ "drawing": "6b607f7af351ae7c"
 }

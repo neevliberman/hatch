@@ -68,11 +68,12 @@
   },
   {
    "what": "lens width",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://link.springer.com/article/10.1007/s00359-025-01786-x",
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
-   ]
+    "https://www.eje.cz/pdfs/eje/2007/02/15.pdf"
+   ],
+   "level": "family",
+   "fact": "18 to 20 thousandths of a millimetre in another of its family, the vapourer"
   },
   {
    "what": "lens number",
@@ -92,10 +93,13 @@
   },
   {
    "what": "eye glow",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
-   ]
+    "https://www.eje.cz/pdfs/eje/2007/02/15.pdf",
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes, in the male vapourer and the fall webworm"
   },
   {
    "what": "simple eyes",
@@ -112,7 +116,12 @@
   },
   {
    "what": "what makes the colour",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "melanin, the commonest pigment in moths, behind most browns and blacks",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7026391/"
+   ]
   },
   {
    "what": "legs",
@@ -124,10 +133,12 @@
   },
   {
    "what": "tongue length",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
-   ]
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "0.48 of the forewing in another of its family, Panopoda"
   },
   {
    "what": "how it feeds",
@@ -141,14 +152,22 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10072941"
-   ]
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ],
+   "level": "family",
+   "fact": "25 and 28 beats a second in two near relatives; shown three times slower"
   },
   {
    "what": "resting pose",
@@ -158,6 +177,14 @@
     "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
     "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
    ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
   }
  ],
  "notes": [
@@ -166,5 +193,5 @@
  ],
  "checked": "2026-12-23",
  "pass": true,
- "drawing": "947a4dabe06da1f8"
+ "drawing": "2d23232c75713d5d"
 }

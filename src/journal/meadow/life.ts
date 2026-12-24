@@ -34,8 +34,10 @@ export class LifeStory {
   moment: Moment | null = null;
   /** how much of the insect itself still shows, 0-1 */
   itself = 1;
-  /** it is not a grown insect now, so it has no body to give */
-  young = false;
+  /** the picture that stands for it now, or null when it is its grown self */
+  look: Look | null = null;
+  /** that picture is here, whole */
+  settled = false;
   private readonly shelf: Shelf;
   private readonly still: boolean;
   private shown: Shown[] = [];
@@ -58,7 +60,7 @@ export class LifeStory {
     const now = b && this.living && hasLife(b.sp.name) ? stageOn(b.sp.name, day) : null;
     this.moment = now?.moment ?? null;
     const look = now && now.look !== b!.look ? now.look : null;
-    this.young = now?.look != null;
+    this.look = now?.look ?? null;
 
     const wanted = this.shown.find((o) => !o.going);
     if (wanted && wanted.look !== look) wanted.going = true;
@@ -71,13 +73,14 @@ export class LifeStory {
     }
     this.shown = this.shown.filter((o) => !o.going || o.alpha > 0);
     const over = this.shown.reduce((most, o) => Math.max(most, o.alpha), 0);
+    this.settled = this.shown.length === 1 && !this.shown[0]!.going && this.shown[0]!.alpha > 0.99;
     this.itself = (1 - over) * (this.moment?.stage === 'away' ? 0.5 : 1);
     if (!b && !this.shown.length) this.held = null;
   }
 
   draw(painter: Painter, spot: Point, rise: number): void {
     const b = this.held;
-    if (!b) return;
+    if (!b || b.covered) return;
     for (const o of this.shown) {
       const art = this.shelf.get(o.s, o.look);
       if (!art) continue;
