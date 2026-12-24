@@ -1,6 +1,16 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 04:00 UTC: one winter to look into (PREVIEW ONLY until Neev has seen it)
+Neev chose this redesign from two sketches. Instead of 13 pages of square and round beds, a winter meadow is one place cut open: a wood, a meadow and a pond, from the twigs to the deep soil, with every insect where it sleeps.
+- `beds.js`: `Beds` is the scene (loading, where everyone goes, moving about), `Bed` one sleeper. In app.js: `bedtime()` instead of the rows, and small hooks in `place()`, `tagAt()`, the pointer handlers and `Young.open`. `asleep()` and the pages stay as the fallback when the pictures cannot be fetched.
+- One movement, like the map's: drag, in any direction; arrow keys on a computer. You come in among the branches and sink to the ground (not with reduced motion). Opening an insect moves the scene to it, so closing it leaves you there.
+- Each kind of place has fixed spots (`slots` in beds.json). The likeliest insects here get the spots nearest the middle, so gaps fall at the edges.
+- `beds/` (git-ignored, copy in the shared folder): `section.webp` and `section-snow.webp` (snow comes with the date), `beds.webp` and `beds-pen.webp` (all 135 small, one sheet), `beds.json`, and `<atlas number>-bed.webp`, fetched when one is opened. First winter visit: 2.0 MB. Made by `draw/young/section.py`, `beds.py`, `atlas.py`.
+- On dark ground names are light and the pencil is a white one (`uChalk`). Nothing shows hard under the label (`Beds.clear`).
+- The two sleepers on the winter map are cut free too.
+- From the build: "A first here", "a photo" in the map's key, "I saw one" keeps the day on the line.
+
 ## 24 December, 03:10 UTC: Exo v3.8 and three drawings redone (PREVIEW ONLY)
 - Exo v3.8: insects stand 24 px above the touch point, on the round of the fingertip. A mouse at rest calls the insect too; buttons and a click on the empty meadow still work with it on.
 - `drawn/165` (Carolina Grasshopper) and `drawn/39` (Chinese Mantis) are engraved with the specimen's own legs (`own` in `draw/specs.py`): all of the mantis's, the hind legs of the grasshopper. `draw/swap.py` puts single redrawn insects into `drawn/`. New `posed` in `drawn/credits.json` says which limbs are still drawn by eye. The green edge of the mantis's wings is set by eye, as it fades in a drawer.

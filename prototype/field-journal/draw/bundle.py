@@ -10,6 +10,7 @@ def pack(name,files):
 def groups(name,files,n):
     for k in range(0,len(files),n): pack(f'{name}{k//n}',files[k:k+n])
 groups('awake',[f'drawn/{i}.webp' for i in order],3); groups('winter',[f'young/{i}-winter.webp' for i in order if f'{i}-winter' in young],4)
+groups('bed',[f'beds/{i}-bed.webp' for i in order if os.path.exists(f'{here}/beds/{i}-bed.webp')],6)
 for i in order:
     own=[f'young/{k}.webp' for k in young if k.startswith(f'{i}-') and not k.endswith('winter')]
     if own: pack(f'year{i}',own)

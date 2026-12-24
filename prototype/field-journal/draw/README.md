@@ -29,3 +29,6 @@ Like the insects, but from open photos of living ones on iNaturalist, set in a d
 2. `python cuts.py 0 1 [keys]` cuts the animal out (`cut/<key>.npz`). `python cs.py sheet.jpg` shows all of them. Mistakes are usually cured by `at` (where to look) or another photo.
 3. `scenes.py` says which animal lies where. `places.py` draws the places: soil, bark, litter, wood and pond, with textures from photos too. `python young.py out 0 1 [keys]` engraves and puts them together, about 5 seconds each.
 4. `python fs.py out sheet.jpg` to look at them, then `python credits.py out ../../young`. It compares each photo's species with the insect's (`lat.json`) and marks it as a relative when they differ.
+
+## The winter scene (draw/young/, for beds.js)
+Run from a folder that holds `big/` and `cut/`: `beds.py out 0 1` cuts every winter bed free of its slab, `section.py out` draws the scene and says where the places to sleep are, `atlas.py beds section ../../beds` puts them on one sheet. Copy the pictures of the first two into `beds/` as well.

@@ -128,9 +128,10 @@ void main(){vec2 p=vec2(vU.x*uAsp,vU.y);vec3 c=vec3(.972,.950,.902)+(.5-fbm(p*60
 const PASS_VS = 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,.9999,1.);}';
 const INK_VS = 'uniform float uSway,uT,uRise;varying vec2 vU;void main(){vU=uv;vec3 p=position;p.y*=uRise;p.x+=uSway*sin(uT*.9+modelMatrix[3].x*90.)*p.y*p.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}';
 const INK_FS = `
-uniform sampler2D uPen,uInkT;uniform float uInk,uSeed,uNight,uA,uGlow;varying vec2 vU;${NOISE}
+uniform sampler2D uPen,uInkT;uniform float uInk,uSeed,uNight,uA,uGlow,uChalk;varying vec2 vU;${NOISE}
 void main(){vec4 k=texture2D(uInkT,vU),p=texture2D(uPen,vU);
- p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);
+ p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);p.rgb=mix(p.rgb,vec3(.93,.90,.83)*p.a,uChalk*(1.-uNight));      // on dark ground the pencil is a white one
+
  k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
  float n=fbm(vU*5.+uSeed),m=smoothstep(n-.09,n+.09,uInk*1.25-.12);
  vec4 c=mix(p,k,m);float rim=m*(1.-m)*4.;c.rgb*=1.-.25*rim;
@@ -235,12 +236,15 @@ const Drawn = {
  *  picture is on its way, or what `pen` draws when there is none or no signal. Only a year's worth is kept on the graphics chip. */
 const Young = {
   of: {}, busy: new Set(), lost: new Set(), held: new Map(),
-  async open() { try { this.of = await (await fetch('young/young.json')).json(); } catch { this.of = {}; } },
+  async open() {
+    const [a, b] = await Promise.all(['young/young.json', 'beds/beds.json'].map((f) => fetch(f).then((r) => (r.ok ? r.json() : null)).catch(() => null))); this.of = a || {}; Beds.d = b;
+    if (b) for (const i in b.of) { const [, , , , , , , w, h, H] = b.of[i]; this.of[`${i}-bed`] = [H, [-w / 2, -h / 2, w, h]]; }                      // a sleeper without its surroundings (beds.js)
+  },
   id: (s, stage) => `${CAST[s].i}-${stage}`,
   get(s, stage, pen) {
     const id = this.id(s, stage), had = this.held.get(id); if (had) { this.held.delete(id); this.held.set(id, had); return had; }
     const at = !this.lost.has(id) && this.of[id]; if (!at) { const a = pen(true), b = pen(false); return this.keep(id, { box: a.box, ink: tex(a.canvas), pen: tex(b.canvas) }); }
-    if (!this.busy.has(id)) { this.busy.add(id); Drawn.image(`young/${id}.webp`).then((im) => { const [H, b] = at; this.keep(id, Drawn.split(im, [H, [[0, 0, im.width, H, ...b]]])[0]); }, () => this.lost.add(id)).finally(() => { this.busy.delete(id); dirty = true; }); }
+    if (!this.busy.has(id)) { this.busy.add(id); Drawn.image(`${stage === 'bed' ? 'beds' : 'young'}/${id}.webp`).then((im) => { const [H, b] = at; this.keep(id, Drawn.split(im, [H, [[0, 0, im.width, H, ...b]]])[0]); }, () => this.lost.add(id)).finally(() => { this.busy.delete(id); dirty = true; }); }
     return null;
   },
   keep(id, a) { this.held.set(id, a); for (const [old, t] of this.held) { if (this.held.size <= 20) break; if (t.used) continue; t.ink.dispose(); t.pen.dispose(); this.held.delete(old); } return a; },
@@ -248,7 +252,7 @@ const Young = {
 };
 /** An insect's drawing as textures, or null while its picture is still on the way. */
 function artOf(s) { if (!art.has(s) && Drawn.has(s)) { Drawn.fetch(s); return null; } if (!art.has(s)) { const a = drawInsect(CAST[s], true), b = drawInsect(CAST[s], false); art.set(s, ['body', 'wing'].map((k) => a[k] && { box: a[k].box, ink: tex(a[k].canvas), pen: tex(b[k].canvas) })); } return art.get(s); }
-const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uChalk: { value: 0 }, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 const quad = (b) => { const g = new THREE.PlaneGeometry(b.w, b.h); g.translate(b.x + b.w / 2, b.y + b.h / 2, 0); return g; };
 const plantArt = new Map();
 function plantOf(kind, n) { const key = kind + n; if (!plantArt.has(key)) { const p = drawPlant(kind, 31 * n + kind.length * 7 + 1); plantArt.set(key, { box: p.box, tex: tex(p.canvas) }); } return plantArt.get(key); }
@@ -298,8 +302,8 @@ class Insect {
 class Hide extends Insect {
   make() { this.root = new THREE.Group(); this.mats = []; this.len = .28; this.reach = .19; this.fill(); }
   fill() {
-    const w = WINTER[this.sp.name], a = Young.get(this.s, 'winter', (ink) => drawHide(w.art || w.as, this.s * 7 + 3, ink, this.sp.name)); if (!a) return;
-    const m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m); this.pic = a; a.used = (a.used || 0) + 1;
+    const w = WINTER[this.sp.name], own = this.home !== patch && Young.of[`${this.sp.i}-bed`], a = Young.get(this.s, own ? 'bed' : 'winter', (ink) => drawHide(w.art || w.as, this.s * 7 + 3, ink, this.sp.name)); if (!a) return;
+    const m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m); this.pic = a; if (own) m.scale.setScalar(.92 / Math.max(a.box.w, a.box.h)); a.used = (a.used || 0) + 1;
   }
   free() { if (this.pic) this.pic.used--; super.free(); }
   step(dt, t, on, focusMe) {
@@ -430,7 +434,7 @@ function pageAt(x, z) {
 /** Never recorded on this page, as of the day shown. A prediction that came true stops being one on the day of the photo. */
 const unseen = (s) => meadow.page.first.has(s) && !(meadow.page.found.get(s)?.doy <= day);
 const odds = (c) => (c > .94 ? 'almost certain' : c >= .15 ? `about ${Math.round(c * 10)} in 10` : `about 1 in ${Math.round(1 / c)}`);
-const today = () => { const t = new Date(), p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`; }, dayOf = (on) => (new Date(on) - Date.UTC(2026, 0, 0)) / 864e5;      // the day where you are, not in Greenwich
+const today = (ago = 0) => { const t = new Date(Date.now() - ago * 864e5), p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`; }, dayOf = (on) => (new Date(on) - Date.UTC(2026, 0, 0)) / 864e5;      // the day where you are, not in Greenwich
 const yours = (s) => kept.mine.find((m) => m.i === CAST[s].i && (!meadow || Math.hypot(X(m.lng) - at.x, Z(m.lat) - at.z) < data.near_km / 111));
 const inked = (s) => !!yours(s) || (meadow.page.found.has(s) ? !unseen(s) : meadow.cold ? meadow.seen[s].length > 0 && WINTER[CAST[s].name].as !== 'away' : lately(s) > 0 && !unseen(s));           // a first for the page stays in pencil, even if the next town has one
 function gather(first) {
@@ -449,6 +453,7 @@ function gather(first) {
     }
     return out;
   };
+  if (cold && Beds.ready()) return bedtime(first); meadow.beds = null; if (cold && Beds.coming) { meadow.here = []; meadow.leaves = 1; return; }
   const [F, C] = cold ? asleep() : [line(true, g.flyers), line(false, g.crawlers)];
   for (const [s, f] of page.found) if (cold || Math.abs(day - f.doy) < 12) { const l = [F, C].find((l) => l.includes(s)) || (flies(s) ? F : C); if (l.includes(s)) l.splice(l.indexOf(s), 1); l.unshift(s); } // a prediction that came true stands in front
   const w = meadow.woken; if (w && !cold && Math.abs(day - w.day) < 4 && !F.includes(w.s) && !C.includes(w.s)) (flies(w.s) ? F : C).unshift(w.s);           // the one just woken always has a place
@@ -461,6 +466,14 @@ function gather(first) {
     meadow[key] = row; places(fly, row.length).forEach((p, k) => { row[k].slot.p = p; row[k].at ||= [...p]; });
   }
   if (meadow.held) { const o = meadow.held, b = [...meadow.F, ...meadow.C].find((b) => b.s === o.s); meadow.held = null; close = b; b.at = [...o.at]; b.life = 1; b.ink = o.ink; b.side = 0; o.life = 0; if (!hands.pinch && Rto < R_MEADOW * .8) Rto = closeR(); } // its bed and its body differ in size, so the camera moves with it; the open insect goes on through the turn of the season
+}
+/** Winter, in the scene of beds.js: everyone who sleeps here has a place in it, and keeps it. */
+function bedtime(first) {
+  if (meadow.beds) return; const [a, b] = asleep(), l = []; while (a.length || b.length) { if (a.length) l.push(a.shift()); if (b.length) l.push(b.shift()); } const held = meadow.held; meadow.held = null; if (held && !l.includes(held.s) && WINTER[held.sp.name].as !== 'away') l.unshift(held.s);
+  for (const s of meadow.page.found.keys()) if (l.includes(s)) { l.splice(l.indexOf(s), 1); l.unshift(s); }
+  meadow.insects.forEach((o) => { if (o !== held) o.gone = true; }); meadow.beds = Beds.settle(l); meadow.here = l; meadow.leaves = 1; meadow.leaf = 0; meadow.C = [];
+  meadow.F = [...meadow.beds].map(([s, slot]) => { const o = enter(s, slot, first); o.at = [...slot.p]; return o; }); if (first) meadow.insects.forEach((o) => { o.wait = 0; o.life = 1; });
+  const o = held && meadow.F.find((o) => o.s === held.s); if (o) { close = o; o.at = [...held.at]; o.life = 1; o.ink = held.ink; held.life = 0; Object.assign(Beds.at, Beds.hold({ x: o.slot.p[0], y: o.slot.p[1] })); if (!hands.pinch && Rto < R_MEADOW * .8) Rto = closeR(); } else Beds.enter();
 }
 /** Winter: twigs and bark go in the upper rows, soil, litter and water in the lower ones. Those that leave for the south are only counted. */
 function asleep() {
@@ -475,6 +488,7 @@ function asleep() {
 const wakes = (s) => { const own = LIFE[CAST[s].name]?.find((e) => !/winter|away|egg|pupa|cocoon|bed/.test(e.stage)); if (own) return own.from; const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
 const firstWings = () => { const d = CAST.flatMap((c, s) => (c.k === 'fly' && !c.n ? meadow.seen[s] : [])).filter((d) => d >= 46).sort((a, b) => a - b); return Math.min(d[2] || 120, Math.max(75, wakes(CAST.findIndex((c) => c.name === 'Mourning Cloak')) || 120)); };
 function enter(s, fly, first) {
+  if (fly.p) { const b = new Bed(s, fly); b.label = document.createElement('button'); b.label.className = `tag bed ${/wood$|twig|stem/.test(fly.bed) && fly.bed !== 'leafwood' ? '' : fly.bed === 'pond' ? 'wet' : 'dark'}`; b.label.textContent = b.name = calledNow(s); b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b; }
   const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); else if (!meadow.cold) b.len = Math.min(b.len * (/hopper|mantis|cicada/.test(b.sp.k) ? 1.1 : 1.32), meadow.grid.cw * .56);   // engraved bodies carry detail worth the room b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.wait = first && intro && !intro.back ? 1.9 : 0; b.ink = inked(s) ? 1 : 0; }
   b.label = document.createElement('button'); b.label.className = 'tag'; b.label.textContent = b.name = calledNow(s); b.label.onclick = () => look(b); $('tags').append(b.label); meadow.insects.push(b); return b;
 }
@@ -521,7 +535,7 @@ function dive(x, z, guessed) {
   const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; kept.guess = guessed ? 1 : 0; keep(); if (s >= 0) seek(s);     // the insect on the label stays on it
 }
 function rise() { close = null; $('card').hidden = true; Rto = Rfit; dirty = true; }
-function look(b) { close = b; live.from = day; live.on = false; $('card').classList.remove('open'); Rto = closeR(); stop(); card(b); words(); }
+function look(b) { close = b; if (b instanceof Bed) Beds.go(b.slot.p[0], b.slot.p[1]); live.from = day; live.on = false; $('card').classList.remove('open'); Rto = closeR(); stop(); card(b); words(); }
 /** Where an insect is drawn on the screen: its middle, and its length in pixels. */
 function whereOn(b) { const p = b.root.getWorldPosition(v3).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, length: b.len * S * innerHeight / (2 * R * Math.tan(FOV * Math.PI / 360)) }; }
 /** window.body3d, when a page supplies it (join.js), gives the open insect a body in three dimensions. It is called after every
@@ -615,7 +629,7 @@ function words() {
   if (!n) $('date').textContent = dateOf(day); $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro || !!n;
   // the key is part of the label: how much of what is expected has been photographed
   const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || !!Rare.open || (low ? meadow.cold || !l.length : day >= COLD);
-  $('k-p').textContent = low ? `${l.length - got} expected` : 'expected'; $('k-i').textContent = low ? `${got} photographed` : 'photographed';
+  $('k-dot').hidden = !!low || followed >= 0 || nightTo > .5; $('k-p').textContent = low ? `${l.length - got} expected` : 'expected'; $('k-i').textContent = low ? `${got} photographed` : 'photographed';
   $('more').hidden = !(low && meadow.leaves > 1 && !close); if (meadow) $('more-n').textContent = `${meadow.leaf + 1} of ${meadow.leaves}`;
   tip(); listen(); ride();
 }
@@ -630,7 +644,7 @@ function tip() {
   else if (low) {
     const l = meadow.here, fresh = news();
     if (fresh) { key = fresh; make = () => [fresh]; }
-    else if (meadow.cold) { const t1 = `${l.length} asleep here. Butterflies ${soon(firstWings())}.`; key = t1; make = () => [t1]; }
+    else if (meadow.cold) { const t1 = `${l.length} asleep here. ${meadow.beds && !Beds.moved ? 'Drag to look around.' : `Butterflies ${soon(firstWings())}.`}`; key = t1; make = () => [t1]; }
     else if (!l.length) { key = nightTo > .5 ? 'Too early for the night shift.' : 'Quiet. Most insects are still asleep.'; const t1 = key; make = () => [t1]; }
     else { const p = picks(); key = 'p' + p.flat().join(); make = () => [Object.assign(document.createElement('div'), { className: 'picks' })].map((d) => { d.append(...p.map(([say1, s]) => { const b = document.createElement('button'), i = document.createElement('small'); i.textContent = say1; b.append(i, CAST[s].name); b.onclick = () => seek(s); return b; })); return d; }); }
     if (kept.guess) { const m = make, was = key; key = was + ' ?'; make = () => [...m(), act('Not your place?', () => $('w-where').click())]; }
@@ -646,7 +660,7 @@ function tip() {
 /** Three insects worth looking for in this meadow on this day: an easy one, a harder one, and one nobody has ever recorded here. */
 function picks() {
   const c = meadow.cell, e = (s) => share(s, c, day), best = (l, v) => l.filter((s) => !yours(s)).reduce((a, s) => (a < 0 || v(s) > v(a) ? s : a), -1), l = meadow.here;
-  return [['Easy to find', best(l.filter((s) => inked(s)), e)], ['Harder', best(l.filter((s) => !inked(s) && !unseen(s)), e)], ['Never recorded here', best(l.filter(unseen), (s) => meadow.page.first.get(s) * e(s) / meadow.peak[s])]].filter((o) => o[1] >= 0);
+  return [['Easy to find', best(l.filter((s) => inked(s)), e)], ['Harder', best(l.filter((s) => !inked(s) && !unseen(s)), e)], ['A first here', best(l.filter(unseen), (s) => meadow.page.first.get(s) * e(s) / meadow.peak[s])]].filter((o) => o[1] >= 0);
 }
 
 // ------------------------------------------------------------------------------------------------ every frame
@@ -656,6 +670,7 @@ function place() {
   const el = lerp(Math.PI / 2, .035, tilt), land01 = 1 - ease(Math.log(R_TILT), Math.log(12), Math.log(Math.min(R, 12)));
   if (meadow) { focus.x = lerp(focus.x, at.x, land01); focus.z = lerp(focus.z, at.z, land01); }
   let fx = focus.x, fy = EYE * S * tilt, fz = focus.z;
+  if (meadow && Beds.k) { const k = ease(0, 1, Beds.k) * tilt * U.uRise.value; fx += Beds.at.x * S * k; fy = lerp(fy, Beds.at.y * S, k); }
   if (close) { const k = 1 - ease(Math.log(closeR()), Math.log(R_MEADOW), Math.log(R)), p = close.p; const lift = -(R / S) * (innerHeight > innerWidth ? .17 : side0() ? .02 : .15); const side = side0() ? (R / S) * .36 : 0; fx = lerp(fx, at.x + (p.x + side) * S, k); fy = lerp(fy, (p.y + lift) * S, k); fz = lerp(fz, at.z + p.z * S, k); place.last = [fx, fy, fz]; }
   camera.position.set(fx, fy + R * Math.sin(el), fz + R * Math.cos(el)); camera.rotation.set(-el, 0, 0); camera.updateMatrixWorld();
   U.uDive.value = dive; U.uRise.value = 1 - ease(Math.log(.42), Math.log(1.3), Math.log(R)); world.sky.visible = tilt > .3; U.uUp.value = ease(.86, .99, tilt); U.uFar.value = lerp(40, 7, tilt);
@@ -753,7 +768,7 @@ function frame(dt) {
   night += clamp(nightTo - night, -dt * .42, dt * .42); U.uNight.value = night;
   const moved = Math.abs(day - lastDay) > .15; if (moved || dirty) { U.uDay.value = day; paint(); if (meadow) { if (!intro?.run || Math.abs(day - (intro.gathered ?? -99)) > 30) { if (intro) intro.gathered = day; gather(); } grow(); if (close) card(close); } ribbon(); words(); lastDay = day; dirty = false; }
   const one = followed >= 0 || Nights.open || Rare.open ? 1 : 0; U.uFollow.value += (one - U.uFollow.value) * (1 - Math.exp(-dt * 4)); if (Math.abs(U.uFollow.value - one) < .01) U.uFollow.value = one;
-  if (intro) opening(dt); const { dive } = place(); Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
+  Beds.step(dt); if (intro) opening(dt); const { dive } = place(); Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
   if (meadow) {
     if (Rto > 1 && R > 2.4) { leaveMeadow(); if (nightTo > .5) dirty = true; words(); ribbon(); }
     else {
@@ -772,8 +787,9 @@ function frame(dt) {
   if (still < 3 || !tick.on) renderer.render(scene, camera);
 }
 function tagAt(b, dive) {
-  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const n = lately(b.s), hit = meadow.page.found.get(b.s), sub = yours(b.s) ? 'you saw it' : hit && !unseen(b.s) ? `first here, ${dateOf(hit.doy)}` : meadow.cold && !hit ? '' : unseen(b.s) ? 'never recorded here' : n ? `${n} photo${n > 1 ? 's' : ''}` : ''; if (b.sub !== sub) { b.sub = sub; b.label.classList.toggle('first', /^[nyf]/.test(sub)); if (sub) b.label.dataset.n = sub; else delete b.label.dataset.n; } if (!shown) return;
-  v3.set(b.at[0], b.at[1] - (b.slot.fly ? .185 : .16) * meadow.grid.size - .025, 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-22%)`;
+  const shown = dive > .92 && !b.gone && b.life > .6 && !close; b.label.classList.toggle('on', shown); b.label.classList.toggle('pencil', !inked(b.s)); const n = lately(b.s), hit = meadow.page.found.get(b.s), sub = yours(b.s) ? 'you saw it' : hit && !unseen(b.s) ? `first here, ${dateOf(hit.doy)}` : meadow.cold && !hit ? '' : unseen(b.s) ? 'never recorded here' : n ? `${n} photo${n > 1 ? 's' : ''}` : ''; if (b.sub !== sub) { b.sub = sub; b.label.classList.toggle('first', /^[nyf]/.test(sub)); if (sub) b.label.dataset.n = sub; else delete b.label.dataset.n; } if (!shown) { if (b.low) b.label.style.opacity = ''; return; }
+  v3.set(b.at[0], b.at[1] - (b.low ? b.low + (b.hang || 0) - .005 : (b.slot.fly ? .185 : .16) * meadow.grid.size + .025), 0).multiplyScalar(S).add(patch.position).project(camera); b.label.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,${b.low ? -8 : -22}%)`;
+  if (b.low) { const y = (1 - v3.y) / 2 * innerHeight, a = Math.abs(v3.x) > 1.3 || y < -40 ? 0 : Math.min(Beds.clear((v3.x + 1) / 2 * innerWidth - 50, y + 4), b.xy ? Beds.clear(b.xy[0], b.xy[1] - 8) : 1, 1 - ease(foot.y - 34, foot.y - 14, y)); b.label.style.opacity = a < .5 ? 0 : ''; b.label.style.visibility = a < .5 ? 'hidden' : ''; }
 }
 let cityEls; function cities(dive) {
   if (!cityEls) cityEls = data.base.cities.filter((c) => !/St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Aurora/.test(c[0])).map(([n, a, b], k) => { const e = document.createElement('span'); e.textContent = n; e.className = 'city'; $('cities').append(e); return { e, x: X(a), z: Z(b), k }; });
@@ -794,6 +810,7 @@ view.addEventListener('pointerdown', (e) => { since = null; hands.skip = false; 
 view.addEventListener('pointermove', (e) => {
   const p = hands.pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; hands.moved += Math.hypot(dx, dy);
   if (hands.pinch && hands.pts.size > 1) { const [a, b] = [...hands.pts.values()]; reach(hands.R0 * hands.d0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), hands.mid, hands.c); }
+  else if (meadow?.beds && !close && Rto < 1 && hands.moved > 6) { Beds.drag(dx, dy, (e.timeStamp - (hands.t || 0)) / 1000); hands.t = e.timeStamp; }
   else if (!meadow && hands.pts.size === 1 && hands.moved > 6) { const u = 2 * R * Math.tan(FOV * Math.PI / 360) / innerHeight; focus.x = clamp(focus.x - dx * u, -6.6, 6.6); focus.z = clamp(focus.z - dy * u, -6.4, 6.6); }
 });
 /** Set the distance from a gesture; crossing the tilt line picks the landing spot. */
@@ -817,7 +834,8 @@ function settle() {
 }
 const up = (e) => {
   const at0 = hands.at, had = hands.pts.delete(e.pointerId); if (hands.pinch) { if (hands.pts.size < 2) settle(); return; }
-  if (had && Rto < 1 && !close && e.type === 'pointerup' && Math.abs(e.clientX - at0[0]) > 44 && Math.abs(e.clientX - at0[0]) > 1.4 * Math.abs(e.clientY - at0[1])) return walk(e.clientX < at0[0] ? 1 : -1);
+  if (meadow?.beds && e.timeStamp - (hands.t || 0) > 90) Beds.v.x = Beds.v.y = 0;                // held still before letting go: it stays there
+  if (had && Rto < 1 && !close && !meadow?.beds && e.type === 'pointerup' && Math.abs(e.clientX - at0[0]) > 44 && Math.abs(e.clientX - at0[0]) > 1.4 * Math.abs(e.clientY - at0[1])) return walk(e.clientX < at0[0] ? 1 : -1);
   if (!had || hands.moved > 9 || e.type === 'pointercancel') return;
   if (Rto < 1) { const b = insectAt(e.clientX, e.clientY); if (!close) { if (b) look(b); } else if (b !== close) b ? look(b) : unlook(); } else if (!meadow) { const b = parade.find((b) => !b.gone && b.air > .5 && Math.hypot(b.xy[0] - e.clientX, b.xy[1] - e.clientY + 14) < 50); if (b) meet(b); else if (Rare.open) Rare.tap(e.clientX, e.clientY); else if (!hands.skip) { const [x, z] = under(e.clientX, e.clientY), n = nightTo > .5 && !Nights.open && NIGHTS.find((n) => n.d && Math.hypot(X(n.d.lng) - x, Z(n.d.lat) - z) < .62); n ? Nights.show(n) : dive(x, z); } }
 };
@@ -835,7 +853,7 @@ const letgo = (e) => { const g = hands.scrub; if (!g) return; hands.scrub = fals
 for (const el of [rib, $('date')]) { el.addEventListener('pointerdown', grab); el.addEventListener('pointermove', scrub); el.addEventListener('pointerup', letgo); el.addEventListener('pointercancel', letgo); }
 const nudge = (n) => { arrive(); stop(); const v = Nights.open; if (v) { Nights.run = false; v.k = clamp(v.k + Math.sign(n), 0, v.d.amt.length - 1); return; } day = clamp(day + n, D0, D1); };
 rib.addEventListener('keydown', (e) => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -7, PageUp: 7 }[e.key]; if (k) { e.preventDefault(); nudge(k); } });
-addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
+addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (meadow?.beds && !close && /^Arrow/.test(e.key)) { const a = Beds.to || Beds.at, w = Math.min(1.6, Beds.view().w * .6); Beds.go(a.x + ({ ArrowRight: w, ArrowLeft: -w }[e.key] || 0), a.y + ({ ArrowUp: .7, ArrowDown: -.7 }[e.key] || 0)); } else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
   if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else back(); } });
 $('play').onclick = () => { arrive(); if (Nights.open) { Nights.run = !Nights.run; $('play').classList.toggle('on', Nights.run); return; } playing ? stop() : play(D1, meadow ? 9 : 16); }; $('back').onclick = back; $('c-wake').onclick = awake; $('c-more').onclick = () => { $('card').classList.toggle('open'); card(close); };
 sun.onclick = () => { arrive(); if (Nights.open) { Nights.shut(); Rto = Rfit; } nightTo = nightTo > .5 ? 0 : 1; if (nightTo && followed >= 0 && !CAST[followed].n || !nightTo && followed >= 0 && CAST[followed].n) unfollow(); dirty = true; words(); sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); };
@@ -912,7 +930,7 @@ function listen() {
 }
 $('b-ear').onclick = async () => { if (Chorus.playing) Chorus.off(); else await Chorus.on(); listen(); };
 $('c-inat').addEventListener('click', () => { const m = yours(close.s); if (m) { m.sent = 1; keep(); setTimeout(() => close && card(close), 600); } });
-$('c-mine').onclick = () => { const s = close.s, m = yours(s); if (m) kept.mine.splice(kept.mine.indexOf(m), 1); else kept.mine.push({ i: CAST[s].i, lng: LNG(at.x), lat: LAT(at.z), on: today() }); keep(); card(close); words(); };
+$('c-mine').onclick = () => { const s = close.s, m = yours(s); if (m) kept.mine.splice(kept.mine.indexOf(m), 1); else kept.mine.push({ i: CAST[s].i, lng: LNG(at.x), lat: LAT(at.z), on: today(Math.max(0, Math.round(TODAY - day))) }); keep(); card(close); words(); };
 /** Every insect, to write on the label. In ink: photographed lately (here, or anywhere in the Midwest from the map), or seen by you. */
 const pics = new Map(), wanted = new Set(); let eye;
 function openWhat() {
