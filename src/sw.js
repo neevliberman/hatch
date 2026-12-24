@@ -7,6 +7,8 @@ const VERSION = '__VERSION__';
 // The home page's map comes with it, by the address the page asks for it (src/core/files.ts). VERSION is renewed at deploy.
 const HOME = [...__HOME__, ...['map.bin', 'base.json'].map((f) => `journal/data/${f}?v=${VERSION}`)];
 const FORECAST = __FORECAST__;
+// Code kept once it has been fetched: the 3D creatures, the radar, the drawing code of browsers whose workers have no canvas (byhand).
+const LATER = __LATER__;
 const CACHE = `hatch-${VERSION}`;
 
 // Only whole, same-origin answers are worth keeping (a 206 partial response can't be cached at all).
@@ -18,19 +20,32 @@ self.addEventListener('install', (e) => {
   // right ones: take them from the browser's HTTP cache rather than download all ~500 KB a second time. The rest (the
   // page, manifest, tab icons) keep their names across deploys, and that cache may still hold the previous deploy's for
   // ~10 minutes: 'no-cache' asks the server first, and an unchanged file comes back as a few bytes of "not modified".
-  e.waitUntil(Promise.all([caches.open(CACHE), hadForecast()]).then(([c, had]) => c.addAll([...HOME, ...(had ? FORECAST : [])].map(fresh))));
+  e.waitUntil(Promise.all([caches.open(CACHE), had('/assets/deck-'), had('/assets/byhand')]).then(([c, forecast, byhand]) =>
+    c.addAll([...HOME, ...(forecast ? FORECAST : []), ...(byhand ? LATER.filter((f) => f.includes('byhand')) : [])].map(fresh))));
 });
 // Someone who had the forecast map offline keeps it across a deploy. It is the only page that needs deck.gl, and that also tells a
-// cache from when it was the home page.
-const hadForecast = async () => {
+// cache from when it was the home page. The same goes for a browser that draws by hand: without that code its meadows are bare.
+const had = async (what) => {
   for (const name of await caches.keys())
-    if (name.startsWith('hatch-') && (await (await caches.open(name)).keys()).some((r) => r.url.includes('/assets/deck-'))) return true;
+    if (name.startsWith('hatch-') && (await (await caches.open(name)).keys()).some((r) => r.url.includes(what))) return true;
   return false;
 };
 const fresh = (u) => new Request(u, { cache: /^assets\/|\?v=/.test(u) ? 'default' : 'no-cache' });
 
 // The forecast map (src/main.ts) says when it is open: from then on it works offline too, even if this was its first visit.
 self.addEventListener('message', (e) => {
+  // On a first visit this worker starts after the page has fetched its first files. The page names them, and they are kept too (from the
+  // browser's HTTP cache, mostly), so one visit is enough to open the same meadow without a signal.
+  if (Array.isArray(e.data)) {
+    const mine = e.data.filter((u) => new URL(u, location.href).origin === location.origin);
+    e.waitUntil(
+      caches.open(CACHE).then((c) => Promise.allSettled(mine.map(async (u) => {
+        const res = (await c.match(u)) ? null : await fetch(u);
+        if (res && keepable(res)) await c.put(u, res);
+      }))).catch(() => {}),
+    );
+    return;
+  }
   if (e.data !== 'forecast') return;
   e.waitUntil(
     caches.open(CACHE).then(async (c) => {
@@ -41,11 +56,11 @@ self.addEventListener('message', (e) => {
 });
 
 // While this worker waited, the page may already have been this deploy's, and the old worker kept its data files
-// ("...?v=<this VERSION>", src/core/files.ts) in the old cache: move those over before that cache goes, or they would be
-// missing offline.
+// ("...?v=<this VERSION>", src/core/files.ts) in the old cache, with any code fetched on the way:
+// move those over before that cache goes, or they would be missing offline.
 const retire = async (old) => {
   const from = await caches.open(old);
-  const mine = (await from.keys()).filter((r) => new URL(r.url).search === `?v=${VERSION}`);
+  const mine = (await from.keys()).filter((r) => new URL(r.url).search === `?v=${VERSION}` || LATER.some((f) => r.url.endsWith(`/${f}`)));
   await Promise.all(mine.map(async (r) => store(r, await from.match(r))));
   await caches.delete(old);
 };

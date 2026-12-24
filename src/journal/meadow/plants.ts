@@ -1,9 +1,10 @@
 // The meadow's plants: scenery, and kept as such. Nothing grows over an insect or its name.
 //
 // They stand in twelve drifts, each with its own year (GROWS), so a day's step changes one drift and leaves the rest standing.
-import { hides } from '../art/later.ts';
+import type { Sheet } from '../art/easel.ts';
+import { GROWS, PLANT_BOX, type PlantKind, TALL } from '../art/flora.ts';
 import { rng } from '../art/pen.ts';
-import { drawPlant, GROWS, isWinterPlant, PLANT_BOX, type PlantKind, TALL } from '../art/plants.ts';
+import { make } from '../art/studio.ts';
 import { bind, drawingTexture, placeMatrix, program, type Program, unitSquare } from '../gl/gl.ts';
 import type { Grid } from '../rules/grid.ts';
 import { clamp, ease, lerp } from '../rules/maths.ts';
@@ -36,6 +37,9 @@ interface Plant extends Place {
   going: boolean;
 }
 const VARIANTS = 3;
+const AT_ONCE = 4; // drawings on order: the season may have moved on before a longer list is done
+const A_FRAME = 2;
+const WAITING = 6;
 const KEEP = 48; // drawings, over 1 MB each: a whole year in one meadow would come to 90
 const SHORTER = [1.12, 1, 0.88, 0.76, 0.66, 0.56, 0.47, 0.38];
 
@@ -77,11 +81,15 @@ export class Garden {
   private readonly square: { draw(): void };
   private readonly still: boolean;
   private readonly art = new Map<string, WebGLTexture>();
+  /** drawings ordered, and those that came and wait for their turn to go to the graphics card */
+  private readonly sheets = new Map<string, Sheet | 'coming'>();
+  private busy = 0;
   private plants: Plant[] = [];
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
   private leaf = -1;
-  private drew = false;
+  /** put on the graphics card this frame */
+  private drew = 0;
 
   constructor(gl: WebGL2RenderingContext, still: boolean) {
     this.gl = gl;
@@ -126,19 +134,34 @@ export class Garden {
       p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
-    this.drew = false;
+    this.drew = 0;
   }
 
-  /** The plant's drawing; null until its turn, since each takes a while and one a frame is enough. */
+  private order(key: string, kind: PlantKind, variant: number): void {
+    this.sheets.set(key, 'coming');
+    this.busy++;
+    make({ make: 'plant', kind, seed: 31 * variant + kind.length * 7 + 1 })
+      .then(
+        ([sheet]) => {
+          this.sheets.set(key, sheet!);
+          const idle = [...this.sheets].filter(([, v]) => v !== 'coming');
+          for (const [old] of idle.slice(0, -WAITING)) this.sheets.delete(old); // out of season by now
+        },
+        () => setTimeout(() => this.sheets.delete(key), 4000), // then it is asked for again
+      )
+      .finally(() => this.busy--);
+  }
+  /** The plant's drawing; null until it is here. A few a frame go to the graphics card. */
   private texture(kind: PlantKind, variant: number): WebGLTexture | null {
     const key = kind + variant;
     const have = this.art.get(key);
-    if (have || this.drew) return have ?? null;
-    const seed = 31 * variant + kind.length * 7 + 1;
-    const pen = isWinterPlant(kind) ? hides()?.drawWinterPlant(kind, seed) : drawPlant(kind, seed);
-    if (!pen) return null; // its code is on the way
-    this.drew = true;
-    const t = drawingTexture(this.gl, pen.canvas);
+    if (have) return have;
+    const sheet = this.sheets.get(key);
+    if (!sheet && this.busy < AT_ONCE) this.order(key, kind, variant);
+    if (!sheet || sheet === 'coming' || this.drew >= A_FRAME) return null;
+    this.drew++;
+    this.sheets.delete(key);
+    const t = drawingTexture(this.gl, sheet);
     this.art.set(key, t);
     for (const [old, texture] of this.art) {
       if (this.art.size <= KEEP) break;
@@ -152,14 +175,10 @@ export class Garden {
   /** Get one thing ready before anyone goes down: the shader, then the day's plants. False when there is nothing left to do. */
   warm(day: number): boolean {
     if (this.leaf < 0 && !this.art.size) this.prog.use();
-    this.drew = false;
-    for (const kind of new Set(GROWS(day)))
-      for (let variant = 0; variant < VARIANTS; variant++)
-        if (!this.art.has(kind + variant)) {
-          this.texture(kind, variant);
-          return true;
-        }
-    return false;
+    this.drew = 0;
+    let more = false;
+    for (const kind of new Set(GROWS(day))) for (let variant = 0; variant < VARIANTS; variant++) if (!this.texture(kind, variant)) more = true;
+    return more;
   }
 
   /** `fade`: 0-1, how far they have stepped back for a portrait. */

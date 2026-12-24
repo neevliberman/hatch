@@ -99,7 +99,7 @@ export function restamp(swPath, atlasDir) {
   // The pages ask for their data files by this stamp (src/core/files.ts).
   for (const name of ['index.html', 'forecast.html']) {
     const page = join(dirname(swPath), name);
-    if (existsSync(page)) writeFileSync(page, readFileSync(page, 'utf8').replace(/(<meta name="hatch-build" content=")[^"]*/, `$1${v}`));
+    if (existsSync(page)) writeFileSync(page, readFileSync(page, 'utf8').replace(/(<meta name="hatch-build" content="|<link rel="preload" href="[^"?]*\?v=)[^"]*/g, `$1${v}`));
   }
   return v;
 }

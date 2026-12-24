@@ -18,6 +18,9 @@
     </script>
     <title>Hatch: the insects around you, in pencil and ink</title>
     <link rel="canonical" href="https://neevliberman.github.io/hatch/" />
+    <!-- The map, asked for along with the code that draws it. The build stamps these addresses (vite.config.ts), as the page asks for them. -->
+    <link rel="preload" href="/journal/data/map.bin" as="fetch" crossorigin />
+    <link rel="preload" href="/journal/data/base.json" as="fetch" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
