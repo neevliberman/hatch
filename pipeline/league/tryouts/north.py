@@ -7,6 +7,7 @@ is the average of those same past dates. Both learn from the same past seasons o
 
     python3 pipeline/league/tryouts/north.py practice     # the three southern strips
     python3 pipeline/league/tryouts/north.py test         # 43-49 N, once
+    python3 pipeline/league/tryouts/north.py luna         # luna in the north, reported only
 
 Needs notebooks/data/daymet (the live job's) and pages/fetch.py's insects.parquet and taxa.parquet.
 """
@@ -39,14 +40,16 @@ SLIDE = 2                             # days later per degree north, and
 LESS = 0.045                          # share less warmth needed per degree north (both from the southern strips)
 
 
-def records(cells):
-    """One row per observer, species, cell and day, for insects that aren't moths or butterflies."""
+OTHERS = f"t.name NOT IN {SEEN} AND NOT list_contains(string_split(t.ancestry, '/'), '{LEPIDOPTERA}')"
+
+
+def records(cells, which=OTHERS):
+    """One row per observer, species, cell and day."""
     d = duckdb.sql(f"""
         SELECT DISTINCT i.page::BIGINT AS page, i.species, i.observer, year(i.day) AS year, dayofyear(i.day) AS day
         FROM '{DATA}/pages/us/insects.parquet' i JOIN '{DATA}/pages/taxa.parquet' t ON t.id = i.species
-        WHERE i.confirmed AND year(i.day) BETWEEN {YEARS[0]} AND {YEARS[-1]} AND t.name NOT IN {SEEN}
-          AND dayofyear(i.day) BETWEEN {FIRST} AND {LAST}
-          AND NOT list_contains(string_split(t.ancestry, '/'), '{LEPIDOPTERA}')""").df()
+        WHERE i.confirmed AND year(i.day) BETWEEN {YEARS[0]} AND {YEARS[-1]} AND {which}
+          AND dayofyear(i.day) BETWEEN {FIRST} AND {LAST}""").df()
     at = {h3.str_to_int(c): k for k, c in enumerate(cells)}
     up = {p: at.get(h3.str_to_int(h3.cell_to_parent(h3.int_to_str(int(p)), 4)), -1) for p in d.page.unique()}
     d["cell"] = d.page.map(up)
@@ -54,6 +57,13 @@ def records(cells):
     lat = np.array([h3.cell_to_latlng(c)[0] for c in cells])
     d["strip"] = np.array(BAND_LABELS)[np.clip(np.digitize(lat, BANDS[1:-1]), 0, len(BAND_LABELS) - 1)][d.cell]
     return d
+
+
+def luna(cells, replay):
+    """Luna's first brood: each strip's own cut-off day, as the live model has them."""
+    d = records(cells, "t.name = 'Actias luna'")
+    last = {b["label"]: b["cutoff"] or LAST for b in replay["bands"]}
+    return d[d.day <= d.strip.map(last)]
 
 
 def one_season(d):
@@ -163,9 +173,13 @@ def interval(f, a, b, draws=2000, seed=0):
 
 
 def main(which):
-    cells = json.loads((ROOT / "src" / "data" / "luna-replay.json").read_text())["cells"]
-    d = records(cells)
-    d = d[d.species.isin(one_season(d))]
+    replay = json.loads((ROOT / "src" / "data" / "luna-replay.json").read_text())
+    cells = replay["cells"]
+    if which == "luna":
+        d = luna(cells, replay)
+    else:
+        d = records(cells)
+        d = d[d.species.isin(one_season(d))]
     strips = SOUTH if which == "practice" else NORTH
     if which == "count":
         s = seasons(d)
