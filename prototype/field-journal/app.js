@@ -54,7 +54,7 @@ async function load() {
 const side0 = () => innerHeight < 560;
 const closeR = () => { const a = innerWidth / innerHeight; return clamp((close.reach || close.len) * S / (Math.tan(FOV * Math.PI / 360) * Math.min(a * .84, .44)), .05, R_MEADOW * .72); };
 const share = (s, c, d) => {                                              // the Atlas's expected share of insect photos
-  if (d >= COLD) return 0; if (Years.warp) d = Years.slide(c, d, s);
+  if (d >= COLD) return 0; if (Live.shift?.has(s)) d -= Live.shift.get(s)[c]; if (Years.warp) d = Years.slide(c, d, s);
   const T = data.days.length, C = data.cells.length, f = clamp((d - data.days[0]) / 8, 0, T - 1.001), k = f | 0; if (s === GUEST) return lerp(All.now.map[k * C + c], All.now.map[(k + 1) * C + c], f - k);
   const q = (t) => data.expect[(s * T + t) * C + c];
   const v = lerp(q(k), q(k + 1), f - k); return v < 1 ? 0 : 10 ** (v / 255 * 5 - 5);
@@ -82,7 +82,7 @@ void main(){
  vec3 paper=vec3(.972,.950,.902)+(.5-fbm(w*9.))*.022;vec3 c=paper;
  float n=fbm(w*2.6),n2=fbm(w*9.+4.);
  vec2 wob=(vec2(fbm(w*1.7),fbm(w*1.7+9.))-.5)*.02;
- vec2 F=texture2D(uField,uv+wob).rg;
+ vec3 F=texture2D(uField,uv+wob).rgb;
  float land=b.g*(1.-b.b);
  // the opening: the pen starts at Lake Michigan and works outwards, water follows, then pencil comes up from the south
  float far=length((w-vec2(1.3,-.2))*vec2(.85,1.))+2.4*(vn(w*.9)-.5);float drawn=1.-smoothstep(-.5,.3,far-uDraw*17.);
@@ -98,6 +98,8 @@ void main(){
  float v=ink+(n-.5)*.34+(n2-.5)*.1;vec3 p2=mix(uPig,uPig*uPig,.55);
  float L=wash(v,.16)*.26+wash(v,.36)*.24+wash(v,.56)*.26+wash(v,.76)*.3;
  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)*pencil),land);
+ // a nightly forecast's own doubt: a gold wash over where the front likely stands
+ float gw=F.b+(n-.5)*.10,gold=clamp(wash(gw,.47)*.62+wash(gw,.72)*.16,0.,1.)*land*uFollow*(1.-uDive);c=mix(c,c*vec3(.98,.80,.42),gold*(1.-uNight));
  // the pen
  float cold=uSnow*1.7-.45*(w.y+7.)/14.-.12,sn=smoothstep(-.05,.05,cold-n*.75-n2*.3);
  vec3 white=mix(vec3(.985,.985,.99),vec3(.80,.86,.95),clamp(wash(fbm(w*3.3+30.),.56)*.4+wash(fbm(w*8.+3.),.62)*.22,0.,1.));
@@ -110,7 +112,7 @@ void main(){
  float ms=smoothstep(-.04,.04,uSnow*1.25-g*.72-.18);vec3 mw=mix(vec3(.985,.985,.985),vec3(.74,.82,.94),clamp(wash(fbm(m*vec2(.6,1.7)+9.),.5)*.34+wash(fbm(m*vec2(1.1,2.6)),.62)*.3,0.,1.));gr=mix(gr,mw,ms*.96);
  c=mix(c,gr,uDive*(1.-smoothstep(7.,26.,r+g*6.)));
  float haze=smoothstep(uFar*.25,uFar,length(w-uAt))*uDive;c=mix(c,vec3(.965,.945,.905),haze);
- c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);c+=vec3(.62,.44,.17)*clamp(L,0.,1.)*land*pencil*(1.-uSnow)*uNight*(1.-uDive)*.62;c=mix(c,vec3(.70,.76,.92),b.r*.62*drawn*uNight*(1.-uDive));
+ c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);c+=vec3(.40,.25,-.08)*gold*uNight;c+=vec3(.62,.44,.17)*clamp(L,0.,1.)*land*pencil*(1.-uSnow)*uNight*(1.-uDive)*.62;c=mix(c,vec3(.70,.76,.92),b.r*.62*drawn*uNight*(1.-uDive));
  gl_FragColor=vec4(c,1.);}`;
 const SKY_FS = `
 uniform float uT,uNight,uAsp,uUp,uSeed,uSnow,uLow;varying vec2 vU;${NOISE}
@@ -200,7 +202,8 @@ function paint() {                                                        // the
   if (dark) nightShift(v); else for (let c = 0; c < C; c++) v[c] = lerp(data.seen[k * C + c], data.seen[(k + 1) * C + c], t);
   if (followed >= 0) { const top = followed === GUEST ? 1 : data.top[followed]; for (let c = 0; c < C; c++) e[c] = 255 * clamp((share(followed, c, day) / top) ** .8); } if (All.cloud) All.cloud.visible = followed === GUEST && YEAR === THIS;
   const gone = 1 - ease(330, 348, day); for (let c = 0; c < C; c++) v[c] *= gone;
-  near.forEach((l, i) => { let a = 0, b = 0; if (l) for (const [c, w] of l) { a += v[c] * w; b += e[c] * w; } field[4 * i] = a; field[4 * i + 1] = b; });
+  const p = Live.part(followed), g = new Float32Array(C); if (p) for (let c = 0; c < C; c++) if (p.lo[c] && p.hi[c]) g[c] = 255 * clamp(.5 + Math.min(day - p.lo[c][0], p.hi[c][0] - day) / 14);     // how sure: where the front likely stands today
+  near.forEach((l, i) => { let a = 0, b = 0, q = 0; if (l) for (const [c, w] of l) { a += v[c] * w; b += e[c] * w; q += g[c] * w; } field[4 * i] = a; field[4 * i + 1] = b; field[4 * i + 2] = q; });
   fieldTex.needsUpdate = true;
   const stops = [[60, '#c9c08a'], [105, '#b6cf7c'], [150, '#8fc46c'], [205, '#5fa564'], [245, '#9aa94e'], [285, '#d59a45'], [332, '#b98a62'], [352, '#c4b28e'], [424, '#c4b28e']];
   U.uSnow.value = snowOn(day); U.uLow.value = ease(230, 330, day) * .9 + (1 - ease(60, 130, day)) * .6; leafage();
@@ -618,7 +621,7 @@ function ribbon() {
   g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ribX(D0) - 6, base + .5); g.lineTo(ribX(D1) + 6, base); g.stroke();
   const year = (m) => (Date.UTC(YEAR, m, 1) - Date.UTC(YEAR, 0, 0)) / 864e5; g.fillStyle = inkC; g.textAlign = 'center';
   for (let m = 2; m < 14; m++) { const here = day >= year(m) - .5 && day < year(m + 1) - .5; g.font = `${w < 340 ? 14 : 16}px Instrument Serif, Georgia, serif`; g.globalAlpha = here ? 1 : .74; g.fillText(MONTHS[m % 12], (ribX(year(m)) + ribX(Math.min(D1, year(m + 1)))) / 2, h - 4); if (m > 2) { g.globalAlpha = .5; g.fillRect(ribX(year(m)) - .5, base, 1, 4); } } g.globalAlpha = 1;
-  if (YEAR === THIS) { const now = ribX(TODAY); g.beginPath(); g.moveTo(now, base - 1); g.lineTo(now, base - 13); g.strokeStyle = warm; g.lineWidth = 2; g.stroke(); g.strokeStyle = inkC; }
+  if (YEAR === THIS || Live.on) { const now = ribX(Live.on ? Live.today : TODAY); g.beginPath(); g.moveTo(now, base - 1); g.lineTo(now, base - 13); g.strokeStyle = warm; g.lineWidth = 2; g.stroke(); g.strokeStyle = inkC; }
   knob(ribX(day));
   rib.setAttribute('aria-valuenow', Math.round(day)); rib.setAttribute('aria-valuetext', dateOf(day));
 }
@@ -632,7 +635,7 @@ function words() {
   const what = n ? 'Mayflies' : Rare.open ? Rare.open.name : close ? calledNow(close.s) : !low && followed >= 0 ? who(followed).name : dark ? 'Every night insect' : 'Every insect';
   $('where').textContent = what; cl.toggle('plan', !!Plan.open); $('place').textContent = Plan.open ? `around ${Rare.town(Plan.a[0], Plan.a[1]).replace(/^near /, '')}` : n ? `near ${n.near}` : low ? meadow.place : 'in the Midwest';
   $('where').style.fontSize = `${Math.min(30, (innerWidth - 178) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(22, (innerWidth - 178) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n || Rare.open);
-  if (!n) { const t = dateOf(day), y = YEAR === THIS ? '' : String(YEAR); if ($('date').firstChild?.data !== t || $('date').lastChild.textContent !== y) { const i = document.createElement('i'); i.textContent = y; $('date').replaceChildren(t, i); } } $('now').hidden = nowish() || YEAR !== THIS && innerWidth < 480 && low && meadow.leaves > 1 || playing || !!intro || !!n; $('now').textContent = YEAR === THIS ? 'today' : 'this year'; cl.toggle('past', YEAR !== THIS);
+  if (!n) { const t = dateOf(day), y = YEAR === THIS ? '' : YEAR === NEXT ? `${NEXT} practice` : String(YEAR); if ($('date').firstChild?.data !== t || $('date').lastChild.textContent !== y) { const i = document.createElement('i'); i.textContent = y; $('date').replaceChildren(t, i); } } $('now').hidden = YEAR === THIS && nowish() || YEAR !== THIS && innerWidth < 480 && low && meadow.leaves > 1 || playing || !!intro || !!n; $('now').textContent = YEAR === THIS ? 'today' : YEAR === NEXT ? 'end practice' : 'this year'; cl.toggle('past', YEAR !== THIS);
   // the key is part of the label: how much of what is expected has been photographed
   const l = low ? meadow.here : [], got = low ? l.filter(inked).length : 0; $('key').hidden = !!close || !!n || !!Rare.open || (low ? meadow.cold || !l.length : day >= COLD);
   $('k-dot').hidden = !!low || followed >= 0 || nightTo > .5; $('k-p').textContent = low ? `${l.length - got} expected` : 'expected'; $('k-i').textContent = low ? `${got} photographed` : 'photographed';
@@ -664,7 +667,7 @@ function tip() {
       if (m > .12 * (s === GUEST ? 1 : Math.max(data.top[s], 1 / 480)) && !risk) { key = `f${s}${w}`; make = () => [`Likeliest ${!nowish() ? `${w} on this day` : `today ${w}`}.`, act('Go there', () => dive(...data.cells[at1])), sure()]; }
       else { let b = 0, d = 200; data.days.forEach((k) => { let v = 0; for (let c = 0; c < data.cells.length; c += 9) v += share(s, c, k); v *= data.weeks[Math.min(51, k / 7 | 0)]; if (v > b) { b = v; d = k; } }); const out = m > .12 * (s === GUEST ? 1 : data.top[s]); key = `s${s}${out}${m > .02 * (s === GUEST ? 1 : data.top[s])}`; make = () => [out ? `At its best around ${dateOf(d)}.` : `${m > .02 * (s === GUEST ? 1 : data.top[s]) ? 'Few are' : 'Not'} out on this day. At its best around ${dateOf(d)}.`, ...(out && Math.abs(d - day) < 9 ? [] : [act('See it then', () => { stop(); day = d; dirty = true; })]), sure()]; } }
   }
-  else if (Years.note()) { key = Years.note(); make = () => [key]; }
+  else if (Years.note()) { key = Years.note() + (Live.on ? ' ' : ''); make = () => [key, ...(Live.on ? Live.names().filter((s) => Live.part(s)).map((s) => act(CAST[s].name, () => follow(s))) : [])]; }
   else { const n = CAST.filter((c) => WINTER[c.name].as !== 'away').length; key = nightTo > .5 ? 'Tap a glow: a night when radar saw insects rise.' : day >= COLD ? `${n} insects are asleep out there. Tap your town.` : 'Tap your town to see what is out.'; make = () => [key]; }
   if (t.key === key) return; t.key = key; t.replaceChildren(...make()); measure();
 }
@@ -727,7 +730,7 @@ function guess() {
 let since = null;
 $('again').onclick = () => { $('sheet').hidden = true; stop(); Nights.shut(); followed = -1; leaveMeadow(); nightTo = 0; R = Rto = Rfit; Object.assign(focus, REST); begin(true); };
 function news() {
-  if (!since || !meadow || !nowish()) return ''; const from = since.day, when = `Since ${dateOf(from)}`, l = CAST.map((_, s) => [s, Math.min(...meadow.seen[s])]).filter(([, d]) => d > from && d <= TODAY).sort((a, b) => b[1] - a[1]).map(([s]) => CAST[s].name);
+  if (!since || !meadow || YEAR !== THIS || !nowish()) return ''; const from = since.day, when = `Since ${dateOf(from)}`, l = CAST.map((_, s) => [s, Math.min(...meadow.seen[s])]).filter(([, d]) => d > from && d <= TODAY).sort((a, b) => b[1] - a[1]).map(([s]) => CAST[s].name);
   if (l.length) return `${when}, first photos of the year near here: ${l.slice(0, 2).join(l.length > 2 ? ', ' : ' and ')}${l.length > 2 ? ` and ${l.length - 2} more` : ''}.`;
   if (meadow.cold) return from < COLD ? `${when}, everything here has gone to sleep. Butterflies ${soon(firstWings())}.` : `${Math.round(TODAY - from)} days closer to spring. Butterflies ${soon(firstWings())}.`;
   const n = meadow.seen.flat().filter((d) => d > from && d <= TODAY).length; return n ? `${when}: ${n} new photo${n > 1 ? 's' : ''} near here.` : '';

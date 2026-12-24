@@ -21,3 +21,6 @@ data/year-*.json
 
 # The search plan's pictures, made by draw/young/plan.py. A copy is in the shared folder.
 /plan/
+
+# Practice nights of the 2027 forecast. Never for the live site.
+data/live/

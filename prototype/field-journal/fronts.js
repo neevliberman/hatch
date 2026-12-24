@@ -35,12 +35,15 @@ const who = (s) => (s === GUEST ? All.now.look : CAST[s]);
  *  latitude: 180 make a front, and those are 4.6 days off (median), neither early nor late. A lower bar, a fifth, ran 9 days early. */
 const Fronts = {
   held: new Map(), cv: null, spot: new Map(),
-  /** The day it reaches each cell, smoothed onto a fine grid. */
+  /** The same without a nightly forecast in it. */
+  plain(s) { const h = this.held, l = Live.shift; this.held = new Map(); Live.shift = null; try { return this.of(s); } finally { this.held = h; Live.shift = l; } },
+  /** The day it reaches each cell, smoothed onto a fine grid: tonight's forecast where there is one (live.js), else worked out from the map. */
   of(s) {
     if (this.held.has(s)) return this.held.get(s);
     const T = data.days.length, C = data.cells.length, y = new Float32Array(T), got = [], climb = [], tops = new Float32Array(C); let wk = data.days.map((d) => { let a = 0; for (let k = -2; k < 3; k++) a += (Years.own || data).weeks[clamp((d / 7 | 0) + k, 0, 51)]; return Math.sqrt(a); }), much = (c, t) => share(s, c, data.days[t]) * wk[t];
     for (let c = 0; c < C; c++) for (let t = 0; t < T; t++) tops[c] = Math.max(tops[c], much(c, t)); top = [...tops].sort((a, b) => a - b)[Math.floor(C * .9)];
-    for (let c = 0; c < C; c++) {
+    const live = Live.shift && Live.part(s); if (live) live.median.forEach((q, c) => q && q[0] != null && got.push([c, q[0]]));
+    else for (let c = 0; c < C; c++) {
       if (tops[c] < .08 * top) continue; for (let t = 0; t < T; t++) y[t] = much(c, t);
       let m = 0, mt = 0; for (let t = 0; t < T; t++) { if (y[t] > m) { m = y[t]; mt = t; } else if (m > .3 * tops[c] && y[t] < .7 * m) break; }        // its first wave
       let t = 0; while (t < mt && y[t] < .5 * m) t++; if (!t) continue; got.push([c, data.days[t - 1] + 8 * (.5 * m - y[t - 1]) / Math.max(1e-9, y[t] - y[t - 1])]); climb.push(data.days[mt] - data.days[t]);
@@ -50,7 +53,7 @@ const Fronts = {
     at.forEach((l, k) => { if (!l) return; let a = 0, b = 0, all = 0; for (const [c, v] of l) { all += v; const d = day1.get(c); if (d !== undefined) { a += v; b += v * d; } } if (a > .5 * all) g[k] = b / a; });
     const v = [...g].filter((q) => q === q).sort((a, b) => a - b); if (v.length < 60) return o; const q = (f) => v[Math.floor(f * (v.length - 1))]; Object.assign(o, { g, lo: q(.03), mid: q(.5), hi: q(.97) });
     let south = [0, 0], north = [0, 0]; g.forEach((d, k) => { if (d !== d) return; const z = this.grid.z + (k / w | 0) * this.grid.step, p = d < q(.25) ? south : d > q(.75) ? north : null; if (p) { p[0] += z; p[1]++; } }); const lean = south[0] / south[1] - north[0] / north[1]; o.from = lean > 1.2 ? 'south' : lean < -1.2 ? 'north' : '';
-    o.moves = o.hi - o.lo > 7 && (o.fit = this.plane(g)) > .6 && (o.climb = climb.sort((a, b) => a - b)[climb.length >> 1]) < 40 && !(o.from === 'north' && o.lo < 180); if (!o.moves) return o; const step = [5, 7, 10, 14, 21, 30].find((n) => (o.hi - o.lo) / n < 4.2) || 45; for (let d = o.lo + ((o.hi - o.lo) % step) / 2 + (((o.hi - o.lo) % step) < 3 ? step / 2 : 0); d < o.hi; d += step) o.levels.push(Math.round(d)); return o;
+    o.moves = !!live || o.hi - o.lo > 7 && (o.fit = this.plane(g)) > .6 && (o.climb = climb.sort((a, b) => a - b)[climb.length >> 1]) < 40 && !(o.from === 'north' && o.lo < 180); if (!o.moves) return o; const step = [5, 7, 10, 14, 21, 30].find((n) => (o.hi - o.lo) / n < 4.2) || 45; for (let d = o.lo + ((o.hi - o.lo) % step) / 2 + (((o.hi - o.lo) % step) < 3 ? step / 2 : 0); d < o.hi; d += step) o.levels.push(Math.round(d)); return o;
   },
   /** How much of the dates a tilted plane explains, 0 to 1. */
   plane(g) {
@@ -105,7 +108,7 @@ const Fronts = {
 async function howSure(s) {
   await All.open(); const r = All.row(s), name = who(s).name, [, , , , , hide, n, rec, spread, seen1, trend] = r, box = $('proof').lastElementChild, num = (v) => v.toLocaleString('en-US'); $('proof').firstElementChild.textContent = `How sure? ${name}`; box.replaceChildren();
   const say1 = (b, t) => { const p = document.createElement('p'), k = document.createElement('b'); k.textContent = b; p.append(k, ' ' + t); box.append(p); }, went = { 1: 'better than a plain calendar', 0: 'about as well as a plain calendar', '-1': 'worse than a plain calendar' };
-  const w = Fronts.of(s); if (w.moves) say1('The lines', 'show where the first 1 in 20 should be out. Checked against past photos of 180 insects, they are typically 5 days off.');
+  if (Live.key[CAST[s]?.i]) await Live.sure(s, box, say1); const w = Fronts.of(s); if (w.moves && !Live.part(s)) say1('The lines', 'show where the first 1 in 20 should be out. Checked against past photos of 180 insects, they are typically 5 days off.');
   say1('Learned from', `${num(n)} photos of it, 2015 to 2025, and how warm each spring was.`);
   if (rec && rec[0] !== null) say1('Tested on 2026,', `a year it had not seen: ${went[rec[0]]} (${num(rec[1])} photos).`); if (rec && rec[2] !== null) say1('Tested on Wisconsin and Minnesota,', `states it had not seen: ${went[rec[2]]} (${num(rec[3])} photos).`); if (!rec || rec[0] === null && rec[2] === null) say1('Not tested:', 'too few photos to score it fairly.');
   if (spread) say1('From year to year,', `its best days move by about ${spread} ${spread > 1 ? 'days' : 'day'} either way.`);

@@ -1,6 +1,16 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 11:30 UTC: the nightly 2027 forecast on the one map (PREVIEW ONLY until Neev has seen it)
+**Needed on the live site by 2 March 2027**: until then only forecast.html reads `live/latest.json`.
+- `live.js` (new). In the live season an insect with a nightly forecast (Luna Moth, Big Dipper Firefly, Japanese Beetle) takes its lines from the file and not from the Atlas: `Fronts.of` reads `median[cell][0]`, the day its first 1 in 20 are out, which is what the lines already meant.
+- **How sure**: a gold wash round the gold line, where `lo` and `hi` say the front likely stands on the day shown (`field` blue channel, `gw` in the ground shader). It is wide in March and narrows. The note gives the date and the likely range for your place.
+- The pencil follows: each cell's year is slid so that its first wave falls on the forecast day (`Live.shift`, used in `share`). Dots are the file's sightings, the monarch's and red admiral's too.
+- **How it scored**, misses included, is in "How sure?": one row per stretch of the map, ring = forecast, dot = what happened, bar = the likely range; then its average miss against a plain calendar's, saying so when the calendar did better (it did for the Japanese Beetle). Once your stretch is scored, the note says how far off it was. Before March the same place shows the 2026 practice (`public/live/scorecard.json`).
+- **Late** (`Live.late`): not `backfill`, before 1 October, and over `stale_after_hours` since `generated`. The note then opens "No new forecast since May 17" and the last one stays. Never judge by `as_of`. After 30 September: "The season is over". The 7-day forecast is mentioned only when `forecast_through` is after `as_of`. No file or a broken one: a message, and the map stays as it was. One broken species costs only itself.
+- **In production**: the live season is simply this year, so `THIS` becomes 2027 when the file's `season` does; fetch the file when one of the three is opened, not at the start; take the other insects from the weekly Atlas files (here they show an ordinary year); leave out `Live.nights`, `Live.row`'s buttons, "practice" and "end practice".
+- `data/live/` holds five practice nights from the data thread (2026's weather and photos re-dated as 2027; `dress.py`). **Never put them on the live site.** Git-ignored; originals in fresh-look-2026-12/live-rehearsal/.
+
 ## 24 December, 10:30 UTC: a search plan, and past years (PREVIEW ONLY until Neev has seen them)
 **A search plan** for one at-risk insect, the Silphium Borer Moth. On its map: "What to look for", or pinch into a circle. It is the same drawing one step closer: a prairie dock with the ground cut open.
 - `plan.js` (new). `SEARCH[taxon]` is the insect's facts: how good each day is for looking (this is also the season line), what to say, the notes in the margin with their dates, "Before you go". `Plan` is the scene, on its own canvas (`#plan`, names in `#marks`). Another insect needs an entry in `SEARCH` and pictures.
