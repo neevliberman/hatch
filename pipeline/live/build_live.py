@@ -500,6 +500,8 @@ def main(argv=None):
     newest = last_prism_day(today) if (a.as_of is None or a.as_of >= today - dt.timedelta(days=10)) else None
     if a.as_of and newest and a.as_of > newest:
         raise SystemExit(f"--as-of {a.as_of} is after PRISM's newest day ({newest}); not inventing weather.")
+    if a.auto and newest < today - dt.timedelta(days=4):    # a stalled feed is an outage: the last good file stands, the alarm opens
+        raise SystemExit(f"PRISM has stopped updating: its newest day is {newest}, {(today - newest).days} days ago; not writing.")
     as_of = a.as_of or min(newest, dt.date(season, 9, 30))
     if a.auto:   # PRISM can lag a few days on 2 March; weather before the model's first day is ignored anyway
         as_of = max(as_of, dt.date(season, 1, 1) + dt.timedelta(days=START_DOY - 2))

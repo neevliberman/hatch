@@ -543,8 +543,6 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   const rerun = { ...late, backfill: true }; // rebuilt after the fact: old, but never "stale"
   // The night's normal rhythm: weather 3 days behind the run, looked at the next morning, before the next run.
   const nextMorning = { ...real, as_of: `${stub.season}-06-07`, generated: `${stub.season}-06-10T19:30:00Z` };
-  // The runs go on but their weather has stopped advancing.
-  const stuck = { ...real, as_of: `${stub.season}-06-04`, generated: `${stub.season}-06-10T19:30:00Z` };
   const inSeason = `${stub.season}-06-11T12:00:00Z`;
   // Every species with a part in the file gets live mode; one without (here the beetle) does not.
   const someSpecies = { ...real, species: Object.fromEntries(Object.entries(real.species ?? {}).filter(([k]) => k !== 'japanese-beetle')) };
@@ -555,7 +553,6 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
     ['shared link keeps its year', `?year=2021&noauto&today=${inSeason}`, real, 1440, 900, false],
     ['late file', `?noauto&today=${inSeason}`, late, 1440, 900, false],
     ['next morning', `?noauto&today=${inSeason}`, nextMorning, 1280, 720, false],
-    ['late weather', `?noauto&today=${inSeason}`, stuck, 1280, 720, false],
     ['phone', `?noauto&today=${inSeason}`, real, 390, 844, true],
     ['small phone', `?season=live&noauto&today=${inSeason}&date=06-20`, real, 320, 640, true],
     ['early file', `?noauto&today=${stub.season}-03-02T12:00:00Z`, early, 1280, 720, false],
@@ -596,7 +593,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       const wantOption = !['stub hidden', 'no file'].includes(label);
       if (wantOption !== hasLive) fail(hasLive ? 'offers live mode' : `no live option at the top of the season menu (${opts.slice(0, 2).join(' | ')})`);
       if (hasLive && !new RegExp(`^${stub.season}( live)?( \\(|$)`).test(opts[0][1])) fail(`live option reads "${opts[0][1]}"`);
-      const wantLive = ['in-season default', 'late file', 'next morning', 'late weather', 'phone', 'small phone', 'early file', 'rerun', 'stub on request', 'file as built'].includes(label);
+      const wantLive = ['in-season default', 'late file', 'next morning', 'phone', 'small phone', 'early file', 'rerun', 'stub on request', 'file as built'].includes(label);
       if (wantLive !== (value === 'live')) fail(`season menu opened on ${value}`);
       if (label === 'shared link keeps its year' && value !== '2021') fail(`a ?year=2021 link opened on ${value}`);
       if (label === 'off-season pick' && hasLive) {
@@ -632,14 +629,14 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (!(await badge.isVisible())) fail('no "as of" badge');
       const stale = (await badge.getAttribute('class')).includes('stale');
       // Amber only when the nightly run is overdue; a frozen or rebuilt file shows its age without it.
-      if (stale !== label.startsWith('late ')) fail(stale ? 'fresh data marked stale' : `a ${label} is not marked stale`);
+      if (stale !== (label === 'late file')) fail(stale ? 'fresh data marked stale' : 'a late file is not marked stale');
       // Past 30 September the nightly runs have stopped for the year: it says the season is over, never an age that
       // reads as a broken feed. In season it says how fresh the data is.
       const said = (await badge.textContent()) ?? '';
       if (label === 'off-season pick') {
         if (said !== 'season over') fail(`off-season the badge reads "${said}", not "season over"`);
         if (!/season ended Sep 30/.test((await badge.getAttribute('title')) ?? '')) fail(`off-season the badge's title reads "${await badge.getAttribute('title')}"`);
-      } else if (label !== 'late weather' && query.includes(inSeason) && /season over|days old/.test(said)) fail(`in season the badge reads "${said}"`);
+      } else if (query.includes(inSeason) && /season over|days old/.test(said)) fail(`in season the badge reads "${said}"`);
       // A feed that is late in season keeps its warning.
       if (label === 'late file' && !/stale/.test(said)) fail(`a late file's badge reads "${said}", with no stale warning`);
       // The address bar follows the view on a throttle; a software-GL page can take seconds per frame, so wait for it.

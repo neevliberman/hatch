@@ -4,7 +4,7 @@ HATCH_NOW, and the internet is last season dressed up as this one.
 - Weather (RCC-ACIS): the real season's PRISM with its year changed, cut off two days before "today", as ACIS posts it.
 - 7-day forecast (Open-Meteo): what really happened on those days. This checks the plumbing, not the skill.
 - iNaturalist: the real season's records, only those uploaded by "today".
-- HATCH_DOWN=acis,meteo,inat makes a service answer 503.
+- HATCH_DOWN=acis,meteo,inat makes a service answer 503; `stall` freezes the observed weather 7 days back.
 Anything else goes to the real internet (Daymet) or fails.
 """
 import os
@@ -66,7 +66,7 @@ if os.environ.get("HATCH_NOW"):
         out = []
         for i in range((b - a).days + 1):
             d = a + real.timedelta(i)
-            v = got.get(d.isoformat()[5:]) if d.year == TODAY.year and d <= TODAY - real.timedelta(2) else None
+            v = got.get(d.isoformat()[5:]) if d.year == TODAY.year and d <= TODAY - real.timedelta(7 if "stall" in DOWN else 2) else None
             out.append([d.isoformat(), *((v or [-999, -999])[n] for n in names)])
         return {"data": out}
 

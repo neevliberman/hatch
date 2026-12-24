@@ -143,3 +143,12 @@ def test_a_night_without_the_7_day_forecast_still_goes_out(monkeypatch, capsys, 
     assert "::warning::no 7-day forecast tonight" in capsys.readouterr().out
     assert got["forecast_days"] == 0 and got["f_end"] == as_of and got["use_forecast"]
     np.testing.assert_array_equal(got["incs"], plain["incs"])
+
+
+def test_a_stalled_weather_feed_stops_the_nightly_run(monkeypatch, tmp_path):
+    """PRISM answering but 5 days behind is an outage: nothing is written, so the alarm opens and the last file stands."""
+    monkeypatch.setattr(L, "in_season", lambda *a: True)
+    monkeypatch.setattr(L, "last_prism_day", lambda t: t - dt.timedelta(days=5))
+    with pytest.raises(SystemExit, match="stopped updating"):
+        L.main(["--auto", "--out", str(tmp_path / "latest.json")])
+    assert not (tmp_path / "latest.json").exists()

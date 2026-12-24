@@ -69,22 +69,23 @@ Analogy: finishing a sentence someone has started.
    replay does.
 
 ## Loud when broken
-- Any failed step (observed weather down, newest day missing for more than 2% of hexes, temperatures out of
+- Any failed step (observed weather down or stalled for 5 days or more, newest day missing for more than 2% of hexes, temperatures out of
   range) stops the run before writing; the site keeps the last good file. If only iNat is
   down, the forecast still publishes with the previous file's dots (`checks.sightings_fresh: false`).
 - If the 7-day forecast is down, short (under 5 days) or absurd, the night goes out without it (`checks.forecast_days: 0`):
   past years follow the observed weather directly. In a rehearsed May night that moved no strip by more than two days (see also LEADTIME.md). The eastern
-  shadow track needs it, so that track misses the night and the alarm still opens.
+  shadow track asks for the same forecast; if its request fails too, that track misses the night and the alarm opens.
+  Otherwise the only sign is a warning in the run's log.
 - Gaps inside the observed record are interpolated; a missing newest day is never invented.
 - A failed run opens a "Live forecast failed" GitHub issue (or comments on the open one).
-- The app's "as of" badge turns amber once the file is older than `stale_after_hours` (36) in season, or
-  when its weather stopped more than 4 days before the run.
+- The app's "as of" badge turns amber once the file is older than `stale_after_hours` (36) in season.
 - The workflow re-enables itself every run (GitHub switches off scheduled workflows after 60 quiet days).
 
 ## Dress rehearsal
 `dress/dress.py` runs the workflow's own steps on this machine for nights that haven't come yet: last season's weather
 and sightings re-dated, a bare repository standing in for GitHub, nothing sent out. `--down acis,meteo,inat` takes a
-service away. Rehearsed on 24 Dec 2026: 2 March to 8 October 2027, verdicts included, and a night with each service down.
+service away. `stall` stops the
+weather advancing. Rehearsed on 24 Dec 2026: 14 nights from 1 March to 8 October 2027, verdicts included, and bad nights.
 Only a real run can show what GitHub allows: pushing `live-data`, starting the deploy, its cache and its time limit.
 
 ## Where the file goes

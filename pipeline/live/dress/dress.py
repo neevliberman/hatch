@@ -48,6 +48,8 @@ def expression(text, values, failed):
 
 def night(now, work, real, down):
     """Runs one night. Returns [(step, "ok" | "failed" | "skipped", seconds)]."""
+    if (work / "space").exists() and not (work / "github.git").exists():
+        raise SystemExit(f"{work} already has a 'space' folder this tool did not make; pick an empty --work folder")
     shutil.rmtree(work / "space", ignore_errors=True)
     temp, space = work / "temp", work / "space"
     shutil.rmtree(temp, ignore_errors=True)
@@ -110,7 +112,7 @@ def main():
     ap.add_argument("days", nargs="+", help="YYYY-MM-DD, or YYYY-MM-DDTHH:MM (UTC; default 19:00, when GitHub really starts it)")
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--real", type=int, required=True, help="the finished season that stands in")
-    ap.add_argument("--down", default="", help="services that are out: acis, meteo, inat (comma separated)")
+    ap.add_argument("--down", default="", help="services that are out: acis, meteo, inat, stall (comma separated)")
     ap.add_argument("--keep-going", action="store_true")
     a = ap.parse_args()
     a.work = a.work.resolve()

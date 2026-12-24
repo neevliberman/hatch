@@ -101,6 +101,8 @@ def season_weather(static, season, as_of: dt.date, use_forecast, fetch_obs=None,
         time.sleep(pause)                       # build_live asked Open-Meteo for 551 places a minute ago
         fetch_fc = fetch_fc or (lambda la, ln: sources.open_meteo(la, ln, f0, f1))
         fmin, fmax = fetch_fc(np.array([p[0] for p in ll]), np.array([p[1] for p in ll]))
+        if np.nanmin(fmin, initial=0) < -45 or np.nanmax(fmax, initial=0) > 50:
+            raise RuntimeError("east: forecast temperatures out of range")
         fm = np.array([d.month - 1 for d in sources.dates(f0, f1)], dtype=int)
         fmin, fmax = fmin + off[:, fm, 0], fmax + off[:, fm, 1]
         keep = ~(np.isnan(fmin).any(0) | np.isnan(fmax).any(0))
