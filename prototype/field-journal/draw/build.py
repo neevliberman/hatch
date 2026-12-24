@@ -31,7 +31,7 @@ def tint(c,M,sp,yy):
     for col,y1,y0,k in sp.get('zones',[]):      # living colours that fade in a drawer: hue from life, light and dark from the specimen
         t=E.lab(hexc(col)[None,None])[0,0]; w=(E.ss(y0-.03,y0+.03,yy)*E.ss(y1+.03,y1-.03,yy)*M*k)[...,None]; on=(w[...,0]>k*.6); 
         if not on.any(): continue
-        m=np.percentile(l[on][:,0],65); q=np.dstack([np.clip(t[0]+(l[...,0]-m)*.95,4,97),np.broadcast_to(t[1:],l.shape[:2]+(2,))*np.clip(l[...,:1]/max(m,1),.15,1.2)]); l=l*(1-w)+q.astype(np.float32)*w
+        m=np.percentile(l[on][:,0],65); q=np.dstack([np.clip(t[0]+(l[...,0]-m)*.95,4,97),np.broadcast_to(t[1:],l.shape[:2]+(2,))*np.clip(l[...,:1]/max(m,1),sp.get('even',.15),1.2)]); l=l*(1-w)+q.astype(np.float32)*w
     ch=sp.get('vivid',1.12); l[...,1:]*=ch; g=sp.get('lift',1.); l[...,0]=100*(l[...,0]/100)**(1/g); return E.rgb(np.dstack([np.clip(l[...,0],0,100),l[...,1:]]))
 MOTH=np.array([(1,.05),(.93,.12),(.84,.13),(.78,.12),(.7,.19),(.5,.25),(.3,.23),(.12,.165),(-.2,.155),(-.6,.12),(-.85,.08),(-1,.02)])
 def grids(m,u,top): H,W=m.shape[:2]; return (1-(np.arange(H,dtype=np.float32)-top)/u)[:,None]*np.ones((1,W),np.float32),np.abs(np.arange(W,dtype=np.float32)-W/2+.5)[None]/u*np.ones((H,1),np.float32)
@@ -77,17 +77,32 @@ def painted(sp):
     r=np.clip(xx/np.maximum(hw,1e-3),0,1); c*=(1.12-.42*r**2+.35*np.exp(-((r-.32)/.16)**2)*(M))[...,None]; R=np.random.RandomState(2); c+=cv2.GaussianBlur(R.normal(0,1,(H,W)).astype(np.float32),(0,0),3)[...,None]*30
     for y in sp.get('rings',[]): c*=1-.6*np.exp(-((yy-y)/.007)**2)[...,None]
     m=cv2.GaussianBlur(M.astype(np.float32),(0,0),2.); m=np.clip((m-.5)*3+.5,0,1); rows=np.where(M,xx,0).max(1); return c.clip(0,255).astype(np.float32),m,u,top,(lambda y: float(np.interp(top+(1-y)*u,np.arange(H),rows)))
+def limbed(soft,c,yy,xx,sp):
+    """The body and the legs the photo shows. own: 'soft' (the cut-out) or a number (darker than that share of the background)."""
+    if sp['own']=='soft': M=soft>.5
+    else: l=E.lum(c); g=cv2.resize(cv2.morphologyEx(cv2.resize(l,None,fx=.125,fy=.125,interpolation=cv2.INTER_AREA),cv2.MORPH_CLOSE,np.ones((31,31),np.uint8)),l.shape[::-1]); M=l<sp['own']*cv2.GaussianBlur(g,(0,0),25)
+    for y1,y0,x0,x1 in sp.get('not',[]): M&=~((yy<y1)&(yy>y0)&(xx>x0)&(xx<x1))
+    if 'tip' in sp: y0,w0,y1=sp['tip']; M&=~((xx<w0*1.3)&(yy<y0)&(xx>w0*np.sqrt(np.clip((yy-y1)/(y0-y1),0,1)))); M|=(yy<y0)&(yy>y1)&(xx<w0*.98*np.sqrt(np.clip((yy-y1)/(y0-y1),0,1)))   # folded wing tips, frayed in the drawer
+    lo,hi=sp.get('ends',(-9,9)); M&=(yy>lo)&(yy<hi); M=cv2.morphologyEx(M.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))>0; return big(M)
+def straight(n,sp):
+    """the photo itself, head and tail given as shares of its size: for a specimen whose legs reach past the cut-out"""
+    import glob; im=cv2.imread(glob.glob(f'raw/{n}_{PK[n][0]}*.jpg')[0])[...,::-1]; H0,W0=im.shape[:2]; a,b=[np.array(p,float)*[W0,H0] for p in sp['raw']]; T=sp.get('T',820); d=b-a; k=T/np.hypot(*d); th=np.arctan2(d[0],d[1]); R=k*np.array([[np.cos(th),-np.sin(th)],[np.sin(th),np.cos(th)]]); W=int(sp['span']*T/2)*2; top=int(sp['top']*T/2); H=int(T+top+sp['foot']*T/2); A=np.c_[R,np.array([W/2,top])-R@a]
+    c=cv2.warpAffine(im,A,(W,H),flags=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=(190,178,155)).astype(np.float32); z=np.zeros((H,W),np.float32); return c,z,z,T/2,top
 def body(n,sp):
     if 'paint' in sp: return painted(sp)
-    c,core,soft,u,top=frame(n,sp,sp.get('T',820)); H,W=core.shape; yy=(1-(np.arange(H)-top)/u)[:,None]*np.ones((1,W)); xx=np.abs(np.arange(W)-W/2+.5)[None]/u*np.ones((H,1)); h=W//2; c=pins(c,sp,u,top)
+    c,core,soft,u,top=straight(n,sp) if 'raw' in sp else frame(n,sp,sp.get('T',820)); H,W=core.shape; yy=(1-(np.arange(H)-top)/u)[:,None]*np.ones((1,W)); xx=np.abs(np.arange(W)-W/2+.5)[None]/u*np.ones((H,1)); h=W//2; c=pins(c,sp,u,top)
     if sp.get('side'):
         o=(lambda a: np.concatenate([a[:,:h],a[:,:h][:,::-1]],1)) if sp['side']=='L' else (lambda a: np.concatenate([a[:,h:][:,::-1],a[:,h:]],1)); c,core,soft=o(c),o(core),o(soft)
     if 'prof' in sp:
         p=np.array(sorted(sp['prof']),float); f=PchipInterpolator(p[:,0],p[:,1]); lo,hi=p[0,0],p[-1,0]; hw=np.where((yy>=lo)&(yy<=hi),f(np.clip(yy,lo,hi)),-1); M=(xx<hw)
         if not sp.get('free'): N=M&(nd.binary_dilation(soft>.45,iterations=2)); M=big(N) if N.sum()>.8*M.sum() else M
     else: r=int(sp.get('open',.085)*u); M=big(cv2.morphologyEx((core>.5).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2))>0)
-    m=cv2.GaussianBlur(nd.binary_fill_holes(M).astype(np.float32),(0,0),5); m=np.clip((m-.5)*3+.5,0,1); M=m>.5; rows=np.nonzero(M.any(1))[0]; edge=np.where(M,xx,0).max(1)
-    c=tint(c,M,sp,yy); return c,m,u,top,(lambda y: float(np.interp(top+(1-y)*u,np.arange(H),edge)))
+    if sp.get('own'): M=limbed(soft,c,yy,xx,sp)                             # the animal's own legs, where the specimen still has good ones
+    m=cv2.GaussianBlur((M if sp.get('own') else nd.binary_fill_holes(M)).astype(np.float32),(0,0),1.6 if sp.get('own') else 5); m=np.clip((m-.5)*3+.5,0,1); M=m>.5; rows=np.nonzero(M.any(1))[0]; edge=np.where(M&(xx<sp.get('trunk',9)),xx,0).max(1)
+    c=tint(c,M,sp,yy)
+    if 'hem' in sp:                                                          # a coloured front edge of the folded wings, a living mark that fades
+        col,y1,y0,w0=sp['hem']; e=PchipInterpolator([-1,-.6,-.2,.1,.2],w0)(np.clip(yy,-1,.2)); t=E.lab(hexc(col)[None,None])[0,0]; l=E.lab(c); w=(E.ss(e*.70,e*.80,xx)*(xx<e*1.06)*E.ss(y0,y0+.1,yy)*E.ss(y1,y1-.05,yy)*.85)[...,None]; l[...,1:]=l[...,1:]*(1-w)+t[1:]*w; l[...,:1]=l[...,:1]*(1-.6*w)+t[0]*.6*w; c=E.rgb(l.astype(np.float32))
+    return c,m,u,top,(lambda y: float(np.interp(top+(1-y)*u,np.arange(H),edge)))
 def draw(n,sp=None):
     sp=sp or S[n]
     if sp.get('fly'): return moth(n,sp)

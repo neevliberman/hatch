@@ -1,6 +1,12 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 03:10 UTC: Exo v3.8 and three drawings redone (PREVIEW ONLY)
+- Exo v3.8: insects stand 24 px above the touch point, on the round of the fingertip. A mouse at rest calls the insect too; buttons and a click on the empty meadow still work with it on.
+- `drawn/165` (Carolina Grasshopper) and `drawn/39` (Chinese Mantis) are engraved with the specimen's own legs (`own` in `draw/specs.py`): all of the mantis's, the hind legs of the grasshopper. `draw/swap.py` puts single redrawn insects into `drawn/`. New `posed` in `drawn/credits.json` says which limbs are still drawn by eye. The green edge of the mantis's wings is set by eye, as it fades in a drawer.
+- `young/82-winter` (Mourning Cloak in winter) comes from another photo, wings shut with the pale edge showing; new credit in `young/credits.json`.
+- From the build: the opening says "Firefly season here." with no peak date, and an at-risk area gives distance and direction, not "Around". The Black Firefly never set our evening, because `bestEvening` only takes insects marked `n`.
+
 ## 24 December, 01:30 UTC: Exo v3.7, moth close-ups corrected from papers (PREVIEW ONLY)
 Data only: `families.json`, `evidence.json`, `geo.json`. "Is it accurate?" has a new line, "Measured or described": the parts whose `fact` is about this insect or its genus, each with its source. Facts from wider relatives stay in the list of parts, so the sheet stays short.
 Not checked: whether the flat drawings of the moths with new feelers (made from v3.6) still match the 3D pose exactly. If one jumps when it opens, redo it with `draw/shots.cjs` and `draw/pack3.py`.

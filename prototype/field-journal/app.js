@@ -678,7 +678,7 @@ function opening(dt) {
     if (!v.back) { day = lerp(D0, v.best, ease(...T.sweep, t)); if (t > T.sweep[1] - 1.1) nightTo = 1; v.say = t > .6 && t < T.sweep[1] - .4 ? 'Tap to skip.' : ''; }
     if (t > (v.back ? 1.4 : T.sweep[1])) { U.uDraw.value = 1; day = v.back ? v.from : v.best; dive(...v.at, v.guess); v.low = true; v.t = 0; dirty = true; }
   } else if (!v.run) {
-    if (!v.back && R < .6) v.say = v.fire ? `Fireflies peak here around ${dateOf(v.best)}.` : `A summer evening here, ${dateOf(v.best)}.`;
+    if (!v.back && R < .6) v.say = v.fire ? 'Firefly season here.' : 'A summer evening here.';
     if (R > .42) v.t = 0; else if (v.back ? t > .9 : t > T.stay) { v.run = true; v.t = 0; v.say = ''; v.from = day; nightTo = 0; }
   } else {
     const n = Math.abs(stopAt() - v.from), long = Math.min(T.run, .8 + n / 40); day = lerp(v.from, stopAt(), ease(0, long, t)); if (t >= long) arrive();
@@ -943,7 +943,7 @@ $('c-proof').onclick = async () => {
   if (!e.parts) {
     const a = e.credit && (e.link ? el('a', e.credit, e.link) : e.credit);
     if (e.from_ === 'marks') tell('Drawn from its field marks.', 'No museum photo of one with open wings is free to use yet.'); else tell(e.from_ === 'photo' ? 'Drawn from a photo of a living one:' : 'Drawn from a museum specimen:', a, e.sex ? `. A ${e.sex}.` : '.');
-    if (e.colour) tell('Colours:', 'museum insects fade, so some are set by eye to match living ones.'); tell('Estimated:', `how it holds its legs and feelers${e.wings ? `; its wings follow ${e.wings}` : ''}.`); return;
+    if (e.colour) tell('Colours:', 'museum insects fade, so some are set by eye to match living ones.'); tell('Estimated:', `how it holds its ${e.posed || 'legs and feelers'}${e.wings ? `; its wings follow ${e.wings}` : ''}.`); return;
   }
   const alive = [...new Set(e.living)], src = [...new Set(e.parts.filter((p) => p.basis === 'sourced').flatMap((p) => p.links))], from = [e.specimen.place, e.specimen.date].filter(Boolean).join(', ');
   tell('Drawn from a museum specimen:', e.specimen.record ? el('a', e.specimen.credit, e.specimen.record) : e.specimen.credit, from ? `. ${from}.` : '.', ` ${e.form.replace(/\.?$/, '.')}`);

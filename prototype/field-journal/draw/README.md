@@ -10,6 +10,7 @@ Think of it as an engraver's bench. The photo gives the shape and the marks; the
 4. `legs.py` and `leg.py` draw legs and feelers, because dried ones are folded, broken or missing.
 5. `glass.py` draws clear wings from a map of their veins.
 6. `specs.py` has one line per species: midline, better side, outline, legs, feelers, pins to paint out, colours that fade in a drawer.
+   `own` keeps the specimen's own legs where they are good (`raw` when they reach past the cut-out); prefer it to drawn legs.
 7. `export.py out Genus_species ...` writes the picture; `pack.py out ../drawn` writes `draw.json` (boxes), `credits.json` and `small.webp` (the list's small pictures).
 
 The animals that have a 3D body are not drawn here: `shots.cjs` photographs Exo's own flat pose, body and wings apart, and `pack3.py` puts it in the same files. So the drawing and the body are one picture and nothing jumps when one becomes the other. Run both again when Exo changes an animal's look.

@@ -12,7 +12,7 @@ def items(sp,hw,X):
     """hw(y): the body's half width. X((x,y)) -> pixels. Unit: half a body."""
     U=np.linalg.norm(np.array(X((1,0)))-X((0,0))); out=[]; kind,L,w,c,ys=sp['legs']; c=[rgb(q) for q in (c if isinstance(c,list) else [c]*3)]
     for sd in (-1,1):
-        for k in range(0 if sp.get('nolegs') else 3):
+        for k in ([] if sp.get('nolegs') else sp.get('drawn',(0,1,2))):
             y=ys[k]; x=min(hw(y)*.62,sp.get('hip',9)); p=np.array(P[kind][k])*L; e=hw(y)-x; p[1:,0]+=e*.75; p=turn(p,sd*((-1)**k)*.10*(1 if k<2 else .8))
             if kind=='run' and k==0 and sp.get('reach'): p=np.array([(0,0),(.22,.42),(.2,.86),(.22,1.02)])*L
             t=[w*1.15,w*.8,w*.48]; W=[[w*1.0,w*1.0],[w*.62,w*.6],[w*.4,w*.3]]
