@@ -88,7 +88,7 @@ function treeLine(): HTMLCanvasElement {
 }
 
 // ---- the air ----
-const EACH = 60; // points of each kind
+const EACH = 160; // points of each kind, all of them for the fireflies: each is dark most of the time
 const KINDS: readonly (keyof Falling)[] = ['snow', 'leaves', 'floss', 'fireflies'];
 // Every point's path is worked out from the time alone. Fireflies are the Big Dipper kind: a yellow flash of half a second, drawn
 // upwards in a J, about every six seconds.
@@ -191,7 +191,7 @@ export class Outdoors {
     });
     gl.bindVertexArray(this.points);
     KINDS.forEach((kind, k) => {
-      const n = much[kind] * EACH;
+      const n = much[kind] * (kind === 'fireflies' ? EACH : 60);
       if (n <= 0) return;
       air.set({ uKind: k, uMuch: n });
       gl.drawArrays(gl.POINTS, k * EACH, Math.ceil(n));

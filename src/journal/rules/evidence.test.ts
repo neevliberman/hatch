@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { collected, sentence } from './evidence.ts';
+import { CAST } from '../art/species.ts';
+import { byline, collected, type DrawnFrom, type Evidence, factsOf, sentence } from './evidence.ts';
 
 const SPECIES = new URL('../../../public/journal/exo/species/', import.meta.url);
 
@@ -28,4 +29,28 @@ test('its words read like the rest of the page', () => {
   assert.equal(collected('1950'), '1950');
   assert.equal(sentence('collected 12 March, greyish in colour.'), 'Collected March 12, grayish in color.');
   assert.equal(sentence('recolonises the north'), 'Recolonizes the north.');
+});
+
+test('only what was measured in the insect itself, or its genus, is spelled out', () => {
+  const part = (level: 'species' | 'genus' | 'family', fact?: string) => ({ what: level, basis: 'sourced' as const, level, ...(fact && { fact }) });
+  const e = { parts: [part('species', '8 mm'), part('species', 'none'), part('genus', '44 joints'), part('family', 'one pair'), part('genus')] } as unknown as Evidence;
+  assert.deepEqual(factsOf(e).map((p) => p.fact), ['8 mm', '44 joints']);
+  assert.equal(sentence('25 thousandths of a millimetre'), '25 thousandths of a millimeter.');
+});
+
+test('every drawing has a picture, and every picture says what it was drawn from', async () => {
+  const json = async (path: string) => JSON.parse(String(await readFile(new URL(path, import.meta.url))));
+  const { cuts, small } = (await json('../art/pictures.json')) as { cuts: Record<string, unknown>; small: Record<string, number> };
+  const from = (await json('../../../public/journal/drawn/credits.json')) as Record<string, DrawnFrom>;
+  const files = new Set(await readdir(new URL('../../../public/journal/drawn/', import.meta.url)));
+  const solid = new Set(((await json('../creature/exo/index.json')) as { atlas: number | null }[]).map((a) => String(a.atlas)));
+  for (const { i, name } of CAST) assert.ok(String(i) in cuts && String(i) in small, name);
+  for (const id of Object.keys(cuts)) {
+    assert.ok(files.has(`${id}.webp`), id);
+    const d = from[id];
+    assert.ok(d, `${id} has no credit`);
+    if (!solid.has(id)) assert.ok(d.photos?.length || d.words || d.adult || d.credit || d.from_ === 'marks', `${id} does not say what it was drawn from`);
+    for (const p of d.photos ?? []) assert.match(p.link, /^https:\/\//);
+  }
+  assert.equal(byline({ who: '(c) Ann Lee, some rights reserved (CC BY)', lic: 'CC BY' }), 'Ann Lee, CC BY');
 });

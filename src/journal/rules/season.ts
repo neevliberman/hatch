@@ -24,7 +24,7 @@ export function isoOf(year: number, day: number): string {
   return new Date(Date.UTC(year, 0, Math.round(day))).toISOString().slice(0, 10);
 }
 /** The day a date in January or February has in the season it ends. */
-const inSeason = (year: number, month: number, date: number) => dayOf(year, month, date) + (month < 3 ? 365 : 0);
+export const inSeason = (year: number, month: number, date: number) => dayOf(year, month, date) + (month < 3 ? 365 : 0);
 /** The day a link's date names, in whichever year it was written; null when it is not a real date. */
 export function dayFromIso(iso: string): number | null {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso);

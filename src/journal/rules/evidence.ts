@@ -8,19 +8,46 @@ export interface Evidence {
   sex: string;
   form: string;
   living: string[];
-  parts: { what: string; basis: 'sourced' | 'estimated' | 'simplified'; links?: string[] }[];
+  parts: { what: string; basis: 'sourced' | 'estimated' | 'simplified'; links?: string[]; level?: 'species' | 'genus' | 'family' | 'order'; fact?: string }[];
   notes?: string[];
 }
+
+/** What a drawing without a body in three dimensions rests on: public/journal/drawn/credits.json, by the picture's name. */
+export interface DrawnFrom {
+  /** a museum specimen, a photo of a living one, or its field marks alone; the young have `photos` in its place */
+  from_?: 'museum' | 'photo' | 'marks';
+  credit?: string;
+  link?: string;
+  sex?: string;
+  /** whose veins its wings follow */
+  wings?: string;
+  /** colors that fade in a drawer were set by eye */
+  colour?: 1;
+  /** the limbs drawn by eye, when not all of them: "front legs and feelers" */
+  posed?: string;
+  photos?: { who: string; lic: string; link: string; of: string; kin?: 1 }[];
+  /** the eggs come from written descriptions */
+  words?: 1;
+  /** the empty case and the new adult are two drawings */
+  adult?: 1;
+  /** set in a drawn place */
+  place?: 1;
+}
+/** "(c) Ann Lee, some rights reserved (CC BY)" is "Ann Lee, CC BY". */
+export const byline = (p: { who: string; lic: string }) => `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`;
 
 /** Its makers write British English; the page does not. */
 const american = (text: string) =>
   text
     .replace(/olour/g, 'olor')
+    .replace(/metre/g, 'meter')
     .replace(/\bgrey/g, 'gray')
     .replace(/\bGrey/g, 'Gray')
     .replace(/onis(e|es|ed|ing)\b/g, 'oniz$1')
     .replace(/\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b/g, '$2 $1');
 export const sentence = (text: string) => american(text ? `${text[0]!.toUpperCase()}${text.slice(1).replace(/\.$/, '')}.` : '');
+/** What was measured in this very insect, or in its genus: worth spelling out. The rest comes from wider relatives. */
+export const factsOf = (e: Evidence) => e.parts.filter((p) => p.fact && p.fact !== 'none' && (p.level === 'species' || p.level === 'genus'));
 /** The parts known on one basis, each named once. */
 export const partsOn = (e: Evidence, basis: Evidence['parts'][number]['basis']) => [...new Set(e.parts.filter((p) => p.basis === basis).map((p) => p.what))];
 /** "Mar 29, 1961"; "Aug 1920" for a month, also one written as its first day to its last. */

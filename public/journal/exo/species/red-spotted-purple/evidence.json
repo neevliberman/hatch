@@ -40,11 +40,12 @@
  "parts": [
   {
    "what": "eye lens width",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://archive.org/download/biostor-243401/biostor-243401.pdf",
-    "https://doi.org/10.1016/j.asd.2008.08.003"
-   ]
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
   },
   {
    "what": "eye lens number",
@@ -112,7 +113,12 @@
   },
   {
    "what": "antenna joints",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
   },
   {
    "what": "antenna club",
@@ -175,11 +181,23 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "simple eyes",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
   },
   {
    "what": "wingbeat",

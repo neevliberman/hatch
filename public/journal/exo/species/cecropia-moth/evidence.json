@@ -133,7 +133,13 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",

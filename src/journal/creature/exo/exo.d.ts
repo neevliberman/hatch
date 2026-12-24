@@ -7,6 +7,8 @@ export interface Resting {
   reach: number;
   /** 0-1: how far it wanders, 1 as a monarch does */
   sway?: number;
+  /** pixels: how far from its place one that walks may go */
+  roam?: number;
 }
 export interface Exo {
   /** done once the first picture is drawn; false when another was asked for before that */
@@ -34,6 +36,8 @@ export interface Exo {
     readonly o: number[];
     readonly goal: { z: number } | null;
     spin: number[];
+    /** what it has asked for, and got: a turn, a finger held still, a closer look */
+    readonly done: { turn?: boolean };
   };
 }
 export function mount(options: {
@@ -42,6 +46,7 @@ export function mount(options: {
   embedded: boolean;
   /** drawn over a page that stays in view */
   over: boolean;
+  hover: boolean;
   url(path: string): string;
   /** a wheel turned outwards */
   onLeave(): void;

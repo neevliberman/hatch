@@ -47,7 +47,7 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
     log: unseen && !inked ? `Chance of a first here within two years: ${odds(chance!)}.` : '',
   };
   if (day >= COLD) {
-    const awake = wakes(s, data.share, days, weeks);
+    const awake = wakes(name, s, data.share, days, weeks);
     out.seen = WINTER[name]?.say ?? out.seen;
     out.expect = awake ? `Expected out again around ${dateOf(year, awake + 365)}.` : '';
     out.log = '';
@@ -86,6 +86,7 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   $('c-life').hidden = !hasLife(sp.name) || kept.lived || more || mine !== undefined;
   $('c-rest').hidden = !more;
   $('c-taxon').hidden = !more;
+  $('c-proof').hidden = !more;
   say($('c-more'), more ? 'Less' : 'More');
   $('c-more').setAttribute('aria-expanded', String(more));
   say($('c-mine'), mine ? 'Undo' : 'I saw one');

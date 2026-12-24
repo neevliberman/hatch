@@ -346,6 +346,13 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
     for (let n = 0; n < 60; n++) { J[3] = ankle; for (let j = 2; j >= 0; j--) J[j] = add(J[j + 1], unit3(add(J[j], J[j + 1], -1)), L[j + 1]); J[0] = hip; for (let j = 1; j < 4; j++) J[j] = add(J[j - 1], unit3(add(J[j], J[j - 1], -1)), L[j]) }
     return [unit3(st[0]), ...[1, 2, 3].map(j => unit3(add(J[j], J[j - 1], -1))), unit3(foot)];
   };
+  // A planted foot stays where it is while the body sinks, rocks or pushes off: the ankle is moved there, and the joints between are found from both ends in turn.
+  const follow = (leg, D, S, s) => {
+    const L = leg.parts.map(p => p[0]), J = [add(leg.root, D[0], L[0])]; for (let j = 1; j < 4; j++) J.push(add(J[j - 1], D[j], L[j]));
+    const q = S.tread([J[3][0] * s, J[3][1], J[3][2]]), hip = J[0]; let to = [q[0] * s, q[1], q[2]]; const v = add(to, hip, -1), far = Math.hypot(...v), most = (L[1] + L[2] + L[3]) * .97; if (far > most) to = add(hip, v, most / far);
+    for (let n = 0; n < 8; n++) { J[3] = to; for (let j = 2; j >= 1; j--) J[j] = add(J[j + 1], unit3(add(J[j], J[j + 1], -1)), L[j + 1]); J[0] = hip; for (let j = 1; j < 4; j++) J[j] = add(J[j - 1], unit3(add(J[j], J[j - 1], -1)), L[j]) }
+    for (let j = 1; j < 4; j++) D[j] = unit3(add(J[j], J[j - 1], -1));
+  };
   const poses = F.legs.map(leg => { const ends = d => leg.parts.reduce((o, [L], j) => add(o, unit3(d[j]), L), leg.root), st = leg.stand.map(d => [...d]); let a = -4, b = 3; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; st[2][1] = m; ends(st)[1] < F.ground ? a = m : b = m } return { plate: leg.plate.map(unit3), fly: leg.fly.map(unit3), stand: leg.grip ? clasp(leg, st) : st.map(unit3) } });
   const V = { ph: 0, open: 0, breath: 0, t: 0, fold: 0, flex: [0, 0, 0, 0], feather: 0, idle: 0 }, bones = [new Float32Array(16 * BONES), new Float32Array(16 * BONES)], wm = [0, 1, 2, 3].map(() => new Float32Array(16));
   const blend = (a, b, t) => { const x = unit3(mix3(a.slice(0, 3), b.slice(0, 3), t)), z0 = mix3(a.slice(8, 11), b.slice(8, 11), t), z = unit3(add(z0, x, -dot(x, z0))); return frame(x, cross(z, x), z, mix3(a.slice(12, 15), b.slice(12, 15), t)) };
@@ -375,9 +382,10 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
       at(LASH, along(elbow, add(mix3(A.plate, A.whip, life), [feel - s * S.ant[0] * .5, S.ant[1] * .6 + feel - (.75 + .2 * Math.sin(t * 8 + i)) * wash, 0]), [0, 1, .2]));
       at(JAW, times(headM, (a => frame([Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [0, 0, 0]))(.05 * S.sip)));
       const G = F.tongue, td = mix3(G.rest, G.sip, S.sip), tm = along(put(headM, G.at), turn(headM, td), turn(headM, [0, 0, 1])), slide = lerp(.1, G.out * (.8 + .2 * Math.sin(t * 9)), S.sip); at(TONGUE, tm); at(GLOSSA, times(tm, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, slide])));
-      F.legs.forEach((leg, k) => { let o = leg.root; const q = poses[k]; leg.parts.forEach(([L], j) => {
+      F.legs.forEach((leg, k) => { let o = leg.root; const q = poses[k], D = []; leg.parts.forEach(([L], j) => {
         let d = mix3(q.plate[j], q.fly[j], life); d = mix3(d, q.stand[j], S.stand); if (k === 0 && wash > 0) d = mix3(d, add(WASH[j], [0, 1, .5], j ? .22 * Math.sin(t * 8 + i) : 0), wash); const w = (1 - S.stand) * life * (1 - calm) * .05 * j; d = unit3(add(d, [Math.sin(t * 1.3 + k * 2 + i) * w, Math.sin(t * 1.7 + k + i * 2) * w, Math.sin(t * 1.1 + k * 3) * w - S.ant[1] * .15 * (1 - S.stand)]));
-        const m = along(o, d, leg.face[j] || leg.face[0]); at(LEG + 5 * k + j, m); o = put(m, [0, 0, L]) }) });
+        D.push(d) });
+        if (S.tread) follow(leg, D, S, s); leg.parts.forEach(([L], j) => { const m = along(o, D[j], leg.face[j] || leg.face[0]); at(LEG + 5 * k + j, m); o = put(m, [0, 0, L]) }) });
     });
     V.belly = [lerp(0, lerp(-.10, -.05, sit), life) + S.wag * .35, clamp(S.ant[0] * .3, -.2, .2), V.breath, F.abdomen[0][0] + .3];
   }

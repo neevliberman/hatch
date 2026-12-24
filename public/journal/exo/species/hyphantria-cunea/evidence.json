@@ -1,0 +1,177 @@
+{
+ "specimen": {
+  "credit": "NMSU, NMSU NMSU NMSUACP0058314, CC0",
+  "record": "https://www.gbif.org/occurrence/1933448865",
+  "date": "1964-05-29",
+  "place": "New Mexico, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "female, plain white (unspotted) form",
+ "living": [
+  "https://www.inaturalist.org/observations/116413339",
+  "https://www.inaturalist.org/observations/129101997",
+  "https://www.inaturalist.org/observations/138339568",
+  "https://www.inaturalist.org/observations/153514653",
+  "https://www.inaturalist.org/observations/168854700",
+  "https://www.inaturalist.org/observations/221135254",
+  "https://www.inaturalist.org/observations/241769284",
+  "https://www.inaturalist.org/observations/262751950",
+  "https://www.inaturalist.org/observations/292078119",
+  "https://www.inaturalist.org/observations/293899130",
+  "https://www.inaturalist.org/observations/301402806",
+  "https://www.inaturalist.org/observations/317907250",
+  "https://www.inaturalist.org/observations/335128104",
+  "https://www.inaturalist.org/observations/349370243",
+  "https://www.inaturalist.org/observations/35724281",
+  "https://www.inaturalist.org/observations/35724282",
+  "https://www.inaturalist.org/observations/362440319",
+  "https://www.inaturalist.org/observations/375493300",
+  "https://www.inaturalist.org/observations/48646866",
+  "https://www.inaturalist.org/observations/55096446",
+  "https://www.inaturalist.org/observations/774998",
+  "https://www.inaturalist.org/observations/82627386"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1933448865"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "species",
+   "fact": "about 19 thousandths of a millimetre across"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "species",
+   "fact": "a mirror of air tubes behind the lenses"
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales about 0.044 mm wide in two tiger moths",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "46 to 57 beats a second in four tiger moths; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "simple feelers fit a female",
+  "front legs and lower face lack the yellow-orange seen in life",
+  "body from above looks a little too tan-grey; it should be as white as the wings",
+  "outer wing edge slightly wavier than in life"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "96d04aeb75057271"
+}

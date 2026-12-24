@@ -1,0 +1,179 @@
+{
+ "specimen": {
+  "credit": "Western Washington University, WWU WWUC WWUC-0000002546, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/2234688421",
+  "date": "2009-06-26",
+  "place": "Washington, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "male (short-combed feelers), white form",
+ "living": [
+  "https://www.inaturalist.org/observations/121663122",
+  "https://www.inaturalist.org/observations/125286529",
+  "https://www.inaturalist.org/observations/128447725",
+  "https://www.inaturalist.org/observations/14259590",
+  "https://www.inaturalist.org/observations/15449481",
+  "https://www.inaturalist.org/observations/172982150",
+  "https://www.inaturalist.org/observations/19525084",
+  "https://www.inaturalist.org/observations/200205480",
+  "https://www.inaturalist.org/observations/214322500",
+  "https://www.inaturalist.org/observations/220227134",
+  "https://www.inaturalist.org/observations/228948916",
+  "https://www.inaturalist.org/observations/240533462",
+  "https://www.inaturalist.org/observations/241804507",
+  "https://www.inaturalist.org/observations/300222284",
+  "https://www.inaturalist.org/observations/30901208",
+  "https://www.inaturalist.org/observations/310842755",
+  "https://www.inaturalist.org/observations/312372750",
+  "https://www.inaturalist.org/observations/356649451",
+  "https://www.inaturalist.org/observations/373762679",
+  "https://www.inaturalist.org/observations/71975787",
+  "https://www.inaturalist.org/observations/73191899",
+  "https://www.inaturalist.org/observations/91692906",
+  "https://www.inaturalist.org/observations/93943024",
+  "https://www.inaturalist.org/observations/97421017"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/2234688421"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "about 19 thousandths of a millimetre across in the fall webworm"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes behind the lenses, in the fall webworm"
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales 0.044 mm wide in the near relative Chionarctia nivea",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "53 beats a second in the near relative Chionarctia nivea; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "white wings, black dots, and orange side bands with black spots on the abdomen are right",
+  "orange on the front legs is missing",
+  "in the face view one feeler shows as a flat grey slab",
+  "black dots along the belly sides are missing"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "2c08fa3c35edf151"
+}

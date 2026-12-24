@@ -15,6 +15,10 @@ const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const out = process.argv[2] ?? 'screenshots/journal';
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const AT_RISK = [
+  { name: 'Practice Bee', latin: 'Bombus fictus', months: [7, 8, 9], areas: [[-89.4, 43.1, 0], [-93.4, 41.6, 2009]] },
+  { name: 'Testing Moth', latin: 'Noctua ficta', months: [6], areas: [[-86.2, 39.8, 0]] },
+];
 let spring = false; // the map as it will be on 5 March 2027: last year still on show, and its newest find made on 2 March
 /** The same file, with the last find moved to that day. */
 function inSpring(raw) {
@@ -32,6 +36,7 @@ let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is alrea
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
   const file = join('dist', path);
+  if (path.endsWith('rare.json')) return res.writeHead(200, { 'content-type': TYPES['.json'] }).end(JSON.stringify({ species: AT_RISK }));
   if (!existsSync(file)) return res.writeHead(404).end();
   const body = spring && path.endsWith('map.bin') ? inSpring(readFileSync(file)) : readFileSync(file);
   const ext = extname(file);
@@ -85,7 +90,8 @@ const settled = (page, level) =>
     const was = (window.lastR ??= []); // one entry a drawn frame: on a slow machine several looks can fall between two frames
     if (time !== window.lastTime) was.push(R);
     window.lastTime = time;
-    return at === l && (l === 'map' ? R > 4 : scene.open && scene.insects.length && scene.insects.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
+    const seen = l === 'portrait' ? scene.insects.filter((b) => b.s === s.insect) : scene.insects; // the others are out of sight, and slow to come there
+    return at === l && (l === 'map' ? R > 4 : scene.open && seen.length && seen.every((b) => b.life >= 1) && R < 0.4) && was.length > 3 && was.at(-3) === R;
   }, level);
 
 /** Two fingers moving apart (to > from) or together, about a point: real touches, through Chromium's own input path. */
@@ -125,6 +131,11 @@ const overlaps = (page) =>
     return { bad, names: boxes.length };
   });
 
+/** The middle of something on the page. */
+const middle = async (page, what) => {
+  const b = await page.locator(what).boundingBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
 /** From the map down to the monarch's card, by touch. */
 async function monarch(page) {
   await settled(page, 'map');
@@ -156,28 +167,105 @@ const checks = {
   // [who runs it, page options, query, steps]
   opening: ['all', PHONE, '', async (page) => {
     await until(page, 'the season starts by itself', () => window.journal.store.get().day > 62);
-    await until(page, 'and stops at today', (today) => document.getElementById('date').textContent === today && /^\d+ insects are asleep out there\. Tap your town\.$/.test(document.getElementById('tip').textContent), TODAY);
+    await until(page, 'it stops on an evening of fireflies', () => window.journal.store.get().night && document.getElementById('tip').textContent === 'Firefly season here.');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/opening.png` });
+    await until(page, 'and runs on to today', (today) => document.getElementById('date').textContent === today && /^\d+ asleep here\. Butterflies in \d+ weeks\.Not your place\?$/.test(document.getElementById('tip').textContent), TODAY);
     const kb = sent / 1024;
-    if (kb > 900) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 900)`);
-    // on a slow machine the opening can be over before the finger gets there, and then the tap rightly opens the meadow: play it again
-    await page.addInitScript(() => localStorage.clear()); // each time as a new visitor
-    for (let k = 1; ; k++) {
-      await page.goto(home);
-      await until(page, 'it plays again', () => window.journal?.store.get().day > 80);
-      await page.evaluate(() => addEventListener('pointerdown', () => (window.touched ??= document.getElementById('date').textContent), true));
-      const p = await onMap(page, 43.07, -89.4);
-      await page.touchscreen.tap(p.x, p.y);
-      await until(page, 'a tap ends it', (today) => window.touched && document.getElementById('date').textContent === today, TODAY);
-      const touched = await page.evaluate(() => window.touched);
-      if (touched !== TODAY) break;
-      if (k === 4) throw new Error('the opening was always over before the tap');
-    }
-    if ((await state(page)).spot) throw new Error('the tap that ended the opening also went down to a meadow');
-    await settled(page, 'map');
-    const q = await onMap(page, 43.07, -89.4);
-    await page.touchscreen.tap(q.x, q.y);
-    await settled(page, 'meadow');
+    if (kb > 1600) throw new Error(`the whole opening is ${kb.toFixed(0)} KB (limit 1600)`);
+    await page.touchscreen.tap(...(await middle(page, '#tip .act')));
+    await until(page, 'the guess can be put right', () => document.getElementById('sheet').open);
+    await page.locator('#towns button', { hasText: 'Chicago' }).tap();
+    await until(page, 'and is no longer a guess', () => document.getElementById('w-where').textContent.trim().startsWith('near Chicago, IL') && !document.querySelector('#tip .act') && document.getElementById('tip').textContent);
     return `${kb.toFixed(0)} KB with the whole year played`;
+  }],
+  // every way out of the opening: a tap, an insect of the evening, Back; and the second visit
+  enough: ['all', PHONE, '', async (page) => {
+    // on a slow machine the opening can be over before the finger gets there: play it again
+    const anew = async (what, when) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto('about:blank');
+      await page.goto(home);
+      await until(page, what, when);
+    };
+    const today = (page) => until(page, 'today, by day, in the meadow', (t) => document.getElementById('date').textContent === t && !window.journal.store.get().night && window.journal.store.get().spot, TODAY);
+    await until(page, 'the season runs', () => window.journal?.store.get().day > 80);
+    await page.touchscreen.tap(195, 420);
+    await today(page);
+    await settled(page, 'meadow');
+    if ((await state(page)).insect !== null) throw new Error('the tap that ended the opening also opened an insect');
+
+    const evening = () => window.journal?.store.get().night && window.journal.scene.insects.length && window.journal.scene.insects.every((b) => b.life > 0.7) && document.querySelector('.tag.on');
+    await anew('the year runs again', () => window.journal?.store.get().day > 80);
+    // Playwright cannot turn a wheel in a phone's WebKit, so there the page is sent the event itself
+    if (page.context().browser().browserType().name() === 'webkit')
+      await page.evaluate(() => document.elementFromPoint(195, 420).dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: 195, clientY: 420, bubbles: true, cancelable: true })));
+    else {
+      await page.mouse.move(195, 420);
+      await page.mouse.wheel(0, 120);
+    }
+    await today(page);
+    await settled(page, 'meadow'); // the same turn of the wheel does not go up again
+
+    // the evening lasts four seconds, a dozen frames on a slow machine: a finger that comes too late skips to today, so try again
+    for (let tries = 0; tries < 5 && (await state(page)).insect === null; tries++) {
+      await anew('the insects of the evening', evening);
+      const name = page.locator('.tag.on').first();
+      const box = await name.boundingBox({ timeout: 1000 }).catch(() => null);
+      if (box) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(500);
+    }
+    await settled(page, 'portrait');
+    const s = await state(page);
+    if (!s.night || s.day > 230) throw new Error(`the evening did not stay for its insect: ${JSON.stringify(s)}`);
+
+    await anew('the evening again', evening);
+    await page.goBack();
+    await until(page, 'Back goes up to the map, today', (t) => !window.journal.store.get().spot && !window.journal.store.get().night && document.getElementById('date').textContent === t, TODAY);
+
+    await page.evaluate(() => localStorage.setItem('hatch', JSON.stringify({ mine: [], home: [-87.65, 41.88], last: Date.now() - 40 * 864e5 })));
+    await page.goto('about:blank');
+    await page.goto(home);
+    await until(page, 'a later visit says what is new', () => /^Since Nov 13, .*Butterflies in \d+ weeks\.$|^Since Nov 13, first photos/.test(document.getElementById('tip').textContent));
+    await today(page);
+    await page.locator('#w-what').tap();
+    await page.locator('#sheet .how:visible').tap();
+    await page.locator('#again').tap();
+    await until(page, 'the opening plays again when asked', () => window.journal.store.get().night && window.journal.store.get().spot);
+    await today(page);
+    const place = await page.evaluate(() => document.getElementById('w-where').textContent.trim());
+    if (!place.startsWith('near Chicago, IL')) throw new Error(`it forgot the place: ${place}`);
+  }],
+  // insects at risk: rough areas on the map and no way closer. With a made-up list, so that new data cannot break it
+  risk: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const what = async (name) => {
+      await page.locator('#w-what').tap();
+      if (!name) return page.locator('#risk').tap();
+      await page.locator('#w').fill(name);
+      await page.locator('#risk-l button').tap();
+    };
+    const note = (words) => until(page, words, (w) => document.getElementById('tip').firstChild?.textContent === w, words);
+    await what();
+    await note('At risk. Two areas worth a look, Jul to Sep.');
+    await until(page, 'the circles are there', () => document.querySelectorAll('.area.on').length === 2);
+    const p = await onMap(page, 43.1, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await note('Near Madison, WI. Not on iNaturalist here yet.');
+    await page.screenshot({ path: `${out}/risk.png` });
+    if (/chromium/.test(page.context().browser().browserType().name())) {
+      await pinch(page, p.x, p.y, 60, 380);
+      await pinch(page, p.x, p.y, 60, 380);
+      await page.waitForTimeout(800);
+      if ((await state(page)).spot) throw new Error('two fingers went down into a meadow from an at-risk area');
+    }
+    await what('testing moth');
+    await note('At risk. One area worth a look, Jun.');
+    await until(page, 'the season goes to its month', () => /^Jun /.test(document.getElementById('date').textContent));
+    await page.locator('#tip .act', { hasText: 'How sure?' }).tap();
+    await until(page, 'how sure', () => /unknown, not empty/.test(document.getElementById('tip').textContent));
+    await page.locator('#back').tap();
+    await until(page, 'back to every insect', () => !document.querySelector('.area') && window.journal.store.get().risk === null);
   }],
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
@@ -199,18 +287,18 @@ const checks = {
     await page.locator('#now').click();
     await until(page, 'back to today', (today) => document.getElementById('date').textContent === today, TODAY);
   }],
-  // "I saw one" is kept on this device, and found again after a reload
+  // "I saw one" is kept on this device, on the day the line showed, and found again after a reload
   mine: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');
     await page.locator('#c-mine').click();
     await page.reload();
     await settled(page, 'portrait');
-    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Dec 23.');
+    await until(page, 'it remembers', () => document.getElementById('c-mine').textContent === 'Undo' && document.getElementById('c-seen').textContent === 'You saw it Jul 10.');
     // and it can be posted for everyone: the form has the insect and the day, and no place
     await page.context().route(/inaturalist\.org/, (r) => r.fulfill({ contentType: 'text/html', body: 'the form' }));
     const [form] = await Promise.all([page.context().waitForEvent('page'), page.locator('#c-inat').click()]);
     await form.waitForURL(/inaturalist\.org/);
-    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23') throw new Error(`the form is ${form.url()}`);
+    if (form.url() !== 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-07-10') throw new Error(`the form is ${form.url()}`);
     await form.close();
     await until(page, 'it knows the form was opened', () => /Monday/.test(document.getElementById('c-expect').textContent) && document.getElementById('c-inat').textContent === 'Open the form again');
     // it still has a life to follow
@@ -221,7 +309,7 @@ const checks = {
     await page.locator('#w-what').click();
     await until(page, 'the list of insects says when, first of all', () => {
       const [first] = document.querySelectorAll('#cast-l li');
-      return /Monarch.*you, Dec 23/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
+      return /Monarch.*you, Jul 10/.test(first?.textContent) && first.querySelector('canvas') && /^You have seen 1 of \d+\.$/.test(document.getElementById('cast-n').textContent);
     });
   }],
   // a life-story insect keeps its page as the season moves: egg, caterpillar, chrysalis, wings
@@ -356,7 +444,8 @@ const checks = {
     await settled(page, 'map');
     await page.locator('#w-what').click();
     await page.locator('#atlas').click();
-    await page.waitForURL(/forecast\.html$/, { waitUntil: 'commit' });
+    await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
+    await until(page, 'its search is open', () => document.getElementById('species-sheet')?.hidden === false && document.getElementById('sp-q') !== null && location.hash === '');
   }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
@@ -500,6 +589,39 @@ const checks = {
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
   }],
+  // every drawing says what it was drawn from, and a picture that cannot be fetched is drawn by our own pen
+  drawn: ['chromium', PHONE, `${MADISON}&insect=japanese-beetle`, async (page) => {
+    await settled(page, 'portrait');
+    await page.locator('#c-more').click();
+    await page.locator('#c-proof').click();
+    await until(page, 'what it was drawn from', () => /museum specimen/i.test(document.getElementById('proof-l').textContent) && document.querySelector('#proof-l a[href^="https://"]'));
+    await page.screenshot({ path: `${out}/drawn.png` });
+    await page.goBack();
+    await page.route('**/journal/drawn/*', (r) => r.abort());
+    await page.goto(`${home}?at=41.88,-87.65&date=2026-08-10`);
+    await settled(page, 'meadow'); // nothing arrives before it has a drawing
+    await page.locator('#w-what').click();
+    await until(page, 'the list has pictures too', () => {
+      const c = document.querySelector('#cast-l canvas');
+      return c?.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean);
+    });
+  }],
+  // the season takes the living insect with it: the butterfly folds flat, and its caterpillar comes to life. A beetle's body is a file of its own.
+  grown: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-10&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    await alive(page);
+    await page.evaluate(() => window.journal.store.set({ day: 233 }));
+    await until(page, 'the caterpillar comes alive', () => window.journal.scene.life.look === 'young2' && document.querySelector('#creature.up')?.shadowRoot.querySelector('canvas').ariaLabel.startsWith('Monarch caterpillar'));
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/caterpillar.png` });
+    await page.evaluate(() => window.journal.store.set({ day: 226 }));
+    await until(page, 'younger still, it is a drawing', () => window.journal.scene.life.look === 'young1' && !document.querySelector('#creature.on'));
+    await page.goto(`${home}?at=41.88,-87.65&date=2026-06-20&insect=seven-spotted-lady-beetle`);
+    await settled(page, 'portrait');
+    await alive(page);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/beetle.png` });
+  }],
   // two fingers closing on it draw the whole meadow back, as they do on a drawing
   shrink: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');
@@ -518,8 +640,7 @@ const checks = {
     await until(page, 'and flat again', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
   }],
   // the phone's Back button: up from the meadow even while the season still plays, and out of the creature to its card
-  back: ['all', PHONE, '', async (page) => {
-    await page.keyboard.press('Escape'); // past the opening
+  back: ['all', PHONE, '?date=2026-12-23', async (page) => {
     await settled(page, 'map');
     await page.locator('#play').click();
     await until(page, 'the season plays', () => window.journal.store.get().day > 62 && window.journal.store.get().day < 300);
@@ -721,7 +842,7 @@ const checks = {
       await page.screenshot({ path: `${out}/turn-${width}.png` });
     }
   }],
-  access: ['chromium', { ...PHONE, reducedMotion: 'reduce' }, '', async (page) => {
+  access: ['chromium', { ...PHONE, reducedMotion: 'reduce' }, '?date=2026-12-23', async (page) => {
     await settled(page, 'map');
     const day = (await state(page)).day;
     const found = [];
@@ -763,7 +884,7 @@ const checks = {
 // Chromium draws without a graphics card on GitHub, so its checks take 20 minutes or more: four jobs share them. Two are the `fine` jobs. The
 // other two are the desktop jobs of Firefox and WebKit, done in 2 minutes by themselves: `npm run desktop` ends with `spare`, which gives them
 // their part in Chromium and does nothing anywhere else.
-const COST = { label: 136, back: 88, opening: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
+const COST = { label: 136, back: 88, enough: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
 const HEAD_START = [330, 330, 80, 80]; // what each job has already done by then
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const wanted = process.argv[3];
@@ -797,7 +918,7 @@ for (const engine of engines) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(['offline', 'patience', 'worker', 'first'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(['offline', 'patience', 'worker', 'first', 'drawn'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
     let memory = '';
     const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;

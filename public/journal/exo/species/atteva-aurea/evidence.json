@@ -1,0 +1,163 @@
+{
+ "specimen": {
+  "credit": "Florida Museum of Natural History, UF Leps 210907, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/6116204515",
+  "date": "1942-06-25",
+  "place": "New York, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "sex not evident",
+ "living": [
+  "https://www.inaturalist.org/observations/136711601",
+  "https://www.inaturalist.org/observations/144106575",
+  "https://www.inaturalist.org/observations/14834394",
+  "https://www.inaturalist.org/observations/16099194",
+  "https://www.inaturalist.org/observations/227301130",
+  "https://www.inaturalist.org/observations/233265659",
+  "https://www.inaturalist.org/observations/244777009",
+  "https://www.inaturalist.org/observations/298241423",
+  "https://www.inaturalist.org/observations/298764624",
+  "https://www.inaturalist.org/observations/300180180",
+  "https://www.inaturalist.org/observations/30479842",
+  "https://www.inaturalist.org/observations/31470259",
+  "https://www.inaturalist.org/observations/315006311",
+  "https://www.inaturalist.org/observations/34569408",
+  "https://www.inaturalist.org/observations/371805883",
+  "https://www.inaturalist.org/observations/391124239",
+  "https://www.inaturalist.org/observations/393219601",
+  "https://www.inaturalist.org/observations/60782535",
+  "https://www.inaturalist.org/observations/66306194",
+  "https://www.inaturalist.org/observations/851412",
+  "https://www.inaturalist.org/observations/858141",
+  "https://www.inaturalist.org/observations/98306195"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/6116204515"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://archive.bulletinofinsectology.org/pdfarticles/vol67-2014-063-071zheng.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215"
+   ]
+  },
+  {
+   "what": "antenna surface",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna length",
+   "basis": "estimated"
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1007/BF00233623",
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://www.inaturalist.org/observations/81802002"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ],
+   "alive": "present, one pair of simple eyes"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "species",
+   "fact": "6.5 mm long, with a forewing of 11.4 mm"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ],
+   "alive": "forester drinks nectar by day; an underwing (C. unijuga) taken feeding at milkweed"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10072941"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Thorax simplified to a solid orange block then a solid cream band; living moths have cream spots edged black on the orange, and a cream-and-black collar behind the head",
+  "Legs in head view evenly zebra-banded; living legs are mostly blue-black with a few pale marks",
+  "Hatching darkens the forewing base slightly"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "09cf410994a4b2f1"
+}

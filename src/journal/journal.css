@@ -136,6 +136,7 @@ body.close #tags {
   transition: opacity 0.3s;
 }
 /* where a guess came true: a ring the size of a fingertip */
+#areas,
 #rings {
   position: fixed;
   inset: 0;
@@ -183,6 +184,47 @@ body.close #tags {
   color: var(--now);
   background: #fdf8ea; /* coasts and rivers run right under it */
   border-radius: 8px 6px 9px 7px;
+}
+/* a rough area to search for an insect at risk, as wide as it really is; the map takes the taps (ui/areas.ts) */
+.area {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.area.on {
+  visibility: visible;
+  opacity: 1;
+}
+.area::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  rotate: var(--turn);
+  border: 1.8px solid var(--now);
+  border-radius: 54% 46% 57% 43% / 48% 55% 45% 52%;
+  background: color-mix(in srgb, var(--now) calc(var(--k) * 46%), transparent);
+}
+.area.here::before {
+  border-width: 3.5px;
+}
+.area:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+.area span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% -3px;
+  font: 400 var(--s) / 1 var(--print);
+  text-shadow:
+    0 0 2px var(--halo),
+    0 0 4px var(--halo),
+    0 0 6px var(--halo);
 }
 /* where radar saw insects rise, by night */
 .glow {
@@ -413,7 +455,8 @@ body.night #key .p {
   background: repeating-linear-gradient(125deg, #cfd6ea 0 1px, transparent 1px 4px);
   border-color: #aeb7d2;
 }
-/* on one insect's map the ink is its photos */
+/* one photo; on one insect's map that is all the ink there is */
+#key .o,
 body.one #key .i {
   width: 10px;
   height: 10px;
@@ -478,6 +521,9 @@ body:is(.low, .evening) #dock {
   line-height: 1.15;
   padding-bottom: 12px;
 }
+body.turn-first #c-life {
+  visibility: hidden; /* the insect asks for a turn first */
+}
 #tip,
 #c-life,
 #say {
@@ -512,11 +558,21 @@ body:is(.low, .evening) #dock {
   font: 400 var(--m) / 1.02 var(--print);
   text-wrap: balance;
 }
+/* three of them share a phone's width, and have to stay clear of the last row's names */
+@media (max-width: 560px) {
+  .picks:has(> :nth-child(3)) {
+    gap: 2px;
+  }
+  .picks:has(> :nth-child(3)) button {
+    max-width: 34%;
+    padding-inline: 3px;
+    font-size: var(--s);
+  }
+}
 .picks small {
   display: block;
   font: 600 var(--m) / 1.1 var(--hand);
   color: var(--soft);
-  white-space: nowrap;
 }
 /* The date rides on its line, above the handle: when it is and what you hold are one thing. (ui/ribbon.ts puts it there.) */
 #when {
@@ -767,7 +823,7 @@ body.close #say {
   color: var(--soft);
   margin-top: 2px;
 }
-#sheet .how {
+#sheet :is(.how, #again) {
   display: block;
   margin: 18px auto 0;
   min-height: 44px;

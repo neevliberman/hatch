@@ -478,6 +478,11 @@ function start() {
     now: () => clock,
     due: (k) => (k === curKey ? homeDue() : null),
   });
+  // From the home page's "Search all insects". The mark goes, so that a link shared from here is the map's.
+  if (location.hash === '#find' && __BASEMAP__) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    $('species').click();
+  }
   let asking = 0;
   const PEAK_WAIT = 3000;
   const loading = new Map<string, Promise<LunaLayer | null>>(); // the latest pick: a slow load that finishes after a newer pick must not switch to its species

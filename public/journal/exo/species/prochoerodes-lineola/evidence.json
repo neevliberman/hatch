@@ -1,0 +1,167 @@
+{
+ "specimen": {
+  "credit": "© President and Fellows of Harvard College, MCZ Ent 622273, CC BY-NC-SA",
+  "record": "https://www.gbif.org/occurrence/863605805",
+  "date": "2005-09-07/2005-09-08",
+  "place": "Massachusetts, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "pale tan form, simple feelers, sex not clear",
+ "living": [
+  "https://www.inaturalist.org/observations/128929427",
+  "https://www.inaturalist.org/observations/183949087",
+  "https://www.inaturalist.org/observations/234141931",
+  "https://www.inaturalist.org/observations/241219627",
+  "https://www.inaturalist.org/observations/263407429",
+  "https://www.inaturalist.org/observations/303781589",
+  "https://www.inaturalist.org/observations/306538483",
+  "https://www.inaturalist.org/observations/310751836",
+  "https://www.inaturalist.org/observations/372802559",
+  "https://www.inaturalist.org/observations/394125505",
+  "https://www.inaturalist.org/observations/395704771",
+  "https://www.inaturalist.org/observations/402585930",
+  "https://www.inaturalist.org/observations/57578031",
+  "https://www.inaturalist.org/observations/57586864",
+  "https://www.inaturalist.org/observations/57938555",
+  "https://www.inaturalist.org/observations/58925753",
+  "https://www.inaturalist.org/observations/86107697",
+  "https://www.inaturalist.org/observations/91106437",
+  "https://www.inaturalist.org/observations/91532167"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/863605805"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "about 20 thousandths of a millimetre, worked out from the lens count and eye size of the winter moth"
+  },
+  {
+   "what": "eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "the eyes of the winter moth shine back in lamplight"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/863605805"
+   ]
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.35 of the forewing, the average of four geometer moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "26 beats a second in the one geometer measured; shown about three times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings mostly spread flat",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "dark line crossing both wings, angled forewing edge and hindwing point are all there",
+  "forewing tip is a little blunter, and the dip below it shallower, than in most living moths",
+  "hindwing point slightly blunt",
+  "small uneven step at the forewing angle, more on one side",
+  "head and collar more orange than most living moths, but the specimen has this"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "5393e1607e1bc8c3"
+}

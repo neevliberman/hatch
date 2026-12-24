@@ -44,6 +44,7 @@
     <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or choose one by name."></canvas>
     <div id="cities" aria-hidden="true"></div>
+    <div id="areas" role="group" aria-label="Areas worth a look"></div>
     <div id="rings" role="group" aria-label="Guesses that came true"></div>
     <div id="glows" role="group" aria-label="Evenings on radar"></div>
     <div id="tags"></div>
@@ -57,6 +58,7 @@
         <button id="w-where"><span id="where">in the Midwest</span><span class="aside">. Change the place</span></button>
         <button id="key">
           <span><i class="p"></i><span id="k-expected">expected</span></span><span><i class="i"></i><span id="k-photographed">photographed</span></span
+          ><span id="k-dot"><i class="o"></i>a photo</span
           ><span class="aside">. How to read this</span>
         </button>
       </div>
@@ -84,6 +86,7 @@
           <button class="act" id="c-wake" hidden>See it awake</button><button class="act main" id="c-mine">I saw one</button
           ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post it on iNaturalist</a
           ><button class="act" id="b-page" hidden>More firsts here</button><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
+          ><button class="act" id="c-proof" hidden>Is it accurate?</button
           ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
         </div>
       </section>
@@ -127,9 +130,11 @@
           <h2 id="cast-title" tabindex="-1">Which insect?</h2>
           <input id="w" type="search" placeholder="Name" aria-label="Insect" autocomplete="off" />
           <p id="cast-n" hidden></p>
-          <button class="big" id="every">Every insect</button><button class="big" id="firsts"><span id="firsts-where"></span><small>Yours could be the first</small></button>
+          <button class="big" id="every">Every insect</button><button class="big" id="firsts"><span id="firsts-where"></span><small>Yours could be the first</small></button
+          ><button class="big" id="risk" hidden>At risk, worth looking for<small id="risk-n"></small></button>
+          <div id="risk-l"></div>
           <ul id="cast-l"></ul>
-          <a class="big" id="atlas" href="forecast.html">Search all 1,945 insects<small>On the forecast map</small></a>
+          <a class="big" id="atlas" href="forecast.html#find">Search all 1,945 insects<small>On the forecast map</small></a>
           <button class="how">How Hatch works</button>
         </div>
         <div id="page">
@@ -141,7 +146,7 @@
           <div id="p-rare"></div>
           <p class="f">
             Each chance is that someone records the insect here within two years, if people keep looking as they do now. It is a forecast, not proof that it
-            lives here. Records run through <span id="p-through"></span>. At-risk insects are left out to protect them.
+            lives here. Records run through <span id="p-through"></span>. Insects at risk are not listed: Hatch shows only rough areas for them.
           </p>
         </div>
         <div id="proof">
@@ -153,7 +158,7 @@
           <p>Hatch’s Atlas learned from ten years of insect photos which species should be out, where and when. That expectation is drawn in <b>pencil</b>.</p>
           <p>
             When someone really photographs that insect within 25 miles, in the last three weeks, it turns to <b>ink</b> and color. The map does the same for
-            the likeliest insects at each spot.
+            the likeliest insects at each spot, and each orange dot on it is one photo.
           </p>
           <p><b>“I saw one”</b> inks an insect in for you. It is kept only in this browser and tells nobody, unless you post it on
             iNaturalist. Once others there agree on the name, a Monday update can turn it to ink for everyone.</p>
@@ -171,8 +176,9 @@
             <b>Never recorded here</b> marks an insect missing from a place’s whole iNaturalist record, though a model of 19,796 US species expects it to turn
             up.
           </p>
+          <p><b>At risk, worth looking for</b> circles areas about 30 miles wide where a rare insect might still turn up, never an exact place.</p>
           <p>
-            Drawn so far: 148 of the Atlas’s 1,945 species. “1 in 40 insect photos” is a share of photos, not a count of insects. The <span class="year"></span> season is replayed
+            Drawn so far: 148 of the Atlas’s 1,945 species, engraved from museum specimens and photos of living ones. “1 in 40 insect photos” is a share of photos, not a count of insects. The <span class="year"></span> season is replayed
             from research-grade iNaturalist records. The orange mark on the season line is today. Plants, snow and sound are typical for the date, not
             measured. Small insects are drawn larger than life. Sounds are made by the page from published descriptions of each call.
           </p>
@@ -180,6 +186,7 @@
             <a href="forecast.html">The forecast map</a> has this spring’s forecast and all 1,945 species.
           </p>
           <p>Photos: iNaturalist observers. Weather: Daymet, PRISM and Open-Meteo. Radar: NOAA NEXRAD. Rivers and lakes: Natural Earth and US Census.</p>
+          <button id="again">See the opening again</button>
         </div>
       </div>
     </dialog>

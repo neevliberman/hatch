@@ -218,7 +218,10 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
         const fused = k === 2 && F.legs.front === 'fused';   // a male gossamer-wing's front foot: one piece, no claws, still walked on
         const dz = F.legs.move?.[(k + 1) % 3] || 0, mv = (p, f = 1) => [p[0] * big, p[1] * big, (p[2] + dz * f) * big], L = { hip: mv(L0.hip), fly: L0.fly.map(p => mv(p)), stand: L0.stand.map((p, j) => { const q = mv(p, .6 - .3 * j); return F.rest?.pose ? [q[0] * GRIP[j][0], q[1], -.4 + (q[2] + .4) * GRIP[j][1]] : q }) };      // six feet have to share one fingertip
         const g = st.stand, q = [0, 1, 2].map(j => mix3(L.fly[j], L.stand[j], g)); const tr = st.tremble * Math.sin(st.t * 31 + k * 2 + s) * .1; q[2][0] += tr;
-        const [hip, kn, an, toe] = [L.hip, ...q].map(p => hug(m(p))), sd = .1 * k + .3 * (s + 1);
+        const J = [L.hip, ...q].map(m); if (st.tread) {      // a planted foot stays put while the body moves over it; the joints above follow, and no leg grows longer than it can stretch
+          let to = st.tread(J[3]); const far = Math.hypot(...to.map((x, i) => x - J[0][i])), most = 1.22 * Math.hypot(...L.stand[2].map((x, i) => x - L.hip[i])); if (far > most) to = mix3(J[0], to, most / far);
+          const d = to.map((x, i) => x - J[3][i]); [0, .38, .86, 1].forEach((g, j) => { J[j] = J[j].map((x, i) => x + d[i] * g) }) }
+        const [hip, kn, an, toe] = J.map(hug), sd = .1 * k + .3 * (s + 1);
         limb(k === 2 && F.fine?.thigh ? 10 : 4, bez(hip, mix3(hip, kn, .3), mix3(hip, kn, .7).map((x, i) => i === 1 ? x + .25 : x), kn, 8 * fine), t => thick * .50 * (.55 + .7 * Math.sin(Math.PI * (t * .75 + .15))), sd + .11);
         limb(4, bez(kn, mix3(kn, an, .33), mix3(kn, an, .66), an, 8 * fine), t => thick * lerp(.36, .22, t), sd + .12);
         limb(fused ? 4 : 5, bez(an, mix3(an, toe, .33), mix3(an, toe, .66), toe, 6 * fine), t => thick * lerp(.24, .17, t) * Math.min(1, ((1 - t) * 14 + .15) ** .5), sd + .13);

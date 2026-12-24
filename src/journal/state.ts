@@ -21,6 +21,8 @@ export interface State {
   leaf: number;
   /** the radar evening open on the night map (data/evenings.ts), or null */
   evening: string | null;
+  /** the at-risk insect whose areas are circled on the map (its line in data/risk.ts), or null */
+  risk: number | null;
 }
 
 export const levelOf = (s: State): Level => (s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map');
@@ -32,11 +34,12 @@ export interface Store {
   watch(fn: Listener): void;
 }
 
-/** Keeps the parts consistent, whatever was asked for: no portrait or leaf without a meadow, no radar evening but on the night map. */
+/** Keeps the parts consistent, whatever was asked for: no portrait or leaf without a meadow, no radar evening but on the night map, and at-risk
+ *  areas only by day, with nothing else on the label. */
 export function settleState(s: State): State {
   const out = { ...s, day: clampDay(s.day) };
-  if (out.spot) return { ...out, follow: null, evening: null };
-  return { ...out, insect: null, leaf: 0, evening: out.night && out.follow === null ? out.evening : null };
+  if (out.spot) return { ...out, follow: null, evening: null, risk: null };
+  return { ...out, insect: null, leaf: 0, evening: out.night && out.follow === null ? out.evening : null, risk: out.night || out.follow !== null ? null : out.risk };
 }
 
 export function makeStore(first: State): Store {

@@ -1,0 +1,120 @@
+{
+ "specimen": {
+  "credit": "© President and Fellows of Harvard College, 25609, CC BY-NC-SA 3.0",
+  "record": "https://www.gbif.org/occurrence/1037149113",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "adult, six-spotted form",
+ "living": [
+  "https://www.inaturalist.org/observations/109999865",
+  "https://www.inaturalist.org/observations/116231345",
+  "https://www.inaturalist.org/observations/119123049",
+  "https://www.inaturalist.org/observations/13209130",
+  "https://www.inaturalist.org/observations/157744348",
+  "https://www.inaturalist.org/observations/171374211",
+  "https://www.inaturalist.org/observations/173475564",
+  "https://www.inaturalist.org/observations/259459718",
+  "https://www.inaturalist.org/observations/32582854",
+  "https://www.inaturalist.org/observations/349434355",
+  "https://www.inaturalist.org/observations/350608118",
+  "https://www.inaturalist.org/observations/361827726",
+  "https://www.inaturalist.org/observations/362159253",
+  "https://www.inaturalist.org/observations/43748511",
+  "https://www.inaturalist.org/observations/48272665",
+  "https://www.inaturalist.org/observations/74425525",
+  "https://www.inaturalist.org/observations/74798766",
+  "https://www.inaturalist.org/observations/75604711",
+  "https://www.inaturalist.org/observations/76319600",
+  "https://www.inaturalist.org/observations/82684467",
+  "https://www.inaturalist.org/observations/83846171",
+  "https://www.inaturalist.org/observations/84798691",
+  "https://www.inaturalist.org/observations/85289538",
+  "https://www.inaturalist.org/observations/86341764",
+  "https://www.inaturalist.org/observations/86668225"
+ ],
+ "parts": [
+  {
+   "what": "outline and proportions",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "height from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "pattern of the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "colours of a living beetle",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/109999865",
+    "https://www.inaturalist.org/observations/116231345",
+    "https://www.inaturalist.org/observations/119123049",
+    "https://www.inaturalist.org/observations/13209130",
+    "https://www.inaturalist.org/observations/157744348"
+   ]
+  },
+  {
+   "what": "head and face",
+   "basis": "estimated"
+  },
+  {
+   "what": "length of feelers and legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "flight wing and its veins",
+   "basis": "estimated"
+  },
+  {
+   "what": "angle of the raised wing cases",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "lens pattern of the eyes",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [
+  "Fitted by a script to museum photos: one beetle body, stretched to this species.",
+  "The museum specimen has turned purple. Its green is taken from living beetles, its spots from the specimen; the small pair at the tip is redrawn. Hairs left out.",
+  "Spots are well placed: front pair about 51% and second pair about 81% of wing-case length (specimen 51%, 82%). The tip pair is a small oval at about 92%; the specimen has a longer edge crescent, but small spots occur in living beetles.",
+  "In the flying view the tip spots are practically invisible, so only four spots are seen; move them slightly forward or lighten them.",
+  "In the face view the jaws and upper lip merge into a cream duck-bill shape; real jaws are sickle-shaped, pale only at the outer base, with dark toothed tips.",
+  "Front of the wing cases slopes more at the shoulders than in the specimen, and the crown bulges where it should be flat or slightly hollow between the eyes.",
+  "Green and blue-green underside are right; legs could be more metallic. White hairs omitted."
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "7dbacc3329defbfc"
+}

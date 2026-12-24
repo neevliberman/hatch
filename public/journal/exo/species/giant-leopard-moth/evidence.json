@@ -49,10 +49,12 @@
   },
   {
    "what": "lens width",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
-   ]
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "about 19 thousandths of a millimetre across in the fall webworm"
   },
   {
    "what": "eye",
@@ -66,14 +68,21 @@
   },
   {
    "what": "eye glow",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
-    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
-   ]
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes behind the lenses, in the fall webworm"
   },
   {
    "what": "wing scales",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales about 0.044 mm wide in two tiger moths",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
   },
   {
    "what": "blue flash of the body",
@@ -125,10 +134,12 @@
   },
   {
    "what": "legs",
-   "basis": "estimated",
+   "basis": "sourced",
    "links": [
     "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
-   ]
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
   },
   {
    "what": "simple eyes",
@@ -139,11 +150,22 @@
   },
   {
    "what": "claws",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
   },
   {
    "what": "wingbeat",
-   "basis": "estimated"
+   "basis": "sourced",
+   "level": "family",
+   "fact": "46 to 57 beats a second in four tiger moths; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
   },
   {
    "what": "resting pose",
@@ -152,6 +174,18 @@
    "links": [
     "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
    ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
   }
  ],
  "notes": [

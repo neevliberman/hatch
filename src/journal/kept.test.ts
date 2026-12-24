@@ -187,4 +187,19 @@ test('the day it was seen says so, and leaves the other days their story', () =>
   assert.equal(tellsYours('2026-12-23', 2026, 340, true), false);
   assert.equal(tellsYours('2026-12-23', 2026, 191, false), true);
   assert.equal(tellsYours('', 2026, 191, true), false);
+  assert.equal(tellsYours('2027-01-10', 2026, 375, true), true);
+});
+
+test('a guessed place stays a guess until the visitor chooses, and visits are counted in days', () => {
+  const b = browser();
+  const kept = b.tab();
+  assert.equal(kept.visit(1000 * 864e5), null);
+  assert.equal(kept.visit(1012 * 864e5), 12);
+  kept.home = MADISON;
+  kept.guessed = true;
+  assert.equal(b.tab().guessed, true);
+  kept.home = MADISON;
+  assert.equal(kept.guessed, true);
+  kept.home = CHICAGO;
+  assert.equal(kept.guessed, false);
 });
