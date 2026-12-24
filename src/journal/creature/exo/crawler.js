@@ -4,7 +4,7 @@
 // THE IDEA: a train on a rail. The rail is a line in space, laid just ahead of the head: over the page, then up the side of the finger and across its tip. Every part of the
 // body sits somewhere on that rail, so the climb is not a separate animation: the body bends because the rail does.
 // THE STEP: a wave. The hindmost feet let go and move up first, then each pair ahead of them, then the legs near the head. Between two steps a foot does not move at all.
-// Measured on tobacco hornworms (van Griethuijsen & Trimmer 2009, doi 10.1242/jeb.028472, table 1): when each pair lets go, as a share of one crawl (WAVE), how long it is in the air (SWING), how high it lifts, and
+// Measured on tobacco hornworms (van Griethuijsen & Trimmer 2009, doi 10.1242/jeb.025783, table 1): when each pair lets go, as a share of one crawl (WAVE), how long it is in the air (SWING), how high it lifts, and
 // that a caterpillar climbs just as it walks. Drawn here about three times faster than life when it comes to you. When the three front pairs of legs step is an estimate.
 // Monarch caterpillars let go and drop when something disturbs them (Singh & Yang 2025, doi 10.1007/s00442-025-05837-7).
 //
