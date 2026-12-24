@@ -13,14 +13,18 @@
         var q = new URLSearchParams(location.search);
         var its = ['species', 'season', 'year', 'radar', 'pin', 'warm', 'caveats', 'exo', 'nochorus', 'noauto', 'today'];
         if (its.some(function (k) { return q.has(k); }) || /^\d\d-\d\d$/.test(q.get('date') || '') || /,.*,/.test(q.get('at') || ''))
-          location.replace('forecast.html' + location.search + location.hash);
+          return location.replace('forecast.html' + location.search + location.hash);
+        // The map, asked for while the code that draws it is still on its way (src/journal/data/journal.ts takes it from here). Not a
+        // preload link: Safari downloaded those files twice.
+        var build = document.querySelector('meta[name="hatch-build"]').content;
+        window.early = {};
+        ['map.bin', 'base.json'].forEach(function (f) {
+          window.early[f] = fetch('journal/data/' + f + (build && '?v=' + build)).catch(function () {});
+        });
       })();
     </script>
     <title>Hatch: the insects around you, in pencil and ink</title>
     <link rel="canonical" href="https://neevliberman.github.io/hatch/" />
-    <!-- The map, asked for along with the code that draws it. The build stamps these addresses (vite.config.ts), as the page asks for them. -->
-    <link rel="preload" href="/journal/data/map.bin" as="fetch" crossorigin />
-    <link rel="preload" href="/journal/data/base.json" as="fetch" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
