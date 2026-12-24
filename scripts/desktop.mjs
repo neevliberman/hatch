@@ -1173,8 +1173,8 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (under.length) fail(`forecast hexagons drawn under the replay: ${under.join(', ')}`);
       // Nor is the replay that species' season: the season menu steps aside while it is up.
       if (await page.locator('#season').isVisible()) fail('the season menu stays up over the replay');
-      // The title stays plain (no species sketch beside it; a phone gives its room to the species' name, as always).
-      if ((!phone && !(await page.locator('.brand').isVisible())) || (await page.locator('.brand .mark').isVisible())) fail('over the replay the title is missing or still wears the species sketch');
+      // The label names the replay's insect, with no species sketch beside it.
+      if (!(await page.locator('#species .sp-face').isVisible()) || (await page.locator('.brand .mark').isVisible())) fail('over the replay the label is missing or still wears the species sketch');
       const t0 = await page.locator('#radar .rd-time').textContent();
       const moving = await page.waitForFunction((t) => document.querySelector('#radar .rd-time')?.textContent !== t, t0, { timeout: reduce ? 4000 : 30000, polling: 250 })
         .then(() => true, () => false);

@@ -33,7 +33,7 @@ function peaksIn(s: PlaceSeason, start: number, top: number, end: number): numbe
 
 /**
  * The card's one line on a place's season: "May 16 ⌒⌒ Oct 15 · best Jun 8, Aug 12". The first day, a sparkline of
- * the season from exactly its first to its last day (a dot on each best day, the map's day as the slider's amber
+ * the season from exactly its first to its last day (a dot on each best day, the map's day as the slider's warm
  * line, dashed at the end it lies beyond when it falls outside the season), the last day, then the best days: each
  * brood's top and any clear second hump, the two highest. A best day known only as a likely window reads "~May 28",
  * the window shaded faintly. The time bar's ink line and wash, but for this place.

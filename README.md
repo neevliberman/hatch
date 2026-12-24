@@ -178,7 +178,7 @@ docs/             engineering notes and README media
 - **National forests:** [US Forest Service](https://data.fs.usda.gov/geodata/edw/datasets.php). Public domain.
 - **Woods (deciduous and mixed forest):** [USGS National Land Cover Database 2021](https://www.mrlc.gov/). Public domain.
 - **Radar replay:** NOAA NEXRAD Level II data, radar KARX (public domain), read with Py-ART. Mayfly numbers from Stepanian et al. 2020, PNAS 117(6): 2987-2992.
-- **Fonts:** Fraunces, Atkinson Hyperlegible and Caveat, under the SIL Open Font License.
+- **Fonts:** Instrument Serif, Atkinson Hyperlegible and Caveat, under the SIL Open Font License.
 
 **License:** the code is [MIT](LICENSE). The data keeps its own terms above. The sighting files (`src/data/luna-replay.json`, `public/firefly-replay.json`, `public/species/*/replay.json`) mix CC0, CC BY and CC BY-NC records, so attribution and non-commercial terms apply to them. The fonts stay under the SIL Open Font License.
 

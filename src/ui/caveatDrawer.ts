@@ -80,7 +80,7 @@ export function mountCaveatDrawer(btn: HTMLElement, drawer: HTMLElement, registr
     explainers = new Map();
     // A season change re-renders; keep folded sections the way the reader left them.
     const opened = new Set([...drawer.querySelectorAll<HTMLDetailsElement>('details[data-key]')].filter((d) => d.open).map((d) => d.dataset.key));
-    // One .sheet holds everything, title bar included, so its ruled paper scrolls with the text (see style.css).
+    // One .sheet holds everything, title bar included, so the paper scrolls with the text (see style.css).
     drawer.innerHTML = `<div class="sheet">
       <div class="drawer-head"><button type="button" class="drawer-grip" aria-label="Show more of this panel"></button><h2>About this map</h2>
         <button class="icon-btn" id="drawer-close" aria-label="Close About this map">${CROSS}</button></div>

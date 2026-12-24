@@ -304,7 +304,7 @@ function start() {
     covers: () => [...document.querySelectorAll('#top > :not(#explore), #explore:focus, #legend, #probe, #recenter, #actions > *')],
     onMove: (moved) => {
       $('recenter').hidden = !moved;
-      document.querySelector('.brand')!.classList.toggle('over-map', moved);
+      $('top').classList.toggle('over-map', moved);
     },
     // A ?species= link opens on its own species: luna is not drawn while that one loads (see map.ts standIn), for
     // STAND_IN ms at most: a link whose species hangs gets luna back (its name and caterpillar stay up meanwhile).
@@ -409,11 +409,10 @@ function start() {
     const s = replayTimeSpec(m, mo, d, clock, l.live());
     return l.tracker ? { ...s, asOf: undefined } : s;
   };
-  // On phones the menu is as wide as its face (style.css, --face-ch), not its longest option, so the species button
-  // beside it has room for the name.
+  // The menu is as wide as its face (style.css, --face-ch), not its longest option, so its arrow sits by the words.
   const face = () => {
     const f = picker.value === TYPICAL ? (cur.seasons ? 'Typical' : 'All years') : label(picker.value);
-    picker.style.setProperty('--face-ch', String(f.length));
+    picker.style.setProperty('--face-ch', String([...f].reduce((n, c) => n + (/\d/.test(c) ? 1.15 : 0.9), 0))); // figures are wider than letters
     return (picker.parentElement!.dataset.face = f);
   };
   const fillPicker = () => {

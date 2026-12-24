@@ -268,7 +268,7 @@ for (const [name, width, height, mobile] of shots) {
         if (!got.bands) problems.push(`${tag}: the season ribbon has no colour`);
         if (scheme === 'dark' && got.disc) problems.push(`${tag}: the species mark still has its paper disc`);
         if (mobile && got.speciesShown && got.menuWidth < 64) problems.push(`${tag}: species menu ${got.menuWidth}px wide, too narrow for mark and arrow`);
-        // One focus ring: no outline offset from the border (it read as a doubled box), an accent border and hairline instead.
+        // One focus ring: an outline, a shadow or a border, never two together (they read as a doubled box).
         let ring = null;
         for (let i = 0; i < 40 && !ring; i++) {
           await page.keyboard.press('Tab');
@@ -276,12 +276,13 @@ for (const [name, width, height, mobile] of shots) {
             const sel = document.activeElement;
             if (sel?.id !== 'season') return null;
             const st = getComputedStyle(sel);
-            const edge = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-            return { outline: st.outlineStyle === 'none' || parseFloat(st.outlineWidth) === 0, shadow: st.boxShadow !== 'none', visible: sel.matches(':focus-visible'), accent: !!edge && st.borderTopColor !== getComputedStyle(document.body).color };
+            const outline = st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2;
+            const shadow = st.boxShadow !== 'none', border = parseFloat(st.borderTopWidth) > 0;
+            return { outline, shadow, border, visible: sel.matches(':focus-visible') };
           });
         }
         if (!ring) problems.push(`${tag}: Tab never reached the season menu`);
-        else if (!ring.visible || !ring.outline || !ring.shadow || !ring.accent) problems.push(`${tag}: menu focus is not one clean ring (${JSON.stringify(ring)})`);
+        else if (!ring.visible || [ring.outline, ring.shadow, ring.border].filter(Boolean).length !== 1) problems.push(`${tag}: menu focus is not one clean ring (${JSON.stringify(ring)})`);
         // Words that do not fit: a control or line of chrome whose text is cut off (ellipsis or hidden overflow), or pushed off the screen.
         const clipped = await page.evaluate(() => {
           const bad = [];

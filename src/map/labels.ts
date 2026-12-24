@@ -11,7 +11,7 @@ import type { Label } from './basemap';
  */
 const KIND_ORDER = { state: 0, city: 1, water: 2, park: 3, town: 4 } as const;
 const FONT = {
-  state: "700 12px 'Fraunces', Georgia, serif",
+  state: "400 15px 'Instrument Serif', Georgia, serif",
   water: "600 17px 'Caveat', cursive",
   park: "600 16px 'Caveat', cursive",
   city: "700 13px 'Atkinson Hyperlegible', system-ui, sans-serif",
@@ -24,7 +24,7 @@ const PAD = 5;
 const TOWN_GAP = 14; // extra room either side of a town's name, so towns stay a few names apart, not shoulder to shoulder
 const MAX_COVER = 0.035;
 const DOT = 7; // a town's dot and the gap after it (style.css .place-town::before: 4 px, 5 px for a city, gap 3 px)
-const STATE_SPACING = 2.5;
+const STATE_SPACING = 2;
 const DOT_R = 7; // a sighting dot with its halo
 /** A lake name must fit inside its lake, a state name well inside its state (a border through the text reads as struck
  * through): the room comes with the label (pipeline/basemap/fit_labels.py). Smaller type is tried before giving up. */

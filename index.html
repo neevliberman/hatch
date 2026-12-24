@@ -47,7 +47,7 @@
     <div id="rings" role="group" aria-label="Guesses that came true"></div>
     <div id="glows" role="group" aria-label="Evenings on radar"></div>
     <div id="tags"></div>
-    <!-- The page is one label: what, where, when. The first two are up here, each written on a dashed line; tap one to change it. -->
+    <!-- The page is one label: what, where, when. The first two are up here, each with a small tick; tap one to change it. -->
     <header>
       <button class="ib" id="back" hidden aria-label="Back up">
         <svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500C8 9.500 10.500 7.500 12 4.500c1.500 3 4 5 6.500 7" /></svg>
@@ -81,7 +81,7 @@
           <p id="c-log"></p>
         </div>
         <div class="row">
-          <button class="act" id="c-wake" hidden>See it awake</button><button class="act" id="c-mine">I saw one</button
+          <button class="act" id="c-wake" hidden>See it awake</button><button class="act main" id="c-mine">I saw one</button
           ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post it on iNaturalist</a
           ><button class="act" id="b-page" hidden>More firsts here</button><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
           ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
