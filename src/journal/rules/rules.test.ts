@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
 import { EVENINGS } from '../data/evenings.ts';
+import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
-import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from '../state.ts';
+import { fromLink, levelOf, makeStore, settleState, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
 import { bestDay, flies, group, isOut, lineup, odds, oneIn, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
@@ -142,7 +143,7 @@ test('chances in words', () => {
   assert.ok(Math.abs(shareOf(255) - 1) < 1e-9);
 });
 
-const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null };
+const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, risk: null };
 const slugs = CAST.map((s) => slugOf(s.name));
 
 test('one state: impossible pages cannot be asked for', () => {
@@ -206,4 +207,17 @@ test('what is new since the last visit', () => {
   assert.equal(news({ ...o, seen: [[100], [], []] }), '');
   assert.equal(news({ ...o, seen: [], from: 330, today: 350 }), 'Since Nov 26, everything here has gone to sleep. Butterflies in 9 weeks.');
   assert.equal(news({ ...o, seen: [], from: 345, today: 350 }), '5 days closer to spring. Butterflies in 9 weeks.');
+});
+
+test('at-risk areas: only by day on the whole map, and never said to be lived in', () => {
+  const s: State = { day: 200, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, risk: 3 };
+  assert.equal(settleState(s).risk, 3);
+  for (const other of [{ spot: { x: 0, z: 0 } }, { follow: 1 }, { night: true }]) assert.equal(settleState({ ...s, ...other }).risk, null);
+  const o: AtRisk = { name: 'X', latin: 'X y', months: [6, 9, 10], areas: [[-89.6, 40.7, 2009], [-89.4, 43.1, 0]] };
+  assert.equal(sayAreas(o, TOWNS, null), 'At risk. Two areas worth a look, Jun, Sep and Oct.');
+  assert.equal(sayAreas({ ...o, months: [7, 8, 9] }, TOWNS, null), 'At risk. Two areas worth a look, Jul to Sep.');
+  assert.equal(sayAreas(o, TOWNS, 0), 'Near Peoria, IL. Last recorded here in 2009, but not on iNaturalist.');
+  assert.equal(sayAreas(o, TOWNS, 1), 'Near Madison, WI. Not on iNaturalist here yet.');
+  assert.equal(sayAreas({ ...o, areas: [[-93.3, 45.9, 0]] }, TOWNS, 0), 'About 50 mi NE of St. Cloud, MN. Not on iNaturalist here yet.');
+  assert.ok(isInSeason(o, 171) && !isInSeason(o, 200));
 });

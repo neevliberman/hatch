@@ -21,6 +21,7 @@ import { WINTER } from './art/winter.ts';
 import { Creature } from './creature/creature.ts';
 import { canReplay, clockOf, EVENINGS, hoursOf } from './data/evenings.ts';
 import { fromSite, Journal, type Meadow } from './data/journal.ts';
+import { atRisk, HOW_SURE, isInSeason, sayAreas } from './data/risk.ts';
 import { TOWNS } from './data/towns.ts';
 import { cameraMatrix } from './gl/gl.ts';
 import { noiseTexture } from './gl/noise.ts';
@@ -48,6 +49,7 @@ import { calledOn, firstWings } from './rules/winter.ts';
 import { fitDistance, FOV, type Level, phase, portraitDistance, pose, R_MEADOW, R_MIN_MAP, R_TILT, restAt, S, type Screen, unitsPerPixel, zoomFocus } from './rules/zoom.ts';
 import { singersHere } from './sound/singers.ts';
 import { fromLink, levelOf, makeStore, slugOf, type State, toLink } from './state.ts';
+import { Areas } from './ui/areas.ts';
 import { fillCard } from './ui/card.ts';
 import { $, say } from './ui/dom.ts';
 import { Ear } from './ui/ear.ts';
@@ -105,7 +107,7 @@ async function start(): Promise<void> {
   /** The day of the last visit, until the note has said what is new. */
   let since: number | null = null;
   const plain = !Object.keys(linked).length;
-  const store = makeStore({ day: today, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, ...linked });
+  const store = makeStore({ day: today, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, risk: null, ...linked });
 
   // ---- drawing ----
   const noise = noiseTexture(gl);
@@ -122,6 +124,10 @@ async function start(): Promise<void> {
   const towns = new TownLabels(base.cities);
   const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
   const rings = new Rings(journal.found, CAST, reveal);
+  const areas = new Areas(TOWNS, () => {
+    how = false;
+    changed = true;
+  });
   const glows = new Glows((n) => watchEvening(n));
   const creature = new Creature({
     place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * YOUNG) * S) / unitsPerPixel(screen, R) }),
@@ -420,8 +426,20 @@ async function start(): Promise<void> {
     if (store.get().spot) {
       if (s === null) store.set({ insect: null });
       else seek(s);
-    } else if (s === null) store.set({ follow: null, evening: null });
+    } else if (s === null) store.set({ follow: null, evening: null, risk: null });
     else trail(s);
+  };
+  /** Circle the areas worth searching for an at-risk insect, in its season. */
+  const search = (k: number) => {
+    if ($<HTMLDialogElement>('sheet').open) closeSheet();
+    takeOver();
+    const o = atRisk()[k]!;
+    rest = fit;
+    store.set({ spot: null, insect: null, follow: null, night: false, evening: null, risk: k });
+    record();
+    if (isInSeason(o, store.get().day)) return;
+    const from = Array.from({ length: COLD - FIRST_DAY }, (_, d) => FIRST_DAY + d).find((d) => isInSeason(o, d));
+    if (from) glide(from + 14);
   };
   const watchEvening = (n: Night) => {
     takeOver();
@@ -436,7 +454,7 @@ async function start(): Promise<void> {
     shown = k;
     takeOver();
     rest = fit;
-    store.set({ follow: null, insect: null, night: false, evening: null, day: still ? f.day : f.day < COLD ? Math.max(FIRST_DAY, f.day - 6) : Math.max(COLD, f.day - 7) });
+    store.set({ follow: null, insect: null, night: false, evening: null, risk: null, day: still ? f.day : f.day < COLD ? Math.max(FIRST_DAY, f.day - 6) : Math.max(COLD, f.day - 7) });
     land(f.spot.x, f.spot.z, null);
     // what was pressed to get here has gone; the way back up takes its place
     setTimeout(() => document.activeElement === document.body && $('back').focus({ preventScroll: true }), 60);
@@ -469,7 +487,7 @@ async function start(): Promise<void> {
     const s = store.get();
     if (s.insect !== null) store.set({ insect: null });
     else if (s.spot) rise();
-    else store.set({ evening: null, follow: null });
+    else store.set({ evening: null, follow: null, risk: null });
   };
   const walk = (step: 1 | -1) => {
     const s = store.get();
@@ -565,6 +583,10 @@ async function start(): Promise<void> {
     if (now.insect !== was.insect) more = false;
     dots.dark = now.night;
     if (now.night && !now.spot && !intro && (!was.night || was.spot)) void nightfall();
+    if (now.risk !== was.risk) {
+      how = false;
+      areas.show(now.risk === null ? null : atRisk()[now.risk]!);
+    }
     if (now.evening !== was.evening) {
       how = false;
       rest = now.evening === null ? fit : Math.max(R_MIN_MAP, 5.4);
@@ -628,7 +650,7 @@ async function start(): Promise<void> {
     const to = fromLink(location.search, slugs);
     if (to.spot) to.spot = journal.landing(to.spot.x, to.spot.z);
     else rest = fit;
-    store.set({ spot: null, insect: null, follow: null, night: false, evening: null, ...to });
+    store.set({ spot: null, insect: null, follow: null, night: false, evening: null, risk: null, ...to });
   });
   if (!history.state) history.replaceState({ meadow: store.get().spot !== null, stepped: false } satisfies Entry, '');
   if (entry().deep) stepBack(); // reloaded close to an insect: the page starts at the whole animal
@@ -680,11 +702,11 @@ async function start(): Promise<void> {
     cl.toggle('night', s.night);
     cl.toggle('one', s.follow !== null);
     cl.toggle('evening', one !== undefined);
-    $('back').hidden = !(inMeadow || s.follow !== null || one);
+    $('back').hidden = !(inMeadow || s.follow !== null || one || s.risk !== null);
 
     // the key is part of the label: how much of what is expected has been photographed
     const inked = scene.here.filter((k) => scene.inked(k, s.day)).length;
-    $('key').hidden = intro !== null || level === 'portrait' || one !== undefined || (inMeadow ? cold || !open || !scene.here.length : cold);
+    $('key').hidden = intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold);
     $('key').style.setProperty('--land', cssColour(s.night ? LAMP : pigment(s.day)));
     say($('k-expected'), inMeadow ? `${scene.here.length - inked} expected` : 'expected');
     say($('k-photographed'), inMeadow ? `${inked} photographed` : 'photographed');
@@ -696,7 +718,7 @@ async function start(): Promise<void> {
     say($('more-n'), `${s.leaf + 1} of ${scene.leaves}`);
     ear.refresh();
     // last: what else is in the header decides how large it can be
-    const what = one ? 'Mayflies' : s.insect !== null ? calledOn(CAST[s.insect]!.name, s.day) : s.follow !== null ? CAST[s.follow]!.name : s.night ? 'Every night insect' : 'Every insect';
+    const what = one ? 'Mayflies' : s.risk !== null ? atRisk()[s.risk]!.name : s.insect !== null ? calledOn(CAST[s.insect]!.name, s.day) : s.follow !== null ? CAST[s.follow]!.name : s.night ? 'Every night insect' : 'Every insect';
     setLabel(what, one ? `near ${one.near}` : s.spot ? placeName(TOWNS, s.spot.x, s.spot.z) : 'in the Midwest');
 
     $('tip').setAttribute('aria-live', playing ? 'off' : 'polite'); // while the season plays it would be read out without end
@@ -778,6 +800,15 @@ async function start(): Promise<void> {
         },
       };
     }
+    if (s.risk !== null) {
+      const turn = (): void => {
+        how = !how;
+        changed = true;
+      };
+      if (how) return { text: HOW_SURE, act: { text: 'Less', go: turn } };
+      const next = (s.risk + 1) % atRisk().length;
+      return { text: sayAreas(atRisk()[s.risk]!, TOWNS, areas.told), act: { text: 'Next insect', go: () => search(next) }, also: { text: 'How sure?', go: turn } };
+    }
     if (s.night && nights.list.length) return { text: 'Tap a glow: a night when radar saw insects rise.' };
     return { text: cold ? `${wintering} insects are asleep out there. Tap your town.` : 'Tap your town to see what is out.' };
   };
@@ -827,6 +858,10 @@ async function start(): Promise<void> {
     const open = meadow();
     const one = s.insect ?? s.follow;
     const pale = s.night;
+    if (s.risk !== null) {
+      const o = atRisk()[s.risk]!; // only its months are known
+      return { expected: Array.from({ length: 182 }, (_, k): [number, number] => [FIRST_DAY + 2 * k, isInSeason(o, FIRST_DAY + 2 * k) ? 1 : 0]), photos: [], colour: '#000000', pale };
+    }
     if (one === null) {
       // by night, the year of the insects of the night
       const weeks = pale ? (journal.weeksDark ?? []) : meta.weeks;
@@ -869,6 +904,7 @@ async function start(): Promise<void> {
       if (levelOf(s) === 'map') {
         const star = parade.under(x, y);
         if (star !== null) return trail(star);
+        if (s.risk !== null) return areas.tap(x, y);
         const p = groundAt(x, y);
         // by night, anywhere on what a radar saw
         const n = s.night && s.evening === null && s.follow === null && nights.list.find((o) => Math.hypot(o.radar.x - p.x, o.radar.z - p.z) < 0.62);
@@ -900,7 +936,7 @@ async function start(): Promise<void> {
       const s = store.get();
       if (s.spot && to > R_TILT * 0.7) store.set({ spot: null, follow: pinch.follow });
       else if (!s.spot && to < R_TILT * 0.66) {
-        const spot = journal.landing(under.x, under.z);
+        const spot = s.risk === null ? journal.landing(under.x, under.z) : null; // no nearer than an area
         if (spot) {
           sought = s.follow; // the insect on the label comes along
           store.set({ spot, insect: s.follow });
@@ -927,7 +963,7 @@ async function start(): Promise<void> {
       const { under } = pinch;
       let to = restAt(levelOf(s), R, R / pinch.from, pinch.began);
       if (to === 'meadow' && !s.spot) {
-        const spot = under && journal.landing(under.x, under.z);
+        const spot = under && s.risk === null && journal.landing(under.x, under.z);
         if (spot) {
           sought = s.follow; // the insect on the label comes along
           store.set({ spot, insect: s.follow });
@@ -974,7 +1010,7 @@ async function start(): Promise<void> {
     const { night: was, day, insect, follow: one } = store.get();
     // an insect of the other half of the day leaves the label
     const stays = (s: number | null) => (s !== null && (day >= COLD || Boolean(CAST[s]!.n) !== was) ? s : null);
-    store.set({ night: !was, leaf: 0, insect: stays(insect), follow: stays(one), evening: null });
+    store.set({ night: !was, leaf: 0, insect: stays(insect), follow: stays(one), evening: null, risk: null });
   };
   $('prev').onclick = () => walk(-1);
   $('next').onclick = () => walk(1);
@@ -1009,7 +1045,8 @@ async function start(): Promise<void> {
     const week = Math.floor(s.day / 7);
     openWhat(journal, CAST, kept, {
       cold,
-      one: s.insect !== null || s.follow !== null || s.evening !== null,
+      one: s.insect !== null || s.follow !== null || s.evening !== null || s.risk !== null,
+      search,
       firsts: open && !cold && open.data.likely.length + open.data.rare.length ? placeName(TOWNS, open.spot.x, open.spot.z) : null,
       out(k) {
         if (cold) return 0;
@@ -1038,7 +1075,7 @@ async function start(): Promise<void> {
   $('again').onclick = () => {
     closeSheet();
     takeOver();
-    store.set({ spot: null, insect: null, follow: null, night: false, evening: null });
+    store.set({ spot: null, insect: null, follow: null, night: false, evening: null, risk: null });
     record();
     scene.leave();
     creature.drop();
@@ -1068,11 +1105,10 @@ async function start(): Promise<void> {
       land(x, z);
       return true;
     },
-    whole: () => !store.get().spot && store.get().evening === null,
+    whole: () => !store.get().spot && store.get().evening === null && store.get().risk === null,
     all() {
       const s = store.get();
-      if (s.evening !== null) return store.set({ evening: null });
-      if (!s.spot) return;
+      if (!s.spot) return store.set({ evening: null, risk: null });
       rest = fit;
       store.set({ spot: null, follow: s.insect }); // the insect on the label stays on it
       record();
@@ -1191,7 +1227,7 @@ async function start(): Promise<void> {
       night = still ? lit : night + clamp(lit - night, -dt * 0.42, dt * 0.42);
       ear.refresh();
     }
-    const one = Number(s.follow !== null || s.evening !== null);
+    const one = Number(s.follow !== null || s.evening !== null || s.risk !== null);
     following = still || Math.abs(one - following) < 0.01 ? one : lerp(following, one, follow(4, dt));
 
     const p = phase(R);
@@ -1217,11 +1253,12 @@ async function start(): Promise<void> {
       }
     }
     const above = !s.spot && !intro && p.dive < 0.05 && R > 2; // the map's own marks
-    const wide = !scene.open && !s.spot && s.follow === null && s.evening === null && R > fit * 0.8;
+    const wide = !scene.open && !s.spot && s.follow === null && s.evening === null && s.risk === null && R > fit * 0.8;
     const south = screen.h / 2 + (7 - home.z) / unitsPerPixel(screen, fit); // where Kentucky starts, with the map at rest
     parade.step(dt, s.day, s.night, wide, screen, south, foot);
     names.place(scene, v, s.day, s.insect !== null);
-    const marks = rings.place(v, s.day, above && s.follow === null && !s.night, foot);
+    const marks = rings.place(v, s.day, above && s.follow === null && s.risk === null && !s.night, foot);
+    if (s.risk !== null) areas.place(v);
     marks.push(...glows.place(v, nights.list, above && s.follow === null && s.evening === null && night > 0.6));
     marks.push(...parade.taken());
     towns.place(v, marks, s.night && s.evening === null, foot);
@@ -1243,7 +1280,7 @@ async function start(): Promise<void> {
     if (p.tilt > 0.3) sky.draw(v);
     ground.draw(v);
     pen.draw(v);
-    if (s.evening === null) dots.draw(v);
+    if (s.evening === null && s.risk === null) dots.draw(v);
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
     scene.draw(v, s.insect);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');

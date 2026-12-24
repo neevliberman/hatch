@@ -136,6 +136,7 @@ body.close #tags {
   transition: opacity 0.3s;
 }
 /* where a guess came true: a ring the size of a fingertip */
+#areas,
 #rings {
   position: fixed;
   inset: 0;
@@ -183,6 +184,47 @@ body.close #tags {
   color: var(--now);
   background: #fdf8ea; /* coasts and rivers run right under it */
   border-radius: 8px 6px 9px 7px;
+}
+/* a rough area to search for an insect at risk, as wide as it really is; the map takes the taps (ui/areas.ts) */
+.area {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.area.on {
+  visibility: visible;
+  opacity: 1;
+}
+.area::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  rotate: var(--turn);
+  border: 1.8px solid var(--now);
+  border-radius: 54% 46% 57% 43% / 48% 55% 45% 52%;
+  background: color-mix(in srgb, var(--now) calc(var(--k) * 46%), transparent);
+}
+.area.here::before {
+  border-width: 3.5px;
+}
+.area:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+.area span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% -3px;
+  font: 400 var(--s) / 1 var(--print);
+  text-shadow:
+    0 0 2px var(--halo),
+    0 0 4px var(--halo),
+    0 0 6px var(--halo);
 }
 /* where radar saw insects rise, by night */
 .glow {

@@ -15,6 +15,10 @@ const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const out = process.argv[2] ?? 'screenshots/journal';
 mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const AT_RISK = [
+  { name: 'Practice Bee', latin: 'Bombus fictus', months: [7, 8, 9], areas: [[-89.4, 43.1, 0], [-93.4, 41.6, 2009]] },
+  { name: 'Testing Moth', latin: 'Noctua ficta', months: [6], areas: [[-86.2, 39.8, 0]] },
+];
 let spring = false; // the map as it will be on 5 March 2027: last year still on show, and its newest find made on 2 March
 /** The same file, with the last find moved to that day. */
 function inSpring(raw) {
@@ -32,6 +36,7 @@ let sent = 0; // bytes as GitHub Pages sends them: gzipped, except what is alrea
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
   const file = join('dist', path);
+  if (path.endsWith('rare.json')) return res.writeHead(200, { 'content-type': TYPES['.json'] }).end(JSON.stringify({ species: AT_RISK }));
   if (!existsSync(file)) return res.writeHead(404).end();
   const body = spring && path.endsWith('map.bin') ? inSpring(readFileSync(file)) : readFileSync(file);
   const ext = extname(file);
@@ -223,6 +228,37 @@ const checks = {
     await today(page);
     const place = await page.evaluate(() => document.getElementById('w-where').textContent.trim());
     if (!place.startsWith('near Chicago, IL')) throw new Error(`it forgot the place: ${place}`);
+  }],
+  // insects at risk: rough areas on the map and no way closer. With a made-up list, so that new data cannot break it
+  risk: ['all', PHONE, '?date=2026-07-10', async (page) => {
+    await settled(page, 'map');
+    const what = async (name) => {
+      await page.locator('#w-what').tap();
+      if (!name) return page.locator('#risk').tap();
+      await page.locator('#w').fill(name);
+      await page.locator('#risk-l button').tap();
+    };
+    const note = (words) => until(page, words, (w) => document.getElementById('tip').firstChild?.textContent === w, words);
+    await what();
+    await note('At risk. Two areas worth a look, Jul to Sep.');
+    await until(page, 'the circles are there', () => document.querySelectorAll('.area.on').length === 2);
+    const p = await onMap(page, 43.1, -89.4);
+    await page.touchscreen.tap(p.x, p.y);
+    await note('Near Madison, WI. Not on iNaturalist here yet.');
+    await page.screenshot({ path: `${out}/risk.png` });
+    if (/chromium/.test(page.context().browser().browserType().name())) {
+      await pinch(page, p.x, p.y, 60, 380);
+      await pinch(page, p.x, p.y, 60, 380);
+      await page.waitForTimeout(800);
+      if ((await state(page)).spot) throw new Error('two fingers went down into a meadow from an at-risk area');
+    }
+    await what('testing moth');
+    await note('At risk. One area worth a look, Jun.');
+    await until(page, 'the season goes to its month', () => /^Jun /.test(document.getElementById('date').textContent));
+    await page.locator('#tip .act', { hasText: 'How sure?' }).tap();
+    await until(page, 'how sure', () => /unknown, not empty/.test(document.getElementById('tip').textContent));
+    await page.locator('#back').tap();
+    await until(page, 'back to every insect', () => !document.querySelector('.area') && window.journal.store.get().risk === null);
   }],
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {

@@ -44,6 +44,7 @@
     <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or choose one by name."></canvas>
     <div id="cities" aria-hidden="true"></div>
+    <div id="areas" role="group" aria-label="Areas worth a look"></div>
     <div id="rings" role="group" aria-label="Guesses that came true"></div>
     <div id="glows" role="group" aria-label="Evenings on radar"></div>
     <div id="tags"></div>
@@ -128,7 +129,9 @@
           <h2 id="cast-title" tabindex="-1">Which insect?</h2>
           <input id="w" type="search" placeholder="Name" aria-label="Insect" autocomplete="off" />
           <p id="cast-n" hidden></p>
-          <button class="big" id="every">Every insect</button><button class="big" id="firsts"><span id="firsts-where"></span><small>Yours could be the first</small></button>
+          <button class="big" id="every">Every insect</button><button class="big" id="firsts"><span id="firsts-where"></span><small>Yours could be the first</small></button
+          ><button class="big" id="risk" hidden>At risk, worth looking for<small id="risk-n"></small></button>
+          <div id="risk-l"></div>
           <ul id="cast-l"></ul>
           <a class="big" id="atlas" href="forecast.html">Search all 1,945 insects<small>On the forecast map</small></a>
           <button class="how">How Hatch works</button>
@@ -142,7 +145,7 @@
           <div id="p-rare"></div>
           <p class="f">
             Each chance is that someone records the insect here within two years, if people keep looking as they do now. It is a forecast, not proof that it
-            lives here. Records run through <span id="p-through"></span>. At-risk insects are left out to protect them.
+            lives here. Records run through <span id="p-through"></span>. Insects at risk are not listed: Hatch shows only rough areas for them.
           </p>
         </div>
         <div id="proof">
@@ -172,6 +175,7 @@
             <b>Never recorded here</b> marks an insect missing from a place’s whole iNaturalist record, though a model of 19,796 US species expects it to turn
             up.
           </p>
+          <p><b>At risk, worth looking for</b> circles areas about 30 miles wide where a rare insect might still turn up, never an exact place.</p>
           <p>
             Drawn so far: 148 of the Atlas’s 1,945 species, engraved from museum specimens and photos of living ones. “1 in 40 insect photos” is a share of photos, not a count of insects. The <span class="year"></span> season is replayed
             from research-grade iNaturalist records. The orange mark on the season line is today. Plants, snow and sound are typical for the date, not

@@ -2,6 +2,7 @@
 // In ink: photographed lately (here, or anywhere in the seven states from the map), or seen by the visitor.
 import type { Species } from '../art/species.ts';
 import type { Journal } from '../data/journal.ts';
+import { askAtRisk, atRisk } from '../data/risk.ts';
 import type { Kept, Sighting } from '../kept.ts';
 import { dateOf, dayOf } from '../rules/season.ts';
 import { $, make, say } from './dom.ts';
@@ -22,6 +23,8 @@ export interface Present {
   firsts: string | null;
   /** an insect is on the label already */
   one: boolean;
+  /** circle an at-risk insect's areas on the map: its line in data/risk.ts */
+  search(k: number): void;
 }
 
 /** "Jun 20", with its year once that has passed. */
@@ -52,7 +55,21 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
     $('every').hidden = !now.one || want !== '';
     $('firsts').hidden = now.firsts === null || want !== '';
     say($('firsts-where'), `Never recorded ${now.firsts}`);
-    show(all.filter((o) => o.words.includes(want)));
+    const risk = atRisk();
+    const named = want ? risk.flatMap((o, k) => (`${o.name} ${o.latin}`.toLowerCase().includes(want) ? [{ o, k }] : [])) : [];
+    $('risk').hidden = !risk.length || want !== '';
+    say($('risk-n'), `${risk.length} insects, and rough areas to search`);
+    $('risk-l').replaceChildren(
+      ...named.map(({ o, k }) => {
+        const b = make('button', o.name, 'big');
+        b.append(make('small', 'At risk: rough areas to search'));
+        b.onclick = () => now.search(k);
+        return b;
+      }),
+    );
+    const rows = all.filter((o) => o.words.includes(want));
+    show(rows);
+    if (!rows.length && !named.length) $('cast-l').append(make('li', 'Not drawn yet.', 'none'));
   };
   const show = (rows: typeof all) => {
     stop();
@@ -97,7 +114,6 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
         return row;
       }),
     );
-    if (!rows.length) ul.append(make('li', 'Not drawn yet.', 'none'));
     for (const row of undrawn.keys()) eye.observe(row);
     stop = () => {
       stop = () => {};
@@ -110,9 +126,11 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   box.value = '';
   box.oninput = list;
   box.onkeydown = (e) => {
-    if (e.key === 'Enter') $('cast-l').querySelector('button')?.click();
+    if (e.key === 'Enter') ($('risk-l').querySelector('button') ?? $('cast-l').querySelector('button'))?.click();
   };
   openSheet('cast', box);
   list();
+  if (!atRisk().length) void askAtRisk().then((some) => some && $<HTMLDialogElement>('sheet').open && list());
+  $('risk').onclick = () => now.search(0);
   $('sheet').addEventListener('close', () => stop(), { once: true });
 }
