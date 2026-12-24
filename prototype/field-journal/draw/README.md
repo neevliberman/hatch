@@ -21,3 +21,10 @@ What is not from the specimen, and is said so on the page under "Is it accurate?
 - the four damselflies are painted from their field marks: no spread specimen has an open photo. The cicada is from one living animal on iNaturalist.
 
 Not in the repository: the photos (`raw/`), the cut-out model (`isnet-general-use.onnx`) and the list of candidates (`dors.json`). A copy is in the project's shared folder, `fresh-look-2026-12/drawn-from-specimens/`.
+
+## Eggs, caterpillars, chrysalises and winter beds (draw/young/)
+Like the insects, but from open photos of living ones on iNaturalist, set in a drawn place. Run from draw/young/, with numpy, opencv, scipy, pillow and onnxruntime.
+1. `python q2.py sheet.jpg 'Papilio glaucus:pupa' ...` shows ten open photos of a stage in a row. Choose by eye and write the choice in `picks.py`.
+2. `python cuts.py 0 1 [keys]` cuts the animal out (`cut/<key>.npz`). `python cs.py sheet.jpg` shows all of them. Mistakes are usually cured by `at` (where to look) or another photo.
+3. `scenes.py` says which animal lies where. `places.py` draws the places: soil, bark, litter, wood and pond, with textures from photos too. `python young.py out 0 1 [keys]` engraves and puts them together, about 5 seconds each.
+4. `python fs.py out sheet.jpg` to look at them, then `python credits.py out ../../young`. It compares each photo's species with the insect's (`lat.json`) and marks it as a relative when they differ.

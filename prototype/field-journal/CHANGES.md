@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December: the young stages and the winter beds redrawn too (PREVIEW ONLY until Neev has seen it)
+Finishes the request below. 213 pictures: 78 stages of 16 insects, and the winter bed of all 135 that stay.
+- `young/` (git-ignored, 17 MB, copy in the shared folder): `<atlas number>-<stage>.webp`, ink above, pencil below, about 80 KB each, fetched when needed; `young.json` boxes, `credits.json`. How they are made: `draw/README.md`, last part.
+- `Young` (app.js) fetches them. `Hide.fill` and `live()` wait for the picture; the stage on show stays until the next one is here. With no picture or no signal the old pen drawing stands in. At most 20 are held on the graphics chip.
+- "Is it accurate?" now works for every stage and winter bed: the photographer and licence; "Drawn from a relative" and its Latin name when no open photo of that very insect was found (61 pictures); what is estimated; that the setting is arranged and not to scale.
+- "Expected out again" uses the insect's own year (`LIFE`) where there is one. It said 9 March for the mantis, because people photograph egg cases.
+- Exo v3.5 is in the preview: 74 insects in 3D, new landings and takeoffs, 11 more moths (rows in `SIZE` and `LOW`).
+
 ## 23 December, late: every insect redrawn from a real one (PREVIEW ONLY until Neev has seen it)
 Neev: "the drawings that aren't 3D look kind of silly". All 148 insects now have an engraved drawing; the pen kit in insects.js is only the fallback when a picture cannot be fetched.
 - `drawn/` (git-ignored, 14 MB, copy in the shared folder): one WebP each, 55 to 140 KB, fetched when that insect first appears; `draw.json` boxes, `small.webp` the list's pictures, `credits.json`. How they are made: `draw/README.md`.
@@ -9,7 +17,6 @@ Neev: "the drawings that aren't 3D look kind of silly". All 148 insects now have
 - Bodies without broad wings are drawn a third larger in the meadow (hoppers, mantises, cicada a tenth).
 - "Is it accurate?" now works for the 85 too: the specimen and its licence, and what is estimated. Hoppers and mantises are seen from above, not from the side.
 - `art` keeps at most 34 drawings between meadows, down from 70, because each is about 3 MB.
-- Not redone: eggs, caterpillars, chrysalises and winter beds.
 
 ## 23 December, night: the open insect drifted into a corner (bug, Neev's iPhone)
 Open an insect in its winter bed, then drag the season until it is awake: the bed and the animal differ in size, but the camera stayed at the bed's distance, so the insect ended up small and off to one side. Small ones (lady beetle) went furthest. `gather()`: when the open insect is handed over between bed and body (`meadow.held`), `Rto = closeR()` again, unless fingers are pinching. Checked for all 16 insects with a drawn year, at seven dates each: 25 of 112 were off centre, now none.

@@ -222,6 +222,21 @@ const Drawn = {
   thumb(c, s, own) { const n = this.of[CAST[s].i][2]; c.getContext('2d').drawImage(this.small, n % 10 * 112, (Math.floor(n / 10) + (own ? 0 : this.rows)) * 112, 112, 112, 0, 0, c.width, c.height); },
   async proof(s) { this.credits ||= await (await fetch('drawn/credits.json')).json(); return this.credits[CAST[s].i]; },
 };
+/** The young stages and winter beds, drawn from photos of living ones (made by draw/young.py). `get` gives textures, null while the
+ *  picture is on its way, or what `pen` draws when there is none or no signal. Only a year's worth is kept on the graphics chip. */
+const Young = {
+  of: {}, busy: new Set(), lost: new Set(), held: new Map(),
+  async open() { try { this.of = await (await fetch('young/young.json')).json(); } catch { this.of = {}; } },
+  id: (s, stage) => `${CAST[s].i}-${stage}`,
+  get(s, stage, pen) {
+    const id = this.id(s, stage), had = this.held.get(id); if (had) { this.held.delete(id); this.held.set(id, had); return had; }
+    const at = !this.lost.has(id) && this.of[id]; if (!at) { const a = pen(true), b = pen(false); return this.keep(id, { box: a.box, ink: tex(a.canvas), pen: tex(b.canvas) }); }
+    if (!this.busy.has(id)) { this.busy.add(id); Drawn.image(`young/${id}.webp`).then((im) => { const [H, b] = at; this.keep(id, Drawn.split(im, [H, [[0, 0, im.width, H, ...b]]])[0]); }, () => this.lost.add(id)).finally(() => { this.busy.delete(id); dirty = true; }); }
+    return null;
+  },
+  keep(id, a) { this.held.set(id, a); for (const [old, t] of this.held) { if (this.held.size <= 20) break; if (t.used) continue; t.ink.dispose(); t.pen.dispose(); this.held.delete(old); } return a; },
+  async proof(s, stage) { this.credits ||= await (await fetch('young/credits.json')).json(); return { young: this.credits[this.id(s, stage)] }; },
+};
 /** An insect's drawing as textures, or null while its picture is still on the way. */
 function artOf(s) { if (!art.has(s) && Drawn.has(s)) { Drawn.fetch(s); return null; } if (!art.has(s)) { const a = drawInsect(CAST[s], true), b = drawInsect(CAST[s], false); art.set(s, ['body', 'wing'].map((k) => a[k] && { box: a[k].box, ink: tex(a[k].canvas), pen: tex(b[k].canvas) })); } return art.get(s); }
 const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -272,14 +287,15 @@ class Insect {
 
 /** In winter each insect is where it really spends the cold: an egg on a twig, a pupa in the soil, an adult behind bark (winter.js). */
 class Hide extends Insect {
-  make(s) {
-    this.root = new THREE.Group(); const w = WINTER[this.sp.name], kind = w.art || w.as, key = 'winter' + s;
-    if (!art.has(key)) { const draw = (ink) => drawHide(kind, s * 7 + 3, ink, this.sp.name), a = draw(true), b = draw(false); art.set(key, [{ box: a.box, ink: tex(a.canvas), pen: tex(b.canvas) }]); }
-    const [a] = art.get(key), m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + s * 4; this.mats = [m.material]; this.root.add(m); this.len = .31; this.reach = .19;
+  make() { this.root = new THREE.Group(); this.mats = []; this.len = .28; this.reach = .19; this.fill(); }
+  fill() {
+    const w = WINTER[this.sp.name], a = Young.get(this.s, 'winter', (ink) => drawHide(w.art || w.as, this.s * 7 + 3, ink, this.sp.name)); if (!a) return;
+    const m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m); this.pic = a; a.used = (a.used || 0) + 1;
   }
+  free() { if (this.pic) this.pic.used--; super.free(); }
   step(dt, t, on, focusMe) {
     const near = 1 - Math.exp(-dt * 4); for (const k of [0, 1]) this.at[k] += (this.slot.p[k] - this.at[k]) * near;
-    this.life = clamp(this.life + (this.gone ? -dt * 1.6 : dt * 1.1)); this.ink += (on - this.ink) * (1 - Math.exp(-dt * 2.2)); const a = ease(0, 1, this.life), out = this.gone ? (1 - this.life) ** 2 : (1 - a) ** 2;
+    if (!this.mats.length) this.fill(); this.life = this.mats.length || this.gone ? clamp(this.life + (this.gone ? -dt * 1.6 : dt * 1.1)) : 0; this.ink += (on - this.ink) * (1 - Math.exp(-dt * 2.2)); const a = ease(0, 1, this.life), out = this.gone ? (1 - this.life) ** 2 : (1 - a) ** 2;
     this.p.set(this.at[0] + (this.side ? out * this.side * .8 : 0), this.at[1], .02 * (this.s % 9)); this.root.position.copy(this.p); this.root.scale.setScalar(this.len * lerp(.6, 1, a)); this.root.rotation.z = calm ? 0 : Math.sin(t * .6 + this.seed) * .012;
     this.mats.forEach((m) => { m.uniforms.uInk.value = this.ink; m.uniforms.uA.value = a * (this.air ?? U.uRise.value) * (close && !focusMe ? 0 : 1); });
   }
@@ -287,22 +303,22 @@ class Hide extends Insect {
 
 /** One animal's year (life.js): while an insect is open, the season line takes it through egg, young, pupa, adult and winter bed. The
  *  meadow's own drawing stands for 'adult' (or 'winter'); every other stage is a picture laid over it that fades in as it fades out. */
-const stages = new Map(), shown = [];
+const shown = [];
 /** Its stage today. The insect you opened stays as you found it until you move the season; from then on it lives its own year. */
 const lived = (b) => { if (!b || !LIFE[b.sp.name]) return null; if (!live.on && Math.abs(day - live.from) > 1) live.on = true; if (!live.on) return null; const e = lifeAt(b.sp.name, day); return e.stage === 'winter' && snowOn(day) < .3 && BARE[b.sp.name] ? { ...e, stage: BARE[b.sp.name] } : e; };
+/** The young stage or winter bed on show for it, or '' when it is the grown insect. */
+const stageOf = (b) => { const e = lived(b), base = b instanceof Hide ? 'winter' : ''; return !e ? base : e.stage === 'adult' || e.stage === 'away' ? '' : e.stage; };
 const BARE = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };              // the winter bed once the snow has gone
 function live(dt) {
   const e = lived(close), b = close, base = b instanceof Hide ? 'winter' : 'adult', key = !e || e.stage === base || e.stage === 'away' || e.stage === 'adult' ? '' : e.stage;
-  if (b && (live.b !== b.s || live.key !== key)) {
-    live.b = b.s; live.key = key; shown.forEach((o) => { o.going = true; });
-    if (key) {
-      const id = b.sp.name + key; if (!stages.has(id)) { const w = WINTER[b.sp.name], draw = (ink) => (key === 'winter' ? drawHide(w.art || w.as, b.s * 7 + 3, ink, b.sp.name) : drawStage(b.sp.name, key, ink)), a = draw(true), p = draw(false); stages.set(id, { box: a.box, ink: tex(a.canvas), pen: tex(p.canvas) }); if (stages.size > 14) { const [old, t] = stages.entries().next().value; if (!shown.some((o) => o.id === old)) { t.ink.dispose(); t.pen.dispose(); stages.delete(old); } } }
-      const t = stages.get(id), m = new THREE.Mesh(quad(t.box), inkMat(t.ink, t.pen, b.seed)); m.renderOrder = 900; patch.add(m); shown.push({ m, id, a: 0, b });
-    }
-  }
+  if (b && (live.b !== b.s || live.key !== key)) { live.b = b.s; live.key = key; live.due = !!key; }
+  if (b && live.due) {                                                                                        // the old picture stays until the new one is here
+    const w = WINTER[b.sp.name], t = Young.get(b.s, key, (ink) => (key === 'winter' ? drawHide(w.art || w.as, b.s * 7 + 3, ink, b.sp.name) : drawStage(b.sp.name, key, ink)));
+    if (t) { live.due = false; shown.forEach((o) => { o.going = true; }); const m = new THREE.Mesh(quad(t.box), inkMat(t.ink, t.pen, b.seed)); m.renderOrder = 900; patch.add(m); t.used = (t.used || 0) + 1; shown.push({ m, t, a: 0, b }); }
+  } else if (b && !key) shown.forEach((o) => { o.going = true; });
   if (!b) { live.b = -1; live.key = ''; shown.forEach((o) => { o.going = true; }); }
   for (let k = shown.length - 1; k >= 0; k--) {
-    const o = shown[k]; o.a = clamp(o.a + (o.going ? -dt * 3.2 : dt * 3.2)); if (o.going && !o.a) { pull(o.m); shown.splice(k, 1); continue; }
+    const o = shown[k]; o.a = clamp(o.a + (o.going ? -dt * 3.2 : dt * 3.2)); if (o.going && !o.a) { o.t.used--; pull(o.m); shown.splice(k, 1); continue; }
     const u = o.m.material.uniforms, q = o.b === b || !b ? o.b : b; o.m.position.copy(q.p); o.m.scale.setScalar((q.reach || q.len) / .5 * lerp(.94, 1, ease(0, 1, o.a))); u.uA.value = ease(0, 1, o.a) * U.uRise.value; u.uInk.value = yours(q.s) || meadow.seen[q.s].length ? 1 : 0;
   }
   const top = shown.reduce((m, o) => Math.max(m, o.going ? 0 : o.a), 0), under = shown.some((o) => !o.going) ? 1 - top : 1; if (b) b.mats.forEach((m) => { m.uniforms.uA.value *= e && e.stage === 'away' ? .5 : under; }); document.body.classList.toggle('young', !!key);
@@ -447,7 +463,7 @@ function asleep() {
   return l;
 }
 /** The day an insect is expected out again here, and the day butterflies start (the third photo of one near here in 2026, or when the first of the year is expected). */
-const wakes = (s) => { const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
+const wakes = (s) => { const own = LIFE[CAST[s].name]?.find((e) => !/winter|away|egg|pupa|cocoon|bed/.test(e.stage)); if (own) return own.from; const v = data.days.map((d) => share(s, meadow.cell, d) * data.weeks[Math.min(47, d / 7 | 0)]), m = Math.max(...v), k = v.findIndex((q) => q > .12 * m); return m ? data.days[k] : 0; };
 const firstWings = () => { const d = CAST.flatMap((c, s) => (c.k === 'fly' && !c.n ? meadow.seen[s] : [])).filter((d) => d >= 46).sort((a, b) => a - b); return Math.min(d[2] || 120, Math.max(75, wakes(CAST.findIndex((c) => c.name === 'Mourning Cloak')) || 120)); };
 function enter(s, fly, first) {
   const b = new ((meadow.cold || meadow.page.found.has(s) && day > 320) && WINTER[CAST[s].name].as !== 'away' ? Hide : Insect)(s, { p: [0, 0], fly }); b.len *= meadow.grid.size; if (b.sp.k === 'fly' && !meadow.cold) b.len = Math.min(b.len, meadow.grid.cw * .47); else if (!meadow.cold) b.len = Math.min(b.len * (/hopper|mantis|cicada/.test(b.sp.k) ? 1.1 : 1.32), meadow.grid.cw * .56);   // engraved bodies carry detail worth the room b.at = null; b.side = meadow.way || 0; if (first) { b.life = calm ? 1 : -.02 * meadow.insects.length; b.wait = first && intro && !intro.back ? 1.9 : 0; b.ink = inked(s) ? 1 : 0; }
@@ -524,7 +540,7 @@ let sayT; function say(t) { $('say').textContent = t; $('say').classList.add('on
 function card(b) {
   const s = b.s, sp = CAST[s], e = share(s, meadow.cell, day), n = lately(s), row = data.species[s], year = meadow.seen[s].filter((d) => d <= day).length, first = meadow.seen[s].length ? Math.min(...meadow.seen[s]) : 0;
   $('card').setAttribute('aria-label', calledNow(s)); $('c-latin').textContent = row.latin; $('c-best').textContent = meadow.peak[s] ? `At its best here around ${dateOf(bestDay(s, meadow.cell))}.` : ''; $('c-size').textContent = `${sp.k === 'fly' ? 'wingspan' : 'length'} ${sp.mm >= 10 ? `${(sp.mm / 10).toFixed(sp.mm % 10 ? 1 : 0)} cm` : `${sp.mm} mm`}`;
-  $('c-proof').hidden = !window.body3d?.proof?.(s) && !Drawn.has(s) || live.key || meadow.cold;
+  const young = stageOf(b); $('c-proof').hidden = young ? !Young.of[Young.id(s, young)] : !window.body3d?.proof?.(s) && !Drawn.has(s);
   $('c-expect').textContent = inked(s) ? '' : `Expected: about 1 in ${Math.max(2, Math.round(1 / Math.max(e, 1e-5))).toLocaleString('en-US')} insect photos here.`;
   $('c-seen').textContent = n ? `Photographed ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} nearby in the last 3 weeks.` : year ? `Last photographed near here ${dateOf(Math.max(...meadow.seen[s].filter((d) => d <= day)))}.` : first ? `Not seen yet. It turned up ${dateOf(first)}.` : 'Nobody photographed it near here in 2026.';
   const hit = meadow.page.found.get(s), chance = unseen(s) ? meadow.page.first.get(s) : 0; if (chance) $('c-seen').textContent = 'Never recorded within about 5 miles.';
@@ -906,9 +922,15 @@ function openWhat() {
 $('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]);
 /** How this animal's drawing was checked, and what in it is still an estimate. */
 $('c-proof').onclick = async () => {
-  const s = close.s, box = $('proof').lastElementChild, get = window.body3d?.proof?.(s) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
+  const s = close.s, box = $('proof').lastElementChild, young = stageOf(close), get = young ? () => Young.proof(s, young) : window.body3d?.proof?.(s) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = young ? 'Is this picture accurate?' : `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
   let e; try { e = await get(); } catch { box.textContent = 'No signal. Try again.'; return; } if (!close || close.s !== s) return; box.replaceChildren();
   const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b).map((p) => p.what))].join(', ');
+  if (e.young) {
+    const y = e.young, by = (p) => el('a', `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`, p.link), names = (p) => { const i = el('i', p.of.split(' ').length > 1 ? p.of : `${p.of} (not named more closely)`); return i; };
+    y.photos.forEach((p) => (p.kin ? tell('Drawn from a relative:', names(p), '. No open photo of its own kind at this stage was found. Photo: ', by(p), '.') : tell('Drawn from a photo of its own kind:', by(p), '.')));
+    if (y.words) tell('Estimated:', 'the eggs are drawn from written descriptions, not from a photo.'); if (y.adult) tell('Put together:', 'the empty case and the new adult are two drawings.');
+    if (y.place) tell('The setting', 'is arranged to show where it lives. It is not to scale.'); if (y.photos.some((p) => /SA$/.test(p.lic))) tell('License:', 'this drawing is shared under the same terms as its photo.'); return;
+  }
   if (!e.parts) {
     const a = e.credit && (e.link ? el('a', e.credit, e.link) : e.credit);
     if (e.from_ === 'marks') tell('Drawn from its field marks.', 'No museum photo of one with open wings is free to use yet.'); else tell(e.from_ === 'photo' ? 'Drawn from a photo of a living one:' : 'Drawn from a museum specimen:', a, e.sex ? `. A ${e.sex}.` : '.');
@@ -923,7 +945,7 @@ $('c-proof').onclick = async () => {
 
 (async () => {
   try {
-    await Promise.all([load(), Drawn.open()]); data.top = CAST.map((_, s) => { let m = 0; const T = data.days.length, C = data.cells.length; for (let k = s * T * C; k < (s + 1) * T * C; k++) m = Math.max(m, data.expect[k]); return 10 ** (m / 255 * 5 - 5); });
+    await Promise.all([load(), Drawn.open(), Young.open()]); data.top = CAST.map((_, s) => { let m = 0; const T = data.days.length, C = data.cells.length; for (let k = s * T * C; k < (s + 1) * T * C; k++) m = Math.max(m, data.expect[k]); return 10 ** (m / 255 * 5 - 5); });
     if (document.fonts) await Promise.race([document.fonts.load('600 15px Caveat'), new Promise((r) => setTimeout(r, 1500))]);
     data.regional = CAST.map((_, s) => data.days.map((d) => { let t = 0; for (let c = 0; c < data.cells.length; c += 9) t += share(s, c, d); return t; }));
     $('load-n').textContent = 'Sharpening pencils'; await new Promise((q) => setTimeout(q, 30)); build(); drawSun(); size(); addEventListener('resize', size); document.body.classList.add('ready');
