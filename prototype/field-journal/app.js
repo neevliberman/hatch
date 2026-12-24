@@ -933,7 +933,7 @@ $('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]
 $('c-proof').onclick = async () => {
   const s = close.s, box = $('proof').lastElementChild, young = stageOf(close), get = window.body3d?.proof?.(s, young) || (young ? () => Young.proof(s, young) : null) || (() => Drawn.proof(s)), cap = (t) => t[0].toUpperCase() + t.slice(1); $('proof').firstElementChild.textContent = young ? 'Is this picture accurate?' : `Is this ${CAST[s].name} accurate?`; box.textContent = 'Looking…'; wide('proof');
   let e; try { e = await get(); } catch { box.textContent = 'No signal. Try again.'; return; } if (!close || close.s !== s) return; box.replaceChildren();
-  const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b).map((p) => p.what))].join(', ');
+  const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b && !own.includes(p)).map((p) => p.what))].join(', ');
   if (e.young) {
     const y = e.young, by = (p) => el('a', `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`, p.link), names = (p) => { const i = el('i', p.of.split(' ').length > 1 ? p.of : `${p.of} (not named more closely)`); return i; };
     y.photos.forEach((p) => (p.kin ? tell('Drawn from a relative:', names(p), '. No open photo of its own kind at this stage was found. Photo: ', by(p), '.') : tell('Drawn from a photo of its own kind:', by(p), '.')));
@@ -948,6 +948,9 @@ $('c-proof').onclick = async () => {
   const alive = [...new Set(e.living)], src = [...new Set(e.parts.filter((p) => p.basis === 'sourced').flatMap((p) => p.links))], from = [e.specimen.place, e.specimen.date].filter(Boolean).join(', ');
   tell('Drawn from a museum specimen:', e.specimen.record ? el('a', e.specimen.credit, e.specimen.record) : e.specimen.credit, from ? `. ${from}.` : '.', ` ${e.form.replace(/\.?$/, '.')}`);
   tell('Colours checked', `against ${alive.length} photos of living ones: `, ...links(alive.slice(0, 8)), '.');
+  // what was measured in this very insect or its genus, spelled out; the rest, from wider relatives, stays a list of parts and sources
+  const own = e.parts.filter((p) => p.fact && /species|genus/.test(p.level) && p.fact !== 'none');
+  if (own.length) tell('Measured or described:', ...own.flatMap((p, k) => [k ? '; ' : '', `${p.what}, ${p.fact} `, el('a', p.level === 'genus' ? '(its genus)' : '(this insect)', p.links[0])]), '.');
   if (src.length) tell('From published measurements:', of('sourced'), '. ', ...links(src.slice(0, 12)), '.'); if (of('estimated')) tell('Estimated:', of('estimated') + '.'); if (of('simplified')) tell('Simpler than life:', of('simplified') + '.'); if (e.notes?.length) tell('Still to improve:', cap(e.notes.join('; ')).replace(/\.?$/, '.'));
   box.append(el('p', 'Photos: iNaturalist.'));
 }; $('now').onclick = () => { arrive(); stop(); hands.to = stopAt(); dirty = true; };

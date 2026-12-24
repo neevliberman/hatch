@@ -1,6 +1,10 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 01:30 UTC: Exo v3.7, moth close-ups corrected from papers (PREVIEW ONLY)
+Data only: `families.json`, `evidence.json`, `geo.json`. "Is it accurate?" has a new line, "Measured or described": the parts whose `fact` is about this insect or its genus, each with its source. Facts from wider relatives stay in the list of parts, so the sheet stays short.
+Not checked: whether the flat drawings of the moths with new feelers (made from v3.6) still match the 3D pose exactly. If one jumps when it opens, redo it with `draw/shots.cjs` and `draw/pack3.py`.
+
 ## 24 December, later: a grasshopper that leaps and a caterpillar that crawls (PREVIEW ONLY until Neev has seen them)
 Exo v3.6. The Differential Grasshopper leaps onto a finger; the Monarch's big caterpillar (June and August on the season line) is 3D, climbs a finger and drops off.
 - `join.js`: a body can belong to a stage: `kinds`, `SIZE` and `LOW` take `'0young2'` beside `'0'`; `part` is the stage that has a body, `drawing()` hides the right picture beneath it, `wanted()` lets go when the stage changes. `body3d.proof(s, stage)`.
