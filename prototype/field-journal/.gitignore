@@ -9,3 +9,8 @@ drawn/
 /young/
 /beds/
 /packs/
+
+# Every insect's map, made by build_all.py (3 MB). A copy is in the shared folder.
+data/all.json
+data/maps.json
+data/spots-*.json

@@ -55,7 +55,8 @@ const side0 = () => innerHeight < 560;
 const closeR = () => { const a = innerWidth / innerHeight; return clamp((close.reach || close.len) * S / (Math.tan(FOV * Math.PI / 360) * Math.min(a * .84, .44)), .05, R_MEADOW * .72); };
 const share = (s, c, d) => {                                              // the Atlas's expected share of insect photos
   if (d >= COLD) return 0;
-  const T = data.days.length, C = data.cells.length, f = clamp((d - data.days[0]) / 8, 0, T - 1.001), k = f | 0, q = (t) => data.expect[(s * T + t) * C + c];
+  const T = data.days.length, C = data.cells.length, f = clamp((d - data.days[0]) / 8, 0, T - 1.001), k = f | 0; if (s === GUEST) return lerp(All.now.map[k * C + c], All.now.map[(k + 1) * C + c], f - k);
+  const q = (t) => data.expect[(s * T + t) * C + c];
   const v = lerp(q(k), q(k + 1), f - k); return v < 1 ? 0 : 10 ** (v / 255 * 5 - 5);
 };
 const cellAt = (x, z) => { let b = 0, bd = 1e9; data.cells.forEach(([cx, cz], k) => { const d = (cx - x) ** 2 + (cz - z) ** 2; if (d < bd) { bd = d; b = k; } }); return [b, Math.sqrt(bd)]; };
@@ -192,7 +193,7 @@ function paint() {                                                        // the
   const T = data.days.length, C = data.cells.length, f = clamp((day - data.days[0]) / 8, 0, T - 1.001), k = f | 0, t = f - k, v = new Float32Array(C), e = new Float32Array(C);
   const dark = nightTo > .5; world.drops.material.uniforms.uOnly.value = followed >= 0 ? followed : dark ? -2 : -1;
   if (dark) nightShift(v); else for (let c = 0; c < C; c++) v[c] = lerp(data.seen[k * C + c], data.seen[(k + 1) * C + c], t);
-  if (followed >= 0) for (let c = 0; c < C; c++) e[c] = 255 * clamp((share(followed, c, day) / data.top[followed]) ** .8);
+  if (followed >= 0) { const top = followed === GUEST ? 1 : data.top[followed]; for (let c = 0; c < C; c++) e[c] = 255 * clamp((share(followed, c, day) / top) ** .8); } if (All.cloud) All.cloud.visible = followed === GUEST;
   const gone = 1 - ease(330, 348, day); for (let c = 0; c < C; c++) v[c] *= gone;
   near.forEach((l, i) => { let a = 0, b = 0; if (l) for (const [c, w] of l) { a += v[c] * w; b += e[c] * w; } field[4 * i] = a; field[4 * i + 1] = b; });
   fieldTex.needsUpdate = true;
@@ -532,7 +533,7 @@ const stop = () => { playing = 0; hands.to = null; $('play').setAttribute('aria-
 function play(to = D1, speed = 11) { hands.to = null; if (day >= to - 1) day = D0; playing = speed; play.to = to; $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pause'); }
 function dive(x, z, guessed) {
   const [c, d] = cellAt(x, z); if (d > .55) return say('Hatch covers seven states so far. Tap inside them.'); if (d > .33) [x, z] = data.cells[c];
-  const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; kept.guess = guessed ? 1 : 0; keep(); if (s >= 0) seek(s);     // the insect on the label stays on it
+  const s = followed; Nights.shut(); land(x, z); Rto = R_MEADOW; kept.home = [LNG(x), LAT(z)]; kept.guess = guessed ? 1 : 0; keep(); if (s >= 0 && s !== GUEST) seek(s);     // the insect on the label stays on it
 }
 function rise() { close = null; $('card').hidden = true; Rto = Rfit; dirty = true; }
 function look(b) { close = b; if (b instanceof Bed) Beds.go(b.slot.p[0], b.slot.p[1]); live.from = day; live.on = false; $('card').classList.remove('open'); Rto = closeR(); stop(); card(b); words(); }
@@ -554,7 +555,7 @@ function seek(s) {
 /** From its winter bed to its best day of the year, still open. */
 function awake() { const s = close.s, d = bestDay(s, meadow.cell) || 200; stop(); close = null; day = d; meadow.woken = { s, day }; seek(s); }
 function unlook() { close = null; dirty = true; $('card').hidden = true; Rto = R_MEADOW; }
-function follow(s) { Nights.shut(); followed = s; if (s >= 0 && day < COLD) nightTo = CAST[s].n ? 1 : 0; rise(); ribbon(); }
+function follow(s) { Nights.shut(); followed = s; if (s >= 0 && day < COLD) nightTo = who(s).n ? 1 : 0; rise(); ribbon(); }
 function unfollow() { followed = -1; dirty = true; }
 /** Write an insect on the label: here if we are in a meadow, across the Midwest if we are on the map. -1 is every insect. */
 function choose(s) { arrive(); $('sheet').hidden = true; Nights.shut(); if (Rto < 1 && meadow) { if (s < 0) unlook(); else seek(s); } else if (s < 0) unfollow(); else follow(s); }
@@ -597,7 +598,7 @@ function ribbon() {
   // pencil: expected; ink: photographed, up to today
   let want, have; const hist = (l) => { const o = new Float32Array(53); for (const d of l) o[d / 7 | 0]++; return o; };
   if (s >= 0) { const c = meadow && Rto < 1 ? meadow.cell : -1; want = data.days.map((d) => { if (c >= 0) return [d, share(s, c, d)]; let t = 0; for (let k = 0; k < data.cells.length; k += 9) t += share(s, k, d); return [d, t]; });
-    if (c >= 0) have = hist(meadow.seen[s]); else { const l = []; for (let k = 0; k < data.n; k++) if (data.sp[k] === s) l.push(data.doy[k]); have = hist(l); } }
+    if (c >= 0) have = hist(meadow.seen[s]); else { const l = []; if (s === GUEST) l.push(...All.now.doy); else for (let k = 0; k < data.n; k++) if (data.sp[k] === s) l.push(data.doy[k]); have = hist(l); } }
   else if (Rare.open) { want = Array.from({ length: 183 }, (_, k) => [D0 + 2 * k, D0 + 2 * k < COLD && Rare.out(D0 + 2 * k) ? .55 : 0]); have = new Float32Array(53); }   // only its months are known
   else { const low = meadow && Rto < 1;                                      // by night, the line is the night insects' year
     if (pale) { if (!data.dark) { data.dark = []; for (let k = 0; k < data.n; k++) if (CAST[data.sp[k]].n) data.dark.push(data.doy[k]); data.dark = hist(data.dark); } have = low ? hist(meadow.seen.flatMap((l, k) => (CAST[k].n ? l : []))) : data.dark.slice(); }
@@ -607,7 +608,7 @@ function ribbon() {
   if (s >= 0) want.push([COLD, 0], [D1, 0]); const wt = Math.max(...want.map((q) => q[1]), 1e-9);
   g.save(); g.beginPath(); g.moveTo(ribX(D0), base); for (const [d, v] of want) g.lineTo(ribX(d), base - H * (v / wt) ** .8); g.lineTo(ribX(D1), base); g.clip(); g.strokeStyle = pale ? 'rgba(226,232,248,.3)' : 'rgba(66,62,68,.3)'; g.lineWidth = .8; for (let x = -h; x < w + h; x += 5) { g.beginPath(); g.moveTo(x, base); g.lineTo(x + h * .8, base - h); g.stroke(); } g.restore();
   g.save(); g.beginPath(); g.rect(0, 0, ribX(day), h); g.clip(); g.beginPath(); g.moveTo(ribX(D0), base); for (let k = 0; k <= 120; k++) { const d = lerp(D0, D1, k / 120); g.lineTo(ribX(d), base - H * (at7(d) / top) ** .8); } g.lineTo(ribX(D1), base); g.closePath();
-  const c = s >= 0 ? (dark(CAST[s].f) < .16 ? mix(CAST[s].f, '#a89a7a', .5) : CAST[s].f) : pale ? '#c39a4c' : '#' + U.uPig.value.getHexString(); g.fillStyle = rgba(c, .8); g.fill(); g.strokeStyle = inkC; g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(); g.restore();
+  const c = s >= 0 ? (dark(who(s).f) < .16 ? mix(who(s).f, '#a89a7a', .5) : who(s).f) : pale ? '#c39a4c' : '#' + U.uPig.value.getHexString(); g.fillStyle = rgba(c, .8); g.fill(); g.strokeStyle = inkC; g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(); g.restore();
   g.strokeStyle = pc; g.lineWidth = 1; g.beginPath(); want.forEach(([d, v], k) => { const y = base - H * (v / wt) ** .8; k ? g.lineTo(ribX(d), y) : g.moveTo(ribX(d), y); }); g.stroke();
   g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ribX(D0) - 6, base + .5); g.lineTo(ribX(D1) + 6, base); g.stroke();
   const year = (m) => (Date.UTC(2026, m, 1) - Date.UTC(2026, 0, 0)) / 864e5; g.fillStyle = inkC; g.textAlign = 'center';
@@ -623,7 +624,7 @@ const soon = (d) => { const n = d + 365 - TODAY; return TODAY >= COLD && n > 0 &
 /** The label: what, where, when. The title is its first two lines, the season line its third. */
 function words() {
   const low = Rto < 1 && meadow, n = Nights.open, cl = document.body.classList, dark = nightTo > .5; cl.toggle('low', !!low); cl.toggle('close', !!close); cl.toggle('night', dark); cl.toggle('one', followed >= 0 && !low); cl.toggle('evening', !!n);
-  const what = n ? 'Mayflies' : Rare.open ? Rare.open.name : close ? calledNow(close.s) : !low && followed >= 0 ? CAST[followed].name : dark ? 'Every night insect' : 'Every insect';
+  const what = n ? 'Mayflies' : Rare.open ? Rare.open.name : close ? calledNow(close.s) : !low && followed >= 0 ? who(followed).name : dark ? 'Every night insect' : 'Every insect';
   $('where').textContent = what; $('place').textContent = n ? `near ${n.near}` : low ? meadow.place : 'in the Midwest';
   $('where').style.fontSize = `${Math.min(30, (innerWidth - 178) / what.length * 2.3).toFixed(1)}px`; $('place').style.fontSize = `${Math.min(22, (innerWidth - 178) / $('place').textContent.length * 2.4).toFixed(1)}px`; $('back').hidden = !(low || followed >= 0 || n || Rare.open);
   if (!n) $('date').textContent = dateOf(day); $('now').hidden = Math.abs(day - TODAY) < 1.5 || playing || !!intro || !!n;
@@ -650,9 +651,12 @@ function tip() {
     if (kept.guess) { const m = make, was = key; key = was + ' ?'; make = () => [...m(), act('Not your place?', () => $('w-where').click())]; }
   }
   else if (followed >= 0) {
-    const s = followed; let m = 0, at1 = 0; for (let c = 0; c < data.cells.length; c++) { const v = share(s, c, day); if (v > m) { m = v; at1 = c; } }
-    if (m > 1 / 4000 && m > .12 * data.top[s]) { const w = placeName(...data.cells[at1]); key = `f${s}${w}`; make = () => [`Likeliest today ${w}.`, act('Go there', () => dive(...data.cells[at1]))]; if (Math.abs(day - TODAY) > 1.5) { key += 'x'; const q = make; make = () => [`Likeliest ${w} on this day.`, q()[1]]; } }
-    else { let b = 0, d = 200; data.days.forEach((k) => { let v = 0; for (let c = 0; c < data.cells.length; c += 9) v += share(s, c, k); v *= data.weeks[Math.min(51, k / 7 | 0)]; if (v > b) { b = v; d = k; } }); key = `s${s}`; make = () => [`Not out on this day. At its best around ${dateOf(d)}.`, act('See it then', () => { stop(); day = d; dirty = true; })]; }
+    const s = followed, sure = () => act('How sure?', () => howSure(s).catch(() => say('No signal. Try again.'))), n = Fronts.note(s);
+    if (n) { key = `n${s}${n[0]}`; make = () => [n[0], ...(n[1] ? [act(n[1], n[2])] : []), sure()]; }
+    else { let m = 0, at1 = 0; for (let c = 0; c < data.cells.length; c++) { const v = share(s, c, day); if (v > m) { m = v; at1 = c; } }
+      const risk = s === GUEST && All.now.row[5], w = placeName(...data.cells[at1]);
+      if (m > .12 * (s === GUEST ? 1 : Math.max(data.top[s], 1 / 480)) && !risk) { key = `f${s}${w}`; make = () => [`Likeliest ${Math.abs(day - TODAY) > 1.5 ? `${w} on this day` : `today ${w}`}.`, act('Go there', () => dive(...data.cells[at1])), sure()]; }
+      else { let b = 0, d = 200; data.days.forEach((k) => { let v = 0; for (let c = 0; c < data.cells.length; c += 9) v += share(s, c, k); v *= data.weeks[Math.min(51, k / 7 | 0)]; if (v > b) { b = v; d = k; } }); const out = m > .12 * (s === GUEST ? 1 : data.top[s]); key = `s${s}${out}${m > .02 * (s === GUEST ? 1 : data.top[s])}`; make = () => [out ? `At its best around ${dateOf(d)}.` : `${m > .02 * (s === GUEST ? 1 : data.top[s]) ? 'Few are' : 'Not'} out on this day. At its best around ${dateOf(d)}.`, ...(out && Math.abs(d - day) < 9 ? [] : [act('See it then', () => { stop(); day = d; dirty = true; })]), sure()]; } }
   }
   else { const n = CAST.filter((c) => WINTER[c.name].as !== 'away').length; key = nightTo > .5 ? 'Tap a glow: a night when radar saw insects rise.' : day >= COLD ? `${n} insects are asleep out there. Tap your town.` : 'Tap your town to see what is out.'; make = () => [key]; }
   if (t.key === key) return; t.key = key; t.replaceChildren(...make()); measure();
@@ -779,7 +783,7 @@ function frame(dt) {
       meadow.plants.forEach((m) => { m.material.uniforms.uRise.value = clamp(U.uRise.value * 1.5 - (m.userData.n % 7) * .07) * ease(0, 1, m.userData.up); m.material.uniforms.uA.value = m.userData.a * (close ? .3 : 1); }); weather();
     }
   }
-  cities(dive); Rare.step(dive); ringed(dive); revealing(dt); glows(dive);
+  Fronts.draw(dive); cities(dive); Rare.step(dive); ringed(dive); revealing(dt); glows(dive);
   if ((wordT += dt) > .5) { wordT = 0; words(); }
   if (Rto === Rfit && !hands.pts.size && !intro) { const k = 1 - Math.exp(-dt * 3); for (const a of ['x', 'z']) focus[a] = Math.abs(focus[a] - REST[a]) < .002 ? REST[a] : lerp(focus[a], REST[a], k); }
   const key = [R, focus.x, focus.z, U.uDay.value, U.uFollow.value, night, U.uDraw.value].join(); if (meadow || parade.length && !calm || key !== frame.key) still = 0; else still++; frame.key = key;
@@ -794,7 +798,7 @@ function tagAt(b, dive) {
 let cityEls; function cities(dive) {
   if (!cityEls) cityEls = data.base.cities.filter((c) => !/St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Aurora/.test(c[0])).map(([n, a, b], k) => { const e = document.createElement('span'); e.textContent = n; e.className = 'city'; $('cities').append(e); return { e, x: X(a), z: Z(b), k }; });
   const show = dive < .05 && R > 2 && !intro; $('cities').style.opacity = show ? (nightTo > .5 && !Nights.open ? .45 : 1) : 0; if (!show) return; const cap = R > 22 ? 6 : R > 12 ? 14 : 40;
-  const used = data.pages.found.filter((f) => day >= f[4] && followed < 0).map((f) => { v3.set(X(f[1]), 0, Z(f[0])).project(camera); return [(v3.x + 1) / 2 * innerWidth - 24, (1 - v3.y) / 2 * innerHeight]; }); for (const c of cityEls) { v3.set(c.x, 0, c.z).project(camera); const x = (v3.x + 1) / 2 * innerWidth, y = (1 - v3.y) / 2 * innerHeight, on = c.k < cap && x > 0 && x < innerWidth - 12 - c.e.textContent.length * 7.4 && y > 90 && y < foot.y - 14 && !used.some(([a, b]) => Math.abs(a - x) < 74 && Math.abs(b - y) < 20); if (on) used.push([x, y]); c.e.style.opacity = on ? 1 : 0; c.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  const used = data.pages.found.filter((f) => day >= f[4] && followed < 0).map((f) => { v3.set(X(f[1]), 0, Z(f[0])).project(camera); return [(v3.x + 1) / 2 * innerWidth - 24, (1 - v3.y) / 2 * innerHeight]; }).concat(Fronts.boxes); for (const c of cityEls) { v3.set(c.x, 0, c.z).project(camera); const x = (v3.x + 1) / 2 * innerWidth, y = (1 - v3.y) / 2 * innerHeight, on = c.k < cap && x > 0 && x < innerWidth - 12 - c.e.textContent.length * 7.4 && y > 90 && y < foot.y - 14 && !used.some(([a, b]) => Math.abs(a - x) < 74 && Math.abs(b - y) < 20); if (on) used.push([x, y]); c.e.style.opacity = on ? 1 : 0; c.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 }
 function size() {
   const w = innerWidth, h = innerHeight; ratio ||= Math.min(devicePixelRatio, 2); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); still = 0; camera.aspect = w / h; camera.updateProjectionMatrix(); U.uAsp.value = w / h;
@@ -828,7 +832,7 @@ function settle() {
   const out = R / hands.R0; hands.pinch = false; hands.moved = 99; dirty = true;
   if (R > R_TILT) { if (out > 1.25 && Nights.shut()) Rto = Rfit; return; }
   if (out > 1.08) { if (hands.from && R < R_MEADOW * 1.6) unlook(); else rise(); }
-  else if (meadow && followed >= 0 && out < 1) seek(followed);
+  else if (meadow && followed >= 0 && followed !== GUEST && out < 1) seek(followed);
   else if (out < .92 || R < 1) Rto = close ? closeR() : meadow ? R_MEADOW : R_MIN_MAP;
   else Rto = meadow && R < 2 ? R_MEADOW : R_MIN_MAP;
 }
@@ -856,7 +860,7 @@ rib.addEventListener('keydown', (e) => { const k = { ArrowLeft: -1, ArrowRight: 
 addEventListener('keydown', (e) => { if (!$('sheet').hidden || document.activeElement === rib) ; else if (meadow?.beds && !close && /^Arrow/.test(e.key)) { const a = Beds.to || Beds.at, w = Math.min(1.6, Beds.view().w * .6); Beds.go(a.x + ({ ArrowRight: w, ArrowLeft: -w }[e.key] || 0), a.y + ({ ArrowUp: .7, ArrowDown: -.7 }[e.key] || 0)); } else if (e.key === 'ArrowRight') walk(1); else if (e.key === 'ArrowLeft') walk(-1);
   if (e.key === 'Escape') { if (!$('sheet').hidden) $('sheet').hidden = true; else back(); } });
 $('play').onclick = () => { arrive(); if (Nights.open) { Nights.run = !Nights.run; $('play').classList.toggle('on', Nights.run); return; } playing ? stop() : play(D1, meadow ? 9 : 16); }; $('back').onclick = back; $('c-wake').onclick = awake; $('c-more').onclick = () => { $('card').classList.toggle('open'); card(close); };
-sun.onclick = () => { arrive(); if (Nights.open) { Nights.shut(); Rto = Rfit; } nightTo = nightTo > .5 ? 0 : 1; if (nightTo && followed >= 0 && !CAST[followed].n || !nightTo && followed >= 0 && CAST[followed].n) unfollow(); dirty = true; words(); sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); };
+sun.onclick = () => { arrive(); if (Nights.open) { Nights.shut(); Rto = Rfit; } nightTo = nightTo > .5 ? 0 : 1; if (nightTo && followed >= 0 && !who(followed).n || !nightTo && followed >= 0 && who(followed).n) unfollow(); dirty = true; words(); sun.setAttribute('aria-label', nightTo ? 'Bring back the day' : 'Turn to night'); };
 const wide = (p) => { arrive(); stop(); $('sheet').hidden = false; for (const k of ['find', 'about', 'page', 'mine', 'proof']) $(k).hidden = k !== p; $('page').parentNode.scrollTop = 0; };
 /** The page as a list: what nobody has recorded here yet, the likely ones and the rare ones. */
 function openPage() {
@@ -943,7 +947,7 @@ function openWhat() {
   $('mine-l').replaceChildren(...rank.map((s) => { const c = CAST[s], d = document.createElement('button'), k = document.createElement('canvas'), n = document.createElement('span'), m = mine.get(c.i); k.width = k.height = 150; d.dataset.s = s; d.className = `${got(s) ? 'own' : ''} ${out[s] || cold ? '' : 'off'}`; n.textContent = c.name; d.append(k, n); if (m) { const i = document.createElement('i'); i.textContent = `you, ${dateOf(dayOf(m.on))}`; d.append(i); } d.onclick = () => choose(s); eye.observe(d); return d; }));
   const risk = Rare.list || [], hit = q ? risk.filter((o) => `${o.name} ${o.latin}`.toLowerCase().includes(q)) : []; $('rare').hidden = !!q || !risk.length; if (risk.length) $('rare').lastChild.textContent = `${risk.length} insects, and rough areas to search`;
   $('rare-l').replaceChildren(...hit.map((o) => { const b = document.createElement('button'), i = document.createElement('small'); b.className = 'big'; i.textContent = 'At risk: rough areas to search'; b.append(o.name, i); b.onclick = () => Rare.show(o); return b; }));
-  if (!rank.length) $('mine-l').textContent = hit.length ? '' : 'Not drawn yet.';
+  const more = others(q); if (!rank.length) $('mine-l').textContent = hit.length || more || !All.rest ? '' : 'No insect by that name here.';
   const run = openWhat.run = {}, some = () => { if (openWhat.run !== run || $('mine').hidden || $('sheet').hidden) return; const t = performance.now(); for (const d of wanted) { wanted.delete(d); eye.unobserve(d); thumb(d.firstChild, +d.dataset.s, d.classList.contains('own')); if (performance.now() - t > 9) break; } setTimeout(some, 30); }; some();
 }
 $('firsts').onclick = openPage; $('rare').onclick = () => Rare.show(Rare.list[0]);

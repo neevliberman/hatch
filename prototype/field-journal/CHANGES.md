@@ -1,6 +1,16 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 05:00 UTC: one map (PREVIEW ONLY until Neev has seen it)
+Neev chose this redesign: the forecast is drawn on the main map, so the separate forecast page can retire.
+- `fronts.js` (new). `Fronts`: the dated lines on one insect's map, gold for the day on the season line, dashed for other dates. How a line is decided, and how it was checked (typically 5 days off), is above the class. An insect whose dates make no front gets no lines, only the old note. 75 of the 148 drawn insects have lines. Two come from the north, as autumn insects do.
+- `All`: every insect the Atlas knows, from the same list and search. One without a drawing is the `GUEST`: it has the map, the lines, this year's photos and "How sure?", but no meadow, and going down shows the usual meadow. `who(s)` replaces `CAST[s]` wherever the followed insect may be one.
+- "How sure?" on every single-insect map: what the lines mean, photos learned from, the two tests against a plain calendar, how much its dates move, this year against expected, the Ohio trend for butterflies.
+- The note says when it reaches your place. "Watch it arrive" plays only those weeks.
+- Data: `build_all.py` makes `data/all.json`, `maps.json`, `spots-*.json` (git-ignored, copy in the shared folder; fetched only when asked for). Production should run the network (`src/atlas/net.ts`) instead of `maps.json`, which is within 1% of the peak on average. At-risk insects get no photo dots and no "Go there".
+- Where the old page's parts went: species list, search, season, countdown, near you, How sure?, track record, Ohio trend, early or late: here. Night radar and at-risk: already here. Left out for now: single past years, the warm-spring slider, the tree of life, the star list, the twins. The old page's nightly forecasts for the luna moth, firefly and Japanese beetle are better tested than the Atlas; the port should draw those three from them.
+- `#lines` canvas sits between the map and the names; names of towns give way to dates. The note may be 900 px wide on a computer.
+
 ## 24 December, 04:00 UTC: one winter to look into (PREVIEW ONLY until Neev has seen it)
 Neev chose this redesign from two sketches. Instead of 13 pages of square and round beds, a winter meadow is one place cut open: a wood, a meadow and a pond, from the twigs to the deep soil, with every insect where it sleeps.
 - `beds.js`: `Beds` is the scene (loading, where everyone goes, moving about), `Bed` one sleeper. In app.js: `bedtime()` instead of the rows, and small hooks in `place()`, `tagAt()`, the pointer handlers and `Young.open`. `asleep()` and the pages stay as the fallback when the pictures cannot be fetched.
