@@ -1065,8 +1065,8 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   // Per event: the radar, and its time zone and month.
   const RADARS = {
     'karx-2014-07-20': { at: [-91.19, 43.82], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*Jul 20, 2014/ },
-    'kdvn-2012-06-23': { at: [-90.58, 41.61], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*June 2012/ },
-    'kcle-2019-06-26': { at: [-81.86, 41.41], when: /\b\d{1,2}:\d\d (am|pm) EDT\b[\s\S]*June 2019/ },
+    'kdvn-2012-06-23': { at: [-90.58, 41.61], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*Jun 23, 2012/ },
+    'kcle-2019-06-26': { at: [-81.86, 41.41], when: /\b\d{1,2}:\d\d (am|pm) EDT\b[\s\S]*Jun 26, 2019/ },
   };
   const ERIE = 'kcle-2019-06-26';
   const QC = 'kdvn-2012-06-23';
@@ -1289,7 +1289,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (!(await at(QC))) fail('switching did not go to the Quad Cities');
       if ((await page.locator('#radar').count()) !== 1) fail('more than one replay card after switching to the Quad Cities');
       const qcCap = await page.locator('#radar .rd-cap').innerText();
-      if (!/CDT/.test(qcCap) || !/June 2012/.test(qcCap)) fail('the card after switching is not the Quad Cities\'');
+      if (!/CDT/.test(qcCap) || !/Jun 23, 2012/.test(qcCap)) fail('the card after switching is not the Quad Cities\'');
       await about();
       await page.locator(`#drawer .ex-radar[data-radar="${ERIE}"]`).click();
       if (!(await at(ERIE))) fail('switching did not go to Lake Erie');
