@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 04:30 UTC: Exo v3.9.1, eight more in 3D (PREVIEW ONLY until Neev has seen them)
+New bodies: Carolina and Green-striped Grasshoppers, Black-legged Meadow Katydid, Common True Katydid, Black Carpenter Ant, Winter Ant, and the caterpillars of the Black Swallowtail and the Isabella Tiger Moth (`'6young2'`, `'16young2'`).
+- `join.js`: new `SIZE` and `LOW` rows; `fetchBody()` lets only its latest call finish (moving the season quickly could put the moth up in place of its caterpillar); `proof` reads all evidence sheets from one file, `exo/species/evidence.json`, because the preview takes 512 files at most.
+- `app.js`: the Isabella Tiger Moth is called "Woolly Bear" while its caterpillar or winter stage is open (`calledNow`).
+- `drawn/` (6) and `young/` (2) redone from Exo's flat pose: `draw/swap.py` and `draw/young/caterpillar3d.py` take them.
+- Two changes to Exo's files, copies in the shared folder under `exo/v3/meadow-fixes-3.9/`: ants (`walker.js`) turn home sooner and set off on a curve, and a caterpillar short of room (`crawler.js`) keeps the middle of the screen. Both used to wander off the top.
+- The Green-striped Grasshopper has no recent photos near Chicago, so there it stays a pencil drawing, by the usual rule.
+
 ## 24 December, 04:00 UTC, second: one map (PREVIEW ONLY until Neev has seen it)
 Neev chose this redesign: the forecast is drawn on the main map, so the separate forecast page can retire.
 - `fronts.js` (new). `Fronts`: the dated lines on one insect's map, gold for the day on the season line, dashed for other dates. How a line is decided, and how it was checked (typically 5 days off), is above the class. An insect whose dates make no front gets no lines, only the old note. 75 of the 148 drawn insects have lines. Two come from the north, as autumn insects do.

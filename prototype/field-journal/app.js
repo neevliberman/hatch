@@ -325,7 +325,7 @@ const stageOf = (b) => { const e = lived(b), base = b instanceof Hide ? 'winter'
 const BARE = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };              // the winter bed once the snow has gone
 function live(dt) {
   const e = lived(close), b = close, base = b instanceof Hide ? 'winter' : 'adult', key = !e || e.stage === base || e.stage === 'away' || e.stage === 'adult' ? '' : e.stage;
-  if (b && (live.b !== b.s || live.key !== key)) { live.b = b.s; live.key = key; live.due = !!key; }
+  if (b && (live.b !== b.s || live.key !== key)) { live.b = b.s; live.key = key; live.due = !!key; dirty = true; }
   if (b && live.due) {                                                                                        // the old picture stays until the new one is here
     const w = WINTER[b.sp.name], t = Young.get(b.s, key, (ink) => (key === 'winter' ? drawHide(w.art || w.as, b.s * 7 + 3, ink, b.sp.name) : drawStage(b.sp.name, key, ink)));
     if (t) { live.due = false; shown.forEach((o) => { o.going = true; }); const m = new THREE.Mesh(quad(t.box), inkMat(t.ink, t.pen, b.seed)); m.renderOrder = 900; patch.add(m); t.used = (t.used || 0) + 1; shown.push({ m, t, a: 0, b }); }
@@ -619,7 +619,7 @@ function ribbon() {
 }
 
 // ------------------------------------------------------------------------------------------------ words
-const calledNow = (s) => (day >= COLD && CAST[s].name === 'Isabella Tiger Moth' ? 'Woolly Bear' : CAST[s].name);
+const calledNow = (s) => (CAST[s].name === 'Isabella Tiger Moth' && (day >= COLD || close?.s === s && live.b === s && /^(young|winter)/.test(live.key)) ? 'Woolly Bear' : CAST[s].name);
 const soon = (d) => { const n = d + 365 - TODAY; return TODAY >= COLD && n > 0 && n < 200 ? `in ${Math.round(n / 7)} weeks` : `around ${dateOf(d + 365)}`; };
 /** The label: what, where, when. The title is its first two lines, the season line its third. */
 function words() {
