@@ -85,7 +85,7 @@ async function start(): Promise<void> {
   const [journal, base] = await Promise.all([
     Journal.open(fromSite),
     fromSite('base.json').then((b) => JSON.parse(new TextDecoder().decode(b)) as BaseMap),
-    Promise.race([document.fonts.load("600 15px 'Caveat'"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}),
+    Promise.race([Promise.all(["600 19px 'Caveat'", "16px 'Instrument Serif'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}),
   ]);
   const { meta } = journal;
 

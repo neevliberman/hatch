@@ -16,17 +16,32 @@
   font-display: swap;
   src: url('./fonts/InstrumentSerif-Italic.woff2') format('woff2');
 }
+/* One small set. Four sizes: the name and the date; what is being said; everything else that is read or pressed; the small print.
+   Two hands: Instrument Serif prints what is known, names, facts, places, dates and buttons. Caveat is the note in the margin, never
+   smaller than --m. One warm color, --now: this day, or something waiting for you. */
 :root {
   color-scheme: light;
-  --ink: #29262c;
-  --soft: #5b565c;
-  --faint: #48434c;
+  --xl: 30px;
+  --l: 22px;
+  --m: 19px;
+  --s: 16px;
+  --print: 'Instrument Serif', Georgia, serif;
+  --hand: Caveat, 'Segoe Print', cursive;
   --paper: #fbf6ea;
-  --rust: #b04a1c;
-  --halo: #fbf6ea;
   --foot: #f8f2e6;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 2C4 4.200 6 6 8.200 8c1.900-2.200 3.800-4.200 6-6.200'/%3E%3C/svg%3E");
   --t: env(safe-area-inset-top, 0px);
   --b: env(safe-area-inset-bottom, 0px);
+}
+/* these stay on paper when the drawing turns to night */
+:root,
+#sheet-body,
+#say,
+.ring {
+  --ink: #29262c;
+  --soft: #4d484f;
+  --now: #b04a1c;
+  --halo: #fbf6ea;
 }
 * {
   box-sizing: border-box;
@@ -44,10 +59,7 @@ body {
   --shine: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 7px var(--halo), 0 0 9px var(--halo);
   background: #f8f2e6;
   color: var(--ink);
-  font:
-    500 18px/1.25 Caveat,
-    'Segoe Print',
-    cursive;
+  font: 400 var(--m) / 1.25 var(--print);
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -56,8 +68,7 @@ body {
 body.night {
   --ink: #f1efe6;
   --soft: #c9cfe2;
-  --faint: #c9cfe2;
-  --rust: #ffc08a;
+  --now: #ffb27a;
   --halo: #28304f;
   --foot: #1f2747;
 }
@@ -78,7 +89,7 @@ button {
   display: none !important;
 }
 :focus-visible {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -106,8 +117,7 @@ body.close #tags {
   left: 0;
   top: 0;
   margin: -11px 0 0 6px;
-  font-weight: 600;
-  font-size: 17px;
+  font-size: var(--m);
   white-space: nowrap;
   transition: opacity 0.3s;
   text-shadow: var(--shine);
@@ -151,7 +161,7 @@ body.close #tags {
   content: '';
   position: absolute;
   inset: 13px;
-  border: 2.5px solid #a3410f;
+  border: 2.5px solid var(--now);
   border-radius: 52% 48% 55% 45%;
   box-shadow: 0 0 0 2px #fdf8eacc;
 }
@@ -160,7 +170,7 @@ body.close #tags {
   position: absolute;
   inset: 19.5px;
   border-radius: 9px;
-  background: #a3410f;
+  background: var(--now);
 }
 .ring span {
   position: absolute;
@@ -168,11 +178,9 @@ body.close #tags {
   top: 33px;
   translate: -50%;
   white-space: nowrap;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
+  font: 600 var(--m) / 1 var(--hand);
   padding: 1px 6px 2px;
-  color: #a3410f;
+  color: var(--now);
   background: #fdf8ea; /* coasts and rivers run right under it */
   border-radius: 8px 6px 9px 7px;
 }
@@ -183,8 +191,7 @@ body.close #tags {
   top: 0;
   padding: 3px 8px; /* no taller: under it there are towns to tap; the light itself is tapped on the map */
   line-height: 20px;
-  font-weight: 700;
-  font-size: 17px;
+  font-size: var(--m);
   white-space: nowrap;
   color: #fff3cf;
   text-shadow:
@@ -228,8 +235,7 @@ body.close #tags {
   position: absolute;
   left: 0;
   top: 0;
-  font-weight: 600;
-  font-size: 17px;
+  font-size: var(--m);
   line-height: 1;
   max-width: var(--column, 118px);
   padding: 6px 4px;
@@ -243,20 +249,17 @@ body.close #tags {
   opacity: 1;
 }
 .tag.pencil {
-  color: var(--faint);
-  font-weight: 500;
+  color: var(--soft);
 }
 .tag[data-n]::after {
   content: attr(data-n);
   display: block;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--s);
   color: var(--soft);
 }
 .tag.first::after {
   /* never recorded here, first here, you saw it */
-  font-weight: 700;
-  color: var(--rust);
+  color: var(--now);
 }
 header {
   position: fixed;
@@ -288,25 +291,40 @@ h1 {
 }
 #w-what {
   display: block;
-  font:
-    400 29px/1.05 'Instrument Serif',
-    Georgia,
-    serif;
+  padding: 10px 10px 3px 0;
+  margin-top: -10px;
+  font-size: var(--xl);
+  line-height: 1.05;
 }
 #w-where {
-  font:
-    400 21px/1.15 'Instrument Serif',
-    Georgia,
-    serif;
-  padding: 4px 0 8px;
+  position: relative;
+  padding: 4px 10px 9px 0;
+  font-size: var(--l);
+  line-height: 1.1;
 }
-/* a blank on the label: what you can rewrite is written on a penciled line */
+/* a fingertip's worth of it */
+#w-where::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0 -7px;
+}
+/* a blank on the label: what you can rewrite carries a small penciled tick */
 #what,
 #where {
   display: inline-block;
   white-space: nowrap; /* ui/label.ts makes it fit */
-  border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
-  padding-bottom: 1px;
+}
+:is(#what, #where)::after {
+  content: '';
+  display: inline-block;
+  width: 0.52em;
+  height: 0.34em;
+  margin-left: 0.34em;
+  vertical-align: 0.12em;
+  background: currentColor;
+  opacity: 0.72;
+  -webkit-mask: var(--tick) center / contain no-repeat;
+  mask: var(--tick) center / contain no-repeat;
 }
 #what.long,
 #where.long {
@@ -364,11 +382,12 @@ h1 {
 #key {
   display: flex;
   gap: 14px;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--s);
   white-space: nowrap;
-  padding: 2px 0 8px;
+  padding: 3px 0 9px;
   margin-top: -3px;
+  color: var(--soft);
+  text-shadow: var(--shine);
 }
 #key > span:not(.aside) {
   flex: none;
@@ -403,27 +422,31 @@ body.one #key .i {
   box-shadow: none;
 }
 .act {
+  --fill: color-mix(in srgb, var(--ink) 9%, color-mix(in srgb, var(--halo) 88%, transparent));
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 4px 14px 5px;
-  border: 1.6px solid currentColor;
-  border-radius: 19px 16px 20px 17px;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1;
+  justify-content: center;
+  min-height: 40px;
+  padding: 4px 16px 6px;
+  border-radius: 20px 17px 21px 18px;
+  font: 400 var(--m) / 1 var(--print);
   white-space: nowrap;
   text-decoration: none;
   text-shadow: none;
   color: var(--ink);
-  background: color-mix(in srgb, var(--halo) 82%, transparent);
+  background: var(--fill);
 }
 /* a fingertip's worth of it */
 .act::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  inset: -3px -2px;
+}
+/* the one thing this screen is for, stamped in ink */
+.act.main {
+  color: var(--halo);
+  background: var(--ink);
 }
 #dock {
   position: fixed;
@@ -451,10 +474,15 @@ body:is(.low, .evening) #dock {
   justify-self: center;
   width: min(100%, 560px);
   text-align: center;
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.12;
+  font-size: var(--l);
+  line-height: 1.15;
   padding-bottom: 12px;
+}
+#tip,
+#c-life,
+#say {
+  font-family: var(--hand);
+  font-weight: 700;
 }
 #tip {
   display: flex;
@@ -480,18 +508,14 @@ body:is(.low, .evening) #dock {
 .picks button {
   flex: 0 1 auto;
   max-width: 49%;
-  padding: 4px 7px;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.02;
+  padding: 2px 8px 6px;
+  font: 400 var(--m) / 1.02 var(--print);
   text-wrap: balance;
 }
 .picks small {
   display: block;
-  font-size: 15px;
-  font-weight: 600;
+  font: 600 var(--m) / 1.1 var(--hand);
   color: var(--soft);
-  margin-bottom: 2px;
   white-space: nowrap;
 }
 /* The date rides on its line, above the handle: when it is and what you hold are one thing. (ui/ribbon.ts puts it there.) */
@@ -512,10 +536,8 @@ body:is(.low, .evening) #dock {
   will-change: transform;
 }
 #date {
-  font:
-    400 27px/42px 'Instrument Serif',
-    Georgia,
-    serif;
+  font-size: var(--xl);
+  line-height: 42px;
   white-space: nowrap;
   padding-right: 8px;
   touch-action: none;
@@ -523,16 +545,18 @@ body:is(.low, .evening) #dock {
 }
 #when #now {
   left: 0;
-  bottom: 5px;
-  min-height: 32px;
-  font-size: 18px;
+  bottom: 4px;
+  min-height: 34px;
+  padding: 2px 13px 4px;
+}
+#now::after {
+  inset: -5px 0;
 }
 #more {
   right: -6px;
   display: flex;
   align-items: center;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--m);
 }
 #more .ib {
   margin: 0;
@@ -541,7 +565,7 @@ body:is(.low, .evening) #dock {
   white-space: nowrap;
 }
 body.evening #date {
-  font-size: 23px;
+  font-size: var(--l);
 }
 #play {
   width: 44px;
@@ -554,11 +578,16 @@ body.evening #date {
 #play::before {
   content: '';
   position: absolute;
-  inset: 6px;
-  border: 1.6px solid var(--ink);
+  inset: 5px;
+  background: color-mix(in srgb, var(--ink) 9%, color-mix(in srgb, var(--halo) 88%, transparent));
   border-radius: 50% 47% 52% 48%;
 }
+#play:focus-visible {
+  outline-offset: -4px;
+  border-radius: 50%;
+}
 #play svg {
+  position: relative;
   width: 16px;
   height: 16px;
   fill: currentColor;
@@ -589,17 +618,16 @@ body.evening #date {
   transition: 0.4s;
   pointer-events: none;
   z-index: 2;
-  font-size: 21px;
-  font-weight: 700;
+  font-size: var(--l);
   line-height: 1.15;
   text-align: center;
   width: max-content;
   max-width: min(90vw, 440px);
   padding: 9px 14px;
-  color: #29262c;
   background: #fdf8ea;
-  border: 1.5px solid #29262c;
+  border: 1.2px solid var(--ink);
   border-radius: 12px 10px 13px 9px;
+  color: var(--ink);
 }
 #say.on {
   opacity: 1;
@@ -621,13 +649,12 @@ body.close #say {
   color: var(--soft);
 }
 #card :is(#c-expect, #c-log) {
-  font-weight: 600;
+  font-size: var(--m);
 }
 #card .l {
-  font:
-    italic 400 19px/1.2 'Instrument Serif',
-    Georgia,
-    serif;
+  font-size: var(--m);
+  font-style: italic;
+  line-height: 1.2;
   color: var(--soft);
 }
 .row {
@@ -658,7 +685,7 @@ body.close #say {
 }
 #sheet-body {
   background: var(--paper);
-  color: #29262c;
+  color: var(--ink);
   width: min(100vw, 520px);
   max-height: min(82vh, 680px);
   overflow: auto;
@@ -680,17 +707,20 @@ body.close #say {
   z-index: 2; /* over that strip */
   text-wrap: balance;
   margin: 0 44px 10px 0;
-  font:
-    400 30px/1.05 'Instrument Serif',
-    Georgia,
-    serif;
+  font-size: var(--xl);
+  font-weight: 400;
+  line-height: 1.05;
 }
 #sheet p {
   margin: 0 0 12px;
-  font:
-    400 20px/1.32 'Instrument Serif',
-    Georgia,
-    serif;
+  line-height: 1.38;
+}
+/* the typeface has no bold, and a made-up one is ugly */
+#sheet-body b {
+  font-weight: 400;
+}
+#sheet p b {
+  font-style: italic;
 }
 #sheet .x {
   position: sticky; /* there however far the sheet is scrolled */
@@ -713,41 +743,36 @@ body.close #say {
 #w {
   width: 100%;
   height: 48px;
-  border: 1.6px solid #29262c;
+  border: 1.2px solid var(--ink);
   border-radius: 10px 12px 9px 11px;
   background: #fffdf6;
   padding: 0 14px;
-  font-size: 21px;
-  color: #29262c;
+  font-size: var(--l);
 }
 #sheet .big {
   display: block;
   width: 100%;
   text-align: left;
   text-decoration: none;
-  padding: 13px 14px;
-  margin: 10px 0 6px;
-  border: 1.6px solid #29262c;
+  padding: 12px 14px 14px;
+  margin: 8px 0;
+  background: rgb(41 38 44 / 0.07);
   border-radius: 12px 10px 13px 9px;
-  font-size: 21px;
-  font-weight: 700;
+  font-size: var(--l);
   line-height: 1.1;
 }
 #sheet .big small {
   display: block;
-  font-size: 17px;
-  font-weight: 500;
-  color: #5b565c;
-  margin-top: 3px;
+  font-size: var(--m);
+  color: var(--soft);
+  margin-top: 2px;
 }
 #sheet .how {
   display: block;
   margin: 18px auto 0;
   min-height: 44px;
-  font-size: 19px;
-  font-weight: 700;
-  text-decoration: underline dashed 1.5px;
-  text-underline-offset: 5px;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
 }
 #cast-n {
   margin: 10px 0 0 !important;
@@ -760,8 +785,6 @@ body.close #say {
 #towns button {
   min-height: 44px;
   text-align: left;
-  font-size: 20px;
-  font-weight: 600;
   border-bottom: 1px solid #ddd3bd;
 }
 #load {
@@ -773,13 +796,10 @@ body.close #say {
   text-align: center;
   background: #f8f2e6;
   transition: opacity 0.8s;
-  font-size: 21px;
+  font: 600 var(--l) / 1.2 var(--hand);
 }
 #load b {
-  font:
-    400 40px/1 'Instrument Serif',
-    Georgia,
-    serif;
+  font: 400 40px/1 var(--print);
 }
 .ready #load {
   opacity: 0;
@@ -793,10 +813,8 @@ body.close #say {
   grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
   gap: 14px 8px;
   text-align: center;
-  font-size: 17px;
   line-height: 1.05;
-  font-weight: 500;
-  color: #5b565c;
+  color: var(--soft);
 }
 #cast-l button {
   position: relative;
@@ -815,8 +833,7 @@ body.close #say {
   height: 75px;
 }
 #cast-l .own {
-  color: #29262c;
-  font-weight: 700;
+  color: var(--ink);
 }
 /* not out on this day: its picture steps back, its name stays readable */
 #cast-l .off canvas {
@@ -828,8 +845,8 @@ body.close #say {
 #cast-l i {
   display: block;
   font-style: normal;
-  font-size: 15px;
-  color: #a3410f;
+  font-size: var(--s);
+  color: var(--soft);
 }
 #proof .links a {
   display: inline-block;
@@ -839,10 +856,9 @@ body.close #say {
 }
 #page h3,
 #proof h3 {
-  font:
-    400 24px/1.1 'Instrument Serif',
-    Georgia,
-    serif;
+  font-size: var(--l);
+  font-weight: 400;
+  line-height: 1.1;
   margin: 18px 0 4px;
 }
 #page :is(a, div > button) {
@@ -867,22 +883,20 @@ body.close #say {
 }
 #page b {
   display: block;
-  font-size: 21px;
+  font-size: var(--l);
 }
 #page i {
   font-style: normal;
-  font-size: 17px;
-  color: #5b565c;
+  color: var(--soft);
 }
 #page em {
   font-style: normal;
-  font-weight: 700;
-  font-size: 19px;
+  font-size: var(--l);
   white-space: nowrap;
 }
 #page .f {
   margin-top: 14px;
-  font-size: 17px;
+  font-size: var(--s);
 }
 [hidden] + #p-rare {
   display: none;
@@ -894,13 +908,13 @@ body.close #say {
 }
 @media (max-height: 559px) and (orientation: landscape) {
   .tag {
-    font-size: 15px;
+    font-size: var(--s);
   }
   #ribbon {
     height: 56px;
   }
   #date {
-    font-size: 22px;
+    font-size: var(--l);
   }
   #dock {
     padding-top: 10px;
@@ -950,7 +964,7 @@ body.close #say {
     width: auto;
     max-width: calc(100% - 400px);
     z-index: 1;
-    font-size: 19px;
+    font-size: var(--m);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -967,7 +981,6 @@ body.close #say {
 }
 #load button {
   min-height: 44px;
-  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1030,7 +1043,7 @@ body.low :is(#tip, #more) {
   /* the card and its insect share what a small phone has */
   #tip,
   #card {
-    font-size: 18px;
+    font-size: var(--m);
     padding-bottom: 6px;
   }
   /* the note and its button share a line: the map is right above */
@@ -1040,20 +1053,26 @@ body.low :is(#tip, #more) {
   .picks {
     gap: 0;
   }
-  .picks button {
-    font-size: 17px;
-  }
   #card .act {
-    font-size: 17px;
-    padding: 3px 11px 4px;
+    padding: 3px 12px 5px;
   }
 }
 @media (max-width: 345px) {
   #now {
-    padding: 2px 9px 3px;
-    font-size: 17px;
+    padding: 2px 9px 4px;
   }
   #more .ib {
     width: 32px;
+  }
+}
+/* high contrast: washes and masks are dropped, so buttons get an edge and the arrow its own color */
+@media (forced-colors: active) {
+  .act,
+  #sheet .big {
+    border: 1px solid ButtonText;
+  }
+  :is(#what, #where)::after {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 }

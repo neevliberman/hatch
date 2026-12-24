@@ -48,8 +48,8 @@ export async function shareCard(o: ShareCardInput): Promise<Blob | null> {
     const ctx = cv.getContext('2d');
     if (!ctx) return null;
     const dark = isDark();
-    const paper = dark ? '#1d1914' : '#f8f2e3';
-    const ink = dark ? '#eadfc8' : '#2b241c';
+    const paper = dark ? '#1d1914' : '#fbf6ea';
+    const ink = dark ? '#f1efe6' : '#29262c';
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
     stroke(ctx, [[40, 40], [W / 2, 36], [W - 40, 41]], 2.4, 3, ink);
@@ -64,7 +64,7 @@ export async function shareCard(o: ShareCardInput): Promise<Blob | null> {
     ctx.textBaseline = 'alphabetic';
     ctx.font = '600 34px Caveat, "Segoe Print", cursive';
     ctx.fillText('Hatch', 90, 120);
-    ctx.font = '700 76px Fraunces, Georgia, serif';
+    ctx.font = "400 88px 'Instrument Serif', Georgia, serif";
     ctx.fillText(`When ${o.name}`, 90, 230, W - 400);
     ctx.fillText('come out', 90, 315, W - 400);
     ctx.font = '600 44px Caveat, "Segoe Print", cursive';

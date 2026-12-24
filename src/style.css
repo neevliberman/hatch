@@ -1,6 +1,8 @@
 /* Self-hosted Latin woff2 only (no woff fallback): every browser that runs the WebGL map reads woff2. */
-@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 700; font-display: swap;
-  src: url('./fonts/fraunces-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('./journal/fonts/InstrumentSerif.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('./journal/fonts/InstrumentSerif-Italic.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('./fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 700; font-display: swap;
@@ -8,34 +10,38 @@
 @font-face { font-family: 'Caveat'; font-style: normal; font-weight: 600; font-display: swap;
   src: url('./fonts/caveat-latin-600-normal.woff2') format('woff2'); }
 :root {
-  /* Field Notebook: cream paper, ink, a watercolour forecast, handwritten notes in the margins.
-     Text colours clear 4.5:1 on the paper, on the panels over every hex, and on the drawer's ruled lines
-     (accent 5.2+, warn 4.9+, moon 5.1+, muted 5.1+, text 12+), and still 4.5+ on the darkest fleck of the paper grain. */
+  /* The home page's paper, inks and type (journal/journal.css), around this page's own map. Four sizes: --xl the name and
+     the date, --l titles, --m what is read or pressed, --s a menu's small line. Instrument Serif prints names, facts and
+     buttons; Caveat is the note in the margin, never under --m; Atkinson stays for dense tables and anything under --s,
+     where Instrument Serif is too fine to read. One warm color, --now: this day, or something to heed.
+     Text clears 4.5:1 on the paper, on the panels over every hex, and on the darkest fleck of the paper grain. */
+  --xl: 30px; --l: 22px; --m: 19px; --s: 16px;
   --bg: #cfdcd8;
-  --panel: rgba(250, 245, 232, 0.94);
-  --panel-solid: #f8f2e3;
+  --panel: rgba(251, 246, 234, 0.94);
+  --panel-solid: #fbf6ea;
   --line: rgba(70, 52, 30, 0.2);
-  --text: #2b241c;
-  --muted: #675c4b;
-  --accent: #8c570c;
-  --moon: #2f6a45;
-  --warn: #a63f19;
-  --warn-bg: rgba(166, 63, 25, 0.1);
+  --text: #29262c;
+  --muted: #57515a;
+  --accent: #29262c;
+  --now: #b04a1c;
+  --good: #2f6a45; /* the map's own green, only where green means something: a best day, a test won */
+  --warn: #b04a1c;
+  --warn-bg: rgba(176, 74, 28, 0.05);
   --line-strong: rgba(70, 52, 30, 0.45);
-  --on-accent: #fffaf0;
-  --accent-glow: rgba(140, 87, 12, 0.35);
+  --on-accent: #fbf6ea;
+  --accent-glow: rgba(41, 38, 44, 0.22);
   --track: rgba(70, 52, 30, 0.55);
   --track-faint: rgba(70, 52, 30, 0.08);
-  --thumb-fill: #fffaf0;
+  --thumb-fill: #fbf6ea;
   --swatch-rim: rgba(70, 52, 30, 0.4);
   --shadow: 0 6px 18px rgba(60, 40, 20, 0.18);
-  --today: #2b241c;
-  /* Buttons and menus: a 4px corner and a firmer pencil edge. */
-  --radius: 4px;
-  --edge: rgba(43, 36, 28, 0.35);
-  /* The two map cards and the Key chip are museum specimen labels: an ink rule, then a hairline 3px inside it. */
-  --label-rule: rgba(43, 36, 28, 0.6);
-  --label: inset 0 0 0 3px var(--panel-solid), inset 0 0 0 4px rgba(43, 36, 28, 0.25), 1px 2px 0 rgba(60, 40, 20, 0.12);
+  --today: #29262c;
+  --radius: 12px;
+  --pill: 20px 17px 21px 18px;
+  --scrap: var(--panel-solid); /* a button straight on the map */
+  --fill: color-mix(in srgb, var(--text) 9%, var(--panel-solid)); /* a button: a quiet wash of ink on solid paper, so it reads over any hex */
+  --edge: rgba(41, 38, 44, 0.3);
+  --label-rule: rgba(41, 38, 44, 0.16);
   /* Paper grain: warm brown flecks in one 128px tile (a 2 KB PNG), repeated under the panels' text. Not over the map:
      a full-screen layer over the WebGL canvas costs a blend every frame on old phones. */
   --grain: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACABAMAAAAxEHz4AAAAMFBMVEUAAABhQh9hQh9hQh9QOBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQvOGVAAAABXRSTlMACA0SFoMneI8AAAhASURBVHjafZnbuds4DIR/gC5g5JMC4LMNMPlSgLL9F7UPvIGSsn5IfCyJBIHBYACBIb2pYBTARPsU6F8FqKgS/RICDIgDTCEo8A3CmJ+5EvPBCvCn/3HSVlG+o90mpWUQIlQAPoi2XQgwAx83fmkzUHEkawHsDLC2Yt+72TiP+hpmt92wmEZgZdnkbdNxVz939M0qH7ojDLJLpldsuFtgGMew1NK5TeDRDRw7g2r/0o/2Xi5ooSKAoKzFKurmC/Aa5uui0v91hsK6racpgJPod4oeHSFwW/amjyw4WhiIDx0cY//2KEAEeY2JkXktdu/lAPfv1eYJ6kTuOJXAtIPLJn51C046XTJLXyBwTDV+gnDAZNyd2M/MwmWsjWMmhTWI1AmukQZlGBbZp9GeCsPGb++OkXGT2mICw3kjnK8EHB6PXYHfu1v7PfOnsrvIgQHX9KBn/3ZnVI92a3S7tmWsgrUTj9Tr5jpEd86pbubRVzUMBd53VDdPXGAiHA6C4HKDjT0+ySJfVzqygnAg3MAJFm0AFWu/fSJFcCWwbFi7+X56IXKuLwx1MvDsTv4A/iMtF7oet68TIryDwhsefHDOlqZlJsFtDQqxdreGe/bHNb9WfY9c3s631paNR7/HEfuzgZcZ7eFBc1CcPSiFmthZjMM1H2VSeJFSf0VU73FDVT5BsBW3O0uPP5+YY/12JheetFrUypVihHQE+bUl4vDWN8Cvbsyfhm6AqK24TVPeLefMO7rhwIyC4y1C7wfDtR0iFimCHQQNajZ5GdO5ktmwAv/ATwYOAmvwmSd3u9JfryOTPT+TaZT5cRSmKw2LA/XK+/YVpGHtBlx92tKuSStURIT4ANQygHHhuAmgV/rVZyUe16s2qF1rnSdYfS6kaPeyWPakk9LJjp8JWbLdn1cCdveMzoLxArVqWe7lci08y+sx5J4NyWCX+48lBmJc+gJ589RQIDHlYsOCBZRVIh4/ZlvN6ADRZBeDOlHUsUnYd/JCXLi1xfK8w1JHefLHrk413BaXCAjC3Bu2fIevYU3GijJka9mBYWCOqpqQM2fgJHK4m9x5YORemGRDi1Zd1VAM4bNUs32GdUHdNOWFlBcDnl0/+BaSgEARSx3m7Kj3oppTop3n2FVVJqLBcbaEDtSV8zLKiN3pS6hWfOxdmxZXP74vff9CCrQSPAmZ4qlcuFIBJ8ZCM5LwRW5Z9tYkRdsoXTskipEoOHCW/ksNbpwS1gWv6abY4GvUb6upLgwi02g8PFdftxR3AbxfQzAuaRophiOOx9T3I8dttGFBeU9F6LknepetwGL84o/19BUUKtgkM1+WBe8HnsJaCv8B+LFTYen51rbyrcUbMTQH3mqc9kuNTipHL2FhT/TRUeqpTn5ALf4tON4F7qZ3vauqPQcnpNwmn7SmzrZ+UFeqf6X6EilpvG9iNSVfq5NdQqUd7CbwTBGv4X2PC8w6xMIvLkGG1bhkflZMcu76XiM5XK20UHhxvMpGbaMLLN1B9Z9o2tWSfrFrYzgsOEmNPHTR5b03aialFepw19kOEbLZgoF+OBaODdAPC8yHXgXg5w00Z68JI0mLDaHU4G3UpRQtNXRr862P/FLrLZkdXe4gl6SbFa4AHHF2gjK7ilkZtnOObNMJNxsuAkbd392xLwmLXdikmtQFnUpcmh+bMklZI0XiNOuA6QVn8URPeKsLhp6EaoA1n9t5HqzO+kYt29CiLfBhjWC6+VlnRsLYQPVqQPeSed+ssYh9rD2m1D+de1jadMx56s2U2S4l2V0O6Lm1Wwlq5/1SbhfOscdXyjq7dnitC5ZfxzednRpClcr+cpOn3iGggJUeFgeOpH43qjjg1RuAaGR5Jzn2eVkqEO53l9z8FOl/27Bts1mI6HmwoztWa3xgvLWEwOjhnKEsFHuiZTE6hee52hNLcArCKd7mh9fpxqwDx3z25s3FG3PyZGY5fwfadqE47Xin2mQcTbSE7Rx9+t2xUhNf05nlkdsTRx28+gDAOB4mdm+JWY/zWOBv/YcF9jS0Mu15eGgSiAKhVuft1l0Dv69EPUbCkTj0GIfN91Urvprlug+qNplAHWea95b9HA3gZrO6DPFrKJo7CyDXRcNW4iGRZmX52WLlcwI8BXy81oi8iSY14qybPFoOL+MfrREIXmzB229K4hOXbmixkHKcvVycW2fNnIPkwUEKZAcSTmkm2XX+/rmMam5zomIZ22G87rXUFolIeRK3IzmmwE9OFjoB43dvarynZh+c6t5DT+fEmpqE/jKi30OuCp46HL90eUriNgzBORq3FLHvJVwzu/qFLG2uVdNLkfkiaOlb6wrZBnzCRhCaJjXN9itmG0YgKm4x5m9tfXuyKDaNsLWito/7HHgFeOvU7CtN6T93HhOBV0uxtsHFdcY9tBUe7WP4c77/sPLAZXVOMyViFWL7mxYhvKxpmE0K2eifpqWO2FEvQVCrYk1gxmzBpHO8HJpdT1aFnzGUoE9BKk/dgsCKbROWlS8aNdFwir3eQ9hex1vCtmLu+Q+7hElZtur/Zlbt4seeNJauX0sxwH+ldvyiSFUDbxPfYxUv85ENr7yo+5aztSSgzpneZFHfAXO8xvU2Ty1P40zZLVXXcHQynhUoswkRfJ+LM8xHV2F4f/to4rTRJWdG3TdKGjKuFvoqgLdXKslF/7aFnQ9zXL33POCfXU/76LbHSMRtU1QdqEfH4DlTUX0Opyut3Sa/ytpXQgTndHe00hNpJX9E1bN2fXy1FVze2ewvJze39eG/bo2fzwJng2fKVhitNWW6qNZr9wjELyC6ZrQxWmlcXf4Dwnt4NWQFllwAAAAASUVORK5CYII=");
@@ -49,31 +55,30 @@
   --wash-tan: #b9955f;
   --wash-leaf: #a9cf7a;
   --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
   --font-note: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
   --gutter: 16px;
+  --head: 90px; /* the label's height, for what hangs under it */
   /* Narrower on mid-size windows so an open About drawer leaves most of the map visible. */
   --drawer-w: min(400px, max(300px, 36vw), 100%);
   --thumb: 22px;
   --rib: 34px; /* season ribbon height; the slider is 8px taller (--rh) */
   --rh: calc(var(--rib) + 8px);
   --ink-wash: rgba(43, 36, 28, 0.1);
-  --halo: #f8f2e3; /* the paper-coloured outline round map names and dots */
-  --margin-line: rgba(166, 63, 25, 0.28);
-  --rule-line: rgba(60, 90, 140, 0.11);
+  --halo: #fbf6ea; /* the paper-coloured outline round map names and dots */
   --index-card: 1px 2px 0 rgba(60, 40, 20, 0.1), 0 6px 14px -8px rgba(60, 40, 20, 0.25);
-  --tape: rgba(214, 196, 150, 0.55);
-  --place-state: #776a55;
+  --place-state: #55504f;
   --place-water: #2c5873;
   --place-park: #24542e;
-  --chev-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232b241c' stroke-width='1.6'/%3E%3C/svg%3E");
+  --chev-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.8 2C4 4.200 6 6 8.200 8c1.900-2.200 3.800-4.200 6-6.200' fill='none' stroke='%2329262c' stroke-opacity='.72' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   /* Side gutters that also clear a landscape iPhone's notch (viewport-fit=cover lets the page run under it). */
   --gl: max(var(--gutter), env(safe-area-inset-left));
   --gr: max(var(--gutter), env(safe-area-inset-right));
+  --shine: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo), 0 0 8px var(--halo), 0 0 12px var(--halo);
   color-scheme: light;
 }
 
-/* Dark: the same notebook read by lamplight. Warm dark paper, chalky ink, an amber lamp for accents; the watercolours
+/* Dark: the same notebook read by lamplight. Warm dark paper, chalky ink, a lamp's orange for this day; the watercolours
    dim and the washes stay washes. Contrast bars as in light (text 4.5:1 on the paper and the panels over any hex). */
 :root[data-theme="dark"] {
   --bg: #18252a;
@@ -81,23 +86,24 @@
   --panel-solid: #241f19;
   --line: rgba(235, 215, 180, 0.2);
   --line-strong: rgba(235, 215, 180, 0.5);
-  --text: #eadfc8;
-  --muted: #b8ab92;
-  --accent: #eba94b;
-  --moon: #8fd09a;
-  --warn: #f2987a;
-  --warn-bg: rgba(242, 152, 122, 0.12);
+  --text: #f1efe6;
+  --muted: #c4bdb0;
+  --accent: #f1efe6;
+  --now: #ffb27a;
+  --scrap: color-mix(in srgb, var(--text) 11%, var(--panel-solid));
+  --good: #8fd09a;
+  --warn: #ffb27a;
+  --warn-bg: rgba(255, 178, 122, 0.12);
   --on-accent: #1f1a14;
-  --accent-glow: rgba(235, 169, 75, 0.4);
+  --accent-glow: rgba(241, 239, 230, 0.25);
   --track: rgba(235, 215, 180, 0.55);
   --track-faint: rgba(235, 215, 180, 0.1);
-  --thumb-fill: #f3e8d0;
+  --thumb-fill: #241f19;
   --swatch-rim: rgba(235, 215, 180, 0.45);
   --shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  --today: #eadfc8;
+  --today: #f1efe6;
   --edge: rgba(235, 215, 180, 0.4);
-  --label-rule: rgba(235, 215, 180, 0.6);
-  --label: inset 0 0 0 3px var(--panel-solid), inset 0 0 0 4px rgba(235, 215, 180, 0.25), 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --label-rule: rgba(235, 215, 180, 0.25);
   --grain: none;
   --sun: #e8a838;
   --early: #e8a838;
@@ -108,20 +114,18 @@
   --wash-tan: #8a7048;
   --wash-leaf: #5f8f58;
   --ink-wash: rgba(235, 215, 180, 0.1);
-  --halo: #1e1a15;
-  --margin-line: rgba(242, 152, 122, 0.3);
-  --rule-line: rgba(150, 185, 235, 0.1);
+  --halo: #241f19;
   --index-card: 1px 2px 0 rgba(0, 0, 0, 0.35), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
-  --tape: rgba(200, 175, 120, 0.3);
   --place-state: #bdb095;
   --place-water: #8fbad6;
   --place-park: #9bd3a4;
-  --chev-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23eadfc8' stroke-width='1.6'/%3E%3C/svg%3E");
+  --chev-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.8 2C4 4.200 6 6 8.200 8c1.900-2.200 3.800-4.200 6-6.200' fill='none' stroke='%23f1efe6' stroke-opacity='.72' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-  font: 14px/1.4 var(--font-body); overscroll-behavior: none; }
+  font: 14px/1.4 var(--font-body); overscroll-behavior: none;
+  font-synthesis-weight: none; } /* Instrument Serif has one weight: a title is bigger, not a smeared bold */
 #app { position: fixed; inset: 0; overflow: hidden; }
 #map { position: absolute; inset: 0; touch-action: none; background: var(--bg); }
 /* Hidden until its first frame is drawn at the real size, fitted for it (src/map/map.ts), so no zoomed-in flash. */
@@ -160,15 +164,12 @@ code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--a
 button, select { font: inherit; color: inherit; touch-action: manipulation; }
 /* Pinching the panels would zoom the whole page and strand it; the map has its own pinch zoom. The drawer still pinches. */
 #top, #bottom { touch-action: pan-x pan-y; }
-.icon-btn { min-width: 44px; height: 44px; border-radius: var(--radius); border: 1px solid var(--edge);
-  background: var(--panel); color: var(--text); cursor: pointer; display: inline-grid; place-items: center;
+.icon-btn { min-width: 44px; height: 44px; border-radius: var(--pill); border: 0;
+  background: var(--btn, var(--fill)); color: var(--text); cursor: pointer; display: inline-grid; place-items: center;
   font-size: 15px; -webkit-tap-highlight-color: transparent; }
-.icon-btn:hover { border-color: var(--line-strong); }
-/* A menu's focus is its own border turned accent, with one hairline beside it: an outline offset from the border
-   read as a second, doubled box (yellow in dark mode). */
-select:focus-visible, .season select:focus-visible, .year select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 /* A press shows at once, before the map catches up. */
-.icon-btn:active { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.icon-btn:active { background: color-mix(in srgb, var(--text) 22%, var(--panel-solid)); }
 @media (prefers-reduced-motion: no-preference) {
   .icon-btn { transition: transform 90ms ease-out, background-color 120ms; }
   .icon-btn:active { transform: scale(0.94); }
@@ -180,40 +181,45 @@ select:focus-visible, .season select:focus-visible, .year select:focus-visible {
 .icon-btn.on { background: var(--accent); color: var(--on-accent); }
 #theme-btn .i-sun, :root[data-theme="dark"] #theme-btn .i-moon { display: none; }
 :root[data-theme="dark"] #theme-btn .i-sun { display: block; }
-#info-btn { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+#info-btn { font: italic 400 26px/1 var(--font-display); }
+#home, #theme-btn, #info-btn { border-radius: 50%; padding: 0; }
+/* Straight on the map, a button is a scrap of paper; on paper it is a wash of ink. */
+#recenter, #top { --btn: var(--scrap); }
 
-#top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
-  align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) var(--gr) 0 var(--gl); pointer-events: none; }
+/* The label, as on the home page: what, over when, with the way back to the journal before it. */
+#top { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center; column-gap: 11px; padding: max(10px, env(safe-area-inset-top)) var(--gr) 0 var(--gl); pointer-events: none; }
 #top > * { pointer-events: auto; }
-#home { flex: none; }
-/* Where the row has no room for it, the way back to the home page hangs under it. */
-@media (max-width: 820px) and (min-height: 480px) { #home { position: absolute; top: calc(100% + 10px); left: var(--gl); } }
-.brand { margin: 0 0 0 -8px; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; display: flex; align-items: baseline; gap: 8px;
-  padding: 6px 10px; border-radius: var(--radius); flex: none; font-family: var(--font-display);
-  text-shadow: 0 0 6px var(--panel-solid), 0 0 14px var(--panel-solid), 0 0 2px var(--panel-solid); }
-/* "Explore map with keys": a keyboard-only way into the map, out of sight until it has focus, then a small chip under the title. */
-.explore:focus { clip: auto; overflow: visible; width: auto; padding: 0 12px; top: calc(100% + 4px); left: var(--gl); z-index: 5; outline: 2px solid var(--accent); outline-offset: 2px; }
-/* While the explorer has focus its chip takes the toast's place: the toast moves under it. */
-body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top)); }
-.brand small { font-weight: 400; color: var(--muted); font-size: 12px; }
-/* Once the map moves, hexes slide under the title: a paper backing keeps it readable. The title always keeps the
-   backing's room, so the menus beside it don't jump when it appears. */
-.brand.over-map { background: var(--panel); }
+#home { grid-area: 1 / 1; }
+#theme-btn { grid-area: 1 / 3; }
+#info-btn { grid-area: 1 / 4; }
+.brand { grid-area: 1 / 2; margin: 0; display: flex; align-items: baseline; gap: 8px; font: 400 var(--xl) / 1.1 var(--font-display);
+  text-shadow: var(--shine); }
+/* The species' name is the title; the page's own steps aside for it (it stays in the tab, and for screen readers). */
+#top:has(.species:not([hidden])) .brand { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+/* "Explore map with keys": a keyboard-only way into the map, out of sight until it has focus, then a small chip beside the header's buttons. */
+.explore:focus { clip: auto; overflow: visible; width: auto; padding: 0 12px; top: max(10px, env(safe-area-inset-top)); right: calc(var(--gr) + 121px); z-index: 5; outline: 2px solid var(--accent); outline-offset: 2px; }
+.brand small { font-weight: 400; }
 .brand .mark { width: 24px; height: 24px; align-self: center; margin: -4px 0; flex: none; }
 
-.season { margin-left: auto; min-width: 0; display: flex; }
-.species + .season { margin-left: 6px; }
-.species[hidden] + .season { margin-left: auto; }
+.season { min-width: 0; display: flex; justify-self: start; max-width: 100%; }
+.species { grid-area: 1 / 2; }
+.season:not(.species) { grid-area: 2 / 2; position: relative; height: 34px; margin-top: -2px; }
 .species[hidden], #countdown[hidden] { display: none !important; }
-.species select, .species .pick-btn { flex: none; }
-.season .pick-btn { pointer-events: auto; height: 44px; max-width: 220px; border-radius: var(--radius); border: 1px solid var(--edge); padding: 0 28px 0 10px;
-  color: var(--text); font: inherit; text-align: left; cursor: pointer; background: var(--chev-img) no-repeat right 10px center / 10px 6px, var(--panel); }
-.season .pick-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.season .pick-btn, .season select { pointer-events: auto; min-width: 0; max-width: 100%; margin: 0; border: 0; border-radius: 10px; padding: 0 26px 0 0;
+  color: var(--text); text-align: left; cursor: pointer; background: var(--chev-img) no-repeat right 4px center / 15px 9px; }
+/* Once the map has moved, hexes slide under the label: it gets the same scrap of paper as the buttons. */
+#top.over-map .season { background: var(--scrap); border-radius: 9px; box-shadow: 0 0 0 5px var(--scrap); }
+/* A long name is set smaller, and wraps to two lines on the smallest phones (--name-ch: its letters, speciesPicker.ts). */
+.season .pick-btn { min-height: 44px; font: 400 clamp(var(--m), calc((100vw - 222px) / (var(--name-ch, 9) * 0.41)), var(--xl)) / 1 var(--font-display); text-shadow: var(--shine); }
 .season .pick-btn:disabled { cursor: progress; opacity: 0.7; }
-.sp-face { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.season select { pointer-events: auto; min-width: 0; max-width: 100%; height: 44px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--edge);
-  padding: 0 28px 0 10px; color: var(--text); appearance: none; -webkit-appearance: none;
-  background: var(--chev-img) no-repeat right 10px center / 10px 6px, var(--panel); }
+.sp-face { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 5px 8px 0.12em; margin: -5px -8px 0; /* room for the glow */ hyphens: manual; }
+.sp-face .nb { white-space: nowrap; }
+/* The season menu's face shows just the season (main.ts sets data-face); the open menu keeps the counts. */
+.season select { height: 44px; background-position: right 6px top 14px; background-size: 11px 7px; /* a finger's height, the rest of it below the words */ width: calc(var(--face-ch, 9) * 0.37em + 26px); font: 400 var(--m) / 1 var(--font-display); color: transparent; appearance: none; -webkit-appearance: none; }
+.season option { color: var(--text); background: var(--panel-solid); font: 16px var(--font-body); }
+.season:not(.species)::before { content: attr(data-face); position: absolute; inset: 0 24px 0 0; display: flex; align-items: center;
+  font: 400 var(--m) / 1 var(--font-display); white-space: nowrap; color: var(--text); text-shadow: var(--shine); pointer-events: none; }
 /* One paper band off the map: the caveat line, then one row of [prev play next] [date] [slider] [My area] [Share]. */
 #dock { pointer-events: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px;
   background: var(--grain) var(--panel-solid); border-top: 1px solid var(--line); padding: 6px var(--gr) 6px var(--gl); }
@@ -222,11 +228,11 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #app.tracker .forecast-note { display: none; }
 .atlas-note, #app.atlas .forecast-note, .vs-note, .range-note { display: none; }
 #app.vs .vs-note, #app.range .range-note { display: inline; }
-.vs-note b { color: var(--moon); font-weight: 600; }
+.vs-note b { color: var(--good); font-weight: 600; }
 #app.atlas .atlas-note { display: inline; }
 #app.atlas .dots .long { display: none; } /* the date pill already says typical year */
 .unconfirmed { font-style: normal; font-weight: 600; color: var(--warn); }
-#why { margin-left: 4px; padding: 10px 8px; margin-block: -10px; margin-inline: -2px; border: 0; background: none; color: var(--moon); text-decoration: underline; cursor: pointer;
+#why { margin-left: 4px; padding: 10px 8px; margin-block: -10px; margin-inline: -2px; border: 0; background: none; color: var(--text); text-decoration: underline; cursor: pointer;
   font-size: inherit; min-height: 24px; }
 #why:active { opacity: 0.6; }
 /* The ring hugs the words, inside the button's tall tap area, rather than cutting into the ribbon below. */
@@ -239,11 +245,10 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #near-go { min-height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 #near-go:hover { text-decoration: underline; }
 #near-x { min-width: 24px; padding: 0 6px; margin: -6px 0; min-height: 24px; border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
-.cd { display: none; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.cd { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 #actions { pointer-events: auto; display: flex; gap: 6px; }
-#actions .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; font-size: 12.5px; }
+#actions .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px 1px; font: 400 var(--m) / 1 var(--font-display); }
 #actions .icon-btn:disabled { opacity: 0.6; cursor: progress; }
-#locate svg { color: var(--accent); }
 #warm:not(.on) svg { color: var(--warn); }
 #warm[hidden] { display: none; }
 #actions #warm.on { background: var(--accent); color: var(--on-accent); }
@@ -255,7 +260,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #warm-row output { min-width: 0; flex: 0 1 auto; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #warm-row .warm-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); box-shadow: none; }
 /* A short status: beside the button that asked (.at, placed from main.ts), else under the header. */
-#action-msg { position: fixed; top: calc(62px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3;
+#action-msg { position: fixed; top: calc(var(--head) + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3;
   width: max-content; max-width: calc(100% - 24px); text-align: center; font-size: 12px; color: var(--text);
   padding: 6px 12px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
 /* Kept rendered (just invisible) when empty: live regions that appear and fill at once are often not announced. */
@@ -269,7 +274,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   background: var(--panel-solid); border-radius: var(--radius); box-shadow: var(--shadow); opacity: 0; transition: opacity 0.4s; }
 #end-note.on { opacity: 1; transition-duration: 0.24s; }
 #end-note:empty { visibility: hidden; }
-#end-note small { display: block; font-size: 17px; color: var(--moon); }
+#end-note small { display: block; font-size: 17px; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { #end-note { transition: none; } }
 /* Over the map's bottom-right corner on a wide screen (placed against #bottom); top of the button stack on a phone. */
 #recenter { position: absolute; right: var(--gr); bottom: calc(100% + 10px); pointer-events: auto; }
@@ -277,9 +282,9 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 /* Find a town: a specimen label beside its button (placed from finder.ts, lifted over a phone keyboard), suggestions
    stacked above the box; opened from About, it sits in the panel instead. */
 #finder { position: absolute; z-index: 5; pointer-events: auto; display: flex; flex-direction: column; width: min(272px, calc(100vw - 80px));
-  padding: 6px; background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 3px; box-shadow: var(--label), var(--shadow); }
+  padding: 6px; background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 14px 12px 15px 13px; box-shadow: var(--shadow); }
 #finder[hidden], #find-list[hidden] { display: none; }
-#finder.inline { position: static; width: auto; margin: 0 0 8px; transform: none !important; flex-direction: column-reverse; box-shadow: var(--label); }
+#finder.inline { position: static; width: auto; margin: 0 0 8px; transform: none !important; flex-direction: column-reverse; }
 .find-row { display: flex; align-items: center; gap: 4px; }
 #finder input { flex: 1; min-width: 0; height: 36px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--text); background: none;
   border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; outline: none; }
@@ -298,8 +303,8 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 /* One width, hovered or pinned, so pinning never re-wraps the title or shifts the card. */
 #probe.at-pointer { position: fixed; left: 0; top: 0; z-index: 4; width: min(310px, calc(100vw - 16px)); max-width: none;
   max-height: calc(100vh - 16px); overflow-y: auto; pointer-events: none;
-  box-shadow: var(--label), var(--shadow); }
-#probe.at-pointer.pinned { pointer-events: auto; border-color: var(--accent); }
+  box-shadow: var(--shadow); }
+#probe.at-pointer.pinned { pointer-events: auto; border-color: var(--line-strong); }
 /* While the pointer sweeps, keep the card to the title and first two lines so it doesn't hide the map under it. */
 #probe.at-pointer:not(.pinned) .probe-card > div:nth-child(n + 4), #probe.at-pointer:not(.pinned) .probe-link,
   #probe.at-pointer:not(.pinned) .probe-more { display: none; }
@@ -313,9 +318,9 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .probe-close:hover { color: var(--text); background: var(--track-faint); }
 .probe-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* "why?" lands on the drawer section it explains; a short glow shows where. */
-.flash { animation: flash 1.4s ease-out; }
-@keyframes flash { 0%, 30% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
-@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--accent); } }
+.flash { border-radius: 4px; animation: flash 1.4s ease-out; }
+@keyframes flash { 0%, 30% { box-shadow: 0 0 0 8px var(--fill); background: var(--fill); } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; box-shadow: 0 0 0 8px var(--fill); background: var(--fill); } }
 /* "Sleeping till spring": a pencilled note on empty paper after the wave (placed from main.ts). */
 #asleep { position: absolute; left: 0; top: 0; pointer-events: none; display: grid; justify-items: center;
   padding: 4px 16px; background: radial-gradient(var(--panel-solid) 60%, transparent 80%);
@@ -338,18 +343,17 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   background: repeating-linear-gradient(-45deg, var(--text) 0 1px, transparent 1px 5px), var(--c); }
 .sw.line { width: 14px; height: 0; align-self: center; background: none; border-top: 2.5px dashed var(--c); }
 .sw.dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text); box-shadow: 0 0 0 2px var(--panel-solid); }
-.probe-link { display: inline-block; margin-top: 6px; color: var(--moon); font-weight: 600; min-height: 24px; }
-.cav.credits { font-size: 13px; color: var(--muted); }
-.cav.credits a { color: var(--moon); }
+.probe-link { display: inline-block; margin-top: 6px; color: var(--text); font-weight: 600; min-height: 24px; }
+.cav.credits { font-size: 13px; }
+.cav.credits a { color: var(--text); }
 
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; pointer-events: none;
   padding-bottom: env(safe-area-inset-bottom); }
 #floats { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 var(--gr) 10px var(--gl); }
 #legend, #probe { pointer-events: auto; }
-.legend-card, #probe, #legend.folded .lg-chip { background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 3px;
-  box-shadow: var(--label); }
+.legend-card, #probe, #legend.folded .lg-chip { background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 14px 12px 15px 13px; }
 .legend-card { width: 260px; padding: 8px 12px; }
-.lg-title { font-size: 13px; font-weight: 700; margin-bottom: 5px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.lg-title { font-size: var(--m); line-height: 1.2; margin-bottom: 5px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
 .lg-ramp { height: 10px; border-radius: 5px; }
 .lg-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; }
 .lg-note { font-size: 11px; font-weight: 700; color: var(--warn); margin-top: 3px; }
@@ -366,8 +370,8 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .lg-fold::before { content: ''; position: absolute; inset: -10px; }
 .lg-chip { display: none; }
 #legend.folded .legend-card { display: none; }
-#legend.folded .lg-chip { position: relative; display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; height: 36px; padding: 0 12px;
-  font: inherit; font-size: 13px; font-weight: 700;
+#legend.folded .lg-chip { position: relative; display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; height: 40px; padding: 0 14px 1px;
+  font: 400 var(--m) / 1 var(--font-display); border: 0; border-radius: var(--pill);
   color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lg-chip span { margin-left: 3px; }
 .lg-chip::before { content: ''; position: absolute; inset: -4px; } /* 44px tall to the finger */
@@ -375,10 +379,10 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #probe { max-width: 300px; padding: 8px 12px; font-size: 13px; }
 #probe[hidden] { display: none; }
 .probe-cell { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-.probe-title { font-weight: 700; color: var(--moon); }
+.probe-title { font-size: var(--m); line-height: 1.15; }
 .probe-title .sw { margin-right: 6px; vertical-align: -2px; width: 16px; height: 14px; }
 /* The season here (ui/sparkline.ts): first day, a one-line sparkline, last day, best day. The time bar's ink line and
-   wash, a leaf-green dot on each best day, and the map's day as the slider's amber line. */
+   wash, a leaf-green dot on each best day, and the map's day as the slider's own warm color. */
 .probe-season { display: flex; align-items: center; gap: 4px; white-space: nowrap; } /* no taller than a line of text */
 /* Phones wide enough for "May 16 ⌒⌒ Sep 9 · best May 28, Aug 12" at 14px; the smallest keep 13px to stay on one line. */
 @media (max-width: 700px) and (min-width: 385px) { .probe-season { font-size: 14px; } }
@@ -390,13 +394,13 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .ps-window { fill: color-mix(in srgb, var(--text) 9%, transparent); } /* a faint likely window behind "best ~" */
 .ps-line { stroke: var(--text); stroke-width: 1.3; stroke-linejoin: round; }
 .ps-line.rough { stroke: var(--muted); stroke-width: 1.1; } /* few records: a lighter line */
-.ps-peak { stroke: var(--moon); stroke-width: 6; stroke-linecap: round; }
-.ps-now { stroke: var(--sun); stroke-width: 2; } /* the slider handle's amber, behind the line */
+.ps-peak { stroke: var(--good); stroke-width: 6; stroke-linecap: round; }
+.ps-now { stroke: var(--now); stroke-width: 2; } /* this day's color, behind the line */
 .ps-now.off { stroke-dasharray: 2 2; } /* the map's day lies beyond this end of the season */
 .ps-best { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* never wider than the card */
 .ps-best::before { content: "\00B7"; margin-right: 4px; color: var(--muted); }
 .probe-more { margin-top: 4px; }
-.probe-more summary { cursor: pointer; color: var(--moon); font-weight: 600; min-height: 32px; padding-top: 6px; box-sizing: border-box; display: list-item; }
+.probe-more summary { cursor: pointer; color: var(--text); font-weight: 600; min-height: 32px; padding-top: 6px; box-sizing: border-box; display: list-item; }
 .probe-more p { margin: 4px 0 0; }
 .probe-card + .probe-card { margin-top: 8px; }
 /* The Atlas's "Out here now" (panels.ts): a handwritten title and the opener, the chips (at most All and four), then a
@@ -405,14 +409,14 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
    sliding sideways a chip at a time (style below). */
 .probe-others { margin-top: 6px; }
 .po-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
-.po-title { flex: none; font: 600 16px/1 var(--font-note); color: var(--accent); }
+.po-title { flex: none; font: 600 var(--m) / 1 var(--font-note); color: var(--muted); }
 .po-chips { order: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .po-chip { position: relative; flex: none; height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 14px;
   background: none; color: var(--text); font: inherit; font-size: 12px; line-height: 26px; white-space: nowrap; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
-.po-chip[aria-pressed="true"] { border-color: var(--moon); background: color-mix(in srgb, var(--moon) 14%, transparent); color: var(--moon); font-weight: 700; }
+.po-chip[aria-pressed="true"] { border-color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font-weight: 700; }
 /* The opener: plain text, "More ▾" / "Less ▴". */
-.po-more { margin-left: auto; height: 28px; padding: 0 2px 0 6px; border: 0; background: none; color: var(--moon); font: inherit; font-size: 12px;
+.po-more { margin-left: auto; height: 28px; padding: 0 2px 0 6px; border: 0; background: none; color: var(--text); font: inherit; font-size: 12px;
   font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) {
   .po-chip:hover { background: var(--track-faint); }
@@ -440,20 +444,20 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #bar { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .btns { display: flex; gap: 6px; flex: none; }
 .play { min-width: 56px; }
-.date { flex: none; white-space: nowrap; font: 700 21px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
-.date em { font: 600 17px var(--font-note); color: var(--muted); }
+.date { flex: none; white-space: nowrap; font: 400 var(--xl) / 1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.date em { font: 600 var(--m) var(--font-note); color: var(--muted); }
 /* The day gets a fixed slot, and "forecast" / "after today" hangs below it, so nothing beside the date changes width
    as you scrub and the slider never moves. The pill on a phone floats over the thumb instead, so it frees them. */
-#t-date { display: inline-block; min-width: 7em; }
+#t-date { display: inline-block; min-width: 5.1em; }
 .date { position: relative; }
 .date small { position: absolute; left: 0; top: 100%; margin: 0; font-size: 12px; line-height: 1.2; font-weight: 600; color: var(--warn); }
 .date small.fc { color: var(--muted); }
-/* Live mode: when the weather data runs to; amber when the nightly update looks late. */
+/* Live mode: when the weather data runs to; warm when the nightly update looks late. */
 .asof { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; vertical-align: 2px; white-space: nowrap;
-  font-size: 11.5px; font-weight: 600; color: var(--moon); border: 1px solid currentColor; }
+  font-size: 11.5px; font-weight: 600; color: var(--text); border: 1px solid currentColor; }
 .asof[hidden] { display: none; }
 .asof.stale { color: var(--warn); background: var(--warn-bg); }
-.year select { height: 44px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--edge); padding: 0 10px; }
+.year select { height: 44px; border: 0; border-radius: var(--pill); background: var(--fill); padding: 0 14px; font: 400 var(--m) / 1 var(--font-display); }
 
 /* The slider runs over the season ribbon (scrubber.ts): the share of the map at each stage, in the map's own colours,
    under an ink line of sightings per day. Ribbon, ticks and notes sit half a thumb in from each end, where the thumb's
@@ -482,12 +486,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .ribbon .shift { fill: none; stroke-width: 1.3; }
 .ribbon .shift.early { stroke: var(--early); }
 .ribbon .shift.late { stroke: var(--late); }
-.shift-note { position: absolute; top: calc(var(--rib) * 0.54); font: 600 14px/1 var(--font-note); white-space: nowrap; }
+.shift-note { position: absolute; top: calc(var(--rib) * 0.54); font: 400 12px/14px var(--font-body); white-space: nowrap; }
 .shift-note[hidden] { display: none; }
 .shift-note.early { color: var(--early); }
 .shift-note.late { color: var(--late); }
 .wave[hidden] { display: none; }
-.wave { position: absolute; top: -8px; margin-left: 4px; font: 600 15px/1 var(--font-note); white-space: nowrap;
+.wave { position: absolute; top: -8px; margin-left: 4px; font: 400 12px/15px var(--font-body); white-space: nowrap;
   padding: 0 3px; border-radius: 3px; background: var(--panel-solid); } /* paper behind the note breaks the frame line */
 .track input[type=range] { position: relative; width: 100%; height: var(--rh); margin: 0; background: none; appearance: none; -webkit-appearance: none;
   touch-action: pan-y; cursor: pointer; display: block; }
@@ -502,16 +506,16 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fc, 1)); background: var(--panel-solid); opacity: 0.5; }
 .fc-wash[hidden] { display: none; }
 .track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb);
-  margin-top: calc((var(--rh) - var(--thumb)) / 2); border-radius: 50%; background: var(--thumb-fill); border: 3px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  margin-top: calc((var(--rh) - var(--thumb)) / 2); border-radius: 50%; background: radial-gradient(circle, var(--now) 0 3px, var(--thumb-fill) 4px); border: 2.5px solid var(--text); box-shadow: 0 0 12px var(--accent-glow); }
 .track input[type=range]::-moz-range-thumb { width: calc(var(--thumb) - 6px); height: calc(var(--thumb) - 6px);
-  border-radius: 50%; background: var(--thumb-fill); border: 3px solid var(--accent); }
+  border-radius: 50%; background: radial-gradient(circle, var(--now) 0 3px, var(--thumb-fill) 4px); border: 2.5px solid var(--text); }
 .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; margin: 0 calc(var(--thumb) / 2); }
 .tick { position: absolute; padding-left: 3px; font-size: 12px; line-height: 15px; color: var(--muted); }
 .tick i { position: absolute; left: 0; top: -3px; width: 1px; height: 5px; background: var(--muted); }
 .now { position: absolute; top: calc(2px - var(--rh)); transform: translateX(-50%); }
-.now b { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; background: var(--accent); color: var(--on-accent);
+.now b { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; background: var(--now); color: var(--on-accent);
   padding: 1px 5px; border-radius: 4px; }
-.now::after { content: ''; position: absolute; left: 50%; top: 14px; width: 2px; height: calc(var(--rib) - 14px); background: var(--accent); transform: translateX(-50%); }
+.now::after { content: ''; position: absolute; left: 50%; top: 14px; width: 2px; height: calc(var(--rib) - 14px); background: var(--now); transform: translateX(-50%); }
 /* The live "as of" flag (last day of observed weather): the same place as the clock's own, quieter. */
 .now.asof-flag { white-space: nowrap; }
 .now.asof-flag b { visibility: hidden; } /* the badge by the date says "as of <day>"; the ribbon keeps just the line */
@@ -527,7 +531,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 8px; background: var(--panel-solid); border-bottom: 1px solid transparent; }
 #drawer.scrolled .drawer-head { border-bottom-color: var(--line); }
 .drawer-grip { display: none; }
-.drawer-head h2 { margin: 0; font-size: 18px; }
+.drawer-head h2 { margin: 0; }
 .cav { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; }
 .cav h3 { margin: 8px 0 6px; font-size: 15px; }
 .cav ul { margin: 0; padding-left: 18px; } .cav li { margin: 6px 0; }
@@ -541,12 +545,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 /* A published count trend (an Atlas butterfly's Ohio counts): one plain line under the stamps, its small print below. */
 .cav-trend { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 .trend-line { margin: 0; font-size: 13px; }
-.cav-trend a { color: var(--moon); }
+.cav-trend a { color: var(--text); }
 .rec-note { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
-.stamp { box-sizing: border-box; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 3px;
+.stamp { box-sizing: border-box; margin-left: 2px; /* it is tilted: room for its corner */ padding: 0 4px; border: 1.5px solid currentColor; border-radius: 3px;
   font: 700 11px/17px var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: var(--muted);
   transform: rotate(-2deg); }
-.stamp.beat { color: var(--moon); }
+.stamp.beat { color: var(--good); }
 .stamp.lost { color: var(--warn); }
 .stamp.untested { border-style: dashed; }
 
@@ -557,6 +561,11 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 /* Narrower windows keep the one row by dropping words: the end of the countdown, then the button labels. */
 @media (max-width: 1300px) { .more { display: none; } }
 @media (max-width: 1000px) { #actions .lbl { display: none; } #actions .icon-btn { padding: 0; } }
+/* A tablet held upright: the slider needs the room more than a big date does, and beside an open About it needs nearly all of it. */
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 501px) {
+  .date { font-size: var(--l); }
+  #app:has(#drawer.open) :is(#actions > button, #t-prev, #t-next) { display: none; }
+}
 .dot-note { display: none; }
 @media (max-width: 820px) { .dots { display: none; } .dot-note { display: inline; } .probe-others:not(.open) .po-list li:nth-child(n + 3) { display: none; } } /* the key says what the dots are; the Atlas line names them too; a phone's closed list keeps two rows so the map keeps its height */
 /* A bigger thumb for fingers. */
@@ -573,7 +582,8 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   #near::before { content: none; }
   .cd { display: block; }
   #actions { position: absolute; right: var(--gr); bottom: calc(100% + 10px); flex-direction: column; gap: 8px; }
-  #actions .icon-btn { padding: 0; background: var(--panel-solid); box-shadow: var(--shadow); }
+  #actions .icon-btn { padding: 0; }
+  #actions { --btn: var(--scrap); }
   #recenter { bottom: calc(100% + 10px + 3 * 44px + 2 * 8px + 8px); } /* above the stack */
   #bottom:has(#find[hidden]) #recenter { bottom: calc(100% + 10px + 2 * 44px + 8px + 8px); } /* two buttons (no Find) */
 }
@@ -608,8 +618,6 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   .probe-more p { margin-top: 2px; }
   /* A tapped card replaces the legend instead of stacking on it, so the map keeps its room. Tap empty map to get it back. */
   #floats:has(#probe:not([hidden]):not(.at-pointer)) #legend { display: none; }
-  .season select { font-size: 16px; padding: 0 26px 0 6px; } /* under 16px, iOS Safari zooms the page when the menu opens */
-  @media (max-width: 359px) { .brand { font-size: 0; } } /* smallest phones: the moth mark alone, so both menus stay readable */
   /* A bottom sheet with two stops (src/ui/caveatDrawer.ts): the middle one leaves the map above it in use, the tall
      one is for reading. The text scrolls at both; the title bar moves the sheet. */
   #drawer { top: auto; width: 100%; height: 44%; border-left: 0; border-top: 1px solid var(--line); transform: translateY(104%); border-radius: 16px 16px 0 0;
@@ -639,13 +647,14 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   #bar { position: relative; align-items: flex-start; gap: 10px; padding-top: 30px; }
   .btns { margin-top: 0; }
   .wave { top: -8px; }
-  .date { position: absolute; top: 4px; min-width: 0; transform: translateX(-50%); pointer-events: none; font-size: 14px;
+  .date { position: absolute; top: 3px; z-index: 1; min-width: 0; transform: translateX(-50%); pointer-events: none; font-size: var(--m);
     left: clamp(var(--half, 70px), calc(66px + var(--thumb) / 2 + var(--p) * (100% - 66px - var(--thumb))), calc(100% - var(--half, 70px)));
-    padding: 1px 9px 2px; border-radius: 999px; background: var(--text); color: var(--on-accent); }
+    padding: 0 11px 2px; border-radius: 999px; background: var(--text); color: var(--on-accent); }
   #t-date { min-width: 0; }
   .date small, .date em { margin-left: 6px; color: inherit; font-size: 13px; }
+  .date :is(small, em):empty { margin: 0; }
   .date small { position: static; }
-  .date em { margin-left: 0; font-size: 15px; }
+  .date em { margin-left: 0; }
   /* Live mode in the pill: the washed ribbon already says "forecast"; the as-of badge rides along, small. */
   .date small.fc { display: none; }
   /* Centred in the pill, and on its own line under the date if the smallest phones wrap it ("season over" at 320 px). */
@@ -654,27 +663,27 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   .date .asof.stale { color: var(--on-accent); background: var(--warn); border-color: var(--warn); }
 }
 
-@media (max-width: 340px) {
-  .brand { font-size: 16px; padding: 6px 8px; gap: 6px; }
-}
-
-/* Fingers: a thumb you can find and a full-height tap row. */
 
 /* Phones on their side: about 280-430px tall, often wider than 700px. Squeeze every panel into single rows. */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --gutter: 12px; }
+  :root { --gutter: 12px; --head: 56px; }
   #top { padding-top: max(6px, env(safe-area-inset-top)); }
-  .brand { padding: 4px 10px; font-size: 16px; }
+  /* one line: there is no height to spare */
+  #top { grid-template-columns: auto auto minmax(0, 1fr) auto auto; column-gap: 10px; }
+  .season:not(.species) { grid-area: 1 / 3; margin: 0; }
+  #theme-btn { grid-area: 1 / 4; }
+  #info-btn { grid-area: 1 / 5; }
+  .season .pick-btn { font-size: var(--l); white-space: nowrap; }
   .brand small { display: none; }
-  .icon-btn, .season select { height: 40px; }
-  #action-msg { top: calc(52px + env(safe-area-inset-top)); }
+  .icon-btn { height: 40px; }
+  :is(#home, #theme-btn, #info-btn).icon-btn { height: 44px; }
   .long { display: none; }
   /* The button stack stands beside the key, just above the paper, rather than over the short map. */
   #dock { position: relative; }
   #actions { bottom: calc(100% + 6px); }
   #floats { padding-right: calc(var(--gr) + 52px); }
-  #recenter { right: calc(var(--gr) + 52px); bottom: calc(100% + 6px); } /* beside the stack: the short map has no room above it */
-  .season select, .season .pick-btn { font-size: 16px; } /* the species name in the same type as the season beside it */
+  #recenter { right: calc(var(--gr) + 52px); }
+  #app #bottom:has(#find) #recenter { bottom: calc(100% + 6px); } /* beside the stack: the short map has no room above it */
   #floats { flex-direction: row; align-items: flex-end; padding-bottom: 6px; }
   #floats:has(#probe:not([hidden]):not(.at-pointer)) #legend { display: none; }
   .legend-card { width: auto; max-width: min(640px, 70vw); padding: 5px 10px; }
@@ -685,8 +694,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   #probe .po-more { display: none; } /* the card is its own scroll here: no second one inside it */
   #bar { gap: 12px; }
   .btns .icon-btn { min-width: 40px; }
-  .date { min-width: 150px; font-size: 16px; }
-  .date em { font-size: 15px; }
+  .date { font-size: var(--l); }
   .now b { visibility: hidden; } /* the "now" flag would poke up into the legend row; keep just its line, on the ribbon */
   /* The map gets its height back: the caveat folds into the key chip, which gives the track record, and comes back as
      one short line while the key is open (the full wording would wrap and eat the map). */
@@ -715,15 +723,15 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 
 /* About panel: the visual explainer for each species (src/ui/explainer.ts). --ac is the species' accent colour. */
 .ex { margin-top: 10px; }
-.ex-name { margin: 4px 0 2px; font-size: 17px; color: var(--ac); }
-.ex-name i { font-weight: 400; font-size: 13px; color: var(--muted); }
+.ex-name { margin: 4px 0 2px; font-size: var(--l); font-weight: 400; }
+.ex-name i { font-size: var(--m); color: var(--muted); }
 .ex-hook { margin: 0 0 8px; color: var(--text); }
 .ex-fig { margin: 0; }
 /* The picture strip is pen on paper: tapered ink strokes, a loose watercolour wash, a pencilled frame (src/ui/sketch.ts). */
 .ex-defs { position: absolute; width: 0; height: 0; }
 .ex-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
   font-size: 12.5px; line-height: 1.3; color: var(--muted); text-align: center; }
-.ex-steps b { display: block; color: var(--text); font-size: 12.5px; margin: 2px 0; }
+.ex-steps b { display: block; color: var(--text); font-size: var(--m); font-weight: 400; line-height: 1.05; margin: 4px 0; }
 .ex-pic { position: relative; }
 .ex-then { position: absolute; right: -13px; top: 50%; width: 14px; height: 16px; transform: translateY(-50%); overflow: visible; }
 .ex-then .pen { fill: var(--warn); }
@@ -747,10 +755,10 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .ex-notice ul { margin: 4px 0 0; padding-left: 18px; } .ex-notice li { margin: 4px 0; }
 .ex-spot, .ex-score { padding: 10px 12px; }
 .ex-intro { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
-.ex-find { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 4px 10px; min-height: 32px; font: inherit; font-size: 12.5px;
-  color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: var(--radius); cursor: pointer; }
+.ex-find { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 2px 14px 3px; min-height: 40px; font: 400 var(--m) / 1 var(--font-display);
+  color: var(--text); background: var(--fill); border: 0; border-radius: var(--pill); cursor: pointer; }
 .ex-find svg { width: 15px; height: 15px; }
-.spot-title, .ex-h { font-weight: 700; font-size: 14px; }
+.spot-title, .ex-h { font-size: var(--l); font-weight: 400; line-height: 1.15; }
 .spot-say { margin: 2px 0 8px; }
 .spot-strip { position: relative; height: 14px; border-radius: 7px; overflow: hidden; background: var(--track-faint); }
 .spot-strip .seg { position: absolute; top: 0; bottom: 0; }
@@ -763,13 +771,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .bar-l i { height: 10px; border-radius: 5px; background: var(--muted); }
 .bar-l i.best { background: var(--ac); }
 .bar-l b { font-weight: 600; font-variant-numeric: tabular-nums; }
-/* "How sure is it?": the answer in bold first, then the bars, then a few plain lines with a handwritten lead-in. */
-.ex-lead { margin: 4px 0 6px; font-size: 15px; font-weight: 700; }
+/* "How sure is it?": the answer first, larger, then the bars, then a few plain lines with a handwritten lead-in. */
+.ex-lead { margin: 4px 0 6px; }
 .ex-record { margin: 0 0 8px; font-size: 13px; }
 .ex-pts { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 .ex-pts li { margin-top: 4px; }
-.ex-pts li::marker { color: var(--ac); }
-.ex-fine, details.credits { margin-top: 10px; padding: 0 12px; }
+.ex-fine, details.credits { margin-top: 10px; padding: 0; }
 .ex-fine summary, details.credits summary { cursor: pointer; padding: 10px 0; font-weight: 600; min-height: 24px; }
 .ex-fine ul, details.credits ul { margin: 0 0 10px; padding-left: 18px; font-size: 13px; }
 .ex-fine li, details.credits li { margin: 5px 0; }
@@ -798,29 +805,17 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
   #drawer, #drawer.open { transition: none; }
 }
 
-/* Field Notebook touches: ruled lines in the About sheet, handwriting for the small asides.
-   The sheet's own text (the intro under the species name) sits on 24px lines over 24px rules, with a faint red margin
-   rule down the left. The rules are drawn on .sheet, which fills the drawer edge to edge and scrolls with the text. Not
-   background-attachment: local on the drawer: that stops Chromium scrolling it on the GPU, so every frame of the
-   sketches' animation repainted the whole sheet and slow phones dropped to a frame or two a second. */
+/* The About sheet is one plain sheet of paper, like the home page's: its parts are told apart by a hairline and a title.
+   .sheet fills the drawer edge to edge and scrolls with the text. */
 #drawer { line-height: 24px; }
-.sheet { box-sizing: border-box; min-height: 100%; margin: 0 calc(-1 * var(--gutter)) -24px; padding: 0 var(--gutter) 24px;
-  background: linear-gradient(90deg, transparent calc(var(--gutter) - 6px), var(--margin-line) 0 calc(var(--gutter) - 5px), transparent 0),
-    repeating-linear-gradient(transparent 0 23px, var(--rule-line) 23px 24px) 0 4px, var(--panel-solid); }
-/* The cards in it are plain index cards pasted onto the page: solid paper, so the rules stop at their edge and the
-   card text keeps its own, tighter lines. Square corners and a paper shadow. Each main card is held down by a strip of
-   washi tape over its top edge; the fold-open ones (fine print, credits) are not. */
-.ex-spot, .ex-score, .ex-fine, .cav { position: relative; background: var(--panel-solid); border: 1px solid var(--line);
-  border-radius: 2px; box-shadow: var(--index-card); line-height: 1.45; }
-.ex-spot, .ex-score, .cav:not(.credits) { margin-top: 22px; padding-top: 14px; }
-.ex-spot::before, .ex-score::before, .cav:not(.credits)::before { content: ''; position: absolute; top: -12px; right: 28px;
-  width: 58px; height: 16px; background: var(--tape); transform: rotate(3deg); pointer-events: none; }
-.ex-score::before { right: auto; left: 34px; transform: rotate(-2deg); }
-.drawer-head h2 { font-family: var(--font-display); font-size: 22px; }
-.brand small { font-family: var(--font-note); font-size: 18px; color: var(--moon); font-weight: 600; }
-#why { font-family: var(--font-note); font-size: 17px; text-decoration-style: wavy; text-underline-offset: 3px; }
-.now b { font-family: var(--font-note); font-size: 14px; line-height: 1; text-transform: none; font-weight: 600; }
-/* Three voices: Fraunces names things, Atkinson reads, Caveat is the hand in the margin. */
+.sheet { box-sizing: border-box; min-height: 100%; margin: 0 calc(-1 * var(--gutter)) -24px; padding: 0 var(--gutter) 24px; }
+.ex-spot, .ex-score, .ex-fine, .cav { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-inline: 0; line-height: 1.45; }
+.ex-spot, .ex-score, .cav:not(.credits) { margin-top: 18px; padding-top: 14px; }
+.drawer-head h2 { font: 400 var(--xl) / 1.1 var(--font-display); }
+.ex-hook, .ex-lead, .spot-say { font: 400 var(--m) / 24px var(--font-display); }
+.brand small { font: 600 var(--m) / 1 var(--font-note); color: var(--muted); }
+#why { font: 400 var(--m) / 1 var(--font-display); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.now b { font-size: 12px; line-height: 1.1; text-transform: none; font-weight: 700; }
 .lg-title, .probe-title, .ex-name, .spot-title, .ex-h, .ex-steps b { font-family: var(--font-display); }
 
 /* Smallest phones: keep the legend at three rows so the map keeps its height. */
@@ -855,43 +850,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .place.flip { flex-direction: row-reverse; }
 .place-city { font: 700 13px/16px var(--font-body); }
 .place-city::before { width: 5px; height: 5px; }
-.place-state { font: 700 12px/15px var(--font-display); letter-spacing: 2.5px; color: var(--place-state); }
+.place-state { font: 400 15px/17px var(--font-display); letter-spacing: 2px; color: var(--place-state); }
 .place-water { font: 600 17px/18px var(--font-note); color: var(--place-water); }
 .place-park { font: 600 16px/18px var(--font-note); color: var(--place-park); }
 
-/* Phones: the species button names the species on the map (a group sketch would show every moth as the luna), in two
-   short lines at most, cut with an ellipsis. It takes the title's room: the title steps aside while there is a species
-   menu (the page's name stays in the tab, and for screen readers), so the header stays one row. */
-@media (max-width: 430px) {
-  /* Both menus draw their own arrow: their text is see-through (a face drawn over it), and so would the native one be. */
-  .season select { --chev: var(--chev-img) no-repeat right 10px center / 10px 6px;
-    color: transparent; background: var(--chev), var(--panel); }
-  /* Mark and arrow sit 10px in from either edge with 14px between them. */
-  .season.species { flex: none; } /* the label shrinking would cap the select's width (max-width: 100%) */
-  .season.species select { width: 72px; padding: 0; background: var(--mark) no-repeat 10px 50% / 28px 28px, var(--chev), var(--panel); }
-  .season.species option, .season.species optgroup { color: var(--text); background: var(--panel-solid); }
-  .season.species:has(.pick-btn) { flex: 1 1 0; min-width: 64px; }
-  /* No arrow: the name is the whole button, and a tap on it opens the list. The same type and raised edge as the menu
-     beside it; a line breaks only between words (a hyphenated word is kept whole by speciesPicker.ts). */
-  .season.species .pick-btn { width: 100%; max-width: none; padding: 0 8px; font-size: 16px; line-height: 1.1; background: var(--panel);
-    box-shadow: 0 1px 0 var(--ink-wash), 0 0 0 2px var(--track-faint); }
-  .season.species .pick-btn .sp-face { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-    white-space: normal; hyphens: manual; overflow-wrap: normal; word-break: normal; }
-  .sp-face .nb { white-space: nowrap; }
-  /* Over a radar replay the species button is a name alone (no season menu beside it): as wide as the name. */
-  #app.radar-on .season.species:has(.pick-btn) { flex: 0 1 auto; margin-left: 0; }
-  #app.radar-on #theme-btn { margin-left: auto; }
-  #top:has(.species:not([hidden])) .brand { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  /* The season menu's face shows just the season (main.ts sets data-face); the open menu keeps the counts. It keeps its
-     own width; the species button takes what is left. */
-  .season:not(.species) { position: relative; flex: none; width: auto; }
-  .season:not(.species) select { width: calc(var(--face-ch, 9) * 0.55em + 40px); } /* its face, not its longest option */
-  .season:not(.species) option { color: var(--text); background: var(--panel-solid); }
-  .season:not(.species)::before { content: attr(data-face); position: absolute; inset: 0 26px 0 7px; display: flex; align-items: center;
-    font-size: 16px; white-space: nowrap; overflow: hidden; color: var(--text); pointer-events: none; }
-}
 /* This season's live scorecard (ui/scorecard.ts), under the "How sure is it?" lines. */
-.sc-line { margin: 8px 0 4px; font-size: 13px; } .sc-line i { font: 600 16px var(--font-note); color: var(--ac); }
+.sc-line { margin: 8px 0 4px; font-size: 13px; } .sc-line i { margin-right: 4px; font: 600 var(--m) var(--font-note); color: var(--muted); }
 .sc-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .sc-tab th, .sc-tab td { padding: 2px 4px; text-align: left; border-top: 1px solid var(--line); font-weight: 400; }
 .sc-tab thead th { color: var(--muted); border-top: 0; } .sc-tab tbody th { font-weight: 600; }
@@ -899,48 +863,40 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .sc-try { margin-top: 8px; font-size: 13px; }
 .sc-try summary { cursor: pointer; padding: 6px 0; font-weight: 600; min-height: 24px; }
 .sc-try p { margin: 0 0 6px; } .sc-try ul { margin: 0 0 6px; padding-left: 18px; } .sc-try li { margin: 3px 0; }
-.sc-try li::marker { color: var(--ac); }
 
 /* Radar replay (src/radar/): a specimen label in the key's place, with its own play button, so the time bar, key, hex
    cards and margin notes step aside while it is open. About's way in sits under the species' opening lines. The season
    menu steps aside too: the replay is one real evening, and its map the Giant Mayfly's (main.ts), which the species
    button names but does not open until the replay closes (no arrow). */
 #app.radar-on :is(#legend, #probe, #dock, #recenter, #asleep, #end-note, #explore, #top .season:not(.species)) { display: none !important; }
-#app.radar-on .species .pick-btn { cursor: default; padding-right: 10px; background: var(--panel); }
-#app.radar-on .species .pick-btn:is(:hover, :active) { background-color: var(--panel); transform: none; }
+#app.radar-on .species .pick-btn { cursor: default; padding-right: 0; background: none; }
 #app.radar-on .brand .mark { display: none; } /* a plain title: no species sketch over one real evening */
 .ex-radars { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 10px; }
-.ex-radars p { flex: 1 0 100%; margin: 0; font-size: 12px; color: var(--muted); }
-.ex-radar { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 12px 4px 9px; font: inherit; font-size: 13px; font-weight: 700;
-  color: var(--moon); background: var(--panel); border: 1px solid var(--edge); border-radius: var(--radius); cursor: pointer; text-align: left; }
-.ex-radar:hover { border-color: var(--line-strong); }
+.ex-radars p { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.ex-radar { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 2px 15px 3px 11px; font: 400 var(--m) / 1 var(--font-display);
+  color: var(--text); background: var(--fill); border: 0; border-radius: var(--pill); cursor: pointer; text-align: left; }
 .ex-radar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Paper and ink polish: the drawer gets the same grain as the cards, panel edges bleed like a wet pen line, and
-   buttons lift a hair on hover. Colours are unchanged, so contrast is too; motion only when allowed. */
+/* The drawer gets the same grain as the cards, and buttons lift a hair on hover. */
 #drawer, .drawer-head { background-image: var(--grain); }
 #drawer { border-left-color: transparent; box-shadow: inset 6px 0 8px -6px var(--ink-wash), inset 1px 0 0 var(--line), var(--shadow); }
-.legend-card, #probe { box-shadow: var(--label), var(--shadow), 0 0 0 3px var(--ink-wash); }
+.legend-card, #probe { box-shadow: var(--shadow); }
 #dock { box-shadow: 0 -4px 10px -6px var(--ink-wash); }
-.icon-btn, .season select, .ex-radar { box-shadow: 0 1px 0 var(--ink-wash), 0 0 0 2px var(--track-faint); }
-.icon-btn:not(.on):hover, .season select:hover, .ex-radar:hover { background-color: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+:is(.icon-btn:not(.on), .ex-radar, .ex-find):hover { background: color-mix(in srgb, var(--text) 15%, var(--panel-solid)); }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .icon-btn, .season select, .ex-radar { transition: transform 120ms ease-out, background-color 120ms, border-color 120ms, box-shadow 120ms; }
-  .icon-btn:hover, .season select:hover, .ex-radar:hover { transform: translateY(-1px); box-shadow: 0 2px 3px var(--ink-wash), 0 0 0 2px var(--track-faint); }
+  .icon-btn, .ex-radar { transition: transform 120ms ease-out, background-color 120ms, border-color 120ms, box-shadow 120ms; }
+  .icon-btn:hover, .ex-radar:hover { transform: translateY(-1px); }
   .icon-btn:active, .ex-radar:active { transform: translateY(0) scale(0.96); box-shadow: none; }
 }
 
 /* Small feedback (ideas "UI 4"). Each is 120-180 ms, ease-out, opacity and transform only, and none touches the map.
    Under reduced motion nothing moves: things appear at once, and the pressed tints (colour only) still show. */
-/* The species button is a button like the others: the same pencil edge, hover wash and press. */
-.season .pick-btn { box-shadow: 0 1px 0 var(--ink-wash), 0 0 0 2px var(--track-faint); }
-.season .pick-btn:hover { background-color: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
-.season .pick-btn:active { background-color: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.season :is(.pick-btn:not([aria-disabled="true"]), select):hover { opacity: 0.75; }
+.season .pick-btn:not([aria-disabled="true"]):active { opacity: 0.6; transform: scale(0.96); }
 /* A tapped row answers at once, while its species loads. */
 .sp-row:active, .sp-group:active, .sp-go:active, .sp-wx:active, .probe-others li button:active, .po-chip:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .season .pick-btn { transition: transform 120ms ease-out, background-color 120ms ease-out; }
-  .season .pick-btn:active { transform: scale(0.96); }
+  .season .pick-btn { transition: transform 120ms ease-out, opacity 120ms ease-out; }
   /* The species sheet drops from the header, the town box rises from its button: they open where they came from. */
   #species-sheet:not([hidden]) { animation: drop-in 140ms ease-out; } /* the tree's branches grow in after it (treeOfLife.ts) */
   #finder:not([hidden]):not(.inline) { animation: rise-in 180ms ease-out; }
@@ -962,9 +918,9 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 @keyframes drop-in { from { opacity: 0; translate: 0 -4px; } }
 
 /* The species picker (src/ui/speciesPicker.ts): search over the tree of life, opened from the header. */
-#species-sheet { position: fixed; z-index: 6; top: 60px; right: var(--gutter); width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 560px);
-  display: flex; flex-direction: column; background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 3px;
-  box-shadow: var(--label), var(--shadow); }
+#species-sheet { position: fixed; z-index: 6; top: var(--head); left: var(--gl); width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 560px, calc(100dvh - var(--head) - 104px));
+  display: flex; flex-direction: column; background: var(--grain) var(--panel-solid); border: 1px solid var(--label-rule); border-radius: 14px 12px 15px 13px;
+  box-shadow: var(--shadow); }
 #species-sheet[hidden] { display: none; }
 .sp-head { display: flex; gap: 6px; padding: 8px 8px 4px; }
 #sp-q { flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--text); background: var(--panel);
@@ -973,12 +929,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .sp-x { flex: none; }
 .sp-crumbs { padding: 2px 12px 4px; font-size: 12.5px; color: var(--muted); }
 .sp-crumbs:has(> .sr:only-child) { padding: 0; } /* no matches: the list's line says it */
-.sp-crumbs button { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--moon); font-weight: 600; cursor: pointer; min-height: 28px; }
+.sp-crumbs button { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--text); font-weight: 600; cursor: pointer; min-height: 28px; }
 #sp-list { list-style: none; margin: 0; padding: 0 4px 6px; overflow-y: auto; overscroll-behavior: contain; }
-.sp-sec { padding: 8px 8px 2px; font: 600 16px/1.2 var(--font-note); color: var(--accent); }
+.sp-sec { padding: 8px 8px 2px; font: 600 var(--m) / 1.2 var(--font-note); color: var(--muted); }
 .sp-note { padding: 10px; color: var(--muted); }
 /* An empty or failed state's one next step ("Clear search", "Try again"): a pen-underlined word, not a big button. */
-.sp-act, .msg-act { border: 0; background: none; padding: 4px 2px; min-height: 28px; font: inherit; font-weight: 600; color: var(--moon);
+.sp-act, .msg-act { border: 0; background: none; padding: 4px 2px; min-height: 28px; font: inherit; font-weight: 600; color: var(--text);
   text-decoration: underline; text-decoration-color: var(--label-rule); text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 .sp-act:hover, .msg-act:hover { text-decoration-color: currentColor; }
 .sp-act:focus-visible, .msg-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; }
@@ -994,7 +950,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .sp-name i { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-n { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sp-group .sp-n::after { content: ' ›'; }
-@media (max-width: 700px) { #species-sheet { top: 52px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 140px); } }
+@media (max-width: 700px) { #species-sheet { top: 58px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 140px); } }
 /* The tree of life inside it (src/ui/treeOfLife.ts): the sheet grows to give the wheel room, the featured species
    become a strip of chips above it, and the selection's card sits at the wheel's foot. */
 #species-sheet.sp-has-tree { width: min(580px, calc(100vw - 16px)); height: min(82vh, 700px); max-height: none; overflow-y: auto; overscroll-behavior: contain; }
@@ -1028,12 +984,12 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .sp-star[aria-pressed="true"] path { fill-opacity: 1; }
 .sp-chip { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
 .sp-go { display: block; max-width: 168px; min-height: 40px; padding: 3px 4px 3px 12px; border: 0; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
-.sp-go b { display: block; font-weight: 600; font-size: 13.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-go b { display: block; font: 400 var(--m) / 1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-go span { display: block; font-size: 12px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .sp-wx { flex: none; width: 32px; border: 0; background: none; font: inherit; font-size: 18px; color: var(--muted); cursor: pointer; }
 .sp-go:hover, .sp-wx:hover, .sp-go:focus-visible, .sp-wx:focus-visible { background: var(--track-faint); outline: none; }
 .sp-go:focus-visible, .sp-wx:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
-.sp-lab { flex: none; font: 600 16px/1.1 var(--font-note); color: var(--accent); white-space: nowrap; }
+.sp-lab { flex: none; font: 600 var(--m) / 1.1 var(--font-note); color: var(--muted); white-space: nowrap; }
 .sp-tree { position: relative; flex: 1; min-height: 160px; border-top: 1px solid var(--line); touch-action: none; overflow: hidden; }
 .sp-tree[hidden] { display: none; }
 .tol-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; touch-action: none; }
@@ -1044,10 +1000,10 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 .tol-card[hidden], .tol-card img[hidden] { display: none; }
 .tol-card img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--track-faint); }
 .tol-t { flex: 1; min-width: 0; }
-.tol-t b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 16px/1.2 var(--font-display); overflow: hidden; }
+.tol-t b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 400 var(--m) / 1.1 var(--font-display); overflow: hidden; }
 .tol-t span { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tol-go { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--on-accent);
-  font: inherit; font-weight: 700; cursor: pointer; }
+.tol-go { flex: none; height: 44px; padding: 0 16px 1px; border: 0; border-radius: var(--pill); background: var(--text); color: var(--on-accent);
+  font: 400 var(--m) / 1 var(--font-display); cursor: pointer; }
 .tol-go:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .tol-src { position: absolute; top: 6px; right: 8px; margin: 0; padding: 1px 6px; text-align: right; font-size: 11.5px; color: var(--muted); background: var(--panel-solid);
   border-radius: 9px; }
@@ -1068,7 +1024,9 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 
 /* Windows high contrast: keep panel edges and the on state visible when colors are overridden. */
 @media (forced-colors: active) {
-  .icon-btn, select, input, #strip, .sp-row { border: 1px solid CanvasText; }
+  .icon-btn, select, input, #strip, .sp-row, .tol-go, .lg-chip, .ex-radar, .ex-find, .rd-night { border: 1px solid CanvasText !important; }
+  .season:not(.species)::before { content: none; } /* the menu shows its own words */
+  .season select { width: auto; color: CanvasText; }
   .icon-btn.on { background: Highlight; color: HighlightText; }
   :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; } /* box-shadow rings are dropped in this mode */
 }
@@ -1097,7 +1055,7 @@ body:has(#explore:focus) #action-msg { top: calc(120px + env(safe-area-inset-top
 #chorus { position: fixed; z-index: 30; left: 12px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 340px; display: grid; gap: 4px; padding: 0 0 6px;
   border: 1px solid var(--edge); border-radius: var(--radius); background: var(--panel-solid); box-shadow: 0 4px 18px #0003; }
 #chorus[hidden] { display: none; }
-.ch-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 0 12px; font-size: 13px; font-weight: 700; color: var(--moon); }
+.ch-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 0 12px; font-size: 13px; font-weight: 700; color: var(--text); }
 .ch-x { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
 #ch-roll { width: calc(100% - 24px); height: 84px; margin: 0 12px; display: block; }
 .ch-bar { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; padding: 0 12px; }

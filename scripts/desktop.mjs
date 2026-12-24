@@ -1064,9 +1064,9 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
   // × brings the Midwest back. A ?radar= link with reduced motion opens it paused, on a scan with echo.
   // Per event: the radar, and its time zone and month.
   const RADARS = {
-    'karx-2014-07-20': { at: [-91.19, 43.82], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*July 2014/ },
-    'kdvn-2012-06-23': { at: [-90.58, 41.61], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*June 2012/ },
-    'kcle-2019-06-26': { at: [-81.86, 41.41], when: /\b\d{1,2}:\d\d (am|pm) EDT\b[\s\S]*June 2019/ },
+    'karx-2014-07-20': { at: [-91.19, 43.82], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*Jul 20, 2014/ },
+    'kdvn-2012-06-23': { at: [-90.58, 41.61], when: /\b\d{1,2}:\d\d (am|pm) CDT\b[\s\S]*Jun 23, 2012/ },
+    'kcle-2019-06-26': { at: [-81.86, 41.41], when: /\b\d{1,2}:\d\d (am|pm) EDT\b[\s\S]*Jun 26, 2019/ },
   };
   const ERIE = 'kcle-2019-06-26';
   const QC = 'kdvn-2012-06-23';
@@ -1173,8 +1173,8 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (under.length) fail(`forecast hexagons drawn under the replay: ${under.join(', ')}`);
       // Nor is the replay that species' season: the season menu steps aside while it is up.
       if (await page.locator('#season').isVisible()) fail('the season menu stays up over the replay');
-      // The title stays plain (no species sketch beside it; a phone gives its room to the species' name, as always).
-      if ((!phone && !(await page.locator('.brand').isVisible())) || (await page.locator('.brand .mark').isVisible())) fail('over the replay the title is missing or still wears the species sketch');
+      // The label names the replay's insect, with no species sketch beside it.
+      if (!(await page.locator('#species .sp-face').isVisible()) || (await page.locator('.brand .mark').isVisible())) fail('over the replay the label is missing or still wears the species sketch');
       const t0 = await page.locator('#radar .rd-time').textContent();
       const moving = await page.waitForFunction((t) => document.querySelector('#radar .rd-time')?.textContent !== t, t0, { timeout: reduce ? 4000 : 30000, polling: 250 })
         .then(() => true, () => false);
@@ -1289,7 +1289,7 @@ if (engines.includes('chromium') && existsSync(join(distDir, 'live/latest.json')
       if (!(await at(QC))) fail('switching did not go to the Quad Cities');
       if ((await page.locator('#radar').count()) !== 1) fail('more than one replay card after switching to the Quad Cities');
       const qcCap = await page.locator('#radar .rd-cap').innerText();
-      if (!/CDT/.test(qcCap) || !/June 2012/.test(qcCap)) fail('the card after switching is not the Quad Cities\'');
+      if (!/CDT/.test(qcCap) || !/Jun 23, 2012/.test(qcCap)) fail('the card after switching is not the Quad Cities\'');
       await about();
       await page.locator(`#drawer .ex-radar[data-radar="${ERIE}"]`).click();
       if (!(await at(ERIE))) fail('switching did not go to Lake Erie');

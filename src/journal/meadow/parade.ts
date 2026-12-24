@@ -88,7 +88,8 @@ export class Parade {
       const on = show && !p.b.leaving && p.b.life > 0.5;
       p.label.classList.toggle('on', on);
       p.label.disabled = !on;
-      p.label.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + under).toFixed(1)}px) translate(-50%,0)`;
+      const half = (p.name?.wide ?? 116) / 2 + 6;
+      p.label.style.transform = `translate(${clamp(p.x, half, s.w - half).toFixed(1)}px,${(p.y + under).toFixed(1)}px) translate(-50%,0)`;
     }
     for (const p of this.list) if (p.b.leaving && p.b.life <= 0) p.label.remove();
     this.list = this.list.filter((p) => !p.b.leaving || p.b.life > 0);

@@ -804,16 +804,16 @@ if (existsSync(join(distDir, 'radar'))) {
       const page = await ctx.newPage();
       page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && fail(`console error: ${m.text()}`));
       page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
-      // The face's text, whether it shows whole (no clamped line) in at most two lines, and whether the header is one row.
+      // The face's text, whether it shows whole (no clamped line) in at most two lines, and whether the header's buttons stay level with it.
       const face = () => page.evaluate(() => {
         const f = document.querySelector('#species .sp-face');
         const r = f.getBoundingClientRect();
         const lines = Math.round(r.height / parseFloat(getComputedStyle(f).lineHeight));
-        const row = [...document.querySelectorAll('#top > :not(.brand):not(#home):not(#explore):not(.sr)')].filter((el) => el.getBoundingClientRect().width > 0)
+        const row = [...document.querySelectorAll('#home, #species, #theme-btn, #info-btn')].filter((el) => el.getBoundingClientRect().width > 0)
           .map((el) => el.getBoundingClientRect()).every((b, _, all) => Math.abs(b.top + b.height / 2 - all[0].top - all[0].height / 2) < 6);
         const top = document.getElementById('top').getBoundingClientRect();
         const bf = parseFloat(getComputedStyle(f.parentElement).fontSize), sf = parseFloat(getComputedStyle(document.getElementById('season')).fontSize);
-        return { text: f.textContent, header: top.bottom, sameType: bf === sf, shown: r.width > 0 && getComputedStyle(f).visibility !== 'hidden' && getComputedStyle(f.parentElement).color !== 'rgba(0, 0, 0, 0)',
+        return { text: f.textContent, header: top.bottom, leads: bf >= sf, shown: r.width > 0 && getComputedStyle(f).visibility !== 'hidden' && getComputedStyle(f.parentElement).color !== 'rgba(0, 0, 0, 0)',
           whole: f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1, lines, row };
       });
       try {
@@ -834,9 +834,11 @@ if (existsSync(join(distDir, 'radar'))) {
           if (f.text !== want) fail(`the species button reads "${f.text}", not "${want}"`);
           if (!f.shown) fail(`the species button does not show "${want}"`);
           if (!f.whole || f.lines > 2) fail(`"${want}" does not fit the species button whole in two lines (${f.lines} lines)`);
-          if (!f.row) fail(`with "${want}" the header is not one row`);
-          if (f.header > 54.5) fail(`with "${want}" the header is ${Math.round(f.header)} px tall, over 54`);
-          if (!f.sameType) fail('the species name is not set in the season menu\'s type size');
+          if (!f.row) fail(`with "${want}" the name and the header's buttons are not on one line`);
+          // Upright, the label is two lines (what, over when); on its side, one.
+          const tall = orient === 'portrait' ? 86 : 54;
+          if (f.header > tall + 0.5) fail(`with "${want}" the header is ${Math.round(f.header)} px tall, over ${tall}`);
+          if (!f.leads) fail(`"${want}" is set smaller than the season under it`);
           if (want === 'Luna moth' && f.lines !== 1) fail(`"Luna moth" wraps onto ${f.lines} lines`);
           const a = await page.evaluate(audit);
           a.bad.forEach((m) => fail(`with "${want}", ${m}`));

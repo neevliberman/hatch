@@ -136,7 +136,7 @@ const listeners = new Set<() => void>();
 /** Run after the mode changes (once the palette holds the new colours). */
 export const onTheme = (fn: () => void) => void listeners.add(fn);
 
-const metaColor = { light: '#f8f2e3', dark: '#241f19' };
+const metaColor = { light: '#fbf6ea', dark: '#241f19' };
 function apply(next: ThemeMode) {
   mode = next;
   epoch++;

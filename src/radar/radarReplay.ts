@@ -153,12 +153,12 @@ async function gunzip(res: Response): Promise<Uint8Array> {
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 
-/** "9:24 pm" and "Sun 20 July 2014" in the event's local time. */
+/** "9:24 pm" and "Jul 20, 2014" in the event's local time. */
 function local(iso: string, tz: RadarEvent['tz']): [string, string] {
   const d = new Date(Date.parse(iso) + tz.offset * 3600_000);
   const h = d.getUTCHours();
   const time = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
-  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(',', '');
+  const day = d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return [time, day];
 }
 

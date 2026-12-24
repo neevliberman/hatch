@@ -92,6 +92,10 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   if (mine) $('c-mine').setAttribute('aria-label', 'You saw it. Undo');
   else $('c-mine').removeAttribute('aria-label');
   $('c-inat').hidden = !mine;
+  // one of them is what this card is for
+  $('c-mine').classList.toggle('main', !mine && day < COLD);
+  $('c-wake').classList.toggle('main', !mine && day >= COLD);
+  $('c-inat').classList.toggle('main', mine !== undefined && !yours?.sent);
   if (mine) {
     say($('c-inat'), mine.button);
     $<HTMLAnchorElement>('c-inat').href = formFor(facts.taxon, yours.on);

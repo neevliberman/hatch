@@ -34,7 +34,10 @@ export interface Hands {
   nudge(days: number): void;
   drop(): void;
 }
-const [INK, PALE] = ['#29262c', '#e6eaf6'];
+const [INK, PALE] = ['#29262c', '#f1efe6'];
+/** --now by day and by night: the day shown and today's mark */
+const [WARM, WARM_PALE] = ['#b04a1c', '#ffb27a'];
+const MONTHS_UNDER = 25; // pixels under the line for their names
 const EDGE = 14;
 const LAST_WEEK = 48; // the data ends in mid December; a half-filled week would look like a fall
 
@@ -129,7 +132,7 @@ export class Ribbon {
     const at = this.clean();
     if (!at) return;
     const { g, w, h } = at;
-    const base = h - 22;
+    const base = h - MONTHS_UNDER;
     const height = base - 9;
     const line = s.pale ? PALE : INK;
     const pencil = s.pale ? [226, 232, 248] : [66, 62, 68];
@@ -205,8 +208,8 @@ export class Ribbon {
     for (let m = 3; m <= 14; m++) {
       const [from, to] = [dayOf(this.year, m, 1), dayOf(this.year, m + 1, 1)];
       const here = Math.round(day) >= from && Math.round(day) < to;
-      g.font = `${here ? 700 : 500} ${w < 340 ? 13 : here ? 17 : 15}px 'Caveat', cursive`;
-      g.globalAlpha = here ? 1 : 0.75;
+      g.font = `${w < 340 ? 14 : 16}px 'Instrument Serif', Georgia, serif`;
+      g.globalAlpha = here ? 1 : 0.74;
       g.fillText(MONTHS[(m - 1) % 12]!, (x(from) + x(Math.min(LAST_DAY, to))) / 2, h - 4);
       g.globalAlpha = 0.5;
       if (m > 3) g.fillRect(x(from) - 0.5, base, 1, 4);
@@ -218,7 +221,7 @@ export class Ribbon {
     g.beginPath();
     g.moveTo(x(this.today), base - 1);
     g.lineTo(x(this.today), base - 13);
-    g.strokeStyle = '#d8622a';
+    g.strokeStyle = s.pale ? WARM_PALE : WARM;
     g.lineWidth = 2;
     g.stroke();
     g.strokeStyle = line;
@@ -233,7 +236,7 @@ export class Ribbon {
     const at = this.clean();
     if (!at) return;
     const { g, w, h } = at;
-    const base = h - 22;
+    const base = h - MONTHS_UNDER;
     const last = e.amounts.length - 1;
     const x = (k: number) => EDGE + ((w - 2 * EDGE) * k) / last;
     const k = clamp(e.k, 0, last);
@@ -262,7 +265,7 @@ export class Ribbon {
     g.moveTo(x(0) - 6, base + 0.5);
     g.lineTo(x(last) + 6, base);
     g.stroke();
-    g.font = "600 15px 'Caveat', cursive";
+    g.font = "16px 'Instrument Serif', Georgia, serif";
     g.textAlign = 'center';
     for (const [hour, i] of e.hours) g.fillText(String(hour), x(i), h - 5);
     g.textAlign = 'left';
@@ -302,6 +305,6 @@ function knob(g: CanvasRenderingContext2D, x: number, base: number, pale: boolea
   g.stroke();
   g.beginPath();
   g.arc(x, base - 1, 3, 0, 7);
-  g.fillStyle = '#d8622a';
+  g.fillStyle = pale ? WARM_PALE : WARM;
   g.fill();
 }

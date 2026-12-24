@@ -44,7 +44,7 @@ export class Rings {
     this.note.hidden = !clear || clear.y + 40 > foot;
     if (clear && !this.note.hidden) {
       if (this.note.parentElement !== clear.el) clear.el.append(this.note);
-      taken.push({ x: clear.x - 62, y: clear.y + 24, wide: 124 });
+      taken.push({ x: clear.x - 66, y: clear.y + 24, wide: 132 });
     }
     return taken;
   }
@@ -71,7 +71,7 @@ export class Glows {
       if (!show) continue;
       const { x, y } = project(v.camera, n.spot.x, 0, n.spot.z, v.w, v.h);
       el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-31px)`;
-      taken.push({ x: x - 48, y: y - 18, wide: 96 }, { x: x - 16, y, wide: 32 });
+      taken.push({ x: x - 52, y: y - 18, wide: 104 }, { x: x - 16, y, wide: 32 });
     }
     return taken;
   }

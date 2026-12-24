@@ -509,6 +509,7 @@ export function mountSpeciesPicker(
         s.textContent = w;
         return s;
       }));
+      button.style.setProperty('--name-ch', String(label.length)); // a long name is set smaller (style.css)
       button.setAttribute('aria-label', `Species: ${label}. Change species`);
     },
     set disabled(on: boolean) {
