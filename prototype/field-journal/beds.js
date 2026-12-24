@@ -20,7 +20,7 @@ const Beds = {
     const [x0, y0, x1, y1] = this.d.box, m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       uniforms: { uScene: { value: this.scene }, uCap: { value: this.snow }, uCold: { value: 1 }, uA: { value: 0 }, uNight: U.uNight },
       vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform sampler2D uScene,uCap;uniform float uCold,uA,uNight;varying vec2 vU;void main(){vec4 c=texture2D(uScene,vU),s=texture2D(uCap,vU)*smoothstep(0.,.5,uCold);c=s+c*(1.-s.a);c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);float side=smoothstep(0.,.02,vU.x)*smoothstep(0.,.02,1.-vU.x)*smoothstep(0.,.09,vU.y);gl_FragColor=c*uA*side;}' }));
+      fragmentShader: 'uniform sampler2D uScene,uCap;uniform float uCold,uA,uNight;varying vec2 vU;void main(){vec4 c=texture2D(uScene,vU),s=texture2D(uCap,vU)*smoothstep(0.,.5,uCold);c=s+c*(1.-s.a);c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);float side=smoothstep(0.,.02,vU.x)*smoothstep(0.,.02,1.-vU.x)*smoothstep(0.,.09,vU.y)*smoothstep(0.,.07,1.-vU.y);gl_FragColor=c*uA*side;}' }));
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); m.renderOrder = 8; m.visible = false; patch.add(m); return m;
   },
   /** Gives each sleeper a place of its kind: the likeliest here nearest to where you come in, so the middle is never empty. */

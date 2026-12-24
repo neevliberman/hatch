@@ -30,6 +30,17 @@ A stroke set from one photo should not be used twice side by side.
 
 Paths point at `/tmp/burin` and `/tmp/ref`; the cut-outs and photos are not in the repo.
 
+## Eggs, caterpillars, pupae, winter (in the preview since 24 December, 23:45 UTC)
+
+1. `anall.py` engraves every cut-out animal (`animals.py`, about 7 minutes). Lines run as hoops round the body and give way to the photo's own grain where that is clear.
+2. `mats.py` makes the materials: black cherry leaf (outline and colour from a photo; veins and teeth drawn), milkweed, wild carrot, six dry oak leaves, bark, rotten wood, soil.
+3. `pages.py out` and `pages.py out beds` lay the animals into their places. Which animal lies where comes from `draw/ink/compose.py`. `tie()` fastens swallowtail and white chrysalises: tail to the stem, wing-case side towards it, one silk loop.
+4. `scene.py out beds.json` draws the winter scene.
+5. `install.py` puts the pages into `young/` and adds the photographers of the setting to `credits.json` as `set`.
+
+Rules: settings are paler than any animal; where things touch there is a tight dark edge, never a soft shadow. `164-egg` (firefly eggs) is drawn from descriptions, because no open photo of them was found.
+The engraved animals, materials, photos and finished pages are in the project's shared folder, not here.
+
 ## Photos (iNaturalist)
 
 | Subject | Photographer | Licence | Observation |
@@ -47,3 +58,10 @@ Paths point at `/tmp/burin` and `/tmp/ref`; the cut-outs and photos are not in t
 | Bare oak | Connor Johanson | CC BY-NC | 194144264 |
 | Bare oaks | John Boldt | CC BY-NC | 36442724 |
 | Bare oaks | Eric Koberle | CC BY-NC | 105567532 |
+| Black cherry leaf | Erin | CC BY-NC | 173029427 |
+| Milkweed leaf | bunnywitch8 | CC BY-NC | 48498526 |
+| Bark, torn leaf | Jeff Skrentny | CC BY-NC | 9948478 |
+| Dry leaves | Rajan Rao | CC BY | 417267479 |
+| Dry leaves | daniellegreen | CC BY-NC | 70480739 |
+| Dry leaves | Matthew Thompson | CC BY-NC | 64270447 |
+| Wild carrot | memotto | CC BY-NC | 293020892 |

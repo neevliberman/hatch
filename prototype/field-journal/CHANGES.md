@@ -1,6 +1,12 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 23:45 UTC: eggs, young, pupae and winter engraved (PREVIEW ONLY until Neev has reacted)
+Neev on three trial pieces: "Yes, beautiful!". The same pen now draws all 210 young and winter pictures and the winter scene (`draw/burin/`, README there).
+- A swap of files: `young/`, `beds/`. `young.json` and `beds.json` have new boxes, so take pictures and json together.
+- `credits.json` entries have a new list `set`: photographers of the leaf, bark, wood or soil round the animal. "Accuracy" names them after "Setting:" (`$('c-proof').onclick`).
+- `beds.js`: the trunk's top fades out instead of ending in a straight edge.
+
 ## 24 December, 19:50 UTC: a plate and its caption, plain words, one way of drawing (PREVIEW ONLY until Neev has reacted)
 Neev: "All the text is very obviously ai, and the way it floats there seems pretty poor from a UI perspective", and "Some of these designs are outside the stylistic preference we decided on, for like winter insect images, cocoons".
 

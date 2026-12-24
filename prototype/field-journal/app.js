@@ -968,7 +968,7 @@ $('c-proof').onclick = async () => {
     const y = e.young, by = (p) => el('a', `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`, p.link), names = (p) => { const i = el('i', p.of.split(' ').length > 1 ? p.of : `${p.of} (not named more closely)`); return i; };
     y.photos.forEach((p) => (p.kin ? tell('Drawn from a related species:', names(p), ', because no open photo of this one was found. Photo: ', by(p), '.') : tell('Drawn from a photo:', by(p), '.')));
     if (y.own) tell('Animal:', 'the drawing of the adult.'); if (y.words) tell('Estimated:', 'drawn from written descriptions.'); if (y.adult) tell('Combined:', 'the empty case and the adult are two drawings.');
-    if (y.place) tell('Setting:', 'drawn for this page, not to scale.'); if (y.photos.some((p) => /SA$/.test(p.lic))) tell('License:', 'same as the photo.'); return;
+    if (y.place) tell('Setting:', ...(y.set ? ['drawn from photos by ', ...y.set.flatMap((p, k) => [k ? '; ' : '', by(p)]), '. '] : []), 'Not to scale.'); if (y.photos.some((p) => /SA$/.test(p.lic))) tell('License:', 'same as the photo.'); return;
   }
   if (!e.parts) {
     const a = e.credit && (e.link ? el('a', e.credit, e.link) : e.credit);
