@@ -80,6 +80,18 @@ const until = (page, what, fn, arg) =>
   page.waitForFunction(fn, arg, { timeout: 45000, polling: 100 }).catch((e) => {
     throw new Error(`never happened: ${what}${/Timeout/.test(e.message) ? '' : ` (${e.message})`}`);
   });
+/** The offline worker has a file whose address has `part` in it: for good, not only in the browser's own cache, which forgets in ten minutes. */
+async function kept(page, part) {
+  for (let k = 0; k < 150; k++) {
+    const there = await page.evaluate(async (w) => {
+      for (const name of await caches.keys()) if ((await (await caches.open(name)).keys()).some((r) => r.url.includes(w))) return true;
+      return false;
+    }, part);
+    if (there) return;
+    await page.waitForTimeout(200);
+  }
+  throw new Error(`never happened: ${part} is kept`);
+}
 const settled = (page, level) =>
   until(page, `the ${level} settles`, (l) => {
     if (!window.journal) return false; // a new page, still loading
@@ -441,7 +453,7 @@ const checks = {
     await settled(page, 'meadow');
     await page.goBack(); // to the forecast map, and from there by its own way home
     await page.locator('#home').click({ timeout: 60000 });
-    await settled(page, 'map');
+    await until(page, 'home again', () => window.journal && document.body.classList.contains('ready')); // the opening plays: its map does not stay
     await page.locator('#w-what').click();
     await page.locator('#atlas').click();
     await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
@@ -536,13 +548,10 @@ const checks = {
     await page.touchscreen.tap(q.x, q.y);
     await settled(page, 'meadow');
   }],
-  // a place seen once opens again with no signal at all
+  // a place seen once, on a first visit, opens again with no signal at all
   worker: ['chromium', PHONE, MADISON, async (page) => {
     await settled(page, 'meadow');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload(); // the first visit is over before the worker is in place
-    await settled(page, 'meadow');
-    await page.waitForTimeout(1500); // it writes to its cache after answering
+    for (const what of ['data/place/', 'data/cell/', 'drawn/half/']) await kept(page, what);
     await page.context().setOffline(true);
     await page.reload();
     await settled(page, 'meadow');
@@ -550,10 +559,9 @@ const checks = {
   // the home page opens without a signal after one visit; so does the forecast map
   first: ['chromium', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
-    const kept = (what) => until(page, `${what} is kept`, async (w) => !!(await caches.match(w)), what);
-    await kept('./');
+    await kept(page, 'data/map.bin');
     await page.goto(`${home}forecast.html?noauto`);
-    await kept('forecast.html');
+    await kept(page, 'forecast.html');
     await page.context().setOffline(true);
     await page.goto(home);
     await until(page, 'the map, with no signal', () => document.body.classList.contains('ready'));
@@ -597,9 +605,14 @@ const checks = {
     await until(page, 'what it was drawn from', () => /museum specimen/i.test(document.getElementById('proof-l').textContent) && document.querySelector('#proof-l a[href^="https://"]'));
     await page.screenshot({ path: `${out}/drawn.png` });
     await page.goBack();
-    await page.route('**/journal/drawn/*', (r) => r.abort());
+    await page.context().route(/\/journal\/drawn\//, (r) => r.abort());
     await page.goto(`${home}?at=41.88,-87.65&date=2026-08-10`);
     await settled(page, 'meadow'); // nothing arrives before it has a drawing
+    // the page does the drawing itself where a worker has no canvas (Safari before 16.4), or cannot start
+    await page.addInitScript(() => delete window.OffscreenCanvas);
+    await page.goto(`${home}?at=41.88,-87.65&date=2026-08-11`);
+    await settled(page, 'meadow');
+    if (!(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('/byhand-'))))) throw new Error('that was not tried');
     await page.locator('#w-what').click();
     await until(page, 'the list has pictures too', () => {
       const c = document.querySelector('#cast-l canvas');

@@ -30,8 +30,10 @@ function serviceWorker(): Plugin {
       // Not the nightly live forecast: the worker fetches it network-first, so a new night needn't replace the whole cache.
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
       // Two shells. The home page's is kept for everyone. The forecast map's (forecast.html, ~500 KB more) only once someone opens it.
-      // Neither has the radar replay's code or the 3D creature's: few open them, so they are cached when they are, like their data.
-      const code = files.filter((f) => /^assets\//.test(f) && !/^assets\/(radar|journal-exo|creature|shaders)/.test(f));
+      // Neither has the radar replay's code, the 3D creature's or the page's own drawing code: few need them, so they are
+      // cached when they are fetched, like their data.
+      const isLater = (f: string) => /^assets\/(radar|journal-exo|byhand|creature|shaders)/.test(f);
+      const code = files.filter((f) => /^assets\//.test(f) && !isLater(f));
       const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif|caveat)/.test(f);
       const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
       const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
@@ -41,12 +43,14 @@ function serviceWorker(): Plugin {
         const page = join(outDir, name);
         const html = readFileSync(page, 'utf8');
         if (!html.includes('<meta name="hatch-build" content=""')) throw new Error(`${name} has no hatch-build meta to stamp`);
-        writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`));
+        const early = /(<link rel="preload" href="[^"]*\/journal\/data\/[^"?]*)(?=")/g;
+        writeFileSync(page, html.replace('<meta name="hatch-build" content="', `$&${version}`).replace(early, `$1?v=${version}`));
       }
       const sw = src
         .replace('__VERSION__', version)
         .replace('__HOME__', JSON.stringify(home))
-        .replace('__FORECAST__', JSON.stringify(forecast));
+        .replace('__FORECAST__', JSON.stringify(forecast))
+        .replace('__LATER__', JSON.stringify(files.filter(isLater)));
       writeFileSync(join(outDir, 'sw.js'), sw);
     },
   };
@@ -71,9 +75,11 @@ const chunkOf = (id: string): string | undefined => {
   const plan = /\/src\/journal\/creature\/exo\/(jointed|beetle|crawler|jumper)\.js$/.exec(id); // bodies other than a butterfly's, each for a few species
   if (plan) return `journal-exo-${plan[1]}`;
   if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
-  // Drawings and sounds the page asks for only when they are needed (src/journal/art/later.ts, ui/ear.ts).
-  if (id.endsWith('/src/journal/art/hides.ts')) return 'journal-winter';
-  if (id.includes('/src/journal/art/stages')) return 'journal-life';
+  // The drawing code. Its worker (src/journal/art/studio.ts) has a copy of its own; the page fetches this one only where that cannot run.
+  if (id.endsWith('/src/journal/art/hides.ts')) return 'byhand-winter';
+  if (id.includes('/src/journal/art/stages')) return 'byhand-life';
+  if (/\/src\/journal\/art\/(easel|insects|bodies|wings|plants|trees)\.ts$/.test(id)) return 'byhand';
+  // Sounds, once asked for (ui/ear.ts).
   if (/\/src\/journal\/sound\/(chorus|voices|hear|mixer|forge)/.test(id)) return 'journal-sound';
   if (id.includes('/src/journal/')) return 'journal';
   if (id === '\0hatch-packed-replay') return 'replay-data'; // src/data/luna-replay.json, see scripts/pack-replay.mjs
@@ -128,6 +134,10 @@ export default defineConfig({
     minify: 'terser',
     terserOptions: TERSER,
     rollupOptions: { input: ['index.html', 'forecast.html'], output: { manualChunks: chunkOf } },
+  },
+  worker: {
+    format: 'es',
+    rollupOptions: { output: { entryFileNames: 'assets/journal-studio-[hash].js', chunkFileNames: 'assets/journal-studio-[name]-[hash].js' } },
   },
   define: { __BASEMAP__: true, __HATCH_SW__: 'true' },
 });

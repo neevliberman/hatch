@@ -42,6 +42,8 @@ export class Insect {
   side = 0;
   /** where it is drawn this frame, metres from the spot */
   readonly now = { x: 0, y: 0, z: 0 };
+  /** how far that is from where it will settle */
+  private readonly off = { x: 0, y: 0 };
   private readonly seed: number;
 
   /** `size`: the grid's; `most`: as wide as its column allows. */
@@ -59,6 +61,10 @@ export class Insect {
     this.frame = winter ? 0.19 : this.length;
   }
 
+  /** Where its portrait looks: where it settles, also while it is still flying in or waiting for its drawing. */
+  get aim(): { x: number; y: number; z: number } {
+    return { x: this.now.x - this.off.x, y: this.now.y - this.off.y, z: this.now.z };
+  }
   get noise(): number {
     return this.seed;
   }
@@ -72,6 +78,7 @@ export class Insect {
     const near = still ? 1 : follow(4, dt);
     this.at[0] += (this.slot[0] - this.at[0]) * near;
     this.at[1] += (this.slot[1] - this.at[1]) * near;
+    if (!ready) [this.now.x, this.now.y] = this.at;
     const arrive = ready ? dt * 1.1 : 0;
     this.life = still && ready && !this.leaving ? 1 : clamp(this.life + (this.leaving ? -dt * 1.6 : arrive), -1);
     this.flat += (Number(this.lying) - this.flat) * (still ? 1 : follow(this.lying ? 18 : 5, dt));
@@ -89,8 +96,10 @@ export class Insect {
     const away = this.leaving ? (1 - clamp(this.life)) ** 2 : (1 - come) ** 2;
     const [x, y] = this.at ?? this.slot;
     const side = this.side || (x > 0 ? 1 : -1);
-    now.x = x + (Math.sin(t * 0.53 + q) * 0.014 + Math.sin(t * 1.31 + q * 2) * 0.006) * air * calm * on + away * side * (this.side ? 0.8 : air * 0.9);
-    now.y = y + (Math.sin(t * 0.71 + q * 3) * 0.014 + Math.sin(t * 1.9 + q) * 0.006) * air * calm * on + (this.side ? 0 : away * air * 0.6);
+    this.off.x = away * side * (this.side ? 0.8 : air * 0.9);
+    this.off.y = this.side ? 0 : away * air * 0.6;
+    now.x = x + (Math.sin(t * 0.53 + q) * 0.014 + Math.sin(t * 1.31 + q * 2) * 0.006) * air * calm * on + this.off.x;
+    now.y = y + (Math.sin(t * 0.71 + q * 3) * 0.014 + Math.sin(t * 1.9 + q) * 0.006) * air * calm * on + this.off.y;
     now.z = 0.02 * (this.s % 9);
 
     const face = ((q % 1) - 0.5) * 1.1; // which way it points: each its own

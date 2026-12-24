@@ -7,7 +7,7 @@
 
 import { ant, bee, beetle, bug, wasp } from './bodies.ts';
 import { type Box, ell, mix, Pen, type Point, rgba, seg, smooth } from './pen.ts';
-import { PLANT_BOX, PLANT_NIB, PLANT_PIXELS, type WinterPlantKind } from './plants.ts';
+import { PLANT_BOX, PLANT_NIB, PLANT_PIXELS, type WinterPlantKind } from './flora.ts';
 import type { Species } from './species.ts';
 import { type HideKind, hideOf } from './winter.ts';
 

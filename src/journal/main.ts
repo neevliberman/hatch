@@ -14,6 +14,7 @@ import './journal.css';
 import { hasLife } from './art/life.ts';
 import { dark, mix } from './art/pen.ts';
 import { pictureOf } from './art/pictures.ts';
+import { fetched } from './art/studio.ts';
 import { Shelf } from './art/shelf.ts';
 import { CAST, type Species } from './art/species.ts';
 import { drawSun } from './art/sun.ts';
@@ -1240,7 +1241,7 @@ async function start(): Promise<void> {
     else if (aim && !pinch) focus = between(focus, aim, still ? 1 : follow(3, dt));
     else if (!pinch && !intro && rest === fit) focus = nearest([home], focus.x, focus.z).distance < 0.002 ? home : between(focus, home, still ? 1 : follow(3, dt));
     const b = scene.find(s.insect);
-    const at = pose(R, focus, spot, b ? { ...b.now, distance: portraitDistance(screen, b.frame) } : null, screen);
+    const at = pose(R, focus, spot, b ? { ...b.aim, distance: portraitDistance(screen, b.frame) } : null, screen);
     v = {
       camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, R, tilt: p.tilt, dive: p.dive, rise: p.rise, time, day: s.day,
       night, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
@@ -1333,11 +1334,13 @@ async function start(): Promise<void> {
   dots.dark = first.night;
   if (first.evening !== null) rest = R = Math.max(R_MIN_MAP, 5.4);
   if (first.night && !first.spot) void nightfall();
-  await Promise.race([wantDots(store.get().day), new Promise((r) => setTimeout(r, 1200))]);
+  // the opening starts on bare paper: its first photographs have until the pen is done
+  const photographs = wantDots(store.get().day);
+  if (!intro) await Promise.race([photographs, new Promise((r) => setTimeout(r, 1200))]);
   document.body.classList.add('ready');
   setTimeout(() => $('load').remove(), 900); // faded out by now
   // while the visitor looks at the map, get the meadow's shaders and plants ready, one between frames
-  const warm = () => void (scene.warm(store.get().day) && setTimeout(warm, 120));
+  const warm = () => void (scene.warm(store.get().day) && setTimeout(warm, 60));
   setTimeout(warm, intro ? 200 : 600);
 
   // for the browser tests and for stepping the page frame by frame
@@ -1346,8 +1349,19 @@ async function start(): Promise<void> {
 }
 
 // Offline, by src/sw.js, shared with the forecast map: it keeps each file this page asks for, so a place seen once opens without a signal.
-if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  // On a first visit it starts late. It is told what was fetched before, so that one visit is enough: once it is there, when what was
+  // on its way has come, and on leaving.
+  if (!navigator.serviceWorker.controller) {
+    const tell = () => {
+      const early = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /\/(journal|assets)\//.test(u));
+      navigator.serviceWorker.controller?.postMessage([...new Set([...early, ...fetched])]);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => (tell(), setTimeout(tell, 8000)), { once: true });
+    addEventListener('visibilitychange', () => document.hidden && tell());
+  }
+}
 
 start().catch((e: unknown) => {
   console.error(e);

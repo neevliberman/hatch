@@ -1,6 +1,5 @@
 // A small drawing of an insect, for the lists on the sheets.
 import { smallPicture } from '../art/pictures.ts';
-import { drawInsect } from '../art/insects.ts';
 import type { Species } from '../art/species.ts';
 import { make } from './dom.ts';
 
@@ -15,12 +14,14 @@ export function thumbnail(sp: Species, { ink = false, size = 112 }: ThumbnailLoo
   const c = make('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!;
-  void smallPicture(sp, ink, g).then((there) => there || !c.width || pen(sp, ink, size, g));
+  void smallPicture(sp, ink, g).then((there) => (there ? undefined : pen(sp, ink, size, g)));
   return c;
 }
 
 /** Without a picture, by our own pen. */
-function pen(sp: Species, ink: boolean, size: number, g: CanvasRenderingContext2D): void {
+async function pen(sp: Species, ink: boolean, size: number, g: CanvasRenderingContext2D): Promise<void> {
+  const { drawInsect } = await import('../art/insects.ts');
+  if (!g.canvas.width) return;
   const { body, wing } = drawInsect(sp, ink);
   const parts = wing ? [wing, body] : [body];
   const low = Math.min(...parts.map((p) => p.box.y));
