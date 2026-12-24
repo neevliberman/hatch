@@ -41,7 +41,7 @@ void main(){vec2 p=vP*uKm;float g=(length(p)-uBin.x)/uBin.y;if(g<0.||g>=uBin.z)d
     }
   },
   clock(n) { const d = n.d, k = clamp(n.k, 0, d.min.length - 1), next = (t) => t.replace(/ \d+/, (q) => ` ${+q + 1}`), i = Math.min(d.min.length - 2, k | 0), a = d.min[i], b = d.min[i + 1] + (d.min[i + 1] < a ? 1440 : 0), m = Math.round(lerp(a, b, k - i) / 5) * 5 % 1440, h = Math.floor(m / 60); return `${h < 12 ? next(n.date) : n.date}, ${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; },
-  show(n) { if (!n.d) return; arrive(); stop(); if (followed >= 0) unfollow(); Nights.open = n; n.k = n.d.start; n.drawn = -9; Nights.run = !calm; Rto = Math.max(R_MIN_MAP, 5.4); $('play').classList.toggle('on', Nights.run); dirty = true; },
+  show(n) { if (!n.d) return; arrive(); stop(); Years.set(THIS); if (followed >= 0) unfollow(); Nights.open = n; n.k = n.d.start; n.drawn = -9; Nights.run = !calm; Rto = Math.max(R_MIN_MAP, 5.4); $('play').classList.toggle('on', Nights.run); dirty = true; },
   shut() { if (Rare.shut()) return true; if (!Nights.open) return false; Nights.open = null; $('play').classList.remove('on'); dirty = true; return true; },
   /** The line, one evening long: how much the radar saw at each sweep. */
   line(g, w, h, base, H, inkC) {

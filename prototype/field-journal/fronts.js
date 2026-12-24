@@ -38,7 +38,7 @@ const Fronts = {
   /** The day it reaches each cell, smoothed onto a fine grid. */
   of(s) {
     if (this.held.has(s)) return this.held.get(s);
-    const T = data.days.length, C = data.cells.length, y = new Float32Array(T), got = [], climb = [], tops = new Float32Array(C); let wk = data.days.map((d) => { let a = 0; for (let k = -2; k < 3; k++) a += data.weeks[clamp((d / 7 | 0) + k, 0, 51)]; return Math.sqrt(a); }), much = (c, t) => share(s, c, data.days[t]) * wk[t];
+    const T = data.days.length, C = data.cells.length, y = new Float32Array(T), got = [], climb = [], tops = new Float32Array(C); let wk = data.days.map((d) => { let a = 0; for (let k = -2; k < 3; k++) a += (Years.own || data).weeks[clamp((d / 7 | 0) + k, 0, 51)]; return Math.sqrt(a); }), much = (c, t) => share(s, c, data.days[t]) * wk[t];
     for (let c = 0; c < C; c++) for (let t = 0; t < T; t++) tops[c] = Math.max(tops[c], much(c, t)); top = [...tops].sort((a, b) => a - b)[Math.floor(C * .9)];
     for (let c = 0; c < C; c++) {
       if (tops[c] < .08 * top) continue; for (let t = 0; t < T; t++) y[t] = much(c, t);
@@ -73,7 +73,8 @@ const Fronts = {
     if (o.lines.size > 60) o.lines.clear(); o.lines.set(key, soft); return soft;
   },
   /** The day it reaches a spot, or null where it is not expected. */
-  reach(s, x, z) { const o = this.of(s); if (!o.g) return null; const G = this.grid, a = Math.round((x - G.x) / G.step), b = Math.round((z - G.z) / G.step), v = o.g[b * G.w + a]; return a >= 0 && a < G.w && v === v ? v : null; },
+  reach(s, x, z) { return this.at(this.of(s), x, z); },
+  at(o, x, z) { if (!o.g) return null; const G = this.grid, a = Math.round((x - G.x) / G.step), b = Math.round((z - G.z) / G.step), v = o.g[b * G.w + a]; return a >= 0 && a < G.w && v === v ? v : null; },
   draw(dive1) {
     const c = this.cv ||= $('lines'), show = followed >= 0 && Rto > 1 && dive1 < .05 && !intro && !Nights.open && !Rare.open; this.boxes = []; c.style.opacity = show ? 1 : 0; if (!show) { this.key = ''; return; }
     const o = this.of(followed), dp = Math.min(devicePixelRatio, 2), W = innerWidth, H = innerHeight, dark1 = nightTo > .5; if (!o.moves) { if (this.key !== 'none') c.width = c.width; this.key = 'none'; return; }
@@ -85,14 +86,15 @@ const Fronts = {
       for (const l of runs) { const path = () => { g.beginPath(); l.forEach((p, k) => (k ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }; if (now) { g.strokeStyle = halo; g.lineWidth = 7; g.globalAlpha = .7; path(); g.globalAlpha = 1; } g.setLineDash(now ? [] : [9, 7]); g.strokeStyle = now ? gold : pale; g.lineWidth = now ? 3.6 : 1.7; path(); g.setLineDash([]); }
       // its date sits on the line where nothing else is written; it stays where it was while that still works
       const long = runs.flat().filter((p, k, a) => p[0] > 40 && p[0] < W - 40 && p[1] > 120 && p[1] < foot.y - 24 && !(k % Math.ceil(a.length / 60))), cost = (p) => towns.reduce((v, [x, y, w]) => v + (p[0] > x - 44 && p[0] < x + w + 40 && Math.abs(p[1] - y) < 26 ? 9 : 0), 0) + names.reduce((v, n) => v + (Math.hypot((n.x - p[0]) / 1.5, n.y - p[1]) < 42 ? 7 : 0), 0) + Math.abs(p[0] - W * (now ? .5 : .32)) / W; let best = null, bc = 1e9; const id = now ? 'now' : d, was = this.spot.get(id);
-      for (const p of long) { const v = cost(p) + (was ? Math.min(1.2, Math.hypot(p[0] - was[0], p[1] - was[1]) / 60) : 0); if (v < bc) { bc = v; best = p; } } if (best && bc < 7) { this.spot.set(id, best); names.push({ x: best[0], y: best[1], now, text: now ? (Math.abs(day - TODAY) < 1.5 ? (dark1 ? 'tonight' : 'today') : dateOf(day)) : dateOf(d), alpha: now || past || !on ? 1 : .8 }); }
+      for (const p of long) { const v = cost(p) + (was ? Math.min(1.2, Math.hypot(p[0] - was[0], p[1] - was[1]) / 60) : 0); if (v < bc) { bc = v; best = p; } } if (best && bc < 7) { this.spot.set(id, best); names.push({ x: best[0], y: best[1], now, text: now ? (nowish() ? (dark1 ? 'tonight' : 'today') : dateOf(day)) : dateOf(d), alpha: now || past || !on ? 1 : .8 }); }
     }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 21px Caveat, cursive'; for (const n of names) { g.globalAlpha = 1; g.strokeStyle = halo; g.lineWidth = 7; g.strokeText(n.text, n.x, n.y); g.globalAlpha = n.alpha; g.fillStyle = n.now ? (dark1 ? gold : '#9a6206') : pale; g.fillText(n.text, n.x, n.y); } g.globalAlpha = 1;
     this.had = this.boxes = names.map((n) => [n.x - 30, n.y]);
   },
+  run(s) { const o = this.of(s); arrive(); stop(); nightTo = who(s).n; day = Math.max(D0, o.lo - 5); dirty = true; play(Math.min(COLD - 2, o.hi + 6), (o.hi - o.lo + 11) / 7); },
   /** The note at the foot: [words, button, what it does]. */
   note(s) {
-    const o = this.of(s); if (o.lo === undefined || !o.moves && o.hi - o.lo > 7) return null; const at = kept.home && this.reach(s, X(kept.home[0]), Z(kept.home[1])), near1 = at ? ` Near you ${day < at - 1 ? '' : 'since '}about ${dateOf(at)}.` : '', plain = o.hi - o.lo <= 7, run = () => { arrive(); stop(); nightTo = who(s).n; day = Math.max(D0, o.lo - 5); dirty = true; play(Math.min(COLD - 2, o.hi + 6), (o.hi - o.lo + 11) / 7); };
+    const o = this.of(s); if (o.lo === undefined || !o.moves && o.hi - o.lo > 7) return null; const at = kept.home && this.reach(s, X(kept.home[0]), Z(kept.home[1])), near1 = at ? ` Near you ${day < at - 1 ? '' : 'since '}about ${dateOf(at)}.` : '', plain = o.hi - o.lo <= 7, run = () => this.run(s);
     if (day > o.lo - .5 && day < o.hi + .5) return [plain ? `Arriving everywhere this week.${near1}` : `It has reached the gold line.${near1}`, at && s !== GUEST ? 'Your place' : '', () => dive(X(kept.home[0]), Z(kept.home[1]))];
     if (day < o.lo || day >= COLD) return [`${day >= COLD ? 'Back' : 'First ones'} around ${dateOf(o.lo)}${o.from ? `, from the ${o.from}` : ''}.${at && !plain ? ` Near you about ${dateOf(at)}.` : ''}`, 'Watch it arrive', run];
     return null;
@@ -119,7 +121,7 @@ async function visit(i) {
 }
 /** Names that match, for insects that have no drawing. */
 function others(q) {
-  const box = $('all-l'); box.replaceChildren(); $('all-n').hidden = !!q; if (!All.rest) { $('all-n').textContent = ''; All.open().then(() => !$('mine').hidden && others($('w').value.trim().toLowerCase()), () => {}); return 0; }
+  const box = $('all-l'); box.replaceChildren(); $('all-n').hidden = !!q; if (!All.rest) { $('all-n').textContent = ''; All.open().then(() => !$('mine').hidden && openWhat(), () => {}); return 0; }
   $('all-n').textContent = `${All.rest.length.toLocaleString('en-US')} more insects have a map but no drawing yet. Type a name.`; if (q.length < 2) return 0;
   const risk = new Set((Rare.list || []).map((o) => o.latin)), hit = All.rest.filter((r) => !risk.has(r[2]) && `${r[1]} ${r[2]} ${r[3]}`.toLowerCase().includes(q)).sort((a, b) => b[1].toLowerCase().startsWith(q) - a[1].toLowerCase().startsWith(q) || b[6] - a[6]);
   for (const r of hit.slice(0, 40)) { const b = document.createElement('button'), k = document.createElement('small'); b.className = 'big'; k.textContent = `${r[3][0].toUpperCase() + r[3].slice(1)}, map only`; b.append(r[1], k); b.onclick = () => visit(r[0]); box.append(b); } if (hit.length > 40) { const p = document.createElement('p'); p.textContent = `And ${hit.length - 40} more. Type more of the name.`; box.append(p); } return hit.length;

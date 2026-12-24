@@ -1,6 +1,24 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 24 December, 10:30 UTC: a search plan, and past years (PREVIEW ONLY until Neev has seen them)
+**A search plan** for one at-risk insect, the Silphium Borer Moth. On its map: "What to look for", or pinch into a circle. It is the same drawing one step closer: a prairie dock with the ground cut open.
+- `plan.js` (new). `SEARCH[taxon]` is the insect's facts: how good each day is for looking (this is also the season line), what to say, the notes in the margin with their dates, "Before you go". `Plan` is the scene, on its own canvas (`#plan`, names in `#marks`). Another insect needs an entry in `SEARCH` and pictures.
+- The scene follows the line: signs from 15 May to 15 June, fading by late July; flowers in August; the moth on September nights; eggs in winter. The view rises to the flowers by itself until somebody drags it.
+- "I looked", then how many plants, then yes or nothing. Kept in the browser (`kept.looked`), with the day on the line. A circle searched in vain is hatched on the map, one with signs is ringed. "Your searches" lists them, to copy for a steward, because no public place we found takes a search that found nothing.
+- Rules: areas only, no pins, no preserve names. A sign is "probably", never "found". Nothing is opened, dug or picked.
+- The three-answer question about plants is the one note with more than two buttons.
+- Pictures: `plan/` (460 KB, git-ignored, copy in the shared folder), made by `draw/young/plan_cut.py` then `draw/young/plan.py`. Facts and sources: fresh-look-2026-12/search-plan/facts.md.
+- The at-risk list starts with insects that have a plan.
+
+**Past years**: the third blank on the label. Tap the date (dragging it still moves the season) and pick 2016 to 2026.
+- `years.js` (new). `Years.set` swaps the year's photos and ink and slides the expected map by the difference in warmth, so map, meadow and season line all follow. `YEAR`, `nowish()`; `dateOf` counts days in the year on show. "this year" comes back. Predictions, your own finds and "I saw one" belong to this year only.
+- The sheet puts every year on one line, early to late: an insect's arrival at your place, or, with none chosen, the spring's warmth. This replaces the warm-spring slider: ten real springs instead of an imagined one.
+- `build_years.py` makes `data/years.json` and `data/year-YYYY.json` (5 MB, git-ignored, copy in the shared folder; fetched when asked for). Sliding misses the network's own answer by 0.8% of an insect's peak in 2018 and 0.7% in 2024. **Production should run the network with each year's days ahead instead.**
+- The lines use this year's weekly photo counts for every year, so that only the weather differs. Insects without a drawing have photos for this year only, and the note says so.
+
+**The rest of the old page**: "beetle", "moth" or "wasp" typed under "Which insect?" now lists that kind, drawn ones first (`All.rows` has the kind). That is the use the tree of life had, so the tree is dropped. Dropped too: the star list (insects you have seen already come first in the list) and "Flies with" (tap your town on that day and they are all there).
+
 ## 24 December, 04:30 UTC: Exo v3.9.1, eight more in 3D (PREVIEW ONLY until Neev has seen them)
 New bodies: Carolina and Green-striped Grasshoppers, Black-legged Meadow Katydid, Common True Katydid, Black Carpenter Ant, Winter Ant, and the caterpillars of the Black Swallowtail and the Isabella Tiger Moth (`'6young2'`, `'16young2'`).
 - `join.js`: new `SIZE` and `LOW` rows; `fetchBody()` lets only its latest call finish (moving the season quickly could put the moth up in place of its caterpillar); `proof` reads all evidence sheets from one file, `exo/species/evidence.json`, because the preview takes 512 files at most.

@@ -48,7 +48,7 @@ def soilfill(h,w,to=(138,106,80),keep=.7):
     src=[tone(photo(*s,620,620),to,keep) for s in SO]; o=cv2.resize(src[0],(w,h)); s=R(3); k=300; yy,xx=np.mgrid[0:k,0:k]
     for y in range(-80,h,150):
         for x in range(-80,w,150):
-            q=src[s.randint(3)]; a,b=s.randint(0,620-k,2); t=np.rot90(q[a:a+k,b:b+k],s.randint(4)); n=cv2.resize(s.rand(7,7).astype(np.float32),(k,k),interpolation=cv2.INTER_CUBIC); m=np.clip((1-np.hypot(yy-k/2,xx-k/2)/(k/2)+(n-.5)*.7)*5,0,1)[...,None]; X,Y=x+s.randint(40),y+s.randint(40); x0,y0,x1,y1=max(X,0),max(Y,0),min(X+k,w),min(Y+k,h)
+            q=src[s.randint(len(src))]; a,b=s.randint(0,620-k,2); t=np.rot90(q[a:a+k,b:b+k],s.randint(4)); n=cv2.resize(s.rand(7,7).astype(np.float32),(k,k),interpolation=cv2.INTER_CUBIC); m=np.clip((1-np.hypot(yy-k/2,xx-k/2)/(k/2)+(n-.5)*.7)*5,0,1)[...,None]; X,Y=x+s.randint(40),y+s.randint(40); x0,y0,x1,y1=max(X,0),max(Y,0),min(X+k,w),min(Y+k,h)
             if x1>x0 and y1>y0: v=(slice(y0-Y,y1-Y),slice(x0-X,x1-X)); d=o[y0:y1,x0:x1]; d[:]=d*(1-m[v])+t[v]*m[v]
     return o
 def limb(pts,w0,w1,col=(116,100,86),seed=0,back=0):

@@ -14,3 +14,10 @@ drawn/
 data/all.json
 data/maps.json
 data/spots-*.json
+
+# Past years, made by build_years.py (5 MB). A copy is in the shared folder.
+data/years.json
+data/year-*.json
+
+# The search plan's pictures, made by draw/young/plan.py. A copy is in the shared folder.
+/plan/
