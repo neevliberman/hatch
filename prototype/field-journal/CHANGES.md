@@ -1,7 +1,7 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
-## 24 December, 05:00 UTC: one map (PREVIEW ONLY until Neev has seen it)
+## 24 December, 04:00 UTC, second: one map (PREVIEW ONLY until Neev has seen it)
 Neev chose this redesign: the forecast is drawn on the main map, so the separate forecast page can retire.
 - `fronts.js` (new). `Fronts`: the dated lines on one insect's map, gold for the day on the season line, dashed for other dates. How a line is decided, and how it was checked (typically 5 days off), is above the class. An insect whose dates make no front gets no lines, only the old note. 75 of the 148 drawn insects have lines. Two come from the north, as autumn insects do.
 - `All`: every insect the Atlas knows, from the same list and search. One without a drawing is the `GUEST`: it has the map, the lines, this year's photos and "How sure?", but no meadow, and going down shows the usual meadow. `who(s)` replaces `CAST[s]` wherever the followed insect may be one.
