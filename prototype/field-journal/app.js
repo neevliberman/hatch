@@ -203,12 +203,21 @@ function paint() {                                                        // the
 // ------------------------------------------------------------------------------------------------ drawings as textures
 const tex = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.premultiplyAlpha = true; t.anisotropy = 4; return t; };
 const art = new Map();
+/** The preview's host takes 512 files at most, so draw/bundle.py joins pictures end to end for it: `of` says in which file each one is,
+ *  where it starts and how long it is. Empty everywhere else. */
+const Packs = {
+  of: {}, held: new Map(),
+  async image(src) {
+    const [f, at, n] = this.of[src]; if (!this.held.has(f)) { const p = fetch(`packs/${f}`).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }); this.held.set(f, p); p.catch(() => this.held.delete(f)); if (this.held.size > 12) this.held.delete(this.held.keys().next().value); }
+    return createImageBitmap(new Blob([(await this.held.get(f)).slice(at, at + n)], { type: 'image/webp' }));
+  },
+};
 /** Drawings engraved from museum specimens (made by draw/, see its README). Each is one picture: ink above, pencil below as grey on
  *  black; the body on the left, its right wing beside it. Fetched when an insect first needs it; without a signal the pen kit draws it. */
 const Drawn = {
   of: {}, busy: new Map(), lost: new Set(),
-  async open() { try { const j = await (await fetch('drawn/draw.json')).json(); this.small = await this.image('drawn/small.webp'); this.rows = j.rows; this.of = j.of; } catch { this.of = {}; } },
-  image: (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = src; }),
+  async open() { try { const j = await (await fetch('drawn/draw.json')).json(); Packs.of = j.packs || {}; this.small = await this.image('drawn/small.webp'); this.rows = j.rows; this.of = j.of; } catch { this.of = {}; } },
+  image: (src) => Packs.of[src] ? Packs.image(src) : new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = src; }),
   has(s) { return !!this.of[CAST[s].i] && !this.lost.has(s); },
   fetch(s) {
     if (!this.busy.has(s)) this.busy.set(s, this.image(`drawn/${CAST[s].i}.webp`).then((im) => { if (!art.has(s)) art.set(s, this.split(im, this.of[CAST[s].i])); }, () => { this.lost.add(s); }).finally(() => this.busy.delete(s)));
@@ -319,7 +328,7 @@ function live(dt) {
   if (!b) { live.b = -1; live.key = ''; shown.forEach((o) => { o.going = true; }); }
   for (let k = shown.length - 1; k >= 0; k--) {
     const o = shown[k]; o.a = clamp(o.a + (o.going ? -dt * 3.2 : dt * 3.2)); if (o.going && !o.a) { o.t.used--; pull(o.m); shown.splice(k, 1); continue; }
-    const u = o.m.material.uniforms, q = o.b === b || !b ? o.b : b; o.m.position.copy(q.p); o.m.scale.setScalar((q.reach || q.len) / .5 * lerp(.94, 1, ease(0, 1, o.a))); u.uA.value = ease(0, 1, o.a) * U.uRise.value; u.uInk.value = yours(q.s) || meadow.seen[q.s].length ? 1 : 0;
+    const u = o.m.material.uniforms, q = o.b === b || !b ? o.b : b; o.m.position.copy(q.p); o.m.scale.setScalar((q.reach || q.len) / .5 * lerp(.8, .86, ease(0, 1, o.a))); u.uA.value = ease(0, 1, o.a) * U.uRise.value; u.uInk.value = yours(q.s) || meadow.seen[q.s].length ? 1 : 0;
   }
   const top = shown.reduce((m, o) => Math.max(m, o.going ? 0 : o.a), 0), under = shown.some((o) => !o.going) ? 1 - top : 1; if (b) b.mats.forEach((m) => { m.uniforms.uA.value *= e && e.stage === 'away' ? .5 : under; }); document.body.classList.toggle('young', !!key);
 }

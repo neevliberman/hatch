@@ -7,6 +7,7 @@ Finishes the request below. 213 pictures: 78 stages of 16 insects, and the winte
 - `Young` (app.js) fetches them. `Hide.fill` and `live()` wait for the picture; the stage on show stays until the next one is here. With no picture or no signal the old pen drawing stands in. At most 20 are held on the graphics chip.
 - "Is it accurate?" now works for every stage and winter bed: the photographer and licence; "Drawn from a relative" and its Latin name when no open photo of that very insect was found (61 pictures); what is estimated; that the setting is arranged and not to scale.
 - "Expected out again" uses the insect's own year (`LIFE`) where there is one. It said 9 March for the mantis, because people photograph egg cases.
+- `Packs` and `draw/bundle.py` are for the preview only, whose host takes 512 files; do not port them.
 - Exo v3.5 is in the preview: 74 insects in 3D, new landings and takeoffs, 11 more moths (rows in `SIZE` and `LOW`).
 
 ## 23 December, late: every insect redrawn from a real one (PREVIEW ONLY until Neev has seen it)
