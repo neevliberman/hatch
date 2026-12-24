@@ -37,6 +37,8 @@ export class Scene {
   /** everyone out here today (or asleep here, in winter), and how many screenfuls that takes */
   here: number[] = [];
   leaves = 1;
+  /** does this one stay a drawing in its portrait? Then it needs a fine one. */
+  flat: (b: Insect) => boolean = () => true;
   /** the year of the insect in the portrait */
   readonly life: LifeStory;
   /** did the visitor see it here themselves? */
@@ -274,8 +276,8 @@ export class Scene {
     this.outdoors.drawAir(v);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
-      const art = this.shelf.get(b.s, b.look);
       const mine = b.s === held;
+      const art = this.shelf.get(b.s, b.look, mine && this.flat(b));
       const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (mine ? this.life.itself : 1 - this.apart);
       if (!art || alpha <= 0) continue;
       const quads = b.quads(art, v.time, mine, this.still, open.spot); // this moves it, too

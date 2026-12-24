@@ -1,4 +1,5 @@
 // A small drawing of an insect, for the lists on the sheets.
+import { smallPicture } from '../art/pictures.ts';
 import { drawInsect } from '../art/insects.ts';
 import type { Species } from '../art/species.ts';
 import { make } from './dom.ts';
@@ -13,8 +14,14 @@ export interface ThumbnailLook {
 export function thumbnail(sp: Species, { ink = false, size = 112 }: ThumbnailLook = {}): HTMLCanvasElement {
   const c = make('canvas');
   c.width = c.height = size;
-  const { body, wing } = drawInsect(sp, ink);
   const g = c.getContext('2d')!;
+  void smallPicture(sp, ink, g).then((there) => there || !c.width || pen(sp, ink, size, g));
+  return c;
+}
+
+/** Without a picture, by our own pen. */
+function pen(sp: Species, ink: boolean, size: number, g: CanvasRenderingContext2D): void {
+  const { body, wing } = drawInsect(sp, ink);
   const parts = wing ? [wing, body] : [body];
   const low = Math.min(...parts.map((p) => p.box.y));
   const high = Math.max(...parts.map((p) => p.box.y + p.box.h));
@@ -28,5 +35,4 @@ export function thumbnail(sp: Species, { ink = false, size = 112 }: ThumbnailLoo
   if (wing) for (const side of [1, -1] as const) put(wing, side);
   put(body, 1);
   for (const p of parts) p.canvas.width = p.canvas.height = 0; // free its memory now
-  return c;
 }

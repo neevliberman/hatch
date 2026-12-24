@@ -500,6 +500,23 @@ const checks = {
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
   }],
+  // every drawing says what it was drawn from, and a picture that cannot be fetched is drawn by our own pen
+  drawn: ['chromium', PHONE, `${MADISON}&insect=japanese-beetle`, async (page) => {
+    await settled(page, 'portrait');
+    await page.locator('#c-more').click();
+    await page.locator('#c-proof').click();
+    await until(page, 'what it was drawn from', () => /museum specimen/i.test(document.getElementById('proof-l').textContent) && document.querySelector('#proof-l a[href^="https://"]'));
+    await page.screenshot({ path: `${out}/drawn.png` });
+    await page.goBack();
+    await page.route('**/journal/drawn/*', (r) => r.abort());
+    await page.goto(`${home}?at=41.88,-87.65&date=2026-08-10`);
+    await settled(page, 'meadow'); // nothing arrives before it has a drawing
+    await page.locator('#w-what').click();
+    await until(page, 'the list has pictures too', () => {
+      const c = document.querySelector('#cast-l canvas');
+      return c?.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean);
+    });
+  }],
   // the season takes the living insect with it: the butterfly folds flat, and its caterpillar comes to life. A beetle's body is a file of its own.
   grown: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-08-10&insect=monarch', async (page) => {
     await settled(page, 'portrait');
@@ -813,7 +830,7 @@ for (const engine of engines) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !(['offline', 'patience', 'worker', 'first'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !(['offline', 'patience', 'worker', 'first', 'drawn'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
     let memory = '';
     const watch = existsSync('/proc/self/status') ? setInterval(() => (memory = biggest()), 1000) : 0;

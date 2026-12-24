@@ -86,6 +86,7 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   $('c-life').hidden = !hasLife(sp.name) || kept.lived || more || mine !== undefined;
   $('c-rest').hidden = !more;
   $('c-taxon').hidden = !more;
+  $('c-proof').hidden = !more;
   say($('c-more'), more ? 'Less' : 'More');
   $('c-more').setAttribute('aria-expanded', String(more));
   say($('c-mine'), mine ? 'Undo' : 'I saw one');

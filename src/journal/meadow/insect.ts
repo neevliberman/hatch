@@ -13,7 +13,7 @@ export interface Quad {
 }
 
 const BIGGEST = 130; // mm, the giant swallowtail
-const BED = 0.31; // metres across: a winter picture, with its twig or its patch of soil
+const BED = 0.28; // metres across: a winter picture, with its twig or its patch of soil
 
 export class Insect {
   readonly s: number;
@@ -53,8 +53,10 @@ export class Insect {
     this.winter = winter;
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
-    this.length = winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : length;
-    this.frame = winter ? 0.21 : this.length;
+    const long = sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'cicada';
+    // an engraved body carries detail worth the room
+    this.length = winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : Math.min(length * (long ? 1.1 : 1.32), most * 1.19);
+    this.frame = winter ? 0.19 : this.length;
   }
 
   get noise(): number {
@@ -97,7 +99,7 @@ export class Insect {
     let roll = 0;
     let open = 0; // the wings' angle
     if (this.winter) roll = on * 0.012 * Math.sin(t * 0.6 + q);
-    else if (sp.k === 'fly') {
+    else if (sp.k === 'fly' && art.wing) {
       const cycle = (t * (sp.mm > 60 ? 3.1 : 5.2) + q) * 2.2;
       const glide = ease(0.25, 0.75, 0.5 + 0.5 * Math.sin(t * 0.37 + q * 5));
       const beat = on * (held ? 0.35 : lerp(1, 0.22, glide));
@@ -111,7 +113,7 @@ export class Insect {
       tip = -0.25;
       roll = held ? 0 : face * (this.flying ? 1 : 0.5) + Math.sin(t * 0.7 + q) * 0.08 * air;
     } else if (!held) {
-      roll = sp.k === 'hopper' || sp.k === 'mantis' ? face * 0.2 : face * 0.7 + Math.sin(t * 0.4 + q) * 0.02;
+      roll = sp.k === 'mantis' ? face * 0.2 : face * 0.7 + Math.sin(t * 0.4 + q) * 0.02;
     }
 
     const pose = 1 - this.flat;

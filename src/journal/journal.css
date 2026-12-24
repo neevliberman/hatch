@@ -512,11 +512,21 @@ body:is(.low, .evening) #dock {
   font: 400 var(--m) / 1.02 var(--print);
   text-wrap: balance;
 }
+/* three of them share a phone's width, and have to stay clear of the last row's names */
+@media (max-width: 560px) {
+  .picks:has(> :nth-child(3)) {
+    gap: 2px;
+  }
+  .picks:has(> :nth-child(3)) button {
+    max-width: 34%;
+    padding-inline: 3px;
+    font-size: var(--s);
+  }
+}
 .picks small {
   display: block;
   font: 600 var(--m) / 1.1 var(--hand);
   color: var(--soft);
-  white-space: nowrap;
 }
 /* The date rides on its line, above the handle: when it is and what you hold are one thing. (ui/ribbon.ts puts it there.) */
 #when {

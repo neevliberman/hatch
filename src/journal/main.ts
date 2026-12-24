@@ -13,6 +13,7 @@
 import './journal.css';
 import { hasLife } from './art/life.ts';
 import { dark, mix } from './art/pen.ts';
+import { pictureOf } from './art/pictures.ts';
 import { Shelf } from './art/shelf.ts';
 import { CAST } from './art/species.ts';
 import { drawSun } from './art/sun.ts';
@@ -31,6 +32,7 @@ import { type Night, Nights } from './map/nights.ts';
 import { PenLines } from './map/pen.ts';
 import { Sky } from './map/sky.ts';
 import { bestHere } from './meadow/best.ts';
+import { YOUNG } from './meadow/life.ts';
 import { Outdoors } from './meadow/outdoors.ts';
 import { Painter } from './meadow/painter.ts';
 import { Parade } from './meadow/parade.ts';
@@ -51,6 +53,7 @@ import { $, say } from './ui/dom.ts';
 import { Ear } from './ui/ear.ts';
 import { InsectLabels, TownLabels } from './ui/labels.ts';
 import { setLabel } from './ui/label.ts';
+import { openDrawn, openProof } from './ui/proof.ts';
 import { byWeek, cssColour, Ribbon, type Season } from './ui/ribbon.ts';
 import { Glows, Rings } from './ui/rings.ts';
 import { closeSheet, openMissing, wireSheets } from './ui/sheets.ts';
@@ -115,8 +118,7 @@ async function start(): Promise<void> {
   const rings = new Rings(journal.found, CAST, reveal);
   const glows = new Glows((n) => watchEvening(n));
   const creature = new Creature({
-    // the picture of a young one is twice as large as the frame it is seen in (meadow/life.ts)
-    place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * 2) * S) / unitsPerPixel(screen, R) }),
+    place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * YOUNG) * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
     here: (b) => scene.insects.includes(b),
     close(wheel) {
@@ -135,6 +137,7 @@ async function start(): Promise<void> {
     letGo: () => lent && hands.pinchEnd(),
     dived,
   });
+  scene.flat = (b) => b.winter || !creature.has(b.s, 'itself');
   dropCreature = () => creature.drop();
 
   let screen: Screen = { w: innerWidth, h: innerHeight };
@@ -855,6 +858,15 @@ async function start(): Promise<void> {
   $('c-more').onclick = () => {
     more = !more;
     changed = true;
+  };
+  $('c-proof').onclick = () => {
+    const b = scene.find(store.get().insect);
+    if (!b) return;
+    const look = scene.life.look ?? b.look;
+    const body = creature.sheetOf(b.s, look);
+    const picture = pictureOf(b.sp.i, look);
+    if (body) void openProof(body.name, body.folder);
+    else if (picture) void openDrawn(b.sp.name, picture, look !== 'itself');
   };
   $('b-page').onclick = $('firsts').onclick = () => openMissing(journal, CAST, scene, choose);
   $('every').onclick = () => choose(null);

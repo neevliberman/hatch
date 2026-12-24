@@ -12,6 +12,30 @@ export interface Evidence {
   notes?: string[];
 }
 
+/** What a drawing without a body in three dimensions rests on: public/journal/drawn/credits.json, by the picture's name. */
+export interface DrawnFrom {
+  /** a museum specimen, a photo of a living one, or its field marks alone; the young have `photos` in its place */
+  from_?: 'museum' | 'photo' | 'marks';
+  credit?: string;
+  link?: string;
+  sex?: string;
+  /** whose veins its wings follow */
+  wings?: string;
+  /** colors that fade in a drawer were set by eye */
+  colour?: 1;
+  /** the limbs drawn by eye, when not all of them: "front legs and feelers" */
+  posed?: string;
+  photos?: { who: string; lic: string; link: string; of: string; kin?: 1 }[];
+  /** the eggs come from written descriptions */
+  words?: 1;
+  /** the empty case and the new adult are two drawings */
+  adult?: 1;
+  /** set in a drawn place */
+  place?: 1;
+}
+/** "(c) Ann Lee, some rights reserved (CC BY)" is "Ann Lee, CC BY". */
+export const byline = (p: { who: string; lic: string }) => `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`;
+
 /** Its makers write British English; the page does not. */
 const american = (text: string) =>
   text

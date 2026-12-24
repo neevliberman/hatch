@@ -101,6 +101,12 @@ export class Creature {
   }
   has = (s: number, look: Look = 'itself') => !this.never && BODIES.has(key(s, look));
 
+  /** Whose evidence sheet belongs to it, whether or not this browser can draw its body. */
+  sheetOf(s: number, look: Look): { name: string; folder: string } | null {
+    const body = BODIES.get(key(s, look));
+    return body ? { name: look === 'itself' ? CAST[s]!.name : body.name, folder: body.folder } : null;
+  }
+
   /** Fetch the engine and compile its shaders, before they are needed in the middle of an approach. */
   prepare(): void {
     if (this.never) return;
@@ -245,7 +251,8 @@ export class Creature {
       const root = this.host!.shadowRoot!;
       const credit = root.getElementById('credit')!;
       credit.textContent = `Drawn from ${body.credit}`;
-      credit.onclick = () => void openProof(look === 'itself' ? b.sp.name : body.name, body.folder);
+      const sheet = this.sheetOf(b.s, look)!;
+      credit.onclick = () => void openProof(sheet.name, sheet.folder);
       handOver(credit, root.querySelector('canvas')!);
       this.awake = null;
       this.go('in');

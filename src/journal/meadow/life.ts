@@ -10,6 +10,8 @@ import { S } from '../rules/zoom.ts';
 import type { Insect } from './insect.ts';
 import type { Painter } from './painter.ts';
 
+/** How large the picture of a stage is, for one length of the frame it is seen in: it has to stay clear of the title. */
+export const YOUNG = 1.72;
 /** The winter bed as it looks once the snow has gone. */
 const BARE: Readonly<Record<string, Look>> = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };
 
@@ -82,9 +84,9 @@ export class LifeStory {
     const b = this.held;
     if (!b || b.covered) return;
     for (const o of this.shown) {
-      const art = this.shelf.get(o.s, o.look);
+      const art = this.shelf.get(o.s, o.look, true);
       if (!art) continue;
-      const size = S * (b.frame / 0.5) * lerp(0.94, 1, ease(0, 1, o.alpha));
+      const size = S * b.frame * YOUNG * lerp(0.94, 1, ease(0, 1, o.alpha));
       const matrix = placeMatrix(spot.x + b.now.x * S, b.now.y * S, spot.z + b.now.z * S, 0, 0, 0, size);
       painter.draw([{ part: art.body, matrix }], b.ink > 0.5 ? 1 : 0, b.noise, ease(0, 1, o.alpha) * rise);
     }
