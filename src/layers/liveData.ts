@@ -83,12 +83,14 @@ export const inSeason = (live: Pick<Live, 'season'>, now: number) =>
 export const seasonOver = (live: Pick<Live, 'season'>, now: number) => now >= Date.UTC(live.season, 8, 30) + DAY;
 
 /** The nightly run looks late (older than stale_after_hours), or runs but its observed weather stopped advancing
- * (as_of more than 3 days back), during the season. A file rebuilt after the fact is never stale. */
+ * (as_of more than 4 days before the run), during the season. A file rebuilt after the fact is never stale.
+ * Weather is always about 3 days behind the run, and the next run is a day later, so its age is measured from the run:
+ * measured from now, every normal night would read as late by evening. */
 export const isStale = (live: Live, now: number) =>
   !live.backfill &&
   inSeason(live, now) &&
   ((Number.isFinite(live.generated) && now - live.generated > live.staleAfterHours * 3_600_000) ||
-    Math.floor((now - live.asOf) / DAY) > 3);
+    Math.floor(((Number.isFinite(live.generated) ? live.generated : now) - live.asOf) / DAY) > 4);
 
 /** Turn one species' part of the file into per-replay-cell arrays, lined up with `cells` (that species' replay
  * cells; luna's by default). Null when anything needed is missing or the wrong shape. */

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from live import build_live as L  # noqa: E402
@@ -116,3 +117,29 @@ def test_backtest_lag_matches_the_live_job(monkeypatch):
         return np.where(ok, 10.0, np.nan), np.where(ok, 20.0, np.nan)
     monkeypatch.setattr(sources, "prism_acis", acis)
     assert L.last_prism_day(today) == today - dt.timedelta(days=L.PRISM_LAG_DAYS)
+
+
+@pytest.mark.parametrize("trouble", ["down", "short", "nonsense"])
+def test_a_night_without_the_7_day_forecast_still_goes_out(monkeypatch, capsys, trouble):
+    """Open-Meteo down, too short or absurd: the night runs on observed weather then past years, exactly as if no forecast
+    had been asked for, and says so."""
+    cells = json.loads((L.HERE / "prism_offsets.json").read_text())["cells"]
+    years, n = np.array([2015, 2016]), len(cells)
+    base = np.random.default_rng(0).uniform(5, 15, (n, 2, 365))
+    monkeypatch.setattr(L, "temperature_cube", lambda *a: (None, years, base, base + 10))
+    monkeypatch.setattr(L, "observed", lambda c, start, as_of, off: (np.full((n, (as_of - start).days + 1), 8.0),
+                                                                    np.full((n, (as_of - start).days + 1), 20.0), 0))
+
+    def open_meteo(clat, clng, start, end):
+        if trouble == "down":
+            raise RuntimeError("failed after 5 tries")
+        lo = np.full((n, L.FORECAST_DAYS), 9.0 if trouble == "short" else 900.0)
+        if trouble == "short":
+            lo[3, 1:] = np.nan
+        return lo, lo + 10
+    monkeypatch.setattr(L.sources, "open_meteo", open_meteo)
+    as_of = dt.date(2027, 5, 14)
+    got, plain = L.weather(2027, as_of, True, cells), L.weather(2027, as_of, False, cells)
+    assert "::warning::no 7-day forecast tonight" in capsys.readouterr().out
+    assert got["forecast_days"] == 0 and got["f_end"] == as_of and got["use_forecast"]
+    np.testing.assert_array_equal(got["incs"], plain["incs"])
