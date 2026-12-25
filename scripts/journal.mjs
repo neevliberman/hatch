@@ -311,6 +311,27 @@ const checks = {
     await page.locator('#back').tap();
     await until(page, 'the whole map', () => window.journal.store.get().risk === null);
   }],
+  // the winter search has a drawing of its own: there from November to April over the turn of the year, and the search counts shrubs
+  january: ['chromium', PHONE, '?date=2027-01-20', async (page) => {
+    await settled(page, 'map');
+    await page.locator('#w-what').tap();
+    await page.locator('#w').fill('buck moth');
+    await page.locator('#risk-l button').tap();
+    await until(page, 'how rare, and where', () => /^Critically imperiled in Illinois/.test(document.getElementById('tip').textContent));
+    await page.locator('#tip .act', { hasText: 'Search guide' }).tap();
+    const names = (n) => until(page, `${n} names`, (n) => document.getElementById('guide').style.opacity === '1' && document.querySelectorAll('#guide-names .on').length === n, n);
+    await names(3);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${out}/january.png` });
+    await page.locator('#guide-names .on', { hasText: 'Not this' }).tap();
+    await until(page, 'the look-alike', () => /Tent caterpillar/.test(document.getElementById('tip').textContent));
+    for (const [day, n] of [[70, 3], [200, 0], [330, 3]]) {
+      await page.evaluate((day) => window.journal.store.set({ day }), day);
+      await names(n);
+    }
+    await page.locator('#tip .act', { hasText: 'I looked' }).tap();
+    await until(page, 'shrubs', () => /shrubs/.test(document.getElementById('tip').textContent));
+  }],
   // the family tree: a branch, an insect, and back the same way; Back is one branch
   tree: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');

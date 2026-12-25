@@ -507,6 +507,8 @@ async function start(): Promise<void> {
     store.set({ ...PLAIN, spot: null, risk: k });
     record();
     if (isInSeason(o, store.get().day)) return;
+    const g = guideTo(o.id);
+    if (g) return glide(g.best);
     const from = Array.from({ length: COLD - FIRST_DAY }, (_, d) => FIRST_DAY + d).find((d) => isInSeason(o, d));
     if (from) glide(from + 14);
   };
@@ -539,7 +541,7 @@ async function start(): Promise<void> {
           town: (lng, lat) => placeName(TOWNS, xOf(lng), zOf(lat)),
         });
       }
-      await guide.ready();
+      await guide.ready(o.id);
     } catch {
       return tell('The search guide did not load. Check your connection.');
     }

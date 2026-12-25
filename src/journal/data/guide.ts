@@ -1,12 +1,12 @@
-// How to search for an at-risk insect: when, what for, and what not to do. One insect has such a guide so far.
-// Facts: Michigan Natural Features Inventory and Wisconsin DNR; the drawings are from photos on iNaturalist.
+// How to search for an at-risk insect: when, what for, and what not to do. Its drawing is in search/.
+// Facts and pictures: each guide's `credit`.
 import { ease } from '../rules/maths.ts';
 
 /** Something to look for on the drawing. Places are in plant widths from the foot of the plant, y up. */
 export interface Mark {
   key: string;
   text: string;
-  /** the days it is there */
+  /** the days it is there; `to` before `from`: over the turn of the year, which starts on day 60 */
   from: number;
   to: number;
   /** the thing itself, and where its name is written */
@@ -21,25 +21,41 @@ export interface Mark {
   taxon?: number;
 }
 export interface Guide {
+  /** its drawing, in search/ */
+  scene: 'silphium' | 'buck';
   /** "May 15 to Jun 15" */
   peak: string;
   /** the day a search is best */
   best: number;
   bestMonth: string;
-  /** "How many plants did you check?" */
+  /** The four questions of "I looked", and what goes with a find to iNaturalist. */
+  asks: { many: string; sign: string; few: string; yes: string; post: string };
+  /** what is counted: "plants" */
+  things: string;
+  /** how many were checked */
   many: readonly (readonly [text: string, n: number])[];
   /** how well a search goes on a day, 0-1: signs in spring, fading as the plant grows over them, then the moth itself */
   good(day: number): number;
   say(day: number): string;
   marks: readonly Mark[];
+  /** the page to read before setting out */
   before: readonly (readonly [title: string, text: string])[];
   credit: string;
 }
 
 const SILPHIUM_BORER: Guide = {
+  scene: 'silphium',
   peak: 'May 15 to Jun 15',
   best: 153,
   bestMonth: 'June',
+  asks: {
+    many: 'How many plants did you check?',
+    sign: 'Any brown leaf with droppings at its base?',
+    few: 'A few plants are not enough to rule it out.',
+    yes: 'Probably this moth. Post photos of the whole plant and the base of the leaf.',
+    post: 'Wilted leaf and droppings at its base. Not opened.',
+  },
+  things: 'plants',
   many: [['A few', 10], ['About 50', 50], ['200 or more', 200]],
   good: (d) => Math.max(ease(128, 138, d) * (1 - 0.75 * ease(164, 172, d)) * (1 - ease(196, 208, d)), 0.42 * ease(243, 252, d) * (1 - ease(272, 284, d))),
   say(d) {
@@ -75,6 +91,47 @@ const SILPHIUM_BORER: Guide = {
     'From photos by Jeff Steele, Angus Mossman, ThePrairiePreacher, Dennis Kent and Ken Potter (CC BY-NC) and Mark Hiner (CC BY), iNaturalist. Small things are drawn larger. Facts: Michigan Natural Features Inventory and Wisconsin DNR.',
 };
 
+const BUCK_MOTH: Guide = {
+  scene: 'buck',
+  peak: 'Nov to Apr',
+  best: 391,
+  bestMonth: 'January',
+  asks: {
+    many: 'How many shrubs did you check?',
+    sign: 'Any ring of bare, bead-like eggs round a stem?',
+    few: 'A few shrubs are not enough to rule it out.',
+    yes: 'It looks like a buck moth ring. Post one close photo and one of the whole shrub, and set the place to obscured.',
+    post: 'Ring of bare eggs round a stem. Not touched.',
+  },
+  things: 'shrubs',
+  many: [['A few', 10], ['About 50', 50], ['200 or more', 200]],
+  good: (d) => Math.max(ease(306, 318, d), 1 - ease(98, 116, d)),
+  say(d) {
+    if (d < 108 || d >= 312) return 'Look for a ring of eggs on a low willow stem.';
+    if (d < 135) return 'The eggs are hatching. The best months are November to April.';
+    if (d < 200) return 'The caterpillars have stinging spines. Do not touch them.';
+    if (d < 270) return 'Nothing to see. The insect is in the ground.';
+    return 'The moth flies by day, mostly in October. Leaves still hide the eggs.';
+  },
+  marks: [
+    { key: 'ring', text: 'Buck moth eggs', from: 312, to: 112, at: [-0.48, -0.42], put: [-0.48, -0.85], bare: true, more: 'Bare, bead-like eggs, 100 or more, in a sleeve about ¾ inch long. Every egg shows. Do not touch them or cut the stem.', taxon: 1587240 },
+    { key: 'tent', text: 'Not this', from: 312, to: 112, at: [0.48, -0.42], put: [0.48, -0.85], bare: true, more: 'Tent caterpillar eggs, which are common. They lie under a dark, shiny coat, so no single egg shows.' },
+    { key: 'low', text: 'Look low', from: 312, to: 112, at: [-0.455, 0.47], put: [-0.76, 0.62], more: 'Most rings are 3 to 11 inches above the ground, on upright stems. That was measured in New York and may differ here.' },
+  ],
+  before: [
+    ['When', 'November to April. The last two weeks of January suit well: the leaves are down, and archery deer season in Illinois ends on January 17.'],
+    ['Where', 'Sandy prairie and savanna inside the circle, on low willows and scrubby oaks.'],
+    ['Rules', 'Do not cut stems or touch the eggs. Take photos instead. Stay on marked trails unless the site says otherwise.'],
+    ['Safety', 'Other hunting may still be open. Call the site first and wear blaze orange.'],
+    ['Look-alikes', 'Tent caterpillars also ring twigs with eggs, but under a dark, shiny coat.'],
+    ['Reporting', 'Post “ring of bare eggs, not touched” on iNaturalist as eggs, note the shrub, and set the place to obscured. Someone who knows the group can confirm it.'],
+    ['How rare', 'Critically imperiled in Illinois, but secure across its whole range. Most searches will find nothing, and that is worth writing down.'],
+    ['Its name', 'iNaturalist now calls it Hemileuca sandra. Older books and state lists have it as Hemileuca maia.'],
+  ],
+  credit:
+    'The shrub and both close-ups are drawn from descriptions and from photos by Jake McCumber (CC BY) and akilee (CC BY-NC), iNaturalist. Eggs are drawn larger. Facts: NatureServe, Massachusetts Wildlife, UMass Amherst and Pryor 1998.',
+};
+
 /** By the insect's iNaturalist number. */
-const GUIDES: Readonly<Record<number, Guide>> = { 205862: SILPHIUM_BORER };
+const GUIDES: Readonly<Record<number, Guide>> = { 205862: SILPHIUM_BORER, 1587240: BUCK_MOTH };
 export const guideTo = (taxon: number): Guide | null => GUIDES[taxon] ?? null;

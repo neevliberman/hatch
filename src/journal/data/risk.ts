@@ -14,7 +14,14 @@ export interface AtRisk {
   months: number[];
   /** the likeliest first; `year`: its last record there, 0 for none */
   areas: [lng: number, lat: number, year: number][];
+  /** how rare, where that is not the same everywhere */
+  rank?: string;
 }
+
+/** Rare here though not everywhere, so not in the file of insects at risk worldwide. The area is as coarse as the others. */
+const RARE_HERE: readonly AtRisk[] = [
+  { id: 1587240, name: 'Eastern Buck Moth', latin: 'Hemileuca sandra', months: [10], areas: [[-87.6, 41.0, 2026]], rank: 'Critically imperiled in Illinois' },
+];
 
 let list: readonly AtRisk[] = [];
 export const atRisk = () => list;
@@ -23,7 +30,7 @@ export async function askAtRisk(): Promise<boolean> {
   if (!list.length)
     try {
       list = (JSON.parse(new TextDecoder().decode(await fromSite('rare.json'))) as { species: AtRisk[] }).species;
-      list = [...list].sort((a, b) => Number(guideTo(b.id) !== null) - Number(guideTo(a.id) !== null)); // those with a search guide first
+      list = [...list, ...RARE_HERE].sort((a, b) => Number(guideTo(b.id) !== null) - Number(guideTo(a.id) !== null)); // those with a search guide first
     } catch {
       // asked for again the next time
     }
@@ -49,7 +56,7 @@ export function monthsOf({ id, months: m }: AtRisk): string {
 /** What the circles are: all of them, or number `k`. Never that it lives there. */
 export function sayAreas(o: AtRisk, towns: readonly Town[], k: number | null): string {
   const area = k === null ? undefined : o.areas[k];
-  if (!area) return `At risk. ${o.areas.length} area${o.areas.length > 1 ? 's' : ''} to search, ${monthsOf(o)}.`;
+  if (!area) return `${o.rank ?? 'At risk'}. ${o.areas.length} area${o.areas.length > 1 ? 's' : ''} to search, ${monthsOf(o)}.`;
   const [lng, lat, year] = area;
   const where = placeName(towns, xOf(lng), zOf(lat)).replace(/^near/, 'Near');
   return `${where}. ${year ? `Last record: ${year}.` : 'No record yet.'}`;

@@ -9,17 +9,16 @@ import type { Kept, Search } from '../kept.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { snowOn } from '../rules/outdoors.ts';
 import { formFor } from '../rules/yours.ts';
-import plan from '../search/plan.json';
+import { BUCK } from '../search/buck.ts';
+import type { Brush, Scene } from '../search/scene.ts';
+import { SILPHIUM } from '../search/silphium.ts';
 import { drawLand, drawNight, picture, sharp } from './backdrop.ts';
 import { $, make } from './dom.ts';
 import { fillProof } from './proof.ts';
 import { amount, searchesOf } from './searches.ts';
 import type { Act, Tip } from './tip.ts';
 
-/** Where the layers lie, in plant widths from the foot of the plant: left, top, width, height; and how large each small thing is. */
-const LAYER = plan.layer as unknown as Record<string, readonly [number, number, number, number]>;
-const SIZE = plan.size as unknown as Record<string, readonly [number, number]>;
-const FLOWERS = plan.flowers as unknown as readonly (readonly [number, number, number])[];
+const SCENES: Record<Guide['scene'], Scene> = { silphium: SILPHIUM, buck: BUCK };
 const WIDE = 6.7; // the drawing's width: a screen shows no more
 const [INK, PALE] = ['#29262c', '#f1efe6'];
 const [HALO, HALO_NIGHT] = ['#fbf6ea', '#28304f'];
@@ -53,6 +52,7 @@ export class SearchGuide {
   private readonly kept: Kept;
   private readonly canvas = $<HTMLCanvasElement>('guide');
   private readonly names = $('guide-names');
+  private scene: Scene = SILPHIUM;
   private images: Record<string, HTMLImageElement> | null = null;
   private tags: HTMLButtonElement[] = [];
   private at = { x: 0, y: 0.32 };
@@ -72,18 +72,22 @@ export class SearchGuide {
     this.host = host;
     this.listen();
   }
-  /** Fetch the drawing. */
-  ready(): Promise<void> {
-    return (this.coming ??= this.fetch().catch((e: unknown) => {
-      this.coming = null;
-      throw e;
-    }));
+  /** Fetch the drawing for an insect. */
+  ready(id: number): Promise<void> {
+    const scene = SCENES[guideTo(id)!.scene];
+    const coming = this.coming.get(scene) ?? this.fetch(scene);
+    this.coming.set(scene, coming);
+    coming.catch(() => this.coming.delete(scene));
+    return coming.then((images) => {
+      this.scene = scene;
+      this.images = images;
+    });
   }
-  private coming: Promise<void> | null = null;
-  private async fetch(): Promise<void> {
-    const names = [...Object.keys(LAYER), ...Object.keys(SIZE)];
-    const all = await Promise.all(names.map((n) => picture(`plan/${n}.webp`)));
-    this.images = Object.fromEntries(names.map((n, k) => [n, all[k]!]));
+  private readonly coming = new Map<Scene, Promise<Record<string, HTMLImageElement>>>();
+  private async fetch({ layer, size, from }: Scene): Promise<Record<string, HTMLImageElement>> {
+    const names = [...Object.keys(layer), ...Object.keys(size)];
+    const all = await Promise.all(names.map((n) => picture(`plan/${from[n] ?? ''}${n}.webp`)));
+    return Object.fromEntries(names.map((n, k) => [n, all[k]!]));
   }
   get covers(): boolean {
     return this.shown === 1 && this.of !== null;
@@ -125,15 +129,14 @@ export class SearchGuide {
 
   /** Where the eye rests on a day: on the signs, up at the flowers, or down on the moth. */
   private home(): { x: number; y: number } {
-    const { day } = this.view;
-    return { x: 0, y: 0.25 + 1.02 * ease(196, 210, day) * (1 - ease(238, 247, day)) + 0.14 * ease(238, 247, day) };
+    return { x: 0, y: this.scene.eye(this.view.day) };
   }
   /** Pixels to a plant's width, and where the drawing starts and ends. */
   private scale(): { u: number; top: number; low: number } {
     const { w, foot, top: icons } = this.view;
     const top = icons + 8;
     const low = foot - 2;
-    return { top, low, u: Math.max(Math.min((low - top) / 2.46, w / 1.92), w / WIDE) };
+    return { top, low, u: Math.max(Math.min((low - top) / this.scene.high, w / 1.92), w / WIDE) };
   }
   private stay(): void {
     const { u, top, low } = this.scale();
@@ -190,18 +193,18 @@ export class SearchGuide {
       what();
       this.changed();
     };
-    if (this.asking === 'many') return { text: 'How many plants did you check?', acts: guide.many.map(([text, n]) => ({ text, go: go(() => ([this.plants, this.asking] = [n, 'sign'])) })) };
+    if (this.asking === 'many') return { text: guide.asks.many, acts: guide.many.map(([text, n]) => ({ text, go: go(() => ([this.plants, this.asking] = [n, 'sign'])) })) };
     if (this.asking === 'sign')
-      return { text: 'Any brown leaf with droppings at its base?', acts: [{ text: 'No', main: true, go: go(() => this.write(false)) }, { text: 'Yes', main: true, go: go(() => this.write(true)) }] };
+      return { text: guide.asks.sign, acts: [{ text: 'No', main: true, go: go(() => this.write(false)) }, { text: 'Yes', main: true, go: go(() => this.write(true)) }] };
     const last = searchesOf(this.kept, insect.id, area).at(-1);
     if (this.asking === 'done' && last) {
       const undo: Act = { text: 'Undo', go: go(() => (this.undo(), (this.asking = null))) };
       if (last.found) {
-        const post = `${formFor(insect.id, last.on)}&description=${encodeURIComponent('Wilted leaf and droppings at its base. Not opened.')}`;
-        return { text: 'Probably this moth. Post photos of the whole plant and the base of the leaf.', acts: [{ text: 'Post on iNaturalist', href: post, main: true }, undo] };
+        const post = `${formFor(insect.id, last.on)}&description=${encodeURIComponent(guide.asks.post)}`;
+        return { text: guide.asks.yes, acts: [{ text: 'Post on iNaturalist', href: post, main: true }, undo] };
       }
       return {
-        text: `Saved. ${last.n < 50 ? 'A few plants are not enough to rule it out.' : 'That makes this area less likely.'}`,
+        text: `Saved. ${last.n < 50 ? guide.asks.few : 'That makes this area less likely.'}`,
         acts: [{ text: 'Your searches', go: () => this.read(true) }, undo],
       };
     }
@@ -233,7 +236,7 @@ export class SearchGuide {
     const { insect, guide } = this.of!;
     const { host } = this;
     const all = this.kept.searches.filter((l) => l.id === insect.id);
-    const line = (l: Search) => `${host.town(l.lng, l.lat)}: ${amount(l.n)} plants, ${l.found ? 'the signs' : 'nothing'}`;
+    const line = (l: Search) => `${host.town(l.lng, l.lat)}: ${amount(l.n)} ${guide.things}, ${l.found ? 'the signs' : 'nothing'}`;
     fillProof(mine ? 'Your searches' : 'Before you go', (part) => {
       if (!mine) for (const [title, text] of guide.before) part(title, text);
       if (all.length) {
@@ -294,7 +297,7 @@ export class SearchGuide {
 
     const lay = (n: string, alpha = 1, size = 1, at: readonly [number, number] = [0, 0], mirror = 1) => {
       if (alpha <= 0.01) return;
-      const [x, y, wide, high] = LAYER[n]!;
+      const [x, y, wide, high] = this.scene.layer[n]!;
       g.save();
       g.globalAlpha = Math.min(1, alpha);
       g.translate(...this.place(at));
@@ -304,7 +307,7 @@ export class SearchGuide {
     };
     const put = (n: string, at: readonly [number, number], alpha: number, size = 1, turn = 0) => {
       if (alpha <= 0.01) return;
-      const [wide, high] = SIZE[n]!;
+      const [wide, high] = this.scene.size[n]!;
       g.save();
       g.globalAlpha = Math.min(1, alpha);
       g.translate(...this.place(at));
@@ -313,63 +316,21 @@ export class SearchGuide {
       g.drawImage(images[n]!, (-wide * u) / 2, (-high * u) / 2, wide * u, high * u);
       g.restore();
     };
-    /** there from about day `a` to about day `b` */
-    const during = (a: number, b: number, c: number, d: number) => ease(a, b, day) * (1 - ease(c, d, day));
-
-    const dry = ease(262, 296, day);
-    const up = ease(98, 146, day);
-    const last = 1 - ease(98, 126, day); // last year's stalk
-    const tall = ease(168, 208, day);
-    const fallen = 1 - 0.5 * ease(300, 345, day);
-    const plant = (at: readonly [number, number], size: number, alpha: number, mirror: number) => {
-      if (day < 130) lay('stalk-dry', last * alpha, size * 0.96, at, mirror);
-      if (tall > 0) {
-        lay('stalk', alpha * (1 - dry), size * (0.35 + 0.65 * tall), at, mirror);
-        lay('stalk-dry', alpha * dry, size, at, mirror);
-      }
-      if (up <= 0) return;
-      const z = size * (0.18 + 0.82 * up);
-      lay('leaves', alpha * (1 - dry) * Math.min(1, up * 4), z, at, mirror);
-      lay('leaves-dry', alpha * dry * (1 - ease(318, 350, day)), z * fallen, at, mirror);
+    const brush: Brush = {
+      g,
+      u,
+      day,
+      images,
+      lay,
+      put,
+      place: (at) => this.place(at),
+      during: (a, b, c, d) => ease(a, b, day) * (1 - ease(c, d, day)),
+      weather: () => {
+        this.snow(g, snowOn(day));
+        drawNight(g, night, w, h);
+      },
     };
-    plant([-1.72, 0.1], 0.4, 0.42, -1);
-    plant([1.62, 0.12], 0.46, 0.42, 1);
-    plant([-2.75, 0.08], 0.52, 0.5, 1);
-    plant([2.7, 0.06], 0.58, 0.5, -1);
-    lay('ground');
-    plant([0, 0], 1, 1, 1);
-    const flowers = during(203, 211, 247, 259);
-    FLOWERS.forEach(([x, y, wide], k) => put('flower', [x, y + 0.02], flowers, wide * 4 * (0.4 + 0.6 * flowers), k * 1.9));
-    const sign = during(134, 142, 200, 214);
-    lay('deadstalk', sign);
-    put('dead', [-0.632, 0.327], sign);
-    const green = during(92, 122, 270, 300);
-    lay('grass', green);
-    lay('grass-dry', 1 - green);
-    lay('tunnel', during(138, 146, 300, 330));
-    put('crumbs', [-0.2, 0.045], during(139, 147, 212, 226));
-    put('young', [0.005, -0.33], during(139, 147, 180, 190), 0.95);
-    put('grub', [0.005, -0.33], during(180, 190, 222, 229), 0.82);
-    put('pupa', [0.34, -0.36], during(228, 235, 254, 260), 0.85);
-    put('moth', [-0.42, 0.66], during(243, 250, 278, 286), 1, -0.5);
-    this.snow(g, snowOn(day));
-    drawNight(g, night, w, h);
-    const glass = during(140, 147, 200, 214);
-    if (glass > 0.01) {
-      // a magnifying glass over the entry hole
-      g.globalAlpha = glass;
-      g.strokeStyle = INK;
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(...this.place([-0.1, 0.05]));
-      g.quadraticCurveTo(...this.place([0.16, -0.02]), ...this.place([0.41, -0.18]));
-      g.stroke();
-      g.beginPath();
-      g.arc(...this.place([-0.115, 0.055]), u * 0.035, 0, 7);
-      g.stroke();
-      put('lens', [0.6, -0.33], glass, 0.98);
-      g.globalAlpha = 1;
-    }
+    this.scene.paint(brush);
     this.of!.guide.marks.forEach((m, k) => this.label(g, m, this.tags[k]!, top, low));
     g.globalAlpha = 1;
   }
@@ -390,7 +351,8 @@ export class SearchGuide {
   /** A name is a button, with a pencilled line to its thing. */
   private label(g: CanvasRenderingContext2D, m: Mark, el: HTMLButtonElement, top: number, low: number): void {
     const { w, day, night } = this.view;
-    const there = ease(m.from - 1, m.from + 4, day) * (1 - ease(m.to - 4, m.to + 1, day)) > 0.5;
+    const [came, goes] = [ease(m.from - 1, m.from + 4, day), 1 - ease(m.to - 4, m.to + 1, day)];
+    const there = (m.to < m.from ? came + goes : came * goes) > 0.5;
     const [wide, high] = [el.offsetWidth, el.offsetHeight];
     let [px, y] = this.place(m.put);
     const out = (v: number) => v - high / 2 <= top - 6 || v + high / 2 >= low + 4;
