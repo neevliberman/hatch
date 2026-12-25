@@ -1,6 +1,13 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 25 December, 05:00 UTC: family tree, waiting list, "Flies with" (PREVIEW ONLY; Neev chose all three from pictures)
+- `kin.js` (`Kin`), from "Family tree" in the insect sheet and "Relatives" on a card. An oak in 27 pictures, `kin/<branch>.webp` (bare wood above, leaves below, so leaves turn and fall with the date) and `kin/kin.json` (places, names, which branch leads where). Tap or pinch to go in and out; the arrow goes back the way you came, also from an insect opened there (`Kin.again`).
+- The order of the 148 insects is in `draw/burin/kin.py` with its papers. More than two twigs from one place = studies disagree or nobody has looked. `kin_check.py` compares it with the Open Tree of Life. `kin_lay.py`, `kin_make.py` (engraves, slow), `kin_pack.py`.
+- `wait.js` (`Wait`), from "Wait for it" on a card and "Waiting list" in the insect sheet. Kept in `kept.wait` (Atlas numbers), in the browser only. `Wait.dates` = the day it reaches your place and the last day about there, from the same numbers as the season line. `onMap()` is the insect the map draws: the followed one, or the next one you wait for. `news()` names those that came since the last visit.
+- `with.js` (`With`), "Flies with" on a card. Five insects whose expected season in this meadow overlaps the open one the most, commoner ones first, no more than a few of a kind; night insects only with night insects; ground and dead-wood insects never on a flower. They sit on the plants of the date (`With.crown` finds the flower in a plant's picture). `closeR` and the 3D body's room shrink by `With.k`: join.js `measure` has `- With.k * foot.y * .47`.
+- `draw/bundle.py`: winter sleepers seven to a file, tree branches three.
+
 ## 25 December, 02:40 UTC: the engraved map (PREVIEW ONLY; Neev chose it from pictures)
 - `Atlas` in app.js. `view/map.webp` is the whole map; red = pen on land, green = pen on water, blue = tree crowns, and `GROUND_FS` colours them by date and by what was photographed. `?map=old` shows the washes, which also stay for a missing file.
 - From closer (R below about .45 of `Rfit`), `Atlas.near()` lays out sheets of a second drawing with twice as many lines, `view/map<column><row>.webp`: at most six in memory, faded in one by one. Borders thin out with it.

@@ -30,3 +30,6 @@ data/live/
 
 # The view behind the insects, made by draw/burin/land.py. A copy is in the shared folder.
 /view/
+
+# The family tree's branches, made by draw/burin/kin_make.py and kin_pack.py. A copy is in the shared folder.
+/kin/
