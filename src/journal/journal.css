@@ -1105,6 +1105,18 @@ body.evening #date {
 [hidden] + #p-rare {
   display: none;
 }
+/* a large monitor is looked at from further off */
+@media (min-width: 1600px) and (min-height: 900px) {
+  :root {
+    --xl: 33px;
+    --l: 24px;
+    --m: 22px;
+    --s: 18px;
+  }
+  .tag.beside {
+    max-width: 150px;
+  }
+}
 @media (max-height: 560px) {
   :root {
     --xl: 24px;

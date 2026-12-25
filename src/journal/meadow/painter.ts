@@ -10,7 +10,7 @@ void main(){vU=at;vec3 p=vec3(uBox.xy+at*uBox.zw,0.);p.y*=uRise;p.x+=uSway*sin(u
 // Ink spreads over the pencil in blots, with a darker wet edge. The drawings are premultiplied.
 const INSECT = `uniform sampler2D uPencil,uInkT;uniform float uInk,uSeed,uNight,uA,uGray;uniform vec4 uCut;in vec2 vU;${NOISE}
 void main(){vec2 q=uCut.xy+vU*uCut.zw;vec4 k=texture(uInkT,q),p=texture(uPencil,q);if(uGray>0.)p=vec4(.267,.255,.275,1.)*p.r;if(k.a+p.a<.004)discard;
- p*=min(1.35,1./max(p.a,.01)); // firm enough to read against the grass
+ p*=min(1.35+.75*uNight,1./max(p.a,.01)); // firm enough to read against the grass, and at night among the stars
  p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);
  k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
  float n=fbm(vU*5.+uSeed),m=smoothstep(n-.09,n+.09,uInk*1.25-.12);

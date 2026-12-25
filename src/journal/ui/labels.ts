@@ -42,7 +42,9 @@ export class TownLabels {
     const most = v.R > 22 ? 6 : v.R > 12 ? 14 : 40;
     const taken = [...before];
     const written: Taken[] = [];
-    this.towns.forEach((t, k) => {
+    const larger = v.w >= 1600 && v.h >= 900 ? 1.16 : 1; // the type on a large monitor (journal.css)
+    this.towns.forEach((town, k) => {
+      const t = { ...town, wide: town.wide * larger };
       const { x, y } = project(v.camera, t.x, 0, t.z, v.w, v.h);
       const on =
         k < most && x > 0 && x + t.wide < v.w && y > 24 && !(y < 64 && x + t.wide > v.w - 104) && y < foot - 14 &&

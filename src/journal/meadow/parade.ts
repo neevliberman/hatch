@@ -68,7 +68,7 @@ export class Parade {
     // Beside it on a wide screen.
     const few = tall && dock - Math.max(below, 0) <= ROOM;
     // beside the map: spread over the height there is
-    const last = foot - 104;
+    const last = foot - 62 - Math.max(42, ...this.list.map((p) => p.name?.tall ?? 0));
     const top = Math.max(76, Math.min(s.h * 0.29, last - s.h * 0.48));
     const places = few || (!tall && last - top < 250) ? 2 : 3;
     const cold = day >= COLD;
