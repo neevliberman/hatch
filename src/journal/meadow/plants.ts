@@ -173,6 +173,7 @@ export class Garden {
         n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.38 : 0.12, base: at.base, seat, next: null, up: 0, going: false,
       };
       if (old) [old.going, old.next] = [true, plant];
+      if (old && !old.up) for (const p of this.plants) if (p.next === old) p.next = plant; // it never stood here: the one before it waits on
       this.hosts.set(seat, plant);
       this.plants.push(plant);
       this.order();

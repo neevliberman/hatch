@@ -422,7 +422,7 @@ export class Scene {
     if (!inside) this.outdoors.drawAir(v, aside);
     if (held !== null) this.alone = held;
     const one = this.apart > 0 ? this.insects.find((b) => b.s === this.alone && !b.leaving) : undefined;
-    const leaf = one && rests(one) && this.flat(one) && !this.inBed ? this.apart * v.rise * (held === null ? 1 : this.life.itself) * (1 - company) * one.opacity : 0;
+    const leaf = one && rests(one) && this.flat(one) && !this.inBed ? this.apart * v.rise * this.life.itself * (1 - company) * one.opacity : 0;
     const onLeaf = leaf > 0 && this.perch.draw(v, one!, leaf);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
