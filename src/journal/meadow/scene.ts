@@ -353,7 +353,7 @@ export class Scene {
       const [dx, dy] = [x - p.x, y - p.y];
       const d = Math.hypot(dx, dy);
       const inPlace = !b.bed && Math.abs(dx) < (grid.wide / 2) * metre && dy > -0.2 * metre && dy < grid.name * metre;
-      if ((inPlace || d < (b.bed ? 54 : 40)) && d < nearest) {
+      if ((inPlace || d < (b.bed ? Math.max(54, b.bed.long * metre * 0.5 + 28) : 40)) && d < nearest) {
         nearest = d;
         best = b;
       }

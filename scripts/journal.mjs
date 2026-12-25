@@ -419,10 +419,10 @@ const checks = {
     await until(page, 'the scene has come to rest', () => window.journal.scene.beds.at && !window.journal.scene.beds.sink);
     const { bad, names } = await overlaps(page, true);
     if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
-    const tag = await page.locator('.tag.on', { hasText: 'Mourning Cloak' }).boundingBox();
+    const tag = await page.locator('.tag.on', { hasText: 'Chinese Mantis' }).boundingBox();
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
-    await until(page, 'the card says it is asleep', () => /behind loose bark/.test(document.getElementById('c-seen').textContent));
+    await until(page, 'the card says it is asleep', () => /foam case/.test(document.getElementById('c-seen').textContent));
     await page.waitForTimeout(800);
     if (await page.locator('#creature.on').count()) throw new Error('a sleeping insect came alive');
     await page.locator('#c-wake').click();
