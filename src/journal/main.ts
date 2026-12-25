@@ -24,6 +24,7 @@ import { Creature } from './creature/creature.ts';
 import { canReplay, clockOf, EVENINGS, hoursOf } from './data/evenings.ts';
 import { fromSite, Journal, type Meadow } from './data/journal.ts';
 import { guideTo } from './data/guide.ts';
+import { Nightly, type Scorecard } from './data/nightly.ts';
 import { atRisk, HOW_SURE, isInSeason, sayAreas } from './data/risk.ts';
 import { TOWNS } from './data/towns.ts';
 import { cameraMatrix } from './gl/gl.ts';
@@ -149,7 +150,28 @@ async function start(): Promise<void> {
     changed = true;
   });
   const glows = new Glows((n) => watchEvening(n));
-  const fronts = new Fronts(CAST, journal, lay(journal.cells), () => (changed = true));
+  let nightly: Nightly | null = null;
+  let score: Scorecard | null = null;
+  /** This year's forecast, asked for by the first insect that has one; from March to October there is something in it. */
+  let asking: Promise<Nightly | null> | null = null;
+  const tonight = (): Promise<Nightly | null> => {
+    const now = new Date();
+    if (now.getMonth() < 2 || now.getMonth() > 9) return Promise.resolve(null);
+    const get = async (name: string): Promise<unknown> => {
+      const r = await fetch(`live/${name}.json`, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    };
+    return (asking ??= get('latest').then(
+      (file) => {
+        const f = new Nightly(file, journal.cells.length);
+        if (!f.speaks(now)) return null;
+        void get('scorecard').then((card) => (score = card as Scorecard)).catch(() => {});
+        return (nightly = f);
+      },
+    ).catch(() => null)); // average dates will do
+  };
+  const fronts = new Fronts(CAST, journal, lay(journal.cells), tonight, () => (changed = true));
   const lines = new Lines(fronts.grid);
   const waits = new Waits(CAST, fronts, (day) => dateOf(meta.year, day), trail);
   const mates = new Mates(CAST, still, (s) => {
@@ -422,11 +444,10 @@ async function start(): Promise<void> {
   /** Fetch the insect's map, unless it is the one on show. */
   const wantMap = (s: number) => {
     if (everywhere?.s === s) return;
-    journal.everywhere(s).then(
-      (share) => {
+    fronts.load(s).then(
+      ({ share }) => {
         if (store.get().follow !== s) return; // another insect by now
         everywhere = { s, share };
-        fronts.take(s, share);
         changed = true;
       },
       () => store.get().follow === s && tell('That map did not load. Check your connection and choose it again.'),
@@ -949,7 +970,20 @@ async function start(): Promise<void> {
     const { at, guessed } = ownPlace();
     const due = fronts.due(k, at);
     const offer = kept.awaited.includes(CAST[k]!.i) || !(due && day >= due.at && day <= due.to) ? [wait] : [];
-    const front = fronts.of(k)?.front;
+    const known = fronts.of(k);
+    const front = known?.front;
+    if (nightly && known?.forecast) {
+      const turn = () => {
+        how = !how;
+        changed = true;
+      };
+      const place = guessed ? 'the Chicago area' : 'your area';
+      const from = guessed ? { x: xOf(-87.65), z: zOf(41.85) } : at;
+      const now = new Date();
+      const e = known.forecast.part.cells[nearest(journal.cells, from.x, from.z).index]!;
+      if (how) return { text: nightly.sayHow(CAST[k]!.i, score), acts: [{ text: 'Less', go: turn }] };
+      return { text: nightly.say(e, place, today, now), acts: [{ text: 'How sure?', go: turn }, ...offer] };
+    }
     const date = (d: number) => dateOf(meta.year, d);
     if (front && (front.moves || front.hi - front.lo <= 7)) {
       const yours = guessed || !due ? '' : ` Your area: ${date(due.at)}.`;
@@ -1448,7 +1482,9 @@ async function start(): Promise<void> {
     if (!front || s === null) return null;
     const { day, night: dark, follow: one } = store.get();
     const due = one === null ? fronts.due(s, ownPlace().at) : null;
-    return { front, dates: one === null ? (due ? [due.at] : []) : null, day, now: Math.abs(day - today) < 1.5 ? (dark ? 'tonight' : 'today') : dateOf(meta.year, day), dateOf: (d) => dateOf(meta.year, d) };
+    const { forecast } = fronts.of(s)!;
+    const range = forecast && one !== null ? { range: [forecast.first, forecast.last] } : {};
+    return { ...range, front, dates: one === null ? (due ? [due.at] : []) : null, day, now: Math.abs(day - today) < 1.5 ? (dark ? 'tonight' : 'today') : dateOf(meta.year, day), dateOf: (d) => dateOf(meta.year, d) };
   };
   const seen = new Float32Array(journal.cells.length);
   const expected = new Float32Array(journal.cells.length);
@@ -1660,7 +1696,7 @@ async function start(): Promise<void> {
   setTimeout(warm, intro ? 200 : 600);
 
   // for the browser tests and for stepping the page frame by frame
-  Object.assign(window, { journal: { store, frame, scene, creature, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
+  Object.assign(window, { journal: { store, frame, scene, creature, view: () => v, cells: () => journal.cells.map((c) => ({ lat: latOf(c.z), lng: lngOf(c.x) })), at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
   if (!('HOLD' in window)) requestAnimationFrame(tick);
 }
 

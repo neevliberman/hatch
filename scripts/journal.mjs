@@ -366,6 +366,26 @@ const checks = {
     await settled(page, 'meadow');
   }],
   // without a finger: keys and a trackpad reach everything
+  // from March the map of an insect with a nightly forecast shows that, and without the file the average dates
+  nightly: ['chromium', PHONE, '?follow=luna-moth', async (page) => {
+    await page.addInitScript(calendar, '2027-05-17');
+    const cells = await page.evaluate(() => window.journal.cells());
+    const row = (off) => cells.map(({ lat }) => [Math.round(110 + (lat - 37) * 9 + off)]);
+    const file = {
+      version: 1, kind: 'live', season: 2027, generated: '2027-05-17T19:00:05Z', as_of: '2027-05-14', forecast_through: '2027-05-21', stale_after_hours: 36,
+      cells: cells.map((_, k) => String(k)), median: row(0), lo: row(-6), hi: row(8),
+    };
+    let there = true;
+    await page.context().route(/\/live\/latest\.json/, (r) => (there ? r.fulfill({ json: file }) : r.fulfill({ status: 200, contentType: 'text/html', body: 'gone' })));
+    await page.goto(`${home}?follow=luna-moth`);
+    await until(page, 'the forecast for Chicago', () => /^Forecast (for|to reach) the Chicago area.*, likely /.test(document.getElementById('tip').textContent));
+    await page.screenshot({ path: `${out}/nightly.png` });
+    await page.getByRole('button', { name: 'How sure?' }).click();
+    await until(page, 'how it was made', () => /121 runs with weather to May 14, the 7-day forecast/.test(document.getElementById('tip').textContent));
+    there = false;
+    await page.goto(`${home}?follow=luna-moth`);
+    await until(page, 'the average dates', () => /^(Arriv|Most likely|Not out)/.test(document.getElementById('tip').textContent));
+  }],
   desk: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
     const far = await page.evaluate(() => window.journal.view().R);
