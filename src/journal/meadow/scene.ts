@@ -4,7 +4,7 @@ import type { Art, Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
-import { project } from '../gl/gl.ts';
+import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { flies, lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
@@ -20,6 +20,7 @@ import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
+import { type Perch, rests } from './perch.ts';
 import { type Garden, VARIANTS } from './plants.ts';
 
 export interface Open {
@@ -34,6 +35,14 @@ export interface Open {
 const NEWS = 12;
 /** No insect is drawn wider than this, metres. */
 const WIDE = 0.24;
+
+/** Moved to the lower right, where its shadow falls. */
+function beside(m: Mat4, by: number): Mat4 {
+  const to = m.slice() as typeof m;
+  to[12]! += by;
+  to[13]! -= by * 1.2;
+  return to;
+}
 
 export class Scene {
   open: Open | null = null;
@@ -55,6 +64,8 @@ export class Scene {
   private cold: boolean | null = null;
   /** everyone has a place in the winter scene */
   private inBed = false;
+  /** the last one that was in the portrait */
+  private alone = -1;
   /** 0-1: how far the others have faded back for the insect in the portrait */
   private apart = 0;
   private warmed = false;
@@ -62,6 +73,7 @@ export class Scene {
   private readonly painter: Painter;
   private readonly garden: Garden;
   private readonly outdoors: Outdoors;
+  private readonly perch: Perch;
   readonly land: Landscape;
   readonly beds: Beds;
   /** a picture came, or will not: the page has to look again */
@@ -71,12 +83,13 @@ export class Scene {
   private readonly still: boolean;
 
   constructor(
-    cast: readonly Species[], draws: { painter: Painter; garden: Garden; outdoors: Outdoors; land: Landscape; beds: Beds }, lately: number, still: boolean,
+    cast: readonly Species[], draws: { painter: Painter; garden: Garden; perch: Perch; outdoors: Outdoors; land: Landscape; beds: Beds }, lately: number, still: boolean,
     yours: (s: number, spot: Point) => boolean, wake: () => void,
   ) {
     this.cast = cast;
     this.painter = draws.painter;
     this.garden = draws.garden;
+    this.perch = draws.perch;
     this.outdoors = draws.outdoors;
     this.land = draws.land;
     this.beds = draws.beds;
@@ -395,8 +408,8 @@ export class Scene {
     return this.garden.warm(day);
   }
 
-  /** `held`: the insect in the portrait; the rest fade away. */
-  draw(v: View, held: number | null): void {
+  /** `held`: the insect in the portrait; the rest fade away. `company`: 0-1, how far those it flies with have come up under it. */
+  draw(v: View, held: number | null, company = 0): void {
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;
@@ -407,6 +420,10 @@ export class Scene {
     if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
     this.beds.around.draw(v, ease(0.15, 0.8, v.rise));
     if (!inside) this.outdoors.drawAir(v, aside);
+    if (held !== null) this.alone = held;
+    const one = this.apart > 0 ? this.insects.find((b) => b.s === this.alone && !b.leaving) : undefined;
+    const leaf = one && rests(one) && this.flat(one) && !this.inBed ? this.apart * v.rise * (held === null ? 1 : this.life.itself) * (1 - company) * one.opacity : 0;
+    const onLeaf = leaf > 0 && this.perch.draw(v, one!, leaf);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;
@@ -419,10 +436,11 @@ export class Scene {
         else alpha *= 1 - ease(v.foot - 8, v.foot + 26, p.y); // gone before it meets the caption
       }
       if (!art || alpha <= 0) continue;
-      const quads = b.quads(art, v.time, mine, this.still, open.spot); // this moves it, too
+      const quads = b.quads(art, v.time, mine, this.still, open.spot, b.s === this.alone ? ease(0, 1, this.apart) : 0); // this moves it, too
       if (b.covered) continue;
       const lit = v.night > 0.05 ? b.lamp(v.time, this.still) * v.night * alpha : 0;
       if (lit > 0.01) painter.lamp(v.camera, quads.at(-1)!.matrix, b.low / b.length, lit);
+      if (onLeaf && b === one) painter.draw(quads.map((q) => ({ part: q.part, matrix: beside(q.matrix, b.length * 0.022 * S) })), 1, 0, leaf * alpha, 0.34);
       painter.draw(quads, b.ink, b.noise, alpha);
       const sharp = b.bed && this.beds.over(b.s);
       if (sharp) painter.draw([{ part: sharp.art.body, matrix: quads[0]!.matrix }], b.ink, b.noise, alpha * sharp.k);

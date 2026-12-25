@@ -103,8 +103,8 @@ export class Insect {
     this.ink += (Number(inked) - this.ink) * (still ? 1 : follow(2.2, dt));
   }
 
-  /** Its pieces, back to front. `held`: it is the one in the portrait, and keeps still for it. */
-  quads(art: Art, time: number, held: boolean, still: boolean, spot: Point): Quad[] {
+  /** Its pieces, back to front. `held`: it is the one in the portrait, and keeps still for it; `upright`, 0-1: how far it has turned to face up. */
+  quads(art: Art, time: number, held: boolean, still: boolean, spot: Point, upright = Number(held)): Quad[] {
     const { seed: q, sp, now, bed } = this;
     if (bed) {
       const [x, y] = this.at ?? this.slot;
@@ -150,9 +150,9 @@ export class Insect {
       roll = sp.k === 'mantis' ? face * 0.2 : face * 0.7 + Math.sin(t * 0.4 + q) * 0.02;
     }
 
-    if (sits && !held && !this.winter) {
+    if (sits && !this.winter && (!held || upright < 1)) {
       // settled: it leans a little, and hardly stirs
-      roll = this.seat!.lean + on * 0.02 * Math.sin(t * 0.5 + q);
+      roll = (this.seat!.lean + on * 0.02 * Math.sin(t * 0.5 + q)) * (1 - upright);
       bob = 0;
       if (sp.k === 'fly') open = 0.3 + on * 0.16 * Math.sin(t * 0.9 + q);
     }

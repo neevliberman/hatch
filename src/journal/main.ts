@@ -45,6 +45,7 @@ import { YOUNG } from './meadow/life.ts';
 import { Outdoors } from './meadow/outdoors.ts';
 import { Painter } from './meadow/painter.ts';
 import { Parade } from './meadow/parade.ts';
+import { Perch } from './meadow/perch.ts';
 import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
@@ -140,7 +141,7 @@ async function start(): Promise<void> {
   const outdoors = new Outdoors(gl, still);
   const landscape = new Landscape(gl, noise, still);
   const beds = new Beds(gl, CAST, still);
-  const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), outdoors, land: landscape, beds }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined, () => (changed = true));
+  const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), perch: new Perch(gl), outdoors, land: landscape, beds }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined, () => (changed = true));
   const parade = new Parade(CAST, shelf, journal.regional, meta.days, still, trail);
   const towns = new TownLabels(base.cities);
   const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
@@ -1673,7 +1674,7 @@ async function start(): Promise<void> {
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
     else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect);
+    scene.draw(v, s.insect, ease(0, 1, mates.near));
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };

@@ -8,8 +8,9 @@ import type { Quad } from './insect.ts';
 export const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam,uModel;uniform vec4 uBox;uniform float uSway,uT,uRise;out vec2 vU;
 void main(){vU=at;vec3 p=vec3(uBox.xy+at*uBox.zw,0.);p.y*=uRise;p.x+=uSway*sin(uT*.9+uModel[3].x*90.)*p.y*p.y;gl_Position=uCam*uModel*vec4(p,1.);}`;
 // Ink spreads over the pencil in blots, with a darker wet edge. The drawings are premultiplied.
-const INSECT = `uniform sampler2D uPencil,uInkT;uniform float uInk,uSeed,uNight,uA,uGray;uniform vec4 uCut;in vec2 vU;${NOISE}
+const INSECT = `uniform sampler2D uPencil,uInkT;uniform float uInk,uSeed,uNight,uA,uGray,uShade;uniform vec4 uCut;in vec2 vU;${NOISE}
 void main(){vec2 q=uCut.xy+vU*uCut.zw;vec4 k=texture(uInkT,q),p=texture(uPencil,q);if(uGray>0.)p=vec4(.267,.255,.275,1.)*p.r;if(k.a+p.a<.004)discard;
+ if(uShade>0.){colour=vec4(.10,.13,.07,1.)*k.a*uShade*uA;return;}
  p*=min(1.35+.75*uNight,1./max(p.a,.01)); // firm enough to read against the grass, and at night among the stars
  p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);
  p+=vec4(.965,.953,.905,1.)*k.a*.82*(1.-uNight)*(1.-p.a)*(1.-uGray); // paper within its outline, or the grass would show through
@@ -58,10 +59,10 @@ export class Painter {
     this.square.draw();
     this.prog.use();
   }
-  /** `ink`: 0 pencil, 1 ink. `seed`: where its blots fall. */
-  draw(quads: readonly Quad[], ink: number, seed: number, alpha: number): void {
+  /** `ink`: 0 pencil, 1 ink. `seed`: where its blots fall. `shade`: only its shadow, this dark. */
+  draw(quads: readonly Quad[], ink: number, seed: number, alpha: number, shade = 0): void {
     const { gl } = this;
-    this.prog.set({ uInk: ink, uSeed: seed, uA: alpha });
+    this.prog.set({ uInk: ink, uSeed: seed, uA: alpha, uShade: shade });
     for (const { part, matrix } of quads) {
       this.prog.set({ uCut: part.cut ?? ALL, uGray: Number(part.gray ?? false) });
       bind(gl, 1, part.ink);
