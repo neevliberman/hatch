@@ -694,7 +694,7 @@ async function start(): Promise<void> {
       if (store.get().day < COLD) setTimeout(() => meadow() && !intro && creature.prepare(), 1500); // once the way down is over
     } catch {
       if (opening !== spot) return;
-      tell('That place did not load. Check your connection and tap again.');
+      tell('That place did not load. Check your connection and try again.');
       const { insect } = store.get();
       rise();
       if (insect !== null) store.set({ follow: insect });
@@ -915,6 +915,7 @@ async function start(): Promise<void> {
     const what = branch ? branch.name : s.waiting ? (waiting ? `Waiting for ${waiting}` : 'Waiting list') : one ? 'Mayflies' : s.risk !== null ? atRisk()[s.risk]!.name : s.insect !== null ? calledOn(CAST[s.insect]!.name, s.day) : s.follow !== null ? CAST[s.follow]!.name : s.night ? 'Night insects' : 'All insects';
     const credit = creature.deep && creature.credit;
     setLabel(what, credit ? `Drawn from ${credit}` : one ? `near ${one.near}` : s.guide !== null && guide ? guide.where : s.spot ? placeName(TOWNS, s.spot.x, s.spot.z) : s.waiting ? placeName(TOWNS, ownPlace().at.x, ownPlace().at.z) : 'Midwest');
+    say($('w-where-does'), credit ? '. Show the sources' : '. Change the place');
 
     $('tip').setAttribute('aria-live', playing ? 'off' : 'polite'); // while the season plays it would be read out without end
     setTip(tip(s));
@@ -1397,7 +1398,13 @@ async function start(): Promise<void> {
       const { c } = order.find((o) => journal.firsts[o.c]! > 3) ?? order[0]!;
       land(journal.cells[c]!.x, journal.cells[c]!.z);
     },
-  });
+  });  // so close that only its name and its sources are left on the label, the second line opens those
+  const places = $('w-where').onclick!;
+  $('w-where').onclick = function (e) {
+    if (creature.deep) sources();
+    else places.call($('w-where'), e);
+  };
+
 
   // ---- the size of the screen ----
   const resize = () => {
@@ -1571,7 +1578,8 @@ async function start(): Promise<void> {
       idle = 0; // the drawing behind it rests
       return;
     }
-    sheets.step(clock, v, fit);
+    sheets.step(clock, v, fit, intro !== null);
+    scene.passing(intro !== null);
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, nights.list.length, running ? 0 : n?.k, screen.w, screen.h, ratio, drawn].join();
     idle = scene.open || sheets.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;

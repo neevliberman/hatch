@@ -27,6 +27,8 @@ export const LAND = { w: 3300, h: 1700, horizon: 900 } as const;
 export const BACK = 26;
 /** How large the picture lies on this screen: screen pixels to one of its own. It reaches both sides and the foot. */
 const scaleOn = (s: Screen) => Math.max(1 / 3, (s.w / LAND.w) * 1.1, (s.h / 2 - (s.w > s.h ? 130 : 150)) / (LAND.h - LAND.horizon - 10));
+/** The middle of each picture, this wide, is a file of its own: enough for a phone. */
+export const MIDDLE = 1500;
 /** How much of its width a screen can ever show: a phone keeps a third of the picture. */
 export const stripFor = (s: Screen) => Math.min(LAND.w, Math.ceil((s.w / scaleOn(s) + 300) / 100) * 100);
 /** Its size in metres, and how high its middle stands. */

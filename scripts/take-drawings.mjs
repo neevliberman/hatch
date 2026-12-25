@@ -21,6 +21,26 @@ for (const folder of ['view', 'plants', 'beds', 'kin', 'plan']) {
   mkdirSync(join('public/journal', folder));
   for (const f of readdirSync(join(from, folder))) if (f.endsWith('.webp')) cpSync(join(from, folder, f), join('public/journal', folder, f));
 }
+// The large ones a little coarser than they come, which the eye cannot tell. And for a phone, the middle of each landscape, all it can show
+// (1500 pixels: `stripFor`, rules/landscape.ts), and the map at half the size, for screens that would only shrink it (map/sheets.ts).
+const SQUEEZE = `
+import glob, os, sys
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image
+Image.MAX_IMAGE_PIXELS = None
+def go(job):
+    p, to, q, how = job; m = Image.open(p); m = m.convert('RGBA' if m.mode == 'RGBA' else 'RGB')
+    if how == 'mid': x = (m.width - 1500) // 2; m = m.crop((x, 0, x + 1500, m.height))
+    if how == 'half': m = m.resize((m.width // 2, m.height // 2), Image.LANCZOS)
+    m.save(to, quality=q, method=6, alpha_quality=60)
+if __name__ == '__main__':
+    d = sys.argv[1]; views = [os.path.join(d, 'view', f + '.webp') for f in ('bare', 'spring', 'summer', 'autumn', 'winter')]
+    jobs = [(p, p[:-5] + '-mid.webp', 80, 'mid') for p in views] + [(d + '/view/map.webp', d + '/view/map-half.webp', 80, 'half')]
+    jobs += [(p, p, 55, '') for p in glob.glob(d + '/view/map[0-9][0-9].webp')] + [(d + f, d + f, 60, '') for f in ('/beds/beds.webp', '/beds/section.webp')]
+    with ProcessPoolExecutor(3) as e: list(e.map(go, jobs))
+`;
+writeFileSync(join(tmpdir(), 'squeeze.py'), SQUEEZE);
+execFileSync('python3', [join(tmpdir(), 'squeeze.py'), 'public/journal']);
 for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/plan']]) {
   mkdirSync(join('src/journal', name, '..'), { recursive: true });
   writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);

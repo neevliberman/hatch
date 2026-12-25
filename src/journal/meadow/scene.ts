@@ -19,7 +19,7 @@ import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
-import type { Garden } from './plants.ts';
+import { type Garden, VARIANTS } from './plants.ts';
 
 export interface Open {
   spot: Point;
@@ -287,6 +287,11 @@ export class Scene {
   /** The plants alone, for a year that runs too fast for the insects to keep changing. */
   tend(state: State, screen: Screen): void {
     if (this.open && this.grid) this.garden.tend(state.day, this.open.spot, state.leaf, this.grid, screen);
+  }
+
+  /** The opening runs through the whole year: one picture of each plant will do. */
+  passing(yes: boolean): void {
+    this.garden.variants = yes ? 1 : VARIANTS;
   }
 
   find = (s: number | null) => (s === null ? undefined : this.insects.find((b) => b.s === s && !b.leaving));

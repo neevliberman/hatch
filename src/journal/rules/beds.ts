@@ -12,7 +12,7 @@ export interface At {
 export type Box4 = readonly [left: number, low: number, right: number, high: number];
 
 /** Where a visitor comes in: by the tree, at the foot of the grass. */
-export const DOOR: At = { x: -0.3, y: 0.1 };
+export const DOOR: At = { x: -0.42, y: 0.1 };
 /** Where else one of a kind can sleep, once its own kind of place is full. */
 const ELSE: Record<BedKind, readonly BedKind[]> = {
   leafmead: ['leafmead', 'leafwood', 'soil'], leafwood: ['leafwood', 'leafmead', 'soil'], bark: ['bark', 'wood'], wood: ['wood', 'bark'],

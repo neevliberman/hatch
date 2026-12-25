@@ -19,12 +19,13 @@ function view(look: Look, come: () => void): HTMLCanvasElement | null {
   const have = kept.get(look);
   if (have !== undefined || performance.now() < (lost.get(look) ?? 0)) return have ?? null;
   kept.set(look, null);
-  picture(`view/${look}.webp`).then(
+  const middle = innerWidth <= 700; // all a phone can show
+  picture(`view/${look}${middle ? '-mid' : ''}.webp`).then(
     (image) => {
       const c = document.createElement('canvas');
-      const k = innerWidth > 700 ? 0.6 : 0.5;
-      [c.width, c.height] = [LAND.w * k, LOW * k];
-      c.getContext('2d')!.drawImage(image, 0, 0, LAND.w, LOW, 0, 0, c.width, c.height);
+      const k = middle ? 0.5 : 0.6;
+      [c.width, c.height] = [image.width * k, LOW * k];
+      c.getContext('2d')!.drawImage(image, 0, 0, image.width, LOW, 0, 0, c.width, c.height);
       kept.set(look, c);
       come();
     },
@@ -47,7 +48,8 @@ export function drawLand(g: CanvasRenderingContext2D, day: number, w: number, h:
     const c = a > 0 ? view(look, come) : null;
     if (!c) continue;
     g.globalAlpha = a;
-    g.drawImage(c, o.x - (LAND.w / 2) * o.scale, o.y - LAND.horizon * o.scale, LAND.w * o.scale, LOW * o.scale);
+    const wide = (c.width / c.height) * LOW * o.scale;
+    g.drawImage(c, o.x - wide / 2, o.y - LAND.horizon * o.scale, wide, LOW * o.scale);
   }
   g.globalAlpha = o.veil;
   g.fillRect(0, 0, w, h);

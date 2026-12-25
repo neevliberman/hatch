@@ -4,7 +4,7 @@ import { program, type Program, unitSquare, bind } from '../gl/gl.ts';
 import { NOISE } from '../gl/noise.ts';
 import { pictureTexture } from '../gl/picture.ts';
 import { ease, follow, lerp } from '../rules/maths.ts';
-import { BACK, LAND, type Look, looksOn, nextLook, standsAt, stripFor } from '../rules/landscape.ts';
+import { BACK, LAND, type Look, looksOn, MIDDLE, nextLook, standsAt, stripFor } from '../rules/landscape.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
@@ -66,7 +66,7 @@ export class Landscape {
     if (this.busy.has(look) || performance.now() < (this.lost.get(look) ?? 0)) return null;
     this.busy.add(look);
     const { strip } = this;
-    pictureTexture(this.gl, `view/${look}.webp`, { middle: strip })
+    pictureTexture(this.gl, `view/${look}${strip <= MIDDLE ? '-mid' : ''}.webp`, { middle: strip })
       .then(
         (texture) => {
           if (strip !== this.strip) return this.gl.deleteTexture(texture); // the screen has turned

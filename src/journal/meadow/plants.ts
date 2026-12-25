@@ -40,7 +40,7 @@ interface Plant extends Place {
   up: number;
   going: boolean;
 }
-const VARIANTS = 3;
+export const VARIANTS = 3;
 const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
 const KEEP = 48; // pictures, over 1 MB each: a whole year in one meadow would come to 84
 const AGAIN = 20_000; // ms, after one could not be had
@@ -87,6 +87,8 @@ export class Garden {
   private readonly art = new Map<string, WebGLTexture>();
   private readonly coming = new Set<string>();
   private readonly lost = new Map<string, number>();
+  /** how many of a kind's pictures are used */
+  variants = VARIANTS;
   private plants: Plant[] = [];
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
@@ -123,7 +125,7 @@ export class Garden {
       for (const p of this.plants) if (p.drift === drift) p.going = true;
       for (const o of this.places[drift]!) {
         const height = heightFor(o.x, o.z, Math.min(TALL[kind] * o.grown, kind === 'compass' ? 1.5 : TALLEST), grid);
-        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % VARIANTS, alpha: o.near ? 0.95 : lerp(0.55, 0.3, -o.z / 8), up: 0, going: false });
+        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % this.variants, alpha: o.near ? 0.95 : lerp(0.55, 0.3, -o.z / 8), up: 0, going: false });
       }
     });
     if (changed) this.plants.sort((a, b) => Math.round(a.z * 4) - Math.round(b.z * 4) || a.n - b.n);
@@ -165,7 +167,7 @@ export class Garden {
   warm(day: number): boolean {
     if (this.leaf < 0 && !this.art.size) this.prog.use();
     let more = false;
-    for (const kind of new Set(GROWS(day))) for (let variant = 0; variant < VARIANTS; variant++) if (!this.texture(kind, variant) && !this.lost.has(kind + variant)) more = true;
+    for (const kind of new Set(GROWS(day))) for (let variant = 0; variant < this.variants; variant++) if (!this.texture(kind, variant) && !this.lost.has(kind + variant)) more = true;
     return more;
   }
 

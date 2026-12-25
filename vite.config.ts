@@ -34,7 +34,7 @@ function serviceWorker(): Plugin {
       // cached when they are fetched, like their data.
       const isLater = (f: string) => /^assets\/(radar|journal-exo|byhand|creature|shaders)/.test(f);
       const code = files.filter((f) => /^assets\//.test(f) && !isLater(f));
-      const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif|caveat)/.test(f);
+      const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif)/.test(f);
       const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
       const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
       const version = hash.digest('hex').slice(0, 12);

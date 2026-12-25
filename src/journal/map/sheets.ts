@@ -8,6 +8,7 @@ import { bind } from '../gl/gl.ts';
 import { noPicture, pictureTexture } from '../gl/picture.ts';
 import { clamp } from '../rules/maths.ts';
 import { finer, sheetsNear } from '../rules/sheets.ts';
+import { unitsPerPixel } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
 const AGAIN = 20_000; // ms, after one could not be had
@@ -42,13 +43,14 @@ export class Sheets {
     return (this.whole !== null && this.shown < 1) || this.laid.some((o) => o?.texture && o.k < 1);
   }
 
-  step(dt: number, v: View, fit: number): void {
-    if (!this.asked) this.fetchWhole();
+  /** `passing`: the opening falls through the map without stopping: the nearest two will do. */
+  step(dt: number, v: View, fit: number, passing: boolean): void {
+    if (!this.asked) this.fetchWhole(v.ratio / unitsPerPixel(v, fit));
     // it is drawn by the pen of the opening, so it must be there from the first line, or come up softly behind the finished map
     if (this.whole) this.shown = this.still || v.drawn < 0.05 ? 1 : clamp(this.shown + dt * 1.6);
     this.fine = this.whole ? 1 - finer(v.R / fit) : 0;
     if (!this.fine || v.dive >= 1) return;
-    const names = sheetsNear(v);
+    const names = sheetsNear(v).slice(0, passing ? 2 : undefined);
     for (const name of names) {
       if (this.laid.some((o) => o?.name === name) || performance.now() < (this.lost.get(name) ?? 0)) continue;
       let n = this.laid.indexOf(null);
@@ -70,9 +72,10 @@ export class Sheets {
     }
     for (const o of this.laid) if (o?.texture) o.k = this.still ? 1 : clamp(o.k + dt * 2.5);
   }
-  private fetchWhole(): void {
+  /** At half the size where the screen has no more pixels than that for the whole map. */
+  private fetchWhole(sharp: number): void {
     this.asked = true;
-    pictureTexture(this.gl, 'view/map.webp', { small: true }).then(
+    pictureTexture(this.gl, `view/map${sharp < 160 ? '-half' : ''}.webp`, { small: true }).then(
       (t) => {
         bind(this.gl, 0, t);
         const sharper = this.gl.getExtension('EXT_texture_filter_anisotropic');
