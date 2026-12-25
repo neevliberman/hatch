@@ -94,7 +94,7 @@ const WINTER = {
   'Eastern Cicada-killer': { as: 'cell', where: 'deep in sandy soil', say: 'Grub in a cocoon, deep in sandy soil.' },
   'Great Golden Digger Wasp': { as: 'cell', where: 'in the soil, down an old burrow', say: 'Grub in an old burrow in the soil.' },
   'Blue-winged Scoliid Wasp': { as: 'cell', where: 'under the lawn', say: 'Grub in a cocoon under the lawn.' },
-  'Black Carpenter Ant': { as: 'gallery', where: 'deep in a dead tree', say: 'The whole colony, deep in a dead tree.' },
+  'Black Carpenter Ant': { as: 'gallery', where: 'deep in a dead tree', say: 'Part of the colony, deep in a dead tree.' },
   'Winter Ant': { as: 'gallery', art: 'antnest', where: 'in deep nests under oaks', say: 'Awake, in deep nests. Feeds on mild winter days.' },
   // flies
   'Narrow-headed Marsh Fly': { as: 'pupa', where: 'in wet mud and rotting leaves', say: 'Probably young, in wet mud. Little studied.' },

@@ -56,8 +56,28 @@ def seamless(a,ov=170,axes=(0,1)):
 def pale(a,light,ink,g=.75,lo=30,hi=150,keep=.3):
     l=a@np.float32([.3,.59,.11]); k=(np.clip((l-lo)/(hi-lo),0,1)**g)[...,None]; c=np.float32(ink)*(1-k)+np.float32(light)*k; return c+(a-l[...,None])*keep
 def bark_(): return pale(seamless(cv2.resize(pic('m-bark')[...,:3],(1580,1580),interpolation=cv2.INTER_CUBIC),180),(233,225,210),(134,118,104),.55,22,135,.2)
-def wood_():     # along the grain it runs back the way it came: a cut across it would show
-    a=np.rot90(pic('m-wood')[...,:3]).copy(); a=seamless(cv2.resize(a,(1400,1580),interpolation=cv2.INTER_CUBIC),180,(0,)); a=a[:,350:1050]; return pale(np.concatenate([a,a[:,::-1]],1),(246,232,202),(176,138,96),.5,34,165,.18)
+def wood_():     # sawn along the grain: year rings as long lines that sway together and close round a knot; both ends meet
+    r=np.random.RandomState(9); sh=Sheet(np.zeros((N,N,3),np.float32)+np.float32([244,229,199])*(1+.018*periodic(2,60)[...,None])); X=np.linspace(0,N,181); w=2*np.pi/N; K=[(330,420,30,150),(1010,980,24,120)]
+    def Y(y,x):
+        o=y+26*np.sin(w*x+.4+y*.0022)+9*np.sin(2*w*x+y*.006)+3.2*np.sin(5*w*x+y*.017)
+        for kx,ky,ka,kb in K:
+            dy=(y-ky+N/2)%N-N/2; dx=(x-kx+N/2)%N-N/2; o=o+np.sign(dy+.01)*ka*np.exp(-(dy/70)**2)*np.exp(-(dx/kb)**2)
+        return o
+    y=0.
+    while y<N-6:
+        gap=r.uniform(11,40); late=r.uniform(.3,1.)                    # spring wood is open, summer wood dense and dark
+        for j in range(int(gap/3.6)):
+            q=y+j*3.6; d=(j*3.6/gap)**2.2*late; x=x0=r.uniform(0,N)           # a stroke that runs over the edge comes in again at the other
+            while x<x0+N:
+                L=r.uniform(60,360)*(.5+d); e=min(x0+N,x+L)
+                if r.rand()<.16+.95*d:
+                    t=np.linspace(x,e,max(4,int((e-x)/9)))
+                    for o in ((0,) if e<=N else (0,-N)): sh.line(np.stack([t+o,Y(q,t)],1),swell(len(t),.7+2.5*d),np.float32([188,152,110])*(1-.18*d))
+                x=e+r.uniform(3,50)*(1.2-d)
+        y+=gap
+    for kx,ky,ka,kb in K:
+        for j,s_ in enumerate(np.linspace(1,.16,7)): t=np.linspace(0,2*np.pi,50); g=np.stack([kx+s_*ka*2.3*np.cos(t),Y(ky,np.float64(kx))-0+s_*ka*.92*np.sin(t)],1); sh.poly(g,np.float32([232,206,166])*(1-.05*j)); sh.line(g,1.1+.9*np.sin(t+.9),(168,130,92))
+    return sh.done()
 def leaves(seed,n,z,wash,tone,b):
     r=np.random.RandomState(seed); g=1.42; sp=int(np.ceil(np.sqrt(n))); at=[((i+.5+r.uniform(-.42,.42))/sp,(j+.5+r.uniform(-.42,.42))/sp) for i in range(sp) for j in range(sp)]; r.shuffle(at)
     for x,y in at:

@@ -55,7 +55,7 @@ def room(r,seed=0,floor=(233,208,166)):
     x,y,a,b=(r['x']+.55)/1.1,(.55-r['y'])/1.1,r['a']/1.1,r['b']/1.1; t=np.linspace(0,2*np.pi,40,endpoint=False); w=nd.gaussian_filter1d(np.random.RandomState(seed).randn(40),1.6,mode='wrap')*.05; m=shape([(x+a*np.cos(k)*(1+q),y+b*np.sin(k)*(1+q)) for k,q in zip(t,w)],seed,1.5)
     if r.get('tunnel'):
         c=curve([((u+.55)/1.1,(.55-v)/1.1) for u,v in r['tunnel']]); z=np.zeros((N,N),np.uint8); cv2.polylines(z,[(c*16).astype(np.int32)],False,255,int(.055*N),cv2.LINE_AA,4); m=np.maximum(m,G(z.astype(np.float32)/255,1.2))
-    M=m>.5; g=G(m,.10*N*max(b,.12)*3); v=np.clip((YY-(y-b)*N)/(2*b*N),0,1); near=1-ss(0,.42*min(a,b)*N,nd.distance_transform_edt(M).astype(np.float32)); T=np.clip(.75*(1-ss(0,.55,v))*(.35+.65*near)+.24*near*ss(.35,-.75,(XX/N-x)/a)+.05*noise(seed+3,30)-.03,0,1)*M
+    M=m>.5; g=G(m,.10*N*max(b,.12)*3); v=np.clip((YY-(y-b)*N)/(2*b*N),0,1); near=1-ss(0,.42*min(a,b)*N,nd.distance_transform_edt(M).astype(np.float32)); T=np.clip(.75*(1-ss(0,.55,v))*(.35+.65*near)+.24*near*ss(.35,-.75,(XX/N-x)/a)-.03,0,1)*M
     d=np.arctan2(cv2.Scharr(g,cv2.CV_32F,0,1),cv2.Scharr(g,cv2.CV_32F,1,0))+np.pi/2; L=lay((N,N),strokes(d,T,4.4,M,.10,seed+5,20,.02),4.4*(.05+.62*T**1.2),seed,12); L2=lay((N,N),strokes(d+.85,ss(.45,.9,T),4.2,M,.12,seed+6,14),4.2*.4*ss(.45,.9,T),seed+1,10); e=contour(M,(.6,.8),1.2,4.6,seed=seed)
     ink=(1-(1-L*.85)*(1-L2*.75)*(1-e*.95))[...,None]; c=np.array(floor,np.float32)*(1-.42*T[...,None]*np.array([.8,1,1.15],np.float32)); return flat(c*(1-ink)+INK*ink,m)
 def snow(pts,h=.045,seed=0):
@@ -150,6 +150,8 @@ def anim(e):
     return fit(str(k),x,y,s,t,o.get('flip',False))
 GLASS={'0-egg':'mo-egg','6-egg':'bs-egg','4-egg':'ts-egg','36-egg':'vi-egg','13-egg':'cw-egg','201-egg':'ce-egg','60-egg':'lu-egg','16-egg':'is-egg','3-egg':0,'9-egg':'wt-egg','173-egg':'ci-egg','1-egg':'bb-egg','1-young1':'bb-young1','1-pupa':'bb-pupa','1-nest':'bb-nest','104-winter':'104','616-winter':'616','2-winter':'2','3-winter':'3','59-winter':'59','86-winter':'86','189-winter':'189','6-young1':'bs-young1','0-young1':'mo-young1'}
 ONLY={'0-pupa':('mo-pupa2',.5,.5,1.),'201-cocoon':('ce-new',.5,.5,1.)}
+# nobody's legs or wings lie over solid wood: a wider room, or a smaller sleeper
+ROOMY={'84-winter':(dict(a=.50,b=.25),1,[(84,.24,.47,.23,20,{}),(84,.40,.57,.21,-60,{}),(84,.54,.43,.22,95,{}),(84,.70,.54,.28,176,{}),(84,.80,.47,.21,-30,{})]),'8-winter':(dict(a=.51,b=.23),.84,None),'82-winter':(dict(a=.34,b=.33),.90,None),'191-winter':(dict(a=.42,b=.31),.9,None),**{f'{i}-winter':({},.80,None) for i in(1,5,19,183,92,521,42,307)},'111-winter':(dict(a=.29,b=.33),.94,None),'350-winter':(dict(),.9,None),'53-winter':(dict(),.88,None),'767-winter':(dict(),.88,None),'283-winter':(dict(),.92,None),'72-winter':(dict(),.88,None),'73-winter':(dict(),.9,None),'27-winter':(dict(),.92,None)}
 def make(key,how):
     if key in GLASS and GLASS[key]: return glass(GLASS[key])
     if key=='0-pupa': return warp(pic('/tmp/burin/pupa-ink'),.5,.5,.99*N/max(pic('/tmp/burin/pupa-ink').shape[:2]))
@@ -163,7 +165,9 @@ def make(key,how):
         for x,y,s,t in((.42,.36,.27,30),(.66,.34,.25,-70),(.33,.62,.26,120),(.62,.68,.27,200),(.80,.55,.24,-20),(.50,.52,.24,75),(.22,.42,.22,-40)): w=own(1,x,y,s,t,fold=62); b=over(shade(b,w,.6,6,6),w)
         return b
     if key=='3-egg': return fit('al-egg',.5,.5,.98,-38)
-    q,a=how(key); b=back(q)
+    q,a=how(key)
+    if key in ROOMY and q.get('rooms'): h,n,a_=ROOMY[key]; q=dict(q,rooms=[dict(q['rooms'][0],**h)]); a=a_ or [(e[0],e[1],e[2],e[3]*n,*e[4:]) for e in a]
+    b=back(q)
     for e in a:
         if e[0]=='EMERGE':
             _,j,sk=e; p=q['p']; low=p in('stem','reed','bark0'); sx,sy,s=(.56,.3,.42) if low else (.62,.27,.4)

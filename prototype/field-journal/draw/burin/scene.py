@@ -34,8 +34,6 @@ for k in range(90):                                                      # stone
     if any(abs(x-a)<.33 and abs(y-b)<.3 for q,a,b in SL) or x>bank[int(np.clip(py(y),0,H-1)),0]-.1 or -y<1.62: continue
     s=r.uniform(.03,.075)**1; o=win(x,y); t=np.linspace(0,2*pi,14,endpoint=False); z=shape(pts([(x+s*1.3*np.cos(q)*(1+.12*sin(2*q+k)),y+s*sin(q)*.95) for q in t],o),k,.6); M=z>.5; c=M.any(0).nonzero()[0]; rr=M.any(1).nonzero()[0]; B=np.s_[max(0,rr[0]-8):rr[-1]+9,max(0,c[0]-8):c[-1]+9]; f=np.clip(((XX-N/2)*.5+(YY-N/2)*.86)/(s*U),-1,1)[B]; T=ss(-.3,1,f)*M[B]; L=lay(T.shape,strokes(np.arctan2((YY-N/2)[B]+.1,(XX-N/2)[B])+pi/2,T,4.,M[B],.12,k,8),4*(.1+.6*T),k,8); e=contour(M[B],(-.6,-.8),.4,1.8,seed=k); i=(1-(1-L*.6)*(1-e*.8))[...,None]; st=flat((np.array([222,215,202],np.float32)*(1.06-.14*f[...,None])*(1-i)+np.array([96,84,74],np.float32)*i).clip(0,255),z[B]); dark(S,st,o[0]+B[1].start,o[1]+B[0].start,.4,5,5); lay_on(S,st,o[0]+B[1].start,o[1]+B[0].start)
 TR=[(-1.08,1.0),(-3.75,1.1)]
-for i,(x,_) in enumerate(TR):
-    for j,q in enumerate([[(-.1,-1.2),(-.05,-1.5),(-.2,-1.9),(-.1,-2.5)],[(.42,-1.2),(.7,-1.6),(1.0,-2.1)],[(-.8,-1.3),(-1.0,-1.7),(-1.35,-2.05)]]): o=win(x,-1.7); t=ribbon(pts([(x+a,b) for a,b in q],o),u(.08),u(.015),(206,178,142),i*3+j,.26,.10,bark=True); lay_on(S,t,*o)
 # leaf litter: whole oak leaves, paler with depth and round every sleeper
 deep=lambda x:np.where(x<-.75,1.60,np.where(x<.9,1.60-(x+.75)/1.65*.55,1.05-np.minimum(1,(x-.9)/.5)*.53))+.05*sin(x*5)
 sm={}
@@ -66,7 +64,7 @@ def blades(x0,x1,n,h0,h1):
         a=r.uniform(x0,x1); h=r.uniform(h0,h1); t=r.uniform(-.13,.13)*h/.3; s=np.linspace(0,1,12); cx=a+t*s**1.7; cy=g(a)-.02+h*s; w=.009*(1-s)**.7; p=np.array(pts(list(zip(cx-w,cy))+list(zip(cx+w,cy))[::-1],o))*N*2; k=np.array([(212,176,108),(196,154,85),(224,196,138)][r.randint(3)])*r.uniform(.9,1.08); cv2.fillPoly(im,[(p*16).astype(np.int32)],(*[float(min(v,255)) for v in k],255),cv2.LINE_AA,4); cv2.polylines(im,[(p[12:]*16).astype(np.int32)],False,(48,38,30,255),2,cv2.LINE_AA,4)
     a=cv2.resize(im,(N,N),interpolation=cv2.INTER_AREA).astype(np.float32); a[...,3]/=255; lay_on(S,a,*o)
 blades(1.28,3.02,130,.10,.42); blades(-6.2,-4.4,50,.05,.2)
-for i,(x,y) in enumerate([(1.46,.32),(1.72,.86),(1.98,.32),(2.24,.86),(2.5,.32),(2.76,.86),(3.0,.32)]): o=win(x,.4); lay_on(S,ribbon(pts([(x,-.03),(x+.004,y*.5),(x,y-.1)],o),u(.026),u(.02),(212,172,112),i,.5),*o)
+for i,(x,y) in enumerate([(1.46,.32),(1.72,.86),(1.98,.32),(2.24,.86),(2.5,.32),(2.76,.86),(3.0,.32)]): o=win(x,.4); lay_on(S,ribbon(pts([(x+.004,-.03),(x+.002,y*.5),(x,y-.215)],o),u(.0175),u(.0165),(196,158,108),i,.55,.03),*o)
 BR=[[(-.75,1.40),(-.2,1.62),(.45,1.74),(1.0,1.70),(1.55,1.80)],[(-3.4,1.48),(-2.95,1.72),(-2.4,1.80),(-1.85,1.92)],[(-4.1,1.43),(-4.6,1.72),(-5.2,1.80),(-5.75,1.95)]]; TW=[(-.05,0),(.52,0),(1.12,0),(-2.85,1),(-2.25,1),(-4.72,2),(-5.35,2)]
 def at(b,x): q=sorted(BR[b]); return float(np.interp(x,[a for a,_ in q],[c for _,c in q]))
 for x,b in TW: s=1 if BR[b][-1][0]>BR[b][0][0] else -1; y=at(b,x-.2*s); o=win(x,y); lay_on(S,ribbon(pts([(x-.2*s,y),(x,y+.16),(x+.13*s,y+.36)],o),u(.034),u(.01),(186,164,144),int(abs(x)*9),.3,.1,bark=True),*o)

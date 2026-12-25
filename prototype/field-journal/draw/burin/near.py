@@ -3,7 +3,7 @@ import sys,re,json
 sys.path.insert(0,'/tmp/burin'); src=open('/tmp/burin/pages.py').read(); from PIL import Image; from multiprocessing import Pool
 # N, points in the picture's own pixels (545 to a unit), widths, colour, and whether snow lies on it
 J={i:(2100,[(x0-.023*900-26,-900),(x0-.023*420-4,-420),(x0,6),((x0+x1)/2-2,300),(x1,594),(x1+16,1010),(x1+44,1520)],14,24,(196,158,108),0) for i,x0,x1 in((6,238,252),(13,135,150),(31,245,259),(45,140,154),(65,202,217),(88,229,244),(109,156,171))}
-J[36]=(2100,[(-250,-900),(-95,-420),(12,2),(110,300),(218,592),(330,960),(420,1500)],22,46,(168,128,106),0)
+J[36]=(2100,[(-330,-900),(-128,-420),(16,8),(45,104),(82,204),(114,304),(146,404),(172,454),(206,560),(322,960),(430,1500)],20,44,(196,152,132),0)
 J[201]=(2100,[(-90,-900),(0,-420),(63,3),(150,300),(230,592),(330,1000),(470,1500)],19,30,(116,96,84),0)
 J[118]=(3000,[(-1300,760),(-560,452),(6,246),(300,134),(594,14),(1150,-150),(1950,-300)],52,34,(146,112,86),1)
 J[26]=(3000,[(-1400,-230),(-600,-70),(-40,-3),(200,2),(520,-30),(1100,-134),(1800,-314)],46,30,(128,98,84),1)
@@ -20,7 +20,7 @@ def job(a):
         x,y=C[k]*N-[ox,oy]
         if -60<x<w+60 and -60<y<h+60 or not(.06<C[k][0]<.94 and .06<C[k][1]<.94): continue
         s=(-1)**(k//20); a=np.arctan2(d[k,1],d[k,0])+(np.pi if d[k,1]>.3*abs(d[k,0]) else 0)+s*r.uniform(.55,.85); L=r.uniform(70,190) if bark else 0; W=np.interp(k,[0,199],[w0,w1])
-        if bark: q=[(C[k][0]+t*L/N*np.cos(a+s*.25*t),C[k][1]+t*L/N*np.sin(a+s*.25*t)) for t in(0,.35,.7,1)]; b=over(b,ribbon(q,W*.5/N,W*.24/N,col,k,.55,.10,bark=True)); b=over(b,ribbon([q[-1],(q[-1][0]+W*.9/N*np.cos(a),q[-1][1]+W*.9/N*np.sin(a))],W*.62/N,W*.10/N,np.float32(col)*.82,k,.6))
+        if bark: q=[(C[k][0]+t*L/N*np.cos(a+s*.25*t),C[k][1]+t*L/N*np.sin(a+s*.25*t)) for t in(0,.35,.7,1)]; b=over(b,ribbon(q,W*.5/N,W*.24/N,col,k,.55,.10,bark=True)); b=g['ball'](b,q[-1][0]+W*.12/N*np.cos(a),q[-1][1]+W*.12/N*np.sin(a),W*.42/N,W*.24/N,-a,tuple(np.float32(col)*.95))
         else: b=over(b,ribbon([(C[k][0],C[k][1]-W*.42/N),(C[k][0],C[k][1]+W*.42/N)],W*1.35/N,W*1.35/N,np.float32(col)*.92,k,.6))
     for p_,u0,u1,c_ in MORE.get(i,[]): b=over(b,ribbon(T(p_),u0/N,u1/N,c_,i,.35))
     b=over(b,ribbon(T(p),w0/N,w1/N,col,i,.55,.10 if bark else .03,bark=bark))
