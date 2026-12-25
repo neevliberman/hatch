@@ -1039,7 +1039,7 @@ async function start(): Promise<void> {
       return { text: `${dateOf(meta.year, s.day)}, ${intro.fire ? 'firefly season' : 'evening'}` };
     }
     if (s.tree !== null) return tree?.open ? tree.note() : { text: 'Loading' };
-    if (s.guide !== null && guide) return guide.note();
+    if (s.guide !== null && guide) return guide.note(s.day);
     if (s.insect !== null) return null;
     const cold = s.day >= COLD;
     if (s.waiting) {
