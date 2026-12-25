@@ -264,7 +264,12 @@ function artOf(s) { if (!art.has(s) && Drawn.has(s)) { Drawn.fetch(s); return nu
 const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uChalk: { value: 0 }, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 const quad = (b) => { const g = new THREE.PlaneGeometry(b.w, b.h); g.translate(b.x + b.w / 2, b.y + b.h / 2, 0); return g; };
 const plantArt = new Map();
-function plantOf(kind, n) { const key = kind + n; if (!plantArt.has(key)) { const p = drawPlant(kind, 31 * n + kind.length * 7 + 1); plantArt.set(key, { box: p.box, tex: tex(p.canvas) }); } return plantArt.get(key); }
+/** One of a kind's three pictures (made by draw/burin/plants/plants.py), or null while it is on its way. Without a signal the pen kit draws it (plants.js). */
+function plantOf(kind, n) {
+  const key = kind + n; if (plantArt.has(key)) return plantArt.get(key); plantArt.set(key, null); const set = (box, im) => { plantArt.set(key, { box, tex: tex(im) }); dirty = true; };
+  Drawn.image(`plants/${key}.webp`).then((im) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); set({ x: -.42, y: -.02, w: .84, h: 1.06 }, c); }, () => { const p = drawPlant(kind, 31 * n + kind.length * 7 + 1); set(p.box, p.canvas); });
+  return null;
+}
 
 class Insect {
   constructor(s, slot, home = patch) {
@@ -402,7 +407,7 @@ function weather() {
 function grid() {
   const w = innerWidth, h = innerHeight, half = 3.35 * Math.tan(FOV * Math.PI / 360), U = h / 2 / half, short = side0(), wide = w > h;
   const least = .4 * U + 16, cols = clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7), cw = Math.min((w - 10) / cols, least * 1.3);
-  const top = $('sun').getBoundingClientRect().top + (short || wide ? 6 : 48), ground = h / 2 + EYE * U, room = Math.min(ground - (short ? 74 : .18 * h - 10), h - dockRoom() - (wide ? 8 : 36)) - top, fp = .385 * U + 52, cp = .27 * U + 52;
+  const top = $('sun').getBoundingClientRect().top + (short || wide ? 6 : 48), ground = h / 2 + EYE * U, room = Math.min(ground - (short ? 74 : .18 * h - 10), h - dockRoom() - (wide ? 8 : h < 700 ? 36 : 84)) - top, fp = .385 * U + 52, cp = .27 * U + 52;
   const [f, c] = [[2, 2], [2, 1], [1, 1]].find(([f, c]) => (!wide || c === 1) && (!short || f === 1) && (f * fp + c * cp) * (h < 700 ? .85 : .92) <= room) || [1, 1], air = clamp(room / (f * fp + c * cp), .7, 1.18), size = Math.min(1, (air * fp - 52) / (fp - 52));
   const rows = []; let y = top + Math.max(0, (room - (f * fp + c * cp) * air) * (wide ? .5 : 0)); for (let k = 0; k < f + c; k++) { const fly = k < f; rows.push({ fly, y: y + (fly ? .195 : .125) * U * Math.min(size * 1.02, 1) + (air > 1 ? (air - 1) * 30 : 0), n: cols, from: 0 }); y += (fly ? fp : cp) * air; }
   const X0 = (c) => (c - (cols - 1) / 2) * cw / U, Y0 = (y) => EYE + (h / 2 - y) / U; document.documentElement.style.setProperty('--cw', `${Math.round(cw - 12)}px`);
@@ -516,19 +521,19 @@ function grow() {
       return { kind: '', spots: Array.from({ length: all ? 11 : 9 }, (_, n) => { const near = n < (all ? 8 : 6), z = near ? (innerHeight < 700 ? -.3 : .02) - r() * (all ? 1.1 : .8) : -1.2 - 6.5 * r(), g = (r() + r() + r()) / 1.5 - 1; return { x: all ? (r() - .5) * 2.3 * W * (1 - z * .3) : near ? cx + g * W * .3 : back + g * W * .8, z, f: .78 + r() * .5, n: k * 16 + n, near, flip: r() < .5 ? -1 : 1 }; }) };
     });
   }
-  const D = R_MEADOW / S, clear = (x, z, h) => { const q = D / (D - z), cx = x * q, hw = .24 * h * q, lo = EYE - EYE * q, hi = EYE + (h - EYE) * q; return !meadow.grid.cells.some(({ p }) => Math.abs(p[0] - cx) < hw + meadow.grid.cw * .47 && lo < p[1] + .17 && hi > p[1] - meadow.grid.name); };
+  const D = R_MEADOW / S, clear = (x, z, h, wide) => { const q = D / (D - z), cx = x * q, hw = (wide ? .38 : .27) * h * q, lo = EYE - EYE * q, hi = EYE + (h - EYE) * q; return !meadow.grid.cells.some(({ p }) => Math.abs(p[0] - cx) < hw + meadow.grid.cw * .47 && lo < p[1] + .17 && hi > p[1] - meadow.grid.name); };
   meadow.drifts.forEach((q, k) => {
     if (q.kind === kinds[k]) return; const old = q.kind; q.kind = kinds[k]; if (old) meadow.plants.forEach((m) => { if (m.userData.drift === k) m.userData.going = true; });
-    for (const o of q.spots) { const h = [1.12, 1, .88, .76, .66, .56, .47, .38].map((f) => f * TALL[q.kind] * o.f).find((v) => clear(o.x, o.z, v)); if (h) sow.push({ ...o, h, kind: q.kind, drift: k, for: meadow }); }
+    for (const o of q.spots) { const h = [1.12, 1, .88, .76, .66, .56, .47, .38].map((f) => Math.min(f * TALL[q.kind] * o.f, q.kind === 'compass' ? 1.5 : 1.05)).find((v) => clear(o.x, o.z, v, /grass|blue|copper|tuft|twigs/.test(q.kind))); if (h) sow.push({ ...o, h, kind: q.kind, drift: k, for: meadow }); }
   });
 }
-/** Plants are drawn one or two a frame as they are needed, so neither a dive nor a scrub waits for them. */
+/** Plants come up a few a frame, as their pictures arrive, so neither a dive nor a scrub waits for them. */
 const sow = [];
 function sprout(ms = 6) {
-  const t = performance.now(); while (sow.length) {
-    const o = sow.shift(), n = o.n % 3; if (o.for !== meadow || meadow.drifts[o.drift]?.kind !== o.kind) continue; const had = plantArt.has(o.kind + n), p = plantOf(o.kind, n), m = new THREE.Mesh(quad(p.box), inkMat(p.tex, p.tex, o.n)), u = m.material.uniforms;
+  const t = performance.now(); for (let left = sow.length; left--;) {
+    const o = sow.shift(), n = o.n % 3; if (o.for !== meadow || meadow.drifts[o.drift]?.kind !== o.kind) continue; const p = plantOf(o.kind, n); if (!p) { sow.push(o); continue; } const m = new THREE.Mesh(quad(p.box), inkMat(p.tex, p.tex, o.n)), u = m.material.uniforms;
     u.uInk.value = 1; u.uSway.value = calm ? 0 : .02; u.uRise = { value: 0 }; m.position.set(o.x, 0, o.z); m.scale.set(o.h * o.flip, o.h, o.h); m.renderOrder = Math.round(o.z * 4) - 1; Object.assign(m.userData, { n: o.n, drift: o.drift, up: calm ? 1 : 0, a: o.near ? .95 : lerp(.55, .3, -o.z / 8) }); patch.add(m); meadow.plants.push(m);
-    if (!had || performance.now() - t > ms) break;
+    if (performance.now() - t > ms) break;
   }
 }
 const pull = (m) => { patch.remove(m); m.geometry.dispose(); m.material.dispose(); };

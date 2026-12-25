@@ -41,6 +41,15 @@ Paths point at `/tmp/burin` and `/tmp/ref`; the cut-outs and photos are not in t
 Rules: settings are paler than any animal; where things touch there is a tight dark edge, never a soft shadow. `164-egg` (firefly eggs) is drawn from descriptions, because no open photo of them was found.
 The engraved animals, materials, photos and finished pages are in the project's shared folder, not here.
 
+## Meadow plants (`plants/`)
+
+1. `get.py` finds photos on iNaturalist and cuts them out. It asks slowly; the site refuses fast callers. The chosen ones are in `pick.json`.
+2. `eng.py` engraves the flower heads.
+3. `plants.py <absolute folder> [kind...]` builds the plants, three of each: a head on a drawn stem (`plib.py`: `stem`, `blade`, `leaf`, `head`). `psh.py kind,kind 3` puts them on one sheet.
+
+Checked against a botanist's eye: blazing star opens from the top down, compass plant leaves are cut nearly to the midrib, June grass carries spikes, little bluestem carries white tufts.
+Weak spots: no toothed leaflets on golden Alexanders, dry leaves all share one shape, red osier dogwood is drawn without a photo.
+
 ## Photos (iNaturalist)
 
 | Subject | Photographer | Licence | Observation |
@@ -65,3 +74,50 @@ The engraved animals, materials, photos and finished pages are in the project's 
 | Dry leaves | daniellegreen | CC BY-NC | 70480739 |
 | Dry leaves | Matthew Thompson | CC BY-NC | 64270447 |
 | Wild carrot | memotto | CC BY-NC | 293020892 |
+
+Flower heads of the meadow plants:
+
+| Part | Photographer | Licence | Observation |
+|---|---|---|---|
+| violet0 | cassi saari | CC BY-NC | 12641383 |
+| violet1 | Stephanie Lyon | CC BY-NC | 415385290 |
+| violet2 | quercusshumardii | CC BY-NC | 418630971 |
+| shootingstar0 | Jim W | CC BY-NC | 117911782 |
+| alexanders0 | François Rousseu | CC BY-NC | 316875295 |
+| phlox1 | no rights reserved | CC0 | 166244936 |
+| lupine0 | Sparrow | CC BY-NC | 221513577 |
+| lupine1 | Yianni Laskaris | CC BY-NC | 45515663 |
+| lupine2 | Peter Jennetten | CC BY-NC | 159484820 |
+| spiderwort0 | Thomas Shahan | CC BY-NC | 115291997 |
+| spiderwort1 | ThePrairiePreacher | CC BY-NC | 138424561 |
+| spiderwort2 | srrgr16 | CC BY-NC | 27594601 |
+| palecone0 | boverser | CC BY-NC | 294141536 |
+| palecone1 | zancat | CC BY | 50764342 |
+| palecone2 | KC Carter | CC BY-NC | 369740498 |
+| milkweed0 | teammcd | CC BY-NC | 81957391 |
+| milkweed1 | jackiemcbee | CC BY-NC | 28405896 |
+| coneflower1 | no rights reserved | CC0 | 14294439 |
+| coneflower2 | no rights reserved | CC0 | 299203115 |
+| coneflower3 | Splash | CC BY-NC | 379879434 |
+| bergamot0 | madland | CC BY-NC | 227167540 |
+| bergamot2 | micahbowman | CC BY-NC | 52113336 |
+| susan0 | Karla Tomsen | CC BY-NC | 122362465 |
+| susan1 | tallpaultheforester | CC BY-NC | 169167540 |
+| compass0 | Thomas Koffel | CC BY | 85681689 |
+| compass1 | rileywoofles | CC BY-NC | 392697435 |
+| compass2 | Payton Lott | CC BY-NC | 124436742 |
+| blazingstar0 | kan7an | CC BY-NC | 228445264 |
+| blazingstar2 | jjhepker | CC BY-NC | 29882823 |
+| blazingstar1 | H. Wilson Montgomery, Jr. | CC BY-NC | 303595801 |
+| goldenrod0 | gg_copen | CC BY-NC | 319089051 |
+| goldenrod1 | gg_copen | CC BY-NC | 406740413 |
+| goldenrod2 | ThePrairiePreacher | CC BY-NC | 16123025 |
+| aster2 | no rights reserved | CC0 | 95338911 |
+| bigbluestem0 | Beth | CC BY-NC | 310910873 |
+| bigbluestem2 | Aidan Campos | CC BY-NC | 57392434 |
+| pods2 | pnorton | CC BY-NC | 137198737 |
+| pods1 | Denys Davydov | CC BY-NC | 65696134 |
+| pods3 | Jonathan Foise | CC BY-NC | 246668821 |
+| seedhead0 | Sandy Wolkenberg | CC BY | 328568034 |
+| seedhead2 | Ken Potter | CC BY-NC | 142266910 |
+| snowhead | Sandy Wolkenberg | CC BY | 420548955 |

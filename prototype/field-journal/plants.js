@@ -1,4 +1,4 @@
-// The meadow's plants, in the pen and wash of the insects (Pen, insects.js). Scenery: they follow the season of a northern
+// The meadow's plants, engraved like the insects: clear flat colour, and fine strokes that run the way the leaf or petal grows. Scenery: they follow the season of a northern
 // Illinois and southern Wisconsin prairie, but carry no data. Units: the ground is y = 0, the plant's top about y = 1, and
 // x runs from -.42 to .42. Every seed is another plant: another height, lean, number of heads, some in bud, some spent.
 const { PLANTS, TALL, GROWS, drawPlant, drawTuft } = (() => {
@@ -26,14 +26,14 @@ const FORM = {
 
 /** The Pen, with a hand that presses and lifts, lets some outlines break, and never lays the wash quite on the line. */
 class Brush extends Pen {
-  constructor(seed, nib) { super(BOX, 560, true, seed, nib); delete this.ink; this.off = [this.j(.0045) + .002, -.003 + this.j(.003)]; }
+  constructor(seed, nib) { super(BOX, 760, true, seed, nib); delete this.ink; }
   u(a, b) { return a + this.r() * (b - a); }
   n(a, b) { return Math.floor(this.u(a, b + 1)); }
   pick(l) { return l[Math.floor(this.r() * l.length)]; }
   odds(a) { return this.r() < a; }
   /** A pen stroke: thick and thin along its length; `lift` tapers the far end; about one in seven breaks. */
   ink(pts, w = 1, { c = INK, a = .88, closed = false, gap = .15, lift = .75 } = {}) {
-    const q = trace(pts, closed), n = q.length - 1, g = this.g, f = this.u(3, 8), h = this.r() * 6, half = .00475 * w * this.nib;
+    const q = trace(pts, closed), n = q.length - 1, g = this.g, f = this.u(3, 8), h = this.r() * 6, half = .0033 * w * this.nib;
     const g0 = this.odds(gap) ? this.u(.12, .72) : 2, g1 = g0 + this.u(.07, .16), L = [], R = [];
     const flush = () => { if (L.length > 1) { g.beginPath(); g.moveTo(...L[0]); for (const p of L) g.lineTo(...p); for (let k = R.length - 1; k >= 0; k--) g.lineTo(...R[k]); g.closePath(); g.fill(); } L.length = R.length = 0; };
     g.fillStyle = rgba(c, a);
@@ -45,20 +45,31 @@ class Brush extends Pen {
     }
     flush();
   }
-  /** Watercolour in a shape given by its points: pale at one end, pooled and dark at the other, with a dried edge. */
-  tint(path, pts, c, a = .84, up = this.odds(.7)) {
+  /** Clear colour in a shape given by its points, a little lighter where the light falls (upper left). */
+  tint(path, pts, c, a = .84) {
     const g = this.g; let x0 = 9, y0 = 9, x1 = -9, y1 = -9; for (const [x, y] of pts) { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
-    const v = this.j(.13), k = v > 0 ? mix(c, '#fff3c4', v) : mix(c, '#3f5a78', -v), f = up ? g.createLinearGradient(x0, y1, x1, y0) : g.createLinearGradient(x0, y0, x1, y1);
-    f.addColorStop(0, rgba(mix(k, '#fffaf0', .34), a * .86)); f.addColorStop(.45, rgba(k, a)); f.addColorStop(1, rgba(mix(k, '#2a2036', .24), a));
-    g.save(); g.translate(...this.off); g.fillStyle = f; g.fill(path);
-    if (max(x1 - x0, y1 - y0) > .09) {                                       // a bloom, where a wetter drop pushed the pigment out
-      const x = this.u(x0, x1), y = this.u(y0, y1), r = max(x1 - x0, y1 - y0) * this.u(.25, .45), b = g.createRadialGradient(x, y, 0, x, y, r);
-      b.addColorStop(0, rgba(mix(k, '#fffaf0', .6), .42)); b.addColorStop(.8, rgba(mix(k, '#fffaf0', .4), .12)); b.addColorStop(1, rgba(k, 0)); g.fillStyle = b; g.fill(path);
+    const v = this.j(.09), k = v > 0 ? mix(c, '#fff3c4', v) : mix(c, '#3f5a78', -v), f = g.createLinearGradient(x0, y1, x1, y0); a = min(1, a * 1.16);
+    f.addColorStop(0, rgba(mix(k, '#fffaf0', .16), a)); f.addColorStop(.5, rgba(k, a)); f.addColorStop(1, rgba(mix(k, '#2a2036', .10), a)); g.fillStyle = f; g.fill(path);
+  }
+  /** The burin: strokes along a leaf, from its base (t = 0) out. L, R and mid are its edges and midrib, face the side in shadow. Dense and
+      thick in the shadow and at the base, thin and broken off towards the light. */
+  grave(mid, L, R, wide, dark, c, { cross = false } = {}) {
+    const g = this.g, N = L.length - 1, sep = .0052 * (1 + .5 * (this.nib - .42)), pen = mix(c, '#1c1620', .74); if (N < 2 || wide < sep * .9) return;
+    const at = (s, t, u) => { const f = min(N - .001, t * N), i = Math.floor(f), q = f - i, E = s > 0 ? R : L, m = (k) => mid[i][k] + (mid[i + 1][k] - mid[i][k]) * q, e = (k) => E[i][k] + (E[i + 1][k] - E[i][k]) * q; return [m(0) + (e(0) - m(0)) * u, m(1) + (e(1) - m(1)) * u]; };
+    const line = (P, w) => { g.beginPath(); for (let k = 0; k < P.length - 1; k++) { const t = k / (P.length - 1), [ax, ay] = P[k], [bx, by] = P[k + 1], l = hypot(bx - ax, by - ay) || 1, W = (q) => w * (.25 + 1.5 * sin(PI * min(1, .12 + q * .88)) ** .8) / 2, n = [-(by - ay) / l, (bx - ax) / l], a = W(t), b = W(t + 1 / (P.length - 1)); g.moveTo(ax + n[0] * a, ay + n[1] * a); g.lineTo(bx + n[0] * b, by + n[1] * b); g.lineTo(bx - n[0] * b, by - n[1] * b); g.lineTo(ax - n[0] * a, ay - n[1] * a); } g.fill(); };
+    g.fillStyle = rgba(pen, .86);
+    for (const s of [-1, 1]) {
+      const D = s === dark ? 1 : .42;
+      if (cross) {                                                            // a broad leaf: strokes leave the midrib like its side veins
+        let l = 0; for (let k = 1; k <= N; k++) l += hypot(mid[k][0] - mid[k - 1][0], mid[k][1] - mid[k - 1][1]);
+        const n = round(l / sep / 1.25), run = min(.34, wide / l * .8); for (let k = 1; k < n; k++) { const t = k / n * .97, e = D * this.u(.75, 1) + (1 - D) * this.u(.25, .5); line([0, .33, .66, 1].map((u) => at(s, min(1, t + run * u * e), .03 + .95 * u * e)), sep * (.16 + .42 * D) * this.u(.8, 1.2)); }
+      } else {
+        const n = max(1, round(wide / sep)); for (let k = 0; k < n; k++) { const u = (k + .5) / n, d = D * (.45 + .55 * u), t0 = this.u(0, .10), t1 = min(1, t0 + (.34 + .62 * d) * this.u(.8, 1.1)); line([0, .25, .5, .75, 1].map((q) => at(s, t0 + (t1 - t0) * q, u)), sep * (.16 + .40 * d)); if (d > .5 && t1 < .8) line([0, .5, 1].map((q) => at(s, t1 + .06 + (.98 - t1 - .06) * q, u)), sep * .3 * d); }
+      }
     }
-    g.strokeStyle = rgba(mix(k, '#2a2036', .4), .32 * a); g.lineWidth = .007 * this.nib / .42; g.stroke(path); g.restore();
   }
   /** One shape in front of what is already there: rubbed clear, washed, outlined. */
-  form(pts, c, w = 1, { a = .84, line = INK, la = .85, gap = .15, clear = true, up } = {}) {
+  form(pts, c, w = 1, { a = .84, line = INK, la = .9, gap = .04, clear = true, up } = {}) {
     const o = smooth(pts), g = this.g;
     if (clear) { g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(o); g.restore(); }
     this.tint(o, pts, c, a, up); if (w) this.ink(pts, w, { c: line, a: la, closed: true, gap }); return o;
@@ -72,7 +83,7 @@ class Brush extends Pen {
       mid.push([px, py]); if (k === N) break; L.push([px - sin(d) * m, py + cos(d) * m]); R.push([px + sin(d) * m, py - cos(d) * m]);
     }
     const end = mid[N], pts = [...L, end, ...R.reverse()]; this.form(pts, c, w, { line, la, a, gap, clear });
-    if (shade) { const low = face > 0 ? R.slice().reverse() : L, half = [...mid, ...low.slice(1).reverse()]; this.g.fillStyle = rgba(mix(c, '#24304a', .55), shade); this.g.save(); this.g.translate(...this.off); this.g.fill(smooth(half)); this.g.restore(); }
+    if (shade) this.grave(mid.slice(0, N), L, R.slice().reverse(), wide, face > 0 ? 1 : -1, c, { cross: !!veins });
     if (rib) this.ink(mid.slice(0, N), rib, { c: line, a: .7, gap: .25 });
     if (veins) for (let k = 1; k <= veins; k++) for (const s of [L, R.slice().reverse()]) { const t = k / (veins + 1) * .86, i = t * N, i0 = Math.floor(i), m = mid[i0], e = s[min(N - 1, i0 + 2)]; this.ink([m, [(m[0] + e[0]) / 2, (m[1] + e[1]) / 2 + .002], [m[0] + (e[0] - m[0]) * .86, m[1] + (e[1] - m[1]) * .86]], .42, { c: line, a: .55, gap: 0 }); }
     return { mid, end };

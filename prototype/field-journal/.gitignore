@@ -24,3 +24,6 @@ data/year-*.json
 
 # Practice nights of the 2027 forecast. Never for the live site.
 data/live/
+
+# The meadow plants, made by draw/burin/plants/plants.py. A copy is in the shared folder.
+/plants/

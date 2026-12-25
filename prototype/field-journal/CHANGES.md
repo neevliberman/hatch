@@ -1,6 +1,14 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 25 December, 00:50 UTC: the meadow plants engraved (PREVIEW ONLY until Neev has reacted)
+28 kinds, three pictures each, made by `draw/burin/plants/`. Flower heads are engraved from open photos; stems, blades and most leaves are drawn.
+- `plantOf()` loads `plants/<kind><n>.webp` and returns null until it is there; `sprout()` tries again next frame. Without a signal, `plants.js` still draws them, with a finer pen.
+- A picture's box is x -.42, y -.02, w .84, h 1.06, in units of the plant's height.
+- `grid()` keeps 84 px free at the foot of tall phones for a full band of flowers. `grow()` leaves more room round grasses, and only the compass plant may stand taller than 1.05.
+- "How Hatch works" lists the photographers.
+- `draw/bundle.py` puts the pictures into ten files by season.
+
 ## 24 December, 23:45 UTC: eggs, young, pupae and winter engraved (PREVIEW ONLY until Neev has reacted)
 Neev on three trial pieces: "Yes, beautiful!". The same pen now draws all 210 young and winter pictures and the winter scene (`draw/burin/`, README there).
 - A swap of files: `young/`, `beds/`. `young.json` and `beds.json` have new boxes, so take pictures and json together.
