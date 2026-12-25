@@ -1,6 +1,13 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 25 December, 02:00 UTC: search page, sun, moon, season line (PREVIEW ONLY); a map on trial
+- Every picture in `plan/` is new and `plan.json` has new sizes; `Plan.sky` draws the meadow's landscape (`Plan.far`) instead of painted hills.
+- `drawSun` engraves the sun, and the moon with its true phase, on one small canvas.
+- `ribbon`: the photographed part has the colour of each date (`pigOf`, shared with the map) and strokes from the crest. `--pig` on `body` colours the key.
+- Under the winter map the sleepers stand in their place (`young/*-winter`), not cut out of it.
+- NOT IN THE PREVIEW: `?map=new` (`Atlas`, `uAtlas`, `view/map.webp`), an engraved map from real land cover. Neev has been sent pictures.
+
 ## 25 December, 01:20 UTC: an engraved landscape for every season (PREVIEW ONLY; Neev has seen pictures, not this)
 - New file `view.js`, loaded before `app.js`, and five pictures in `view/`. `View.step()` runs at the end of `place()`. To go back to the painted background: `View.on = false`, or open the page with `?background=old`.
 - `View.YEAR` says which picture belongs to which day. Two pictures melt through a noise pattern; at most three are kept in memory, and a phone keeps only the strip it can show.

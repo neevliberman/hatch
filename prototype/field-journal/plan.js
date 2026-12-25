@@ -1,7 +1,7 @@
 // A search plan. Going closer to an at-risk area does not lead to a spot, because no spot is given. It leads to the plant the insect
 // lives on, drawn cut open, with notes on what to look for. The season line moves it through the year, like everything else here.
 // "I looked" keeps a search, and above all one that found nothing: no public place takes those for this moth.
-// The pictures in plan/ are made by draw/young/plan.py from open photos. Facts and sources: search-plan/facts.md in the shared folder.
+// The pictures in plan/ are made by draw/burin/plan.py from open photos and the plant's anatomy. Facts and sources: search-plan/facts.md in the shared folder.
 const SEARCH = {
   205862: {                                                                 // Silphium Borer Moth, by its iNaturalist number
     from: 135, to: 166, peak: 'May 15 to Jun 15', plant: 'prairie dock', many: [['A few', 10], ['About 50', 50], ['200 or more', 200]],
@@ -77,14 +77,17 @@ const Plan = {
     if (this.open && !this.held) { const h = this.home(), k = calm ? 1 : 1 - Math.exp(-dt * 4); this.at.x = lerp(this.at.x, h.x, k); this.at.y = lerp(this.at.y, h.y, k); this.hold(); }
     const key = [W, H, dp, day.toFixed(1), this.at.x.toFixed(3), this.at.y.toFixed(3), night.toFixed(2), foot.y | 0, this.mark, !!this.open].join(); if (key === this.key) return; this.key = key; this.paint(c, W, H, dp);
   },
-  sky(g, W, H, y0, u, dark1) {                                              // washes of the same sky and hills the meadows have
-    g.fillStyle = dark1 ? '#1f2850' : '#f7ecd3'; g.fillRect(0, 0, W, H); const x0 = W / 2 - this.at.x * u * .25, hill = (f, a, b, c, s) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) { const q = (x - x0) / u; g.lineTo(x, y0 - u * (f + a * Math.sin(q * s + b) + a * .45 * Math.sin(q * s * 2.3 + b * 2))); } g.lineTo(W + 12, s < 0 ? 0 : H); if (s < 0) g.lineTo(0, 0); g.closePath(); g.fill(); };
-    if (!dark1) { g.save(); g.fillStyle = '#b9cbe4'; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= W + 12; x += 12) { const q = (x - x0) / u; g.lineTo(x, y0 - u * (1.72 + .16 * Math.sin(q * 1.1 + 1) + .07 * Math.sin(q * 2.7))); } g.lineTo(W + 12, 0); g.closePath(); g.fill(); g.restore(); }
-    hill(.98, .13, .4, dark1 ? '#29345f' : '#f2dfba', 1.15); hill(.62, .07, 2, dark1 ? '#2c3a62' : day > 285 || day < 100 ? '#e2d3ac' : '#d9dcb0', 1.7); hill(.28, .03, 4, dark1 ? '#2b3f5a' : day > 285 || day < 100 ? '#d6c293' : '#bccb93', 2.6);
+  /** The same engraved view the meadows have (view.js), its horizon a little above the ground here, under a veil of paper. */
+  back: {},
+  far(n) { const b = this.back[n]; if (b !== undefined) return b; this.back[n] = null; Drawn.image(`view/${n}.webp`).then((im) => { const c = document.createElement('canvas'), k = innerWidth > 700 ? .6 : .5; c.width = View.W * k; c.height = 1100 * k; c.getContext('2d').drawImage(im, 0, 0, View.W, 1100, 0, 0, c.width, c.height); this.back[n] = c; this.key = ''; dirty = true; }, () => {}); return null; },
+  sky(g, W, H, y0, u) {
+    g.fillStyle = '#f8f2e6'; g.fillRect(0, 0, W, H); const [p, q, k] = View.at(day), s = Math.max(u * 2.5 / View.HY, W / View.W * 1.15), x = W / 2 - View.X * s - this.at.x * u * .25, y = y0 - u * .22 - View.HY * s;
+    for (const [n, a] of [[p, k < 1 ? 1 : 0], [q, k]]) { const c = a > 0 && this.far(n); if (c) { g.globalAlpha = a; g.drawImage(c, x, y, View.W * s, 1100 * s); } }
+    g.globalAlpha = .36; g.fillStyle = '#f8f2e6'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   },
   paint(c, W, H, dp) {
     const g = this.g ||= c.getContext('2d'), { u, top, low } = this.view(), d = this.d, I = this.img, dark1 = night > .5, cx = W / 2, cy = (top + low) / 2, sx = (x) => cx + (x - this.at.x) * u, sy = (y) => cy - (y - this.at.y) * u; if (c.width !== Math.round(W * dp) || c.height !== Math.round(H * dp)) { c.width = Math.round(W * dp); c.height = Math.round(H * dp); }
-    g.setTransform(dp, 0, 0, dp, 0, 0); g.globalAlpha = 1; g.imageSmoothingQuality = 'high'; this.sky(g, W, H, sy(0), u, false);
+    g.setTransform(dp, 0, 0, dp, 0, 0); g.globalAlpha = 1; g.imageSmoothingQuality = 'high'; this.sky(g, W, H, sy(0), u);
     const lay = (n, a = 1, k = 1, at1 = [0, 0], flip = 1) => { if (a <= .01) return; const [x, y, w, h] = d.layer[n]; g.save(); g.globalAlpha = Math.min(1, a); g.translate(sx(at1[0]), sy(at1[1])); g.scale(k * flip, k); g.drawImage(I[n], x * u, -y * u, w * u, h * u); g.restore(); };
     const put = (n, x, y, a = 1, k = 1, t = 0) => { if (a <= .01) return; const [w, h] = d.size[n]; g.save(); g.globalAlpha = Math.min(1, a); g.translate(sx(x), sy(y)); g.rotate(t); g.scale(k, k); g.drawImage(I[n], -w * u / 2, -h * u / 2, w * u, h * u); g.restore(); };
     const D = day, dry = ease(262, 296, D), up1 = ease(98, 146, D), gone = 1 - ease(318, 350, D), old = 1 - ease(98, 126, D), tall = ease(168, 208, D), green = ease(92, 122, D) * (1 - ease(270, 300, D));

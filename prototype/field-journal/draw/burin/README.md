@@ -134,3 +134,7 @@ Flower heads of the meadow plants:
 - Every tree stands where there is forest, pines where the forest is evergreen. Furrows are cropland, short strokes are hills, dashes are wetland. The furrows follow a made-up grid of fields, not real ones.
 - Red channel: pen on land. Green: pen on water. Blue: tree crowns, each with its own shade, so autumn can colour them one by one; below .45 is a pine.
 - The shader (`GROUND_FS` in `app.js`) colours the drawing: plain pencil where insects are expected, colour where they were photographed.
+
+## The search page (`plan.py`, `dock.py`)
+
+`dock.py` draws a prairie dock leaf from how it grows (heart-shaped foot, teeth, side veins, the net between them). `plan.py o` builds every layer of the cut-open plant at 500 px a unit, with the same names as before: root, soil, grass, stalk, insects, signs, the round close-up. The sky behind it is the meadow's landscape. The sun, the moon and the season line are drawn in `app.js` (`drawSun`, `ribbon`).
