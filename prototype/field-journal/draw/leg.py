@@ -5,6 +5,7 @@ P=dict(crawl=[[(0,0),(.36,.2),(.55,.5),(.60,.72)],[(0,0),(.45,.0),(.75,-.14),(.9
  hop=[[(0,0),(.26,.12),(.38,.34),(.42,.46)],[(0,0),(.32,-.04),(.44,-.24),(.46,-.36)],[(0,0),(.17,-.58),(.27,-.10),(.33,-.22)]],
  mantis=[[(0,0),(.09,-.03),(.15,.44),(.27,.16)],[(0,0),(.24,.14),(.42,-.10),(.50,-.27)],[(0,0),(.40,-.10),(.60,-.46),(.68,-.66)]],
  bee=[[(0,0),(.26,.18),(.36,.42),(.40,.56)],[(0,0),(.38,-.04),(.56,-.24),(.66,-.40)],[(0,0),(.34,-.18),(.50,-.52),(.54,-.78)]])
+FOOT=dict(leaf=3,hop=3)
 rgb=lambda h: tuple(int(h[i:i+2],16) for i in (1,3,5))
 def turn(p,a): c,s=np.cos(a),np.sin(a); p=np.array(p,float); o=p[0]; return (p-o)@np.array([[c,s],[-s,c]])+o
 def items(sp,hw,X):
@@ -20,7 +21,13 @@ def items(sp,hw,X):
             if k==0 and kind=='mantis': W=[[w*1.7,w*1.7],[w*2.7,w*1.5],[w*1.2,w*.5]]
             if k==2 and kind=='leaf': W=[[w*1.5,w*1.3],[w*.7,w*.6],[w*.45,w*.35]]
             if k==2 and kind=='bee' and sp.get('basket'): W=[[w,w],[w*.7,w*1.35],[w*.75,w*.35]]
-            q=[X((sd*(x+a),y+b)) for a,b in p]; out.append(dict(p=q,w=(np.array(W)*U).tolist(),c=c,claw=w*1.1*U,leaf=(k==2 and kind=='leaf')))
+            # the foot: a row of small joints, each wider at its end, bowed a little, then two claws; five in beetles, bees, wasps, flies and mantises, three in the rest
+            n=sp.get('foot_',FOOT.get(kind,5)); a,b=p[2],p[3]; t=np.linspace(0,1,n+1)[1:,None]; e=b-a; o=np.array([e[1],-e[0]])*(1 if (e[1]*p[2][0]-e[0]*p[2][1])>0 else -1); foot=a+e*(1.12*t)+o*.10*np.sin(np.pi*t*.9); f=max(w*.34,.0085)
+            wide=k==2 and kind=='bee' and sp.get('basket')
+            if wide: t=np.array([0,.50,.64,.77,.89,1])[1:,None]; foot=a+e*(1.12*t)+o*.10*np.sin(np.pi*t*.9)
+            q=[X((sd*(x+a_),y+b_)) for a_,b_ in np.concatenate([p[:3],foot])]; W=W[:2]+[[f*(.62 if i else .8)*(1-.05*i),f*(1.12-.08*i)*(1.25 if sp.get('pads') and i>=n-3 and i<n-1 else 1)] for i in range(n)]
+            if wide: W[2]=[w*.62,w*.70]; W[1]=[w*.52,w*1.42]
+            out.append(dict(p=q,w=(np.array(W)*U).tolist(),c=c[:2]+[c[2]]*n,claw=max(w*.85,.022)*U,spur=max(w*1.1,.02)*U,leaf=(k==2 and kind=='leaf')))
         if sp.get('feel'):
             f,L2,w2,c2,sp_=sp['feel']; y=sp.get('fy',.93); x0=hw(y)*.5 if f!='hop' else hw(y)*.4; n=dict(club=8,fan=5,thread=14,horn=20,saw=11,elbow=4,band=5,bee=12,wasp=12,stub=2,hopper=16,long=30,knob=14,curl=18,plume=18)[f]; t=np.linspace(0,1,n+1)
             if f=='horn': a=np.pi/2-.55-t*2.75; dx,dy=np.cos(a),np.sin(a)

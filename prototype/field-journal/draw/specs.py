@@ -115,3 +115,22 @@ S['Neotibicen_pruinosus']=dict(ax=((.0,1),(.0,-1)),side='L',free=1,span=4.4,top=
 # the two whose own legs are good: engraved with them, not with drawn ones
 S['Dissosteira_carolina'].update(own='soft',drawn=(0,1),legs=('hop',1.12,.019,'#9a7650',(.66,.44,.2)),tip=(-.72,.108,-1.1),ends=(-1.16,1.05),trunk=.2,pin=[(.06,.74,.07),(.06,.54,.1),(.05,.34,.1)])
 S['Tenodera_sinensis'].update(own=.55,drawn=(),raw=((.516,.03),(.516,.952)),T=900,trunk=.2,even=.75,zones=[('#a58a5c',1.2,-1.2,.92)],hem=('#84985a',.2,-.95,(.115,.135,.115,.10,.08)))
+
+# trademarks and living colours (25 December, after an entomologist's review); extras.py draws what the drawer has lost
+S['Popillia_japonica'].update(extra='tufts brush')
+S['Lucanus_capreolus'].update(extra='jaws',top=1.7,pin=[(0,.86,.12)])
+S['Arilus_cristatus'].update(extra='wheel',zones=[('#7d766a',1.4,-1.1,.85)],legs=('run',1.35,.028,'#6b6258',(.75,.4,.1)),even=.7)
+S['Diabrotica_undecimpunctata'].update(spots='#c3c94e',free=1,zones=[('#1b1614',1.15,.80,1.),('#c0c750',.80,.56,.9)],prof=[(1,.1),(.95,.19),(.84,.22),(.78,.26),(.65,.27),(.58,.26),(.54,.38),(.3,.48),(0,.55),(-.3,.58),(-.6,.55),(-.85,.36),(-.95,.17),(-1,.02)])
+S['Apis_mellifera'].update(basket=1,legs=('bee',1.0,.034,'#2a1f1a',(.5,.32,.10)),wing=dict(parts=[('A',(.2,.42),1.5,14,1.),('H',(.2,.3),1.08,34,1.)],tint='#d8d2c0',alpha=.26),zones=[('#231c19',1.1,.70,.95),('#94683a',.66,.02,.55),('#b5803c',.0,-.45,.4)])
+S['Callophrys_niphon'].update(whole=1,trim=.10,scrap=[(-.45,-1.3,.24)],pin=[(0,.29,.19),(.62,.39,.14),(-.62,.39,.14)])
+# torn wings: borrow.py lends a whole pair (the Chalk-fronted Corporal's veins); spot, base and pattern are the species' own
+S['Libellula_incesta'].update(borrow=dict(hinge=.36,vein='#2c2422',spot='#1c1718',tips=('#2a211e',.945,.55),base=('#2a211e',.10,.5)))
+S['Erythemis_simplicicollis'].update(borrow=dict(hinge=.30,vein='#40382c',spot='#8a6a3a'))
+S['Pachydiplax_longipennis'].update(borrow=dict(hinge=.40,vein='#3c3028',spot='#4a3020',base=('#c98a28',.26,.62)),slim=(.6,.05))
+S['Sympetrum_vicinum'].update(borrow=dict(hinge=.30,vein='#6a4a34',spot='#a4502c',base=('#d08a34',.20,.5)))
+S['Celithemis_elisa'].update(borrow=dict(hinge=.46,vein='#3a2620',spot='#a03a22',marks=[('#c8862e',.6,[(.20,-.12,.17,.15,0),(.13,.07,.09,.04,20)]),('#2e1d18',.92,[(1.0,.27,.13,.17,0),(1.0,-.10,.13,.13,0),(.665,.205,.045,.045,0),(.68,-.045,.045,.045,0),(.13,.075,.05,.022,22),(.17,-.05,.09,.028,0),(.22,-.16,.105,.075,-20),(.15,-.20,.05,.07,0)])]),slim=(.55,.05))
+for n_ in ('Libellula_luctuosa','Celithemis_eponina','Ladona_julia'): S[n_].update(slim=(.6,.05))
+S['Ladona_julia'].update(close=.03)
+S['Libellula_luctuosa'].update(borrow=dict(hinge=.30,vein='#33261f',spot='#2c201c',fade=.16,marks=[('#4a3329',.62,[(.18,.05,.27,.16,20),(.18,-.13,.30,.25,0)])]))
+S['Celithemis_eponina'].update(slim=(.32,.05),close=.05)
+S['Boisea_trivittata'].update(ash=(46,60),vivid=1.0)

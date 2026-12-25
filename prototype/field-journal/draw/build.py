@@ -32,6 +32,7 @@ def tint(c,M,sp,yy):
         t=E.lab(hexc(col)[None,None])[0,0]; w=(E.ss(y0-.03,y0+.03,yy)*E.ss(y1+.03,y1-.03,yy)*M*k)[...,None]; on=(w[...,0]>k*.6); 
         if not on.any(): continue
         m=np.percentile(l[on][:,0],65); q=np.dstack([np.clip(t[0]+(l[...,0]-m)*.95,4,97),np.broadcast_to(t[1:],l.shape[:2]+(2,))*np.clip(l[...,:1]/max(m,1),sp.get('even',.15),1.2)]); l=l*(1-w)+q.astype(np.float32)*w
+    if 'ash' in sp: lo,hi=sp['ash']; q=np.hypot(l[...,1],l[...,2]); w=E.ss(hi,lo,q); l[...,1:]*=(1-.88*w)[...,None]; l[...,0]*=1-.28*w      # black fades to brown in a drawer: only the strong red stays
     ch=sp.get('vivid',1.12); l[...,1:]*=ch; g=sp.get('lift',1.); l[...,0]=100*(l[...,0]/100)**(1/g); return E.rgb(np.dstack([np.clip(l[...,0],0,100),l[...,1:]]))
 MOTH=np.array([(1,.05),(.93,.12),(.84,.13),(.78,.12),(.7,.19),(.5,.25),(.3,.23),(.12,.165),(-.2,.155),(-.6,.12),(-.85,.08),(-1,.02)])
 def grids(m,u,top): H,W=m.shape[:2]; return (1-(np.arange(H,dtype=np.float32)-top)/u)[:,None]*np.ones((1,W),np.float32),np.abs(np.arange(W,dtype=np.float32)-W/2+.5)[None]/u*np.ones((H,1),np.float32)
@@ -40,8 +41,13 @@ def outline(p,yy,xx): p=np.array(sorted(map(tuple,p)),float); f=PchipInterpolato
 def smoothm(M,s=5): m=cv2.GaussianBlur(nd.binary_fill_holes(M).astype(np.float32),(0,0),s); return np.clip((m-.5)*3+.5,0,1)
 def moth(n,sp):
     c,core,soft,u,top=frame(n,sp,sp.get('T',520)); yy,xx=grids(core,u,top); c=pins(c,sp,u,top); c,core,soft=[fold(a,sp['side']) for a in (c,core,soft)]; p=MOTH*[1,sp['fat']]; B=outline(p,yy,xx)
-    s_=cv2.morphologyEx((soft>.5).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(.09*u)|1,)*2))>0; h=c.shape[1]//2; run=np.argmin(np.c_[s_[:,h:],np.zeros(len(s_),bool)],1)/u; ry=yy[:,0]; own=((ry<-.12)&(run>.03)&(run<.40*sp['fat']))|((ry>.76)&(ry<1.08)&(run>.03)&(run<.2*sp['fat'])); run=np.where(own,run,0); low=(ry<-.12)&(ry>-1.05); real=(xx<run[:,None]); B=np.where(own[:,None],real,B&(yy<.99)); B[(ry<-1)&~own]=0; keep=~(own[:,None]&(xx<run[:,None]+.02))
-    M=(soft>.5)&~outline(p*[1.,.75],yy,xx)&keep; M=cv2.morphologyEx(M.astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0; h=M.shape[1]//2; r=M.copy(); r[:,:h]=0; r=big(r)|((yy<.55)&(yy>.0)&(xx<.2)&(np.arange(M.shape[1])>=h)[None]); r=big(r); M=r|r[:,::-1]; m=smoothm(M,2.2); c=tint(c,M|B,sp,yy)
+    s_=cv2.morphologyEx((soft>.5).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(.09*u)|1,)*2))>0; h=c.shape[1]//2; run=np.argmin(np.c_[s_[:,h:],np.zeros(len(s_),bool)],1)/u; ry=yy[:,0]; own=(not sp.get('whole'))&((ry<-.12)&(run>.03)&(run<.40*sp['fat']))|((ry>.76)&(ry<1.08)&(run>.03)&(run<.2*sp['fat'])); run=np.where(own,run,0); low=(ry<-.12)&(ry>-1.05); real=(xx<run[:,None]); B=np.where(own[:,None],real,B&(yy<.99)); B[(ry<-1)&~own]=0; keep=~(own[:,None]&(xx<run[:,None]+.02))
+    M=(soft>.5)&~outline(p*[1.,.75],yy,xx)&keep; M=cv2.morphologyEx(M.astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0; h=M.shape[1]//2; r=M.copy(); r[:,:h]=0; r=big(r)|((yy<.55)&(yy>.0)&(xx<.2)&(np.arange(M.shape[1])>=h)[None]); r=big(r); M=r|r[:,::-1]
+    if 'trim' in sp:                                                         # no pins, scraps or stuck fringe: the wing's own even edge
+        r=int(sp['trim']*u); k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2); q=np.pad(M,r).astype(np.uint8); q=cv2.morphologyEx(cv2.morphologyEx(q,cv2.MORPH_OPEN,k),cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))[r:-r,r:-r]>0
+        for y1,y0,x1 in sp.get('scrap',[]): q&=~((yy<y1)&(yy>y0)&(xx<x1))
+        M=nd.binary_fill_holes(q)
+    m=smoothm(M,2.2); c=tint(c,M|B,sp,yy)
     clean=nd.binary_erosion(M,iterations=3)&~nd.binary_dilation(B,iterations=2); idx=nd.distance_transform_edt(~clean,return_indices=True)[1]; cw=c[idx[0],idx[1]]; wing=E.draw(cw,m,per=6,flat=.35,gloss=0,relief=.30,line=.8)
     bm=smoothm(big(B),4); ib,pb=E.draw(c,bm,per=5.5,flat=.4,gloss=.05,line=.8); X=lambda q:(c.shape[1]/2+q[0]*u,top+(1-q[1])*u); hw=lambda y: float(np.interp(y,p[::-1,0],p[::-1,1])); lim=L.limbs(bm.shape,G.items(sp,hw,X)); ib=L.over(ib,lim); pb=L.over(pb,pencilise(lim)*np.dstack([np.ones(bm.shape)]*3+[1-bm]))
     tip=np.nonzero(M.any(0))[0].max()-c.shape[1]/2; k=dict(u=float(tip),cx=c.shape[1]/2,cy=top+u*(1-.42))      # hinge: mid thorax; unit: a wing's reach
@@ -93,6 +99,8 @@ def body(n,sp):
     c,core,soft,u,top=straight(n,sp) if 'raw' in sp else frame(n,sp,sp.get('T',820)); H,W=core.shape; yy=(1-(np.arange(H)-top)/u)[:,None]*np.ones((1,W)); xx=np.abs(np.arange(W)-W/2+.5)[None]/u*np.ones((H,1)); h=W//2; c=pins(c,sp,u,top)
     if sp.get('side'):
         o=(lambda a: np.concatenate([a[:,:h],a[:,:h][:,::-1]],1)) if sp['side']=='L' else (lambda a: np.concatenate([a[:,h:][:,::-1],a[:,h:]],1)); c,core,soft=o(c),o(core),o(soft)
+    if 'slim' in sp:                                                         # the abdomen dried thin: its own colours spread over its living width
+        k,y1=sp['slim']; f=1-(1-k)*E.ss(y1+.08,y1-.08,yy); X_,Y_=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32)); c=cv2.remap(c,((X_-W/2+.5)*f+W/2-.5).astype(np.float32),Y_,cv2.INTER_LINEAR)
     if 'prof' in sp:
         p=np.array(sorted(sp['prof']),float); f=PchipInterpolator(p[:,0],p[:,1]); lo,hi=p[0,0],p[-1,0]; hw=np.where((yy>=lo)&(yy<=hi),f(np.clip(yy,lo,hi)),-1); M=(xx<hw)
         if not sp.get('free'): N=M&(nd.binary_dilation(soft>.45,iterations=2)); M=big(N) if N.sum()>.8*M.sum() else M
@@ -100,6 +108,7 @@ def body(n,sp):
     if sp.get('own'): M=limbed(soft,c,yy,xx,sp)                             # the animal's own legs, where the specimen still has good ones
     m=cv2.GaussianBlur((M if sp.get('own') else nd.binary_fill_holes(M)).astype(np.float32),(0,0),1.6 if sp.get('own') else 5); m=np.clip((m-.5)*3+.5,0,1); M=m>.5; rows=np.nonzero(M.any(1))[0]; edge=np.where(M&(xx<sp.get('trunk',9)),xx,0).max(1)
     c=tint(c,M,sp,yy)
+    if 'spots' in sp: import extras; c=extras.spotted(c,yy,xx,G.rgb(sp['spots']))
     if 'hem' in sp:                                                          # a coloured front edge of the folded wings, a living mark that fades
         col,y1,y0,w0=sp['hem']; e=PchipInterpolator([-1,-.6,-.2,.1,.2],w0)(np.clip(yy,-1,.2)); t=E.lab(hexc(col)[None,None])[0,0]; l=E.lab(c); w=(E.ss(e*.70,e*.80,xx)*(xx<e*1.06)*E.ss(y0,y0+.1,yy)*E.ss(y1,y1-.05,yy)*.85)[...,None]; l[...,1:]=l[...,1:]*(1-w)+t[1:]*w; l[...,:1]=l[...,:1]*(1-.6*w)+t[0]*.6*w; c=E.rgb(l.astype(np.float32))
     return c,m,u,top,(lambda y: float(np.interp(top+(1-y)*u,np.arange(H),edge)))
@@ -108,7 +117,10 @@ def draw(n,sp=None):
     if sp.get('fly'): return moth(n,sp)
     r=plain(n,sp)
     if sp.get('wings'):
-        (w,p),tip=clearwing(n,sp); r.update(wing=(w,p)); 
+        (w,p),tip=clearwing(n,sp)
+        if 'borrow' in sp:
+            import borrow; u=r['u']; top=r['cy']-u; w,p=borrow.wings(sp,r['ink'].shape[:2],r['cx'],lambda y: top+(1-y)*u,u,tip,G.rgb)
+        r.update(wing=(w,p)); 
         if sp.get('unit')=='wing': r['u']=tip
     if sp.get('wing'):
         import glass; W=r['ink'].shape[1]; u=r['u']; top=r['cy']-u; r['wing']=glass.wing(r['ink'].shape[:2],lambda p:(W/2+p[0]*u,top+(1-p[1])*u),U=u,**sp['wing'])
@@ -136,6 +148,11 @@ def plain(n,sp):
         X=lambda p: (W/2+p[0]*u,top+(1-p[1])*u); it=G.items(sp,hw,X)
         if sp.get('beak'): it.append(dict(p=[X((0,.93)),X((0,1+sp['beak']))],w=[[.016*u,.009*u]],c=(40,30,28)))
         lim=L.limbs(m.shape,it); ink=L.over(ink,lim); pen=L.over(np.dstack([pen[...,:3],pen[...,3]]),pencilise(lim)*np.dstack([np.ones(m.shape)]*3+[1-m]))
+    if sp.get('extra'):
+        import extras
+        for kind in sp['extra'].split():
+            x=extras.add(kind,m.shape,hw,lambda p: (W/2+p[0]*u,top+(1-p[1])*u)); xp=pencilise(x); back=kind in('jaws','tufts')
+            ink=L.over(ink,x) if back else L.over(x,ink); pen=L.over(pen,xp) if back else L.over(xp,np.dstack([pen[...,:3],pen[...,3]*(1-x[...,3]/255*.85)]))
     return dict(ink=ink,pen=pen,u=u,cx=W/2,cy=top+u)
 on=lambda x,bg=(246,241,228): x[...,:3]*(x[...,3:]/255)+np.array(bg)*(1-x[...,3:]/255)
 def flatten(r):
