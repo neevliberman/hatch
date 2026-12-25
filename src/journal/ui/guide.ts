@@ -186,9 +186,9 @@ export class SearchGuide {
     });
   }
 
-  note(): Tip {
+  /** `day`: the page's own, which `view` only has from the next frame on. */
+  note(day: number): Tip {
     const { insect, guide, area } = this.of!;
-    const { day } = this.view;
     const go = (what: () => void) => () => {
       what();
       this.changed();
