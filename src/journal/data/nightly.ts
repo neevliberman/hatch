@@ -1,6 +1,7 @@
 // The nightly forecast. From 2 March a job (pipeline/live) works out every night when three insects will be out this year, from the weather so
 // far, and writes live/latest.json; once a week it scores itself in live/scorecard.json. Here a file is read, and put into words. An insect
 // without a forecast keeps its average dates.
+import { clamp } from '../rules/maths.ts';
 import { dateOf, dayOf } from '../rules/season.ts';
 
 /** The insects it is made for, by their number in species.ts, and their names in the file. */
@@ -72,7 +73,7 @@ export class Nightly {
     if (!all.every((a): a is Quantiles => Array.isArray(a) && a.length === this.cells)) return null;
     const cells = all[0]!.map((_, c): Expect | null => {
       const [at, from, to] = all.map((a) => (a as Quantiles)[c]?.[0]);
-      return typeof at === 'number' && typeof from === 'number' && typeof to === 'number' ? { at, from, to } : null;
+      return isDay(at) && isDay(from) && isDay(to) ? { at, from, to } : null;
     });
     return cells.some(Boolean) ? { cells } : null;
   }
@@ -90,12 +91,13 @@ export class Nightly {
     const range = `likely ${spanOf(date(e.from), date(e.to))}`;
     return `${late}${today > e.to ? `Forecast to reach ${place} on ${date(e.at)}` : `Forecast for ${place}: ${date(e.at)}`}, ${range}.`;
   }
-  /** How it was made, and how it has done. */
-  sayHow(i: number, score: Scorecard | null): string {
-    const made = `The middle of 121 runs with weather to ${this.day(this.weather)}${this.ahead ? ', the 7-day forecast' : ''} and 11 past years for the rest. Thin gold lines: the likely range.`;
+  /** How it was made, and how it has done. `lines`: its range is drawn on the map now. */
+  sayHow(i: number, score: Scorecard | null, lines: boolean): string {
+    const made = `The middle of 121 runs with weather to ${this.day(this.weather)}${this.ahead ? ', the 7-day forecast' : ''} and 11 past years for the rest.${lines ? ' Thin gold lines: the likely range.' : ''}`;
     return `${made} ${sayScore(i, score, this.season)}`;
   }
 }
+const isDay = (d: unknown): d is number => typeof d === 'number' && d >= 1 && d <= 366;
 /** "May 29 to Jun 9", "Jun 3 to 9". */
 const spanOf = (a: string, b: string) => `${a} to ${a.slice(0, 3) === b.slice(0, 3) ? b.slice(4) : b}`;
 
@@ -111,7 +113,7 @@ export function sayScore(i: number, card: Scorecard | null, season: number): str
   if (!card || key === undefined) return '';
   const tell = (when: string, s: Score['summary'] | undefined) =>
     s?.scored && s.miss !== null && s.calendar_miss !== null ? `${when} it was ${s.miss} days off on average; average dates were ${s.calendar_miss} off.` : '';
-  const before = card.seasons?.filter((o) => o.season < season && o.layers?.[key]?.summary.scored).sort((a, b) => b.season - a.season)[0];
+  const before = (Array.isArray(card.seasons) ? card.seasons : []).filter((o) => o?.season < season && o.layers?.[key]?.summary?.scored).sort((a, b) => b.season - a.season)[0];
   return (card.season === season && tell('So far this year', card.layers?.[key]?.summary)) || (before ? tell(before.rehearsal ? `Tried on ${before.season},` : `In ${before.season}`, before.layers![key]!.summary) : 'Not scored yet.');
 }
 
@@ -121,5 +123,6 @@ export function shiftTo(part: Part, usual: readonly (number | undefined)[]): num
   const by = part.cells.map((e, c) => (e && usual[c] !== undefined ? e.at - usual[c] : null));
   const known = by.filter((d) => d !== null).sort((a, b) => a - b);
   const middle = known[known.length >> 1] ?? 0;
-  return by.map((d) => d ?? middle);
+  // where an insect flies twice a year its average date can be the second time: such a cell moves no further than its neighbors might
+  return by.map((d) => (d === null ? middle : clamp(d, middle - 20, middle + 20)));
 }

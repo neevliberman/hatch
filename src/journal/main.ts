@@ -158,7 +158,7 @@ async function start(): Promise<void> {
     const now = new Date();
     if (now.getMonth() < 2 || now.getMonth() > 9) return Promise.resolve(null);
     const get = async (name: string): Promise<unknown> => {
-      const r = await fetch(`live/${name}.json`, { cache: 'no-cache' });
+      const r = await fetch(`live/${name}.json`, { cache: 'no-cache', signal: AbortSignal.timeout?.(8000) });
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     };
@@ -169,7 +169,7 @@ async function start(): Promise<void> {
         void get('scorecard').then((card) => (score = card as Scorecard)).catch(() => {});
         return (nightly = f);
       },
-    ).catch(() => null)); // average dates will do
+    ).catch(() => (asking = null))); // average dates will do, and the next insect asks again
   };
   const fronts = new Fronts(CAST, journal, lay(journal.cells), tonight, () => (changed = true));
   const lines = new Lines(fronts.grid);
@@ -491,7 +491,6 @@ async function start(): Promise<void> {
   const choose = (s: number | null) => {
     if ($<HTMLDialogElement>('sheet').open) closeSheet();
     if (store.get().tree !== null) store.set({ tree: null });
-    if (s !== null && store.get().waiting && !kept.awaited.includes(CAST[s]!.i)) return toggleWait(s); // chosen for the list
     if (store.get().spot) {
       if (s === null) store.set({ insect: null });
       else seek(s);
@@ -779,6 +778,7 @@ async function start(): Promise<void> {
     else if (wasOver && !over && entry().over) stepBack();
     if (now.night !== was.night || now.night) showSun();
     if (now.insect !== was.insect) more = false;
+    if (now.follow !== was.follow) how = false;
     if (now.insect !== null && now.insect !== was.insect) {
       const bed = scene.find(now.insect)?.bed;
       if (bed) beds.go(bed.x, bed.y);
@@ -931,7 +931,7 @@ async function start(): Promise<void> {
     const inked = scene.here.filter((k) => scene.inked(k, s.day)).length;
     const branch = s.tree !== null ? tree?.branch : null;
     const out = branch ? tree!.out : 0;
-    const ringed = cold && !inMeadow && s.follow === null && !s.night && journal.found.some((f) => f.by(s.day)); // in winter the rings are the map's only marks
+    const ringed = cold && !inMeadow && s.tree === null && s.follow === null && !s.night && journal.found.some((f) => f.by(s.day)); // in winter the rings are the map's only marks
     $('key').hidden = branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold && !ringed);
     $('k-ring').hidden = !ringed;
     for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
@@ -990,7 +990,7 @@ async function start(): Promise<void> {
       const from = guessed ? { x: xOf(-87.65), z: zOf(41.85) } : at;
       const now = new Date();
       const e = known.forecast.part.cells[nearest(journal.cells, from.x, from.z).index]!;
-      if (how) return { text: nightly.sayHow(CAST[k]!.i, score), acts: [{ text: 'Less', go: turn }] };
+      if (how) return { text: nightly.sayHow(CAST[k]!.i, score, known.front !== null && known.front.moves && day > known.front.lo - 0.5 && day < known.front.hi + 0.5), acts: [{ text: 'Less', go: turn }] };
       return { text: nightly.say(e, place, today, now), acts: [{ text: 'How sure?', go: turn }, ...offer] };
     }
     const date = (d: number) => dateOf(meta.year, d);
@@ -1399,7 +1399,11 @@ async function start(): Promise<void> {
         return now * (s.night && !CAST[k]!.n ? 0.01 : 1); // by night, those of the night first
       },
       inked: (k) => (open ? scene.inked(k, s.day) : cold ? journal.species[k]!.photos > 0 : dots.weeks(k).subarray(Math.max(0, week - 2), week + 1).some((n) => n > 0)),
-    }, choose);
+    }, (k) => {
+      if (!s.waiting || kept.awaited.includes(CAST[k]!.i)) return choose(k);
+      closeSheet(); // chosen for the list
+      toggleWait(k);
+    });
   };
   $('c-mine').onclick = () => {
     const { insect, spot } = store.get();

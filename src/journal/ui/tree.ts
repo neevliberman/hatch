@@ -388,8 +388,12 @@ export class Tree {
           const b = { x: x + 5, y: y + 5, w: wide - 10, h: tall - 10 }; // the letters, without the room for a fingertip
           let bad = Math.abs(dx) * 0.6 + Math.abs(dy) * (dy < 0 ? 1.1 : 0.8) + crossed(b) * 0.9;
           for (const o of written) bad += over(b, o) * 4;
+          // a name nearer to a neighbor would be read as the neighbor's
+          const off = (o: Box) => Math.hypot(o.x + o.w / 2 - (b.x + b.w / 2), o.y + o.h / 2 - (b.y + b.h / 2));
+          const own = off(bodies[k]!);
+          for (const o of bodies) if (off(o) < own + 4) bad += o === bodies[k] ? 0 : 160 + (own - off(o)) * 6;
           for (const o of icons) bad += over(b, o) * 9;
-          for (const o of bodies) bad += over(b, o) * 1.5;
+          for (const o of bodies) bad += over(b, o) * 2;
           if (bad < least) [least, seat] = [bad, [x, y]];
         }
       written.push({ x: seat[0] + 3, y: seat[1] + 3, w: wide - 6, h: tall - 6 });

@@ -34,7 +34,7 @@ test('it speaks for its own year, says when it is late, and when the season is o
   assert.equal(f.say(e, 'your area', 281, new Date(2027, 9, 8)), 'Season over. The forecast for your area was Jun 3.');
   // rebuilt after the season: old on purpose
   assert.equal(new Nightly(file({ backfill: true }), 3).late(new Date('2027-05-30T19:00:00Z')), false);
-  assert.doesNotMatch(new Nightly(file({ forecast_through: '2027-05-14' }), 3).sayHow(60, null), /7-day/);
+  assert.doesNotMatch(new Nightly(file({ forecast_through: '2027-05-14' }), 3).sayHow(60, null, true), /7-day/);
 });
 
 test('the score is told, worse than a calendar or not', () => {
@@ -51,4 +51,5 @@ test('the score is told, worse than a calendar or not', () => {
 test('average dates move to the forecast; an unknown cell goes with the others', () => {
   const part = new Nightly(file(), 3).of(60)!;
   assert.deepEqual(shiftTo(part, [150, undefined, 140]), [4, 4, 4]);
+  assert.deepEqual(shiftTo({ cells: [150, 150, 150].map((at) => ({ at, from: at, to: at })) }, [146, 145, 250]), [4, 5, -16]); // the third by its second time of the year
 });

@@ -1167,8 +1167,11 @@ body.evening #date {
 }
 /* the smallest phones */
 @media (max-width: 345px) {
+  #card .row {
+    column-gap: 6px;
+  }
   #card .act {
-    padding-inline: 10px;
+    padding-inline: 9px;
     font-size: 17px;
   }
   #mate-names .mark {
@@ -1252,7 +1255,7 @@ body.evening #date {
   #key {
     gap: 9px;
   }
-  #key i:not(.o) {
+  #key i:not(.o, .n) {
     width: 17px;
   }
   #more {
