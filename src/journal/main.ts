@@ -53,7 +53,7 @@ import { clamp, ease, follow, lerp } from './rules/maths.ts';
 import { bestDay, isOut } from './rules/meadow.ts';
 import { leanIn, news, type Plan, runOn, stay, townOf } from './rules/opening.ts';
 import { low, moonPhase, skySeed, snowOn } from './rules/outdoors.ts';
-import { anyDay, busyness, COLD, dateOf, dayFromIso, FIRST_DAY, LAST_DAY, pigment, todayIs } from './rules/season.ts';
+import { anyDay, busyness, COLD, dateOf, dayFromIso, FIRST_DAY, LAST_DAY, pigment, todayIs, isoOf } from './rules/season.ts';
 import { between, clampToMap, latOf, lngOf, nearest, placeName, type Point, xOf, zOf } from './rules/space.ts';
 import { nextUp } from './rules/waiting.ts';
 import { calledOn, firstWings } from './rules/winter.ts';
@@ -491,6 +491,7 @@ async function start(): Promise<void> {
   const choose = (s: number | null) => {
     if ($<HTMLDialogElement>('sheet').open) closeSheet();
     if (store.get().tree !== null) store.set({ tree: null });
+    if (s !== null && store.get().waiting && !kept.awaited.includes(CAST[s]!.i)) return toggleWait(s); // chosen for the list
     if (store.get().spot) {
       if (s === null) store.set({ insect: null });
       else seek(s);
@@ -930,10 +931,13 @@ async function start(): Promise<void> {
     const inked = scene.here.filter((k) => scene.inked(k, s.day)).length;
     const branch = s.tree !== null ? tree?.branch : null;
     const out = branch ? tree!.out : 0;
-    $('key').hidden = branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold);
+    const ringed = cold && !inMeadow && s.follow === null && !s.night && journal.found.some((f) => f.by(s.day)); // in winter the rings are the map's only marks
+    $('key').hidden = branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold && !ringed);
+    $('k-ring').hidden = !ringed;
+    for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
     say($('k-expected'), branch ? `${branch.all.length - out} not out` : inMeadow ? `${scene.here.length - inked} expected` : 'expected');
-    $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night;
-    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} photographed` : 'photographed');
+    $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night || ringed;
+    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'one photo' : 'seen nearby');
 
     const n = evening();
     say($('date'), !one ? dateOf(meta.year, s.day) : n ? clockOf(one, n.sweeps, n.k) : String(one.year));
@@ -1005,6 +1009,10 @@ async function start(): Promise<void> {
         return { text: `Arrives from ${date(front.lo)}${front.from ? `, from the ${front.from}` : ''}.${front.moves ? yours : ''}`, acts: [{ text: 'Play', go: run }, ...offer] };
       }
     }
+    // its peak anywhere is often a wood nobody lives near: if it is out where the visitor is, that is the answer
+    const { x, z } = guessed ? { x: xOf(-87.65), z: zOf(41.85) } : at;
+    if (isOut({ s: k, now: everywhere!.share(nearest(journal.cells, x, z).index, day), peak: journal.species[k]!.top }))
+      return { text: `Out in ${guessed ? 'the Chicago area' : 'your area'} now.`, acts: [{ text: 'Go there', go: () => land(x, z) }, ...offer] };
     let most = 0;
     let best = 0;
     for (let c = 0; c < journal.cells.length; c++) {
@@ -1032,7 +1040,7 @@ async function start(): Promise<void> {
     if (s.insect !== null) return null;
     const cold = s.day >= COLD;
     if (s.waiting) {
-      if (!kept.awaited.length) return { text: `Open an insect and ${TAP.toLowerCase()} “Wait for it”.`, acts: [{ text: 'Choose one', go: () => $('w-what').click() }] };
+      if (!kept.awaited.length) return { text: 'Choose an insect, and see when it is due near you.', acts: [{ text: 'Choose one', go: () => $('w-what').click() }] };
       const { text, to } = sayWaiting(waited(), s.day, CAST, (d) => dateOf(meta.year, d));
       return { text, acts: to === undefined ? [] : [{ text: `Go to ${dateOf(meta.year, to)}`, go: () => glide(to) }] };
     }
@@ -1359,6 +1367,19 @@ async function start(): Promise<void> {
   $('c-proof').onclick = sources;
   $('b-page').onclick = $('firsts').onclick = () => openMissing(journal, CAST, scene, choose);
   $('every').onclick = () => choose(null);
+  // the forecast map goes on from here: what was typed, the insect and the day; and its arrow comes back to this very place
+  $('atlas').onclick = () => {
+    const { insect, follow, day } = store.get();
+    const k = insect ?? follow;
+    const typed = $<HTMLInputElement>('w').value.trim();
+    const q = k === null || typed ? '' : `?species=${journal.species[k]!.latin.toLowerCase().replaceAll(' ', '-')}&date=${isoOf(meta.year, day).slice(5)}`;
+    $<HTMLAnchorElement>('atlas').href = `forecast.html${q}#find${typed ? `=${encodeURIComponent(typed)}` : ''}`;
+    try {
+      sessionStorage.setItem('hatch-from', location.search);
+    } catch {
+      // private browsing: the arrow leads to the start
+    }
+  };
   $('w-what').onclick = () => {
     takeOver();
     const s = store.get();

@@ -261,7 +261,10 @@ const checks = {
     await settled(page, 'map');
     const what = async (name) => {
       await page.locator('#w-what').tap();
-      if (!name) return page.locator('#risk').tap();
+      if (!name) {
+        await page.locator('#risk').tap();
+        return page.locator('#risk-l button').first().tap();
+      }
       await page.locator('#w').fill(name);
       await page.locator('#risk-l button').tap();
     };
@@ -348,7 +351,7 @@ const checks = {
     await page.locator('#tip .act', { hasText: 'Stop waiting' }).tap();
     await page.locator('#w-what').tap();
     await page.locator('#wait').tap();
-    await until(page, 'nobody is left', () => /^Open an insect/.test(document.getElementById('tip').textContent));
+    await until(page, 'nobody is left', () => /^Choose an insect/.test(document.getElementById('tip').textContent));
   }],
   // who an insect flies with, sitting under it, each a tap away
   mates: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
@@ -595,6 +598,20 @@ const checks = {
     await page.locator('#atlas').click();
     await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
     await until(page, 'its search is open', () => document.getElementById('species-sheet')?.hidden === false && document.getElementById('sp-q') !== null && location.hash === '');
+    // an insect, a day and what was typed go along, and the arrow comes back to them
+    await page.goto(`${home}${MADISON}&insect=monarch`);
+    await settled(page, 'portrait');
+    const here = await page.evaluate(() => location.search);
+    await page.locator('#w-what').click();
+    await page.locator('#w').fill('mosq');
+    await page.locator('#atlas').click();
+    await until(page, 'it searches for that', () => document.getElementById('sp-q')?.value === 'mosq' && document.querySelectorAll('#sp-list button').length > 0);
+    await page.goto(new URL(await page.locator('#home').getAttribute('href'), page.url()).href);
+    await settled(page, 'portrait');
+    if ((await page.evaluate(() => location.search)) !== here) throw new Error('it came back to another place');
+    await page.locator('#w-what').click();
+    await page.locator('#atlas').click();
+    await until(page, 'the same insect, on the forecast map', () => /species=monarch/.test(location.search) && /Monarch/.test(document.getElementById('species').textContent));
   }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');

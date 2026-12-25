@@ -929,6 +929,58 @@ body.evening #date {
   color: var(--soft);
   margin-top: 2px;
 }
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+/* ways on, quieter than a button */
+.ways :is(button, a) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+/* on a low screen they follow the facts on the same line */
+@media (max-height: 480px) and (min-width: 560px) {
+  #c-rest .ways {
+    display: inline-flex;
+    gap: 0 16px;
+    margin-left: 10px;
+  }
+  #c-rest .ways :is(button, a) {
+    position: relative;
+    min-height: 26px;
+  }
+  #c-rest .ways :is(button, a)::before {
+    content: '';
+    position: absolute;
+    inset: -9px -8px;
+  }
+}
+/* the sheet would cut off a ring around it */
+#sheet input:focus-visible {
+  outline-offset: -2px;
+}
+#risk-l:not(:empty) {
+  margin-top: 6px;
+}
+#sheet #risk-l .big {
+  margin: 0;
+  padding: 11px 0 13px;
+  background: none;
+  border-radius: 0;
+  border-bottom: 1px solid rgb(41 38 44 / 0.16);
+}
+.ways [hidden] {
+  display: none;
+}
+.ways [aria-expanded='true'] {
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--now);
+}
 #sheet .how {
   display: block;
   margin: 18px auto 0;
@@ -971,7 +1023,15 @@ body.evening #date {
   border-top: 3px solid #c58412;
   border-radius: 0;
 }
-#about dt .n {
+#about dt .o {
+  width: 12px;
+  height: 12px;
+  margin: 5px 0 0 3px;
+  border-radius: 9px;
+  background: #e2731f;
+}
+#about dt .n,
+#key .n {
   width: 14px;
   height: 14px;
   margin: 4px 0 0 2px;

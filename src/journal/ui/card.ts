@@ -98,9 +98,6 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   say($('c-life'), teach);
   $('c-life').hidden = !teach || more || mine !== undefined || mates !== null;
   $('c-rest').hidden = !more;
-  $('c-taxon').hidden = !more;
-  $('c-proof').hidden = !more;
-  $('c-kin').hidden = !more;
   say($('c-with'), matesTitle);
   $('c-with').hidden = !matesTitle || mates !== null;
   const waits = kept.awaited.includes(sp.i);

@@ -129,7 +129,7 @@ export class InsectLabels {
       let size = this.sizes.get(b);
       if (!size?.w) this.sizes.set(b, (size = { w: el.offsetWidth - 6, h: el.offsetHeight - 12 }));
       const { w, h } = size;
-      const shows = x > -w / 2 && x < v.w + w / 2 && y > -40 && y + h < v.foot - 2 && !(y < 48 && (x + w / 2 > v.w - 104 || x - w / 2 < 56));
+      const shows = x - w / 2 > 3 && x + w / 2 < v.w - 3 && y > 4 && y + h < v.foot - 2 && !(y < 48 && (x + w / 2 > v.w - 104 || x - w / 2 < 56));
       const free = shows && !told.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && y < o.y + o.h && y + h > o.y);
       if (free) {
         told.push({ x, y, w, h });
