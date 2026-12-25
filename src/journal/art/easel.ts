@@ -10,7 +10,7 @@ export type Cut = [x: number, y: number, w: number, h: number, bx: number, by: n
 /** `picture`: the ink above, the pencil below, each `height` tall at full size. */
 export type Order =
   | { make: 'picture'; url: string; height: number; parts: Cut[] }
-  | { make: 'sketch'; sp: Species; look: 'itself' | 'winter' | 'thawed' | DrawnStage; seed: number };
+  | { make: 'sketch'; sp: Species; look: 'itself' | 'winter' | 'asleep' | DrawnStage; seed: number };
 
 export interface Sheet {
   box: Box;
@@ -75,7 +75,7 @@ export async function work(order: Order): Promise<Sheet[]> {
   const { sp, look, seed } = order;
   let draw: (ink: boolean) => { body: Pick<Pen, 'box' | 'canvas'>; wing?: Pick<Pen, 'box' | 'canvas'> | null };
   if (look === 'itself') draw = (ink) => drawInsect(sp, ink);
-  else if (look === 'winter' || look === 'thawed') {
+  else if (look === 'winter' || look === 'asleep') {
     const { drawHide } = await import('./hides.ts');
     draw = (ink) => ({ body: drawHide(sp, seed, ink, look === 'winter')! });
   } else {

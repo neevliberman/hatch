@@ -63,7 +63,7 @@ export class Around {
       (t) => this.have.set(ground, t),
       () => {
         this.have.set(ground, 'lost');
-        setTimeout(() => this.have.delete(ground), AGAIN);
+        setTimeout(() => this.have.get(ground) === 'lost' && this.have.delete(ground), AGAIN);
       },
     );
     return null;
@@ -76,7 +76,7 @@ export class Around {
     this.layers.forEach((l, i) => {
       const on = l.of === open && i === this.layers.length - 1;
       if (on) l.texture = this.get(groundOf(l.of));
-      const covered = i < this.layers.length - 1 && open !== null; // the next one comes up over it
+      const covered = i < this.layers.length - 1 && open !== null && this.have.get(groundOf(open)) !== 'lost'; // the next one comes up over it
       if (this.still) l.k = Number(on && l.texture !== null);
       else if (on ? l.texture : !covered) l.k = clamp(l.k + ((on ? 1 : -1) * dt) / FADE);
     });

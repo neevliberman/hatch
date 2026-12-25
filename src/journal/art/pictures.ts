@@ -2,6 +2,7 @@
 // living one (scripts/take-drawings.mjs), in two sizes: half for the meadow, whole for close by. Each is fetched when something first
 // wants to show it. Where there is none, or no signal, the pen in this folder (insects.ts, stages.ts, hides.ts) draws it instead.
 import { fileUrl } from '../../core/files.ts';
+import { nearOf } from './asleep.ts';
 import type { Cut, Order } from './easel.ts';
 import index from './pictures.json';
 import type { Look } from './shelf.ts';
@@ -12,9 +13,9 @@ const SMALL = index.small as Record<string, number>;
 const TILE = 112; // pixels, in small.webp
 const ACROSS = 10;
 
-/** Its name: "0" for the monarch, "0-young2" for its caterpillar; null when there is no picture of it. A bed thawed out is the same bed. */
+/** Its name: "0" for the monarch, "0-young2" for its caterpillar; null when there is no picture of it. */
 export function pictureOf(atlas: number, look: Look): string | null {
-  const id = look === 'itself' ? String(atlas) : `${atlas}-${look === 'thawed' ? 'winter' : look}`;
+  const id = look === 'itself' ? String(atlas) : `${atlas}-${look}`;
   return id in CUTS ? id : null;
 }
 
@@ -36,6 +37,8 @@ const load = async (name: string): Promise<HTMLImageElement> => {
 
 /** What cuts it out of its picture: the half-size one for the meadow, the whole one for close by. */
 export function cuttingOf(atlas: number, look: Look, near: boolean): (Order & { make: 'picture' }) | null {
+  const bed = look === 'asleep' ? nearOf(atlas) : null;
+  if (bed) return { make: 'picture', url: fileUrl(`journal/${bed.path}`), height: bed.tall, parts: [[0, 0, 0, bed.tall, ...bed.box]] };
   const name = pictureOf(atlas, look);
   if (!name) return null;
   const [height, ...parts] = CUTS[name]!;

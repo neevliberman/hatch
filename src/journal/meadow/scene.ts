@@ -317,7 +317,7 @@ export class Scene {
   step(dt: number, v: View, held: number | null): void {
     const { day } = v;
     this.hush -= dt;
-    this.beds.step(dt, this.open !== null && this.inBed, held, v.rise);
+    this.beds.step(dt, this.open !== null && this.inBed, held, v.rise, held === null ? null : this.life.asleep);
     this.land.step(dt, v, this.open !== null && v.rise > 0, Math.max(this.apart, this.beds.pull));
     const alone = Number(held !== null);
     this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
@@ -383,9 +383,12 @@ export class Scene {
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;
     this.land.draw(v, aside);
+    const inside = this.beds.pull > 0.5; // snow falls behind the trunks, not in the wood or the soil
+    if (inside) this.outdoors.drawAir(v, aside);
     this.beds.draw(v);
     if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
-    this.outdoors.drawAir(v, aside);
+    this.beds.around.draw(v, ease(0.15, 0.8, v.rise));
+    if (!inside) this.outdoors.drawAir(v, aside);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;

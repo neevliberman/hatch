@@ -27,8 +27,8 @@ export interface Art {
 
 const KEEP = 24; // about 1 MB each on the graphics card, 4 for the few seen close by
 
-/** How an insect is drawn: as itself, in its winter bed (`thawed`: once the snow has gone), or as the egg, caterpillar or pupa it is on another day. */
-export type Look = 'itself' | 'winter' | 'thawed' | DrawnStage;
+/** How an insect is drawn: as itself, in its winter bed (`asleep`: without the ground round it, which around.ts draws), or as the egg, caterpillar or pupa it is on another day. */
+export type Look = 'itself' | 'winter' | 'asleep' | DrawnStage;
 type Key = `${number} ${Look}${'' | ' near'}`;
 
 const AT_ONCE = 10; // on order together: over a slow connection most of the time is waiting
