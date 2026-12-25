@@ -35,41 +35,23 @@ function stroke(g: CanvasRenderingContext2D, line: Line, wide: (t: number) => nu
 
 const INK = '#3a2716';
 function sun(g: CanvasRenderingContext2D): void {
-  // sixteen rays, straight and waving by turns
-  for (let k = 0; k < 16; k++) {
-    const angle = (k * TURN) / 16 + 0.06;
-    const waves = k % 2 === 1;
-    const end = waves ? 80 : 86;
-    const along = (beside: number): Line => (t) => {
-      const r = lerp(50, end, t);
-      const a = angle + (waves ? 0.07 * Math.sin(t * 7) * (1 - t * 0.3) : 0) + (beside * (1 - t)) / r;
-      return [r * Math.cos(a), r * Math.sin(a)];
-    };
-    g.fillStyle = '#eeb04f';
-    stroke(g, along(0), (t) => 11.5 * (1 - t) + 0.4);
-    g.fillStyle = INK;
-    stroke(g, along(5.6), (t) => 1.1 + 0.4 * (1 - t));
-    stroke(g, along(-5.6), (t) => 2.2 * (1 - t * 0.5));
-    stroke(g, (t) => along(-1.6)(t * 0.7), (t) => 1.5 * (1 - t));
+  // one flat color and the pen, like the other two icons: twelve rays, long and short by turns
+  g.fillStyle = INK;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * TURN) / 12;
+    const end = k % 2 ? 72 : 82;
+    stroke(g, (t) => [lerp(52, end, t) * Math.cos(a), lerp(52, end, t) * Math.sin(a)], (t) => 7 * (1 - 0.75 * t));
   }
-  // round a disc shaded with hoops
   g.beginPath();
-  g.arc(0, 0, 45, 0, TURN);
-  g.fillStyle = '#f3b851';
-  g.fill();
-  const light = g.createRadialGradient(-15, -17, 4, 0, 0, 46);
-  light.addColorStop(0, 'rgba(255,236,178,.95)');
-  light.addColorStop(0.6, 'rgba(255,214,120,.2)');
-  light.addColorStop(1, 'rgba(206,116,34,.55)');
-  g.fillStyle = light;
+  g.arc(0, 0, 39, 0, TURN);
+  g.fillStyle = '#efc777';
   g.fill();
   g.strokeStyle = g.fillStyle = INK;
-  g.lineWidth = 2.4;
+  g.lineWidth = 5.5;
   g.stroke();
-  for (let k = 0; k < 9; k++) {
-    const r = 43 - k * 4.1;
-    const reach = 1.75 - k * 0.16;
-    stroke(g, (t) => [r * Math.cos(0.82 + (t * 2 - 1) * reach), r * Math.sin(0.82 + (t * 2 - 1) * reach)], (t) => (2.5 - k * 0.17) * Math.sin(Math.PI * t), 40);
+  for (let k = 0; k < 4; k++) {
+    const r = 33 - k * 6;
+    stroke(g, (t) => [r * Math.cos(0.82 + (t * 2 - 1) * (1.15 - k * 0.16)), r * Math.sin(0.82 + (t * 2 - 1) * (1.15 - k * 0.16))], (t) => 3 * Math.sin(Math.PI * t), 40);
   }
 }
 

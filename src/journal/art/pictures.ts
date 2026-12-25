@@ -19,13 +19,16 @@ export function pictureOf(atlas: number, look: Look): string | null {
   return id in CUTS ? id : null;
 }
 
+/** What an insect covers with its wings spread, in its own units: from `low` up to `high`, and `wide` to either side. */
+export function reachOf(atlas: number): { low: number; high: number; wide: number } {
+  const parts = CUTS[String(atlas)]?.slice(1) as Cut[] | undefined;
+  if (!parts?.length) return { low: -0.75, high: 0.75, wide: 1 };
+  return { low: Math.min(...parts.map((p) => p[5])), high: Math.max(...parts.map((p) => p[5] + p[7])), wide: Math.max(...parts.map((p) => p[4] + p[6])) };
+}
 /** How tall an insect is drawn beside its width, wings spread. */
 export function shapeOf(atlas: number): number {
-  const parts = CUTS[String(atlas)]?.slice(1) as Cut[] | undefined;
-  if (!parts?.length) return 0.75;
-  const low = Math.min(...parts.map((p) => p[5]));
-  const high = Math.max(...parts.map((p) => p[5] + p[7]));
-  return (high - low) / (2 * Math.max(...parts.map((p) => p[4] + p[6])));
+  const { low, high, wide } = reachOf(atlas);
+  return (high - low) / (2 * wide);
 }
 
 const load = async (name: string): Promise<HTMLImageElement> => {

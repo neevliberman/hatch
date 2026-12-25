@@ -86,8 +86,7 @@ export class InsectLabels {
         el.remove();
         this.made.delete(b);
       }
-    if (!scene.open || !scene.grid) return;
-    this.box.style.setProperty('--column', `${scene.grid.label}px`);
+    if (!scene.open || !scene.stage) return;
     const low: { el: HTMLElement; x: number; y: number; b: Insect }[] = [];
     for (const b of scene.insects) {
       let el = this.made.get(b);
@@ -112,9 +111,11 @@ export class InsectLabels {
         if (under) el.dataset.n = under;
         else delete el.dataset.n;
       }
-      const below = b.bed ? b.bed.name + b.bed.hang - 0.005 : (b.flying ? 0.185 : 0.16) * scene.grid.size + 0.025;
+      const over = b.seat !== null && b.seat.on !== 'air'; // on a flower: its name stands over it
+      if (b.seat) el.style.maxWidth = `${b.seat.label}px`;
+      const below = b.bed ? b.bed.name + b.bed.hang - 0.005 : (over ? -b.high : -b.low) + (over ? -5 : 5) / scene.stage.px;
       const p = scene.onScreen(b.at[0], b.at[1] - below, 0, v);
-      move(el, p.x, p.y, ` translate(-50%,${b.bed ? -8 : -22}%)`);
+      move(el, p.x, p.y, ` translate(-50%,${b.bed ? '-8%' : over ? 'calc(-100% + 6px)' : '-6px'})`);
       if (b.bed) low.push({ el, ...p, b });
     }
     this.sortOut(low, v);

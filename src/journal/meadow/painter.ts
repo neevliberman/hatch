@@ -16,12 +16,17 @@ void main(){vec2 q=uCut.xy+vU*uCut.zw;vec4 k=texture(uInkT,q),p=texture(uPencil,
  float n=fbm(vU*5.+uSeed),m=smoothstep(n-.09,n+.09,uInk*1.25-.12);
  vec4 c=mix(p,k,m);c.rgb*=1.-m*(1.-m);colour=c*uA;}`;
 
+// A firefly's lamp: under its last segments, so most of the light falls round its tail.
+const LAMP = `uniform float uA;in vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p);float a=(pow(max(0.,1.-r),2.4)*.9+1.-smoothstep(.05,.30,length(p*vec2(1.35,1.))))*uA;
+ a=clamp(a,0.,1.);colour=vec4(mix(vec3(.80,.90,.25),vec3(1.,1.,.80),1.-smoothstep(.04,.24,r))*a,a*.75);}`;
+
 const ALL = [0, 0, 1, 1] as const;
 
 export class Painter {
   readonly shelf: Shelf;
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
+  private readonly light: Program;
   private readonly square: { draw(): void };
   private readonly noise: WebGLTexture;
   constructor(gl: WebGL2RenderingContext, noise: WebGLTexture, shelf: Shelf) {
@@ -29,11 +34,13 @@ export class Painter {
     this.noise = noise;
     this.shelf = shelf;
     this.prog = program(gl, VERTEX, INSECT);
+    this.light = program(gl, VERTEX, LAMP);
     this.square = unitSquare(gl);
   }
 
   /** Get the shader ready before it is needed. */
   warm(): void {
+    this.light.use();
     this.prog.use();
   }
   begin(camera: Mat4, night: number): void {
@@ -42,6 +49,13 @@ export class Painter {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.prog.use();
     this.prog.set({ uCam: camera, uNight: night, uSway: 0, uT: 0, uRise: 1, uNoise: bind(gl, 0, this.noise), uInkT: 1, uPencil: 2 });
+  }
+  /** The light at a firefly's tail, `low` in its own units; before the insect, which stands in it. */
+  lamp(camera: Mat4, matrix: Mat4, low: number, bright: number): void {
+    this.light.use();
+    this.light.set({ uCam: camera, uModel: matrix, uBox: [-1.15, low - 1.02, 2.3, 2.3], uSway: 0, uT: 0, uRise: 1, uA: bright });
+    this.square.draw();
+    this.prog.use();
   }
   /** `ink`: 0 pencil, 1 ink. `seed`: where its blots fall. */
   draw(quads: readonly Quad[], ink: number, seed: number, alpha: number): void {
