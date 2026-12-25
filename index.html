@@ -98,8 +98,9 @@
         <div id="line">
           <button id="key">
             <span><i class="p"></i><span id="k-expected">expected</span></span
-            ><span><i class="i"></i><span id="k-photographed">photographed</span></span
-            ><span id="k-dot"><i class="o"></i>photo</span
+            ><span><i class="i"></i><span id="k-photographed">seen nearby</span></span
+            ><span id="k-dot"><i class="o"></i>one photo</span
+            ><span id="k-ring" hidden><i class="n"></i>predicted, then seen</span
             ><span class="aside">. How to read this</span>
           </button>
           <div id="more" hidden>
@@ -113,20 +114,22 @@
         </div>
         <div id="tip" aria-live="polite"></div>
         <section id="card" tabindex="-1" hidden>
-          <p id="c-seen"></p>
+          <p id="c-photo"><span id="c-seen"></span> <button id="c-on" hidden></button></p>
           <p id="c-expect"></p>
           <p id="c-life" hidden></p>
           <div id="c-rest" hidden>
             <p id="c-best"></p>
             <p id="c-log"></p>
             <p class="l"><span id="c-latin"></span>, <span id="c-size"></span></p>
+            <div class="ways">
+              <button id="c-kin">Relatives</button><button id="c-proof">Sources</button><a id="c-taxon" target="_blank" rel="noopener">Photos</a>
+            </div>
           </div>
           <div class="row">
             <button class="act" id="c-wake" hidden>See it in season</button><button class="act main" id="c-mine">I saw one</button
             ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post on iNaturalist</a
             ><button class="act" id="b-page" hidden>Others not seen here</button><button class="act" id="c-with" hidden>Flies with</button
-            ><button class="act" id="c-wait" hidden>Wait for it</button><button class="act" id="c-kin" hidden>Relatives</button><button class="act" id="c-proof" hidden>Sources</button
-            ><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
+            ><button class="act" id="c-wait" hidden>Wait for it</button
             ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
           </div>
         </section>
@@ -154,8 +157,10 @@
           <h2 id="cast-title" tabindex="-1">Insect</h2>
           <input id="w" type="search" placeholder="Search names, or “beetle”" aria-label="Search insects" autocomplete="off" />
           <p id="cast-n" hidden></p>
-          <button class="big" id="every">All insects</button><button class="big" id="wait">Waiting list</button><button class="big" id="kin">Family tree</button><button class="big" id="firsts">Not yet seen here</button
-          ><button class="big" id="risk" hidden>At risk</button>
+          <div class="ways">
+            <button id="every">All insects</button><button id="kin">Family tree</button><button id="wait">Waiting list</button><button id="firsts">Not yet seen here</button
+            ><button id="risk" aria-expanded="false" aria-controls="risk-l" hidden>At risk</button>
+          </div>
           <div id="risk-l"></div>
           <ul id="cast-l"></ul>
           <a class="big" id="atlas" href="forecast.html#find">Search all 1,945 insects<small>On the forecast map</small></a>
@@ -183,7 +188,9 @@
             <dt><i class="p"></i></dt>
             <dd>Expected here now, based on ten years of insect photos.</dd>
             <dt><i class="i"></i></dt>
-            <dd>Photographed within 25 miles in the last three weeks. In winter, any time in <span class="year"></span>.</dd>
+            <dd>Seen nearby: photographed within 25 miles in the last three weeks. In winter, any time in <span class="year"></span>.</dd>
+            <dt><i class="o"></i></dt>
+            <dd>One photo from the last three weeks. On one insect’s map, only its own.</dd>
             <dt><i class="g"></i></dt>
             <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates. They are typically 5 days off, checked on 180 insects.</dd>
             <dt><i class="n"></i></dt>

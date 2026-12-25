@@ -30,6 +30,9 @@ test('January and February belong to the winter before', () => {
     for (let day = 1; day < FIRST_DAY; day++) assert.deepEqual(lifeAt(name, day), lifeAt(name, day + 365));
   }
   assert.equal(lifeAt('Monarch', 15)?.stage, 'away');
+  // photographed before or after its usual dates: the closest part of its life here
+  assert.match(lifeAt('Monarch', 131, true)!.say, /^Back from the South/);
+  assert.equal(lifeAt('Monarch', 285, true)?.stage, 'adult');
 });
 
 test('every sentence is short, whole and plain', () => {

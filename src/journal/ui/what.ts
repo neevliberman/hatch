@@ -52,6 +52,7 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
     .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || a.sp.name.localeCompare(b.sp.name));
 
   const box = $<HTMLInputElement>('w');
+  let risky = false; // the at-risk ones instead of all
   const list = () => {
     const want = box.value.trim().toLowerCase();
     $('cast-n').hidden = !seen || want !== '';
@@ -61,18 +62,22 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
     $('kin').hidden = want !== '';
     $('firsts').hidden = !now.firsts || want !== '';
     const risk = atRisk();
-    const named = want ? risk.flatMap((o, k) => (`${o.name} ${o.latin}`.toLowerCase().includes(want) ? [{ o, k }] : [])) : [];
+    risky &&= want === '';
+    const named = want || risky ? risk.flatMap((o, k) => (`${o.name} ${o.latin}`.toLowerCase().includes(want) ? [{ o, k }] : [])) : [];
+    // those that can be looked for step by step come first
+    if (risky) named.sort((a, b) => Number(!!guideTo(b.o.id)) - Number(!!guideTo(a.o.id)) || a.o.name.localeCompare(b.o.name));
+    $('risk').setAttribute('aria-expanded', String(risky));
     $('risk').hidden = !risk.length || want !== '';
     say($('risk'), `At risk (${risk.length})`);
     $('risk-l').replaceChildren(
       ...named.map(({ o, k }) => {
         const b = make('button', o.name, 'big');
-        b.append(make('small', guideTo(o.id) ? 'At risk, with a search guide' : 'At risk'));
+        if (guideTo(o.id) || !risky) b.append(make('small', guideTo(o.id) ? (risky ? 'With a search guide' : 'At risk, with a search guide') : 'At risk'));
         b.onclick = () => now.search(k);
         return b;
       }),
     );
-    const rows = all.filter((o) => o.words.includes(want));
+    const rows = risky ? [] : all.filter((o) => o.words.includes(want));
     show(rows);
     if (!rows.length && !named.length) $('cast-l').append(make('li', 'No match.', 'none'));
   };
@@ -136,6 +141,9 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   openSheet('cast', box);
   list();
   if (!atRisk().length) void askAtRisk().then((some) => some && $<HTMLDialogElement>('sheet').open && list());
-  $('risk').onclick = () => now.search(0);
+  $('risk').onclick = () => {
+    risky = !risky;
+    list();
+  };
   $('sheet').addEventListener('close', () => stop(), { once: true });
 }

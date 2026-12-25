@@ -479,9 +479,26 @@ function start() {
     due: (k) => (k === curKey ? homeDue() : null),
   });
   // From the home page's "Search all insects". The mark goes, so that a link shared from here is the map's.
-  if (location.hash === '#find' && __BASEMAP__) {
+  const wanted = /^#find(?:=(.*))?$/.exec(location.hash);
+  if (wanted && __BASEMAP__) {
     history.replaceState(history.state, '', location.pathname + location.search);
     $('species').click();
+    const q = $<HTMLInputElement>('sp-q');
+    if (wanted[1]) {
+      try {
+        q.value = decodeURIComponent(wanted[1]);
+        q.dispatchEvent(new Event('input', { bubbles: true }));
+      } catch {
+        // a broken link: the list is open all the same
+      }
+    }
+    // and the arrow goes back to where they came from
+    try {
+      const from = sessionStorage.getItem('hatch-from');
+      if (from?.startsWith('?')) $<HTMLAnchorElement>('home').href = `./${from}`;
+    } catch {
+      // private browsing
+    }
   }
   let asking = 0;
   const PEAK_WAIT = 3000;

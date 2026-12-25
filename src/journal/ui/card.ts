@@ -17,16 +17,18 @@ function size(sp: Species): string {
   return `${sp.k === 'fly' ? 'wingspan' : 'length'} ${length}`;
 }
 
-/** "3 photos nearby in the last 3 weeks." */
-export function sightings(seen: Uint16Array, lately: number, day: number, year: number): string {
+/** "3 photos nearby in the last 3 weeks.", or the nearest day it was photographed, to go to. */
+export function sightings(seen: Uint16Array, lately: number, day: number, year: number): string | [text: string, day: number] {
   if (lately) return `${lately.toLocaleString('en-US')} photo${lately > 1 ? 's' : ''} nearby in the last 3 weeks.`;
   const before = seen.filter((d) => d <= day);
-  if (before.length) return `Last photo nearby: ${dateOf(year, before[before.length - 1]!)}.`;
-  return seen.length ? `First photo nearby: ${dateOf(year, seen[0]!)}.` : `No photos nearby in ${year}.`;
+  if (before.length) return ['Last photo nearby:', before[before.length - 1]!];
+  return seen.length ? ['First photo nearby:', seen[0]!] : `No photos nearby in ${year}.`;
 }
 
 export interface Words {
   seen: string;
+  /** the day at the end of `seen`: on it the ink comes */
+  on: number | null;
   expect: string;
   log: string;
   best: string;
@@ -40,15 +42,18 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   const unseen = scene.unseen(s, day);
   const chance = firsts.get(s);
   const best = bestHere(journal, cast, data, s);
+  const photos = unseen ? 'Never recorded here.' : sightings(data.seen[s]!, scene.photosLately(s, day), day, year);
   const out: Words = {
     best: best ? `Peaks here around ${dateOf(year, best)}.` : '',
-    seen: unseen ? 'Never recorded here.' : sightings(data.seen[s]!, scene.photosLately(s, day), day, year),
+    seen: typeof photos === 'string' ? photos : photos[0],
+    on: typeof photos === 'string' ? null : photos[1],
     expect: '',
     log: unseen && !inked ? `Odds of a first record within two years: ${odds(chance!)}.` : '',
   };
   if (day >= COLD) {
     const awake = wakes(name, s, data.share, days, weeks);
     out.seen = WINTER[name]?.say ?? out.seen;
+    out.on = null;
     out.expect = awake ? `Out again around ${dateOf(year, awake + 365)}.` : '';
     out.log = '';
   }
@@ -56,6 +61,7 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   if (moment?.stage === 'adult' && day < COLD) out.expect = moment.say;
   else if (moment) {
     out.seen = moment.say;
+    out.on = null;
     out.log = '';
     if (day < COLD) out.expect = '';
   }
@@ -91,6 +97,12 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   say($('c-latin'), facts.latin);
   say($('c-size'), size(sp));
   say($('c-seen'), mates ?? told?.seen ?? words.seen);
+  const on = mates === null && !told ? words.on : null;
+  $('c-on').hidden = on === null;
+  if (on !== null) {
+    say($('c-on'), dateOf(journal.meta.year, on));
+    $('c-on').dataset.day = String(on);
+  }
   say($('c-expect'), mates !== null ? '' : told && !grown ? told.expect : words.expect);
   say($('c-best'), words.best);
   say($('c-log'), told && !found.has(s) ? '' : words.log);
@@ -98,11 +110,8 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   say($('c-life'), teach);
   $('c-life').hidden = !teach || more || mine !== undefined || mates !== null;
   $('c-rest').hidden = !more;
-  $('c-taxon').hidden = !more;
-  $('c-proof').hidden = !more;
-  $('c-kin').hidden = !more;
   say($('c-with'), matesTitle);
-  $('c-with').hidden = !matesTitle || mates !== null;
+  $('c-with').hidden = !matesTitle || mates !== null || (!out && !more); // out of season it has no company
   const waits = kept.awaited.includes(sp.i);
   say($('c-wait'), waits ? 'Stop waiting' : 'Wait for it');
   $('c-wait').hidden = !more && (out || waits || day >= COLD);

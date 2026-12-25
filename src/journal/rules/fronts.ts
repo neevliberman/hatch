@@ -31,6 +31,8 @@ export interface Front {
   moves: boolean;
   /** the dates to draw lines for */
   levels: number[];
+  /** the day it reaches each cell, before smoothing */
+  reached: ReadonlyMap<number, number>;
 }
 
 const STEP = 0.16; // map units
@@ -87,9 +89,26 @@ export function frontOf(grid: Lattice, share: (cell: number, day: number) => num
     reached.set(c, d0 + ((d1 - d0) * (0.5 * m - y[t - 1]!)) / Math.max(1e-9, y[t]! - y[t - 1]!));
     climbs.push(days[top]! - d1);
   });
+  const surface = surfaceOf(grid, reached);
+  if (!surface) return null;
+  const climb = climbs.sort((a, b) => a - b)[climbs.length >> 1]!;
+  const { hi, lo, from, days: smooth } = surface;
+  const moves = hi - lo > 7 && plane(smooth, grid.w) > 0.6 && climb < 40 && !(from === 'north' && lo < 180);
+  return { ...surface, moves, levels: moves ? levelsOf(lo, hi) : [], reached };
+}
+/** The same from dates that are given, one to a cell. */
+export function frontAt(grid: Lattice, dates: readonly (number | null)[]): Front | null {
+  const reached = new Map(dates.flatMap((d, c): [number, number][] => (d === null ? [] : [[c, d]])));
+  const surface = surfaceOf(grid, reached);
+  if (!surface) return null;
+  const moves = surface.hi - surface.lo > 4;
+  return { ...surface, moves, levels: moves ? levelsOf(surface.lo, surface.hi) : [], reached };
+}
+/** Dates smoothed onto the grid; null when too few are known. */
+function surfaceOf(grid: Lattice, reached: ReadonlyMap<number, number>): Pick<Front, 'days' | 'lo' | 'hi' | 'from'> | null {
   if (reached.size < 40) return null;
 
-  const surface = Float32Array.from(grid.at, (near) => {
+  const days = Float32Array.from(grid.at, (near) => {
     if (!near) return NaN;
     let [some, sum, all] = [0, 0, 0];
     for (const [c, weight] of near) {
@@ -102,14 +121,14 @@ export function frontOf(grid: Lattice, share: (cell: number, day: number) => num
     }
     return some > 0.5 * all ? sum / some : NaN;
   });
-  const known = Array.from(surface).filter((d) => !Number.isNaN(d)).sort((a, b) => a - b);
+  const known = Array.from(days).filter((d) => !Number.isNaN(d)).sort((a, b) => a - b);
   if (known.length < 60) return null;
   const part = (f: number) => known[Math.floor(f * (known.length - 1))]!;
   const [lo, early, late, hi] = [part(0.03), part(0.25), part(0.75), part(0.97)];
   // from the south, if the places it reaches first lie south of those it reaches last
   const middle = (of: (d: number) => boolean) => {
     let [sum, n] = [0, 0];
-    surface.forEach((d, k) => {
+    days.forEach((d, k) => {
       if (!of(d)) return;
       sum += Math.floor(k / grid.w) * STEP;
       n++;
@@ -118,15 +137,14 @@ export function frontOf(grid: Lattice, share: (cell: number, day: number) => num
   };
   const lean = middle((d) => d < early) - middle((d) => d > late);
   const from = lean > 1.2 ? 'south' : lean < -1.2 ? 'north' : '';
-  const climb = climbs.sort((a, b) => a - b)[climbs.length >> 1]!;
-  const moves = hi - lo > 7 && plane(surface, grid.w) > 0.6 && climb < 40 && !(from === 'north' && lo < 180);
+  return { days, lo, hi, from };
+}
+function levelsOf(lo: number, hi: number): number[] {
   const levels: number[] = [];
-  if (moves) {
-    const step = [5, 7, 10, 14, 21, 30].find((n) => (hi - lo) / n < 4.2) ?? 45;
-    const left = (hi - lo) % step;
-    for (let d = lo + left / 2 + (left < 3 ? step / 2 : 0); d < hi; d += step) levels.push(Math.round(d));
-  }
-  return { days: surface, lo, hi, from, moves, levels };
+  const step = [5, 7, 10, 14, 21, 30].find((n) => (hi - lo) / n < 4.2) ?? 45;
+  const left = (hi - lo) % step;
+  for (let d = lo + left / 2 + (left < 3 ? step / 2 : 0); d < hi; d += step) levels.push(Math.round(d));
+  return levels;
 }
 
 /** How much of the dates a tilted plane explains, 0-1. */

@@ -261,7 +261,10 @@ const checks = {
     await settled(page, 'map');
     const what = async (name) => {
       await page.locator('#w-what').tap();
-      if (!name) return page.locator('#risk').tap();
+      if (!name) {
+        await page.locator('#risk').tap();
+        return page.locator('#risk-l button').first().tap();
+      }
       await page.locator('#w').fill(name);
       await page.locator('#risk-l button').tap();
     };
@@ -348,7 +351,7 @@ const checks = {
     await page.locator('#tip .act', { hasText: 'Stop waiting' }).tap();
     await page.locator('#w-what').tap();
     await page.locator('#wait').tap();
-    await until(page, 'nobody is left', () => /^Open an insect/.test(document.getElementById('tip').textContent));
+    await until(page, 'nobody is left', () => /^Choose an insect/.test(document.getElementById('tip').textContent));
   }],
   // who an insect flies with, sitting under it, each a tap away
   mates: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
@@ -366,6 +369,26 @@ const checks = {
     await settled(page, 'meadow');
   }],
   // without a finger: keys and a trackpad reach everything
+  // from March the map of an insect with a nightly forecast shows that, and without the file the average dates
+  nightly: ['chromium', PHONE, '?follow=luna-moth', async (page) => {
+    await page.addInitScript(calendar, '2027-05-17');
+    const cells = await page.evaluate(() => window.journal.cells());
+    const row = (off) => cells.map(({ lat }) => [Math.round(110 + (lat - 37) * 9 + off)]);
+    const file = {
+      version: 1, kind: 'live', season: 2027, generated: '2027-05-17T19:00:05Z', as_of: '2027-05-14', forecast_through: '2027-05-21', stale_after_hours: 36,
+      cells: cells.map((_, k) => String(k)), median: row(0), lo: row(-6), hi: row(8),
+    };
+    let there = true;
+    await page.context().route(/\/live\/latest\.json/, (r) => (there ? r.fulfill({ json: file }) : r.fulfill({ status: 200, contentType: 'text/html', body: 'gone' })));
+    await page.goto(`${home}?follow=luna-moth`);
+    await until(page, 'the forecast for Chicago', () => /^Forecast (for|to reach) the Chicago area.*, likely /.test(document.getElementById('tip').textContent));
+    await page.screenshot({ path: `${out}/nightly.png` });
+    await page.getByRole('button', { name: 'How sure?' }).click();
+    await until(page, 'how it was made', () => /121 runs with weather to May 14, the 7-day forecast/.test(document.getElementById('tip').textContent));
+    there = false;
+    await page.goto(`${home}?follow=luna-moth`);
+    await until(page, 'the average dates', () => /^(Arriv|Most likely|Not out)/.test(document.getElementById('tip').textContent));
+  }],
   desk: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
     const far = await page.evaluate(() => window.journal.view().R);
@@ -451,6 +474,15 @@ const checks = {
     }
     if ((await state(page)).insect === null) throw new Error('its page closed');
     if (told.size < 4) throw new Error(`only ${told.size} moments: ${[...told].join(' / ')}`);
+  }],
+  // before its first photo an insect is in pencil; the date on its card leads to the day the ink runs in
+  ink: ['all', PHONE, '?at=43.07,-89.40&date=2026-04-20&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    await alive(page);
+    if (!(await page.evaluate(() => document.getElementById('card').classList.contains('pencil')))) throw new Error('it is in ink already');
+    const day = await page.locator('#c-on').textContent();
+    await page.locator('#c-on').tap();
+    await until(page, 'that day, in ink', (d) => document.getElementById('date').textContent === d && !document.getElementById('card').classList.contains('pencil') && document.getElementById('c-on').hidden, day);
   }],
   // a guess that came true, from the list of places: its page, and the season running through the day
   rings: ['all', PHONE, '?date=2026-12-20', async (page) => {
@@ -575,6 +607,20 @@ const checks = {
     await page.locator('#atlas').click();
     await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
     await until(page, 'its search is open', () => document.getElementById('species-sheet')?.hidden === false && document.getElementById('sp-q') !== null && location.hash === '');
+    // an insect, a day and what was typed go along, and the arrow comes back to them
+    await page.goto(`${home}${MADISON}&insect=monarch`);
+    await settled(page, 'portrait');
+    const here = await page.evaluate(() => location.search);
+    await page.locator('#w-what').click();
+    await page.locator('#w').fill('mosq');
+    await page.locator('#atlas').click();
+    await until(page, 'it searches for that', () => document.getElementById('sp-q')?.value === 'mosq' && document.querySelectorAll('#sp-list button').length > 0);
+    await page.goto(new URL(await page.locator('#home').getAttribute('href'), page.url()).href);
+    await settled(page, 'portrait');
+    if ((await page.evaluate(() => location.search)) !== here) throw new Error('it came back to another place');
+    await page.locator('#w-what').click();
+    await page.locator('#atlas').click();
+    await until(page, 'the same insect, on the forecast map', () => /species=monarch/.test(location.search) && /Monarch/.test(document.getElementById('species').textContent));
   }],
   wheel: ['chromium', { viewport: { width: 1280, height: 800 } }, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
@@ -908,7 +954,7 @@ const checks = {
     await until(page, 'it says the map could not load', () => /did not load/.test(document.getElementById('say').textContent));
     await page.unroute(/data\/species\//);
     await pick('#w-what', '#w', 'monarch', '#cast-l');
-    await until(page, 'choosing it again loads it', () => /Most likely|Arriv/.test(document.getElementById('tip').textContent));
+    await until(page, 'choosing it again loads it', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
     await page.locator('#back').focus();
     await page.keyboard.press('Enter');
     await until(page, 'the keyboard goes on from the label', () => document.activeElement.id === 'w-what');

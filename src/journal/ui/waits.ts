@@ -3,7 +3,8 @@
 import type { Species } from '../art/species.ts';
 import { project } from '../gl/gl.ts';
 import type { Everywhere, Journal } from '../data/journal.ts';
-import { type Front, frontOf, type Lattice, lineOn, reaches } from '../rules/fronts.ts';
+import { type Expect, isForecast, type Nightly, type Part, shiftTo } from '../data/nightly.ts';
+import { type Front, frontAt, frontOf, type Lattice, lineOn, reaches } from '../rules/fronts.ts';
 import { clamp } from '../rules/maths.ts';
 import { COLD } from '../rules/season.ts';
 import { nearest, type Point } from '../rules/space.ts';
@@ -16,41 +17,68 @@ import { thumbnail } from './thumbnail.ts';
 
 const AGAIN = 15_000; // ms, after an insect's map could not be had
 
+export interface Known {
+  front: Front | null;
+  share: Everywhere;
+  /** this year's nightly forecast, if it has one: then `front` and `share` follow it */
+  forecast: { part: Part; first: Front | null; last: Front | null } | null;
+}
 /** What is known of one insect across the seven states: its front, if it makes one. Worked out once. */
 export class Fronts {
   private readonly journal: Journal;
   readonly grid: Lattice;
-  private readonly known = new Map<number, { front: Front | null; share: Everywhere }>();
-  private readonly coming = new Set<number>();
+  private readonly known = new Map<number, Known>();
+  private readonly coming = new Map<number, Promise<Known>>();
   private readonly lost = new Map<number, number>();
   private readonly come: () => void;
+  private readonly nightly: () => Promise<Nightly | null>;
   private readonly cast: readonly Species[];
-  constructor(cast: readonly Species[], journal: Journal, grid: Lattice, come: () => void) {
+  constructor(cast: readonly Species[], journal: Journal, grid: Lattice, nightly: () => Promise<Nightly | null>, come: () => void) {
+    this.nightly = nightly;
     this.cast = cast;
     this.journal = journal;
     this.grid = grid;
     this.come = come;
   }
   /** Undefined until its map is here. */
-  of(s: number): { front: Front | null; share: Everywhere } | undefined {
+  of(s: number): Known | undefined {
     const have = this.known.get(s);
     if (have || this.coming.has(s) || performance.now() < (this.lost.get(s) ?? 0)) return have;
-    this.coming.add(s);
-    this.journal
-      .everywhere(s)
-      .then(
-        (share) => this.take(s, share),
-        () => this.lost.set(s, performance.now() + AGAIN),
-      )
-      .finally(() => {
-        this.coming.delete(s);
-        this.come();
-      });
+    void this.load(s).catch(() => this.lost.set(s, performance.now() + AGAIN));
     return undefined;
   }
-  take(s: number, share: Everywhere): void {
+  /** Its map, with this year's forecast in it where there is one. */
+  load(s: number): Promise<Known> {
+    const have = this.known.get(s);
+    if (have) return Promise.resolve(have);
+    let coming = this.coming.get(s);
+    if (!coming) {
+      const { i } = this.cast[s]!;
+      coming = Promise.all([this.journal.everywhere(s), isForecast(i) ? this.nightly() : null]).then(([share, nightly]) => {
+        const known = this.read(share, nightly?.of(i) ?? null);
+        this.known.set(s, known);
+        return known;
+      });
+      this.coming.set(s, coming);
+      const done = () => {
+        this.coming.delete(s);
+        this.come();
+      };
+      coming.then(done, done);
+    }
+    return coming;
+  }
+  private read(share: Everywhere, part: Part | null): Known {
     const { cells, meta } = this.journal;
-    this.known.set(s, { front: frontOf(this.grid, share, cells.length, meta.days, meta.weeks), share });
+    const usual = frontOf(this.grid, share, cells.length, meta.days, meta.weeks);
+    if (!part) return { front: usual, share, forecast: null };
+    const by = shiftTo(part, cells.map((_, c) => usual?.reached.get(c)));
+    const at = (of: (e: Expect) => number) => frontAt(this.grid, part.cells.map((e) => e && of(e)));
+    return {
+      front: at((e) => e.at),
+      share: (cell, day) => share(cell, day - by[cell]!),
+      forecast: { part, first: at((e) => e.from), last: at((e) => e.to) },
+    };
   }
   /** When it is due at a place. Undefined: not known yet; null: it is not expected there. */
   due(s: number, at: Point): Due | null | undefined {

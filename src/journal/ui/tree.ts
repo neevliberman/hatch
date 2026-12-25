@@ -229,7 +229,7 @@ export class Tree {
   private stand(): { k: number; x: number; y: number } {
     const { w, foot } = this.view;
     const low = foot + 1;
-    const k = Math.max(0.5, Math.min(w / PAGE.w, low / 552));
+    const k = Math.max(0.5, Math.min(w / PAGE.w, low / (low < 400 && w < 480 ? 606 : 552))); // on a small phone the icons keep their corners
     this.pulled = clamp(this.pulled, 0, Math.max(0, 552 * k - low));
     return { k, x: w / 2 - (PAGE.w / 2) * k, y: low - PAGE.h * k + this.pulled };
   }
@@ -363,6 +363,7 @@ export class Tree {
     const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
     const bodies = tips.map((t): Box => ({ x: v.x + (t.x - t.u * 0.45) * v.k, y: top + (t.y - t.u * 0.4) * v.k, w: t.u * 0.9 * v.k, h: t.u * 0.8 * v.k }));
     const written: Box[] = [];
+    const icons: Box[] = [{ x: 0, y: 0, w: 58, h: 54 }, { x: w - 106, y: 0, w: 106, h: 58 }];
     const crossed = (b: Box): number => {
       if (!wood) return 0;
       let n = 0;
@@ -387,7 +388,12 @@ export class Tree {
           const b = { x: x + 5, y: y + 5, w: wide - 10, h: tall - 10 }; // the letters, without the room for a fingertip
           let bad = Math.abs(dx) * 0.6 + Math.abs(dy) * (dy < 0 ? 1.1 : 0.8) + crossed(b) * 0.9;
           for (const o of written) bad += over(b, o) * 4;
-          for (const o of bodies) bad += over(b, o) * 1.5;
+          // a name nearer to a neighbor would be read as the neighbor's
+          const off = (o: Box) => Math.hypot(o.x + o.w / 2 - (b.x + b.w / 2), o.y + o.h / 2 - (b.y + b.h / 2));
+          const own = off(bodies[k]!);
+          for (const o of bodies) if (off(o) < own + 4) bad += o === bodies[k] ? 0 : 160 + (own - off(o)) * 6;
+          for (const o of icons) bad += over(b, o) * 9;
+          for (const o of bodies) bad += over(b, o) * 2;
           if (bad < least) [least, seat] = [bad, [x, y]];
         }
       written.push({ x: seat[0] + 3, y: seat[1] + 3, w: wide - 6, h: tall - 6 });

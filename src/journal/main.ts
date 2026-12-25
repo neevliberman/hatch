@@ -24,6 +24,7 @@ import { Creature } from './creature/creature.ts';
 import { canReplay, clockOf, EVENINGS, hoursOf } from './data/evenings.ts';
 import { fromSite, Journal, type Meadow } from './data/journal.ts';
 import { guideTo } from './data/guide.ts';
+import { Nightly, type Scorecard } from './data/nightly.ts';
 import { atRisk, HOW_SURE, isInSeason, sayAreas } from './data/risk.ts';
 import { TOWNS } from './data/towns.ts';
 import { cameraMatrix } from './gl/gl.ts';
@@ -52,7 +53,7 @@ import { clamp, ease, follow, lerp } from './rules/maths.ts';
 import { bestDay, isOut } from './rules/meadow.ts';
 import { leanIn, news, type Plan, runOn, stay, townOf } from './rules/opening.ts';
 import { low, moonPhase, skySeed, snowOn } from './rules/outdoors.ts';
-import { anyDay, busyness, COLD, dateOf, dayFromIso, FIRST_DAY, LAST_DAY, pigment, todayIs } from './rules/season.ts';
+import { anyDay, busyness, COLD, dateOf, dayFromIso, FIRST_DAY, LAST_DAY, pigment, todayIs, isoOf } from './rules/season.ts';
 import { between, clampToMap, latOf, lngOf, nearest, placeName, type Point, xOf, zOf } from './rules/space.ts';
 import { nextUp } from './rules/waiting.ts';
 import { calledOn, firstWings } from './rules/winter.ts';
@@ -149,7 +150,28 @@ async function start(): Promise<void> {
     changed = true;
   });
   const glows = new Glows((n) => watchEvening(n));
-  const fronts = new Fronts(CAST, journal, lay(journal.cells), () => (changed = true));
+  let nightly: Nightly | null = null;
+  let score: Scorecard | null = null;
+  /** This year's forecast, asked for by the first insect that has one; from March to October there is something in it. */
+  let asking: Promise<Nightly | null> | null = null;
+  const tonight = (): Promise<Nightly | null> => {
+    const now = new Date();
+    if (now.getMonth() < 2 || now.getMonth() > 9) return Promise.resolve(null);
+    const get = async (name: string): Promise<unknown> => {
+      const r = await fetch(`live/${name}.json`, { cache: 'no-cache', signal: AbortSignal.timeout?.(8000) });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    };
+    return (asking ??= get('latest').then(
+      (file) => {
+        const f = new Nightly(file, journal.cells.length);
+        if (!f.speaks(now)) return null;
+        void get('scorecard').then((card) => (score = card as Scorecard)).catch(() => {});
+        return (nightly = f);
+      },
+    ).catch(() => (asking = null))); // average dates will do, and the next insect asks again
+  };
+  const fronts = new Fronts(CAST, journal, lay(journal.cells), tonight, () => (changed = true));
   const lines = new Lines(fronts.grid);
   const waits = new Waits(CAST, fronts, (day) => dateOf(meta.year, day), trail);
   const mates = new Mates(CAST, still, (s) => {
@@ -427,11 +449,10 @@ async function start(): Promise<void> {
   /** Fetch the insect's map, unless it is the one on show. */
   const wantMap = (s: number) => {
     if (everywhere?.s === s) return;
-    journal.everywhere(s).then(
-      (share) => {
+    fronts.load(s).then(
+      ({ share }) => {
         if (store.get().follow !== s) return; // another insect by now
         everywhere = { s, share };
-        fronts.take(s, share);
         changed = true;
       },
       () => store.get().follow === s && tell('That map did not load. Check your connection and choose it again.'),
@@ -757,6 +778,7 @@ async function start(): Promise<void> {
     else if (wasOver && !over && entry().over) stepBack();
     if (now.night !== was.night || now.night) showSun();
     if (now.insect !== was.insect) more = false;
+    if (now.follow !== was.follow) how = false;
     if (now.insect !== null && now.insect !== was.insect) {
       const bed = scene.find(now.insect)?.bed;
       if (bed) beds.go(bed.x, bed.y);
@@ -909,10 +931,13 @@ async function start(): Promise<void> {
     const inked = scene.here.filter((k) => scene.inked(k, s.day)).length;
     const branch = s.tree !== null ? tree?.branch : null;
     const out = branch ? tree!.out : 0;
-    $('key').hidden = branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold);
+    const ringed = cold && !inMeadow && s.tree === null && s.follow === null && !s.night && journal.found.some((f) => f.by(s.day)); // in winter the rings are the map's only marks
+    $('key').hidden = branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold && !ringed);
+    $('k-ring').hidden = !ringed;
+    for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
     say($('k-expected'), branch ? `${branch.all.length - out} not out` : inMeadow ? `${scene.here.length - inked} expected` : 'expected');
-    $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night;
-    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} photographed` : 'photographed');
+    $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night || ringed;
+    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'one photo' : 'seen nearby');
 
     const n = evening();
     say($('date'), !one ? dateOf(meta.year, s.day) : n ? clockOf(one, n.sweeps, n.k) : String(one.year));
@@ -954,7 +979,20 @@ async function start(): Promise<void> {
     const { at, guessed } = ownPlace();
     const due = fronts.due(k, at);
     const offer = kept.awaited.includes(CAST[k]!.i) || !(due && day >= due.at && day <= due.to) ? [wait] : [];
-    const front = fronts.of(k)?.front;
+    const known = fronts.of(k);
+    const front = known?.front;
+    if (nightly && known?.forecast) {
+      const turn = () => {
+        how = !how;
+        changed = true;
+      };
+      const place = guessed ? 'the Chicago area' : 'your area';
+      const from = guessed ? { x: xOf(-87.65), z: zOf(41.85) } : at;
+      const now = new Date();
+      const e = known.forecast.part.cells[nearest(journal.cells, from.x, from.z).index]!;
+      if (how) return { text: nightly.sayHow(CAST[k]!.i, score, known.front !== null && known.front.moves && day > known.front.lo - 0.5 && day < known.front.hi + 0.5), acts: [{ text: 'Less', go: turn }] };
+      return { text: nightly.say(e, place, today, now), acts: [{ text: 'How sure?', go: turn }, ...offer] };
+    }
     const date = (d: number) => dateOf(meta.year, d);
     if (front && (front.moves || front.hi - front.lo <= 7)) {
       const yours = guessed || !due ? '' : ` Your area: ${date(due.at)}.`;
@@ -971,6 +1009,10 @@ async function start(): Promise<void> {
         return { text: `Arrives from ${date(front.lo)}${front.from ? `, from the ${front.from}` : ''}.${front.moves ? yours : ''}`, acts: [{ text: 'Play', go: run }, ...offer] };
       }
     }
+    // its peak anywhere is often a wood nobody lives near: if it is out where the visitor is, that is the answer
+    const { x, z } = guessed ? { x: xOf(-87.65), z: zOf(41.85) } : at;
+    if (isOut({ s: k, now: everywhere!.share(nearest(journal.cells, x, z).index, day), peak: journal.species[k]!.top }))
+      return { text: `Out in ${guessed ? 'the Chicago area' : 'your area'} now.`, acts: [{ text: 'Go there', go: () => land(x, z) }, ...offer] };
     let most = 0;
     let best = 0;
     for (let c = 0; c < journal.cells.length; c++) {
@@ -998,7 +1040,7 @@ async function start(): Promise<void> {
     if (s.insect !== null) return null;
     const cold = s.day >= COLD;
     if (s.waiting) {
-      if (!kept.awaited.length) return { text: `Open an insect and ${TAP.toLowerCase()} “Wait for it”.`, acts: [{ text: 'Choose one', go: () => $('w-what').click() }] };
+      if (!kept.awaited.length) return { text: 'Choose an insect, and see when it is due near you.', acts: [{ text: 'Choose one', go: () => $('w-what').click() }] };
       const { text, to } = sayWaiting(waited(), s.day, CAST, (d) => dateOf(meta.year, d));
       return { text, acts: to === undefined ? [] : [{ text: `Go to ${dateOf(meta.year, to)}`, go: () => glide(to) }] };
     }
@@ -1310,6 +1352,7 @@ async function start(): Promise<void> {
     const { insect } = store.get();
     if (insect !== null) toggleWait(insect);
   };
+  $('c-on').onclick = () => glide(Number($('c-on').dataset.day)); // and the ink runs into the drawing
   $('c-kin').onclick = () => void openTree(store.get().insect);
   $('kin').onclick = () => void openTree(null);
   $('wait').onclick = openWaiting;
@@ -1325,6 +1368,19 @@ async function start(): Promise<void> {
   $('c-proof').onclick = sources;
   $('b-page').onclick = $('firsts').onclick = () => openMissing(journal, CAST, scene, choose);
   $('every').onclick = () => choose(null);
+  // the forecast map goes on from here: what was typed, the insect and the day; and its arrow comes back to this very place
+  $('atlas').onclick = () => {
+    const { insect, follow, day } = store.get();
+    const k = insect ?? follow;
+    const typed = $<HTMLInputElement>('w').value.trim();
+    const q = k === null || typed ? '' : `?species=${journal.species[k]!.latin.toLowerCase().replaceAll(' ', '-')}&date=${isoOf(meta.year, day).slice(5)}`;
+    $<HTMLAnchorElement>('atlas').href = `forecast.html${q}#find${typed ? `=${encodeURIComponent(typed)}` : ''}`;
+    try {
+      sessionStorage.setItem('hatch-from', location.search);
+    } catch {
+      // private browsing: the arrow leads to the start
+    }
+  };
   $('w-what').onclick = () => {
     takeOver();
     const s = store.get();
@@ -1344,7 +1400,11 @@ async function start(): Promise<void> {
         return now * (s.night && !CAST[k]!.n ? 0.01 : 1); // by night, those of the night first
       },
       inked: (k) => (open ? scene.inked(k, s.day) : cold ? journal.species[k]!.photos > 0 : dots.weeks(k).subarray(Math.max(0, week - 2), week + 1).some((n) => n > 0)),
-    }, choose);
+    }, (k) => {
+      if (!s.waiting || kept.awaited.includes(CAST[k]!.i)) return choose(k);
+      closeSheet(); // chosen for the list
+      toggleWait(k);
+    });
   };
   $('c-mine').onclick = () => {
     const { insect, spot } = store.get();
@@ -1453,7 +1513,9 @@ async function start(): Promise<void> {
     if (!front || s === null) return null;
     const { day, night: dark, follow: one } = store.get();
     const due = one === null ? fronts.due(s, ownPlace().at) : null;
-    return { front, dates: one === null ? (due ? [due.at] : []) : null, day, now: Math.abs(day - today) < 1.5 ? (dark ? 'tonight' : 'today') : dateOf(meta.year, day), dateOf: (d) => dateOf(meta.year, d) };
+    const { forecast } = fronts.of(s)!;
+    const range = forecast && one !== null ? { range: [forecast.first, forecast.last] } : {};
+    return { ...range, front, dates: one === null ? (due ? [due.at] : []) : null, day, now: Math.abs(day - today) < 1.5 ? (dark ? 'tonight' : 'today') : dateOf(meta.year, day), dateOf: (d) => dateOf(meta.year, d) };
   };
   const seen = new Float32Array(journal.cells.length);
   const expected = new Float32Array(journal.cells.length);
@@ -1557,6 +1619,7 @@ async function start(): Promise<void> {
     if (scene.open || (parade.here && ++frames % 3 === 0)) shelf.work(5, (n) => scene.needs(n) || parade.needs(n));
     if (scene.open) {
       const was = scene.life.moment;
+      scene.heading = gliding;
       scene.step(dt, v, s.insect);
       if (scene.life.moment?.say !== was?.say) {
         changed = true;
@@ -1666,7 +1729,7 @@ async function start(): Promise<void> {
   setTimeout(warm, intro ? 200 : 600);
 
   // for the browser tests and for stepping the page frame by frame
-  Object.assign(window, { journal: { store, frame, scene, creature, view: () => v, at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
+  Object.assign(window, { journal: { store, frame, scene, creature, view: () => v, cells: () => journal.cells.map((c) => ({ lat: latOf(c.z), lng: lngOf(c.x) })), at: () => ({ lat: latOf(focus.z), lng: lngOf(focus.x) }) } });
   if (!('HOLD' in window)) requestAnimationFrame(tick);
 }
 

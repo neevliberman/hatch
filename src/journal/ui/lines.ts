@@ -13,6 +13,8 @@ export interface Shown {
   front: Front;
   /** the dates to draw, or null for the front's own */
   dates: readonly number[] | null;
+  /** a forecast's likely range: the same line had it been early, or late */
+  range?: readonly (Front | null)[];
   day: number;
   /** what the line of this day is called */
   now: string;
@@ -80,6 +82,22 @@ export class Lines {
     const on = day > lo - 0.5 && day < hi + 0.5;
     const others = (s.dates ?? front.levels).filter((d) => d > lo && d < hi && (!on || Math.abs(d - day) > Math.max(2.5, (hi - lo) / 11)));
     const all = [...others.map((d) => ({ d, now: false })), ...(on ? [{ d: clamp(day, lo, hi), now: true }] : [])];
+    // how sure a forecast is: thin gold either side of today's line
+    if (on)
+      for (const edge of s.range ?? []) {
+        if (!edge) continue;
+        g.strokeStyle = gold;
+        g.lineWidth = 1.2;
+        g.globalAlpha = 0.8;
+        for (const l of lineOn(edge, this.grid, day)) {
+          g.beginPath();
+          for (const p of l) {
+            const { x, y } = project(v.camera, p.x, 0, p.z, v.w, v.h);
+            g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+      }
     for (const { d, now } of all) {
       const runs = this.line(d).map((l) => l.map((p) => project(v.camera, p.x, 0, p.z, v.w, v.h)));
       const strong = now || !on || d < day;
