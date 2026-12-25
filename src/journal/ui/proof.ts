@@ -72,6 +72,7 @@ export const openDrawn = (name: string, picture: string, young: boolean): Promis
     if (d.from_ === 'marks') part('Drawn from field marks', 'No open museum photo with spread wings was found.');
     else if (credit) part(d.from_ === 'photo' ? 'Drawn from a photo of a living one' : 'Drawn from a museum specimen', credit, d.sex ? `. A ${d.sex}.` : '.');
     if (d.colour) part('Colors', 'Some adjusted by eye, because museum specimens fade.');
+    if (d.added) part('Added', `${d.added}, from photos of living ones.`);
     part('Estimated', `How it holds its ${d.posed ?? 'legs and feelers'}${d.wings ? `, and its wings, which follow ${d.wings}` : ''}.`);
   });
 
