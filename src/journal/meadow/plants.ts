@@ -181,6 +181,9 @@ export class Garden {
     return highs;
   }
 
+  /** What stands in a seat. */
+  under = (seat: Seat): PlantKind | null => this.hosts.get(seat)?.kind ?? null;
+
   /** grass stays, thinly, round a portrait; half a flower would only be a stain on it */
   private grassy = (p: Plant) => p.drift < 3 || p.drift === 8;
 

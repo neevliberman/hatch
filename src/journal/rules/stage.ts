@@ -3,8 +3,8 @@
 import CROWNS from '../art/crowns.json' with { type: 'json' };
 import { GROWS, PLANT_BOX, type PlantKind, TALL } from '../art/flora.ts';
 import type { Species } from '../art/species.ts';
+import { GRASSES, homeOf, isAloft } from './home.ts';
 import { clamp } from './maths.ts';
-import { flies } from './meadow.ts';
 import { captionRoom, EYE, FOV, type Screen } from './zoom.ts';
 
 /** [x, y] in metres: x from the middle, y from the ground. */
@@ -81,19 +81,22 @@ export function makeStage(s: Screen, icons: number): Stage {
   };
 }
 
-/** How well a seat suits an insect: dragonflies and the largest butterflies keep to the air, bees and small flies to the flowers. */
-function suits(sp: Species, seat: Seat): number {
+/** How well a seat suits an insect: the largest butterflies keep to the air; those that live on trunks, trees and stalks want something
+ *  tall, those on the ground something low, and moths asleep by day anything but the air. */
+function suits(sp: Species, seat: Seat, day: number): number {
   const air = seat.on === 'air';
-  if (sp.k === 'dragon' || sp.k === 'damsel') return air ? 3 : 0;
+  const { at } = homeOf(sp, day);
+  if (at === 'bark' || at === 'treeleaf' || at === 'stem') return seat.on === 'tall' ? 3 : air ? (sp.n ? -1 : 1) : 0;
+  if (at === 'ground' || at === 'log') return seat.on === 'low' ? 3 : 0;
   if (sp.k === 'fly') return air === sp.mm >= 62 ? 1 : 0;
   if (sp.k === 'bee' || sp.k === 'hover' || sp.k === 'wasp') return air ? 0 : 2;
-  return seat.on === (sp.k === 'mantis' || sp.k === 'cicada' ? 'tall' : 'low') ? 1 : 0;
+  return seat.on === 'low' ? 1 : 0;
 }
-/** A seat for each newcomer, the best one still free. `up`: which of them take a flier's; in winter that is where they sleep. */
-export function seat(line: readonly Species[], free: readonly Seat[], up: readonly boolean[] = line.map(flies)): (Seat | undefined)[] {
+/** A seat for each newcomer, the best one still free on that `day`. `up`: which of them take a flier's; in winter that is where they sleep. */
+export function seat(line: readonly Species[], free: readonly Seat[], up: readonly boolean[] = line.map(isAloft), day = 200): (Seat | undefined)[] {
   const left = [...free];
   const got: (Seat | undefined)[] = line.map(() => undefined);
-  const wishes = line.flatMap((sp, n) => left.filter((o) => o.flying === up[n]).map((o) => ({ n, o, worth: suits(sp, o) * 100 - left.indexOf(o) - n * 0.01 }))).sort((a, b) => b.worth - a.worth);
+  const wishes = line.flatMap((sp, n) => left.filter((o) => o.flying === up[n]).map((o) => ({ n, o, worth: suits(sp, o, day) * 100 - left.indexOf(o) - n * 0.01 }))).sort((a, b) => b.worth - a.worth);
   for (const { n, o } of wishes) {
     if (got[n] || !left.includes(o)) continue;
     got[n] = o;
@@ -104,27 +107,20 @@ export function seat(line: readonly Species[], free: readonly Seat[], up: readon
 
 /** Of each plant's picture, 0-1: where its insect sits (x, y), where its foot is, and how far it spreads (scripts/take-drawings.mjs). */
 const CROWN = CROWNS as unknown as Record<string, readonly [x: number, y: number, foot: number, spread: number]>;
-const GRASSES: readonly PlantKind[] = ['bigbluestem', 'grass', 'copper', 'bluestem', 'straw', 'shoots', 'tuft', 'drytuft'];
-/** What some are found on, where that grows here. */
-const FOND: readonly (readonly [who: RegExp, on: readonly PlantKind[]])[] = [
-  [/Milkweed|Monarch/, ['milkweed', 'pods']],
-  [/Goldenrod|Locust Borer|Ambush/, ['goldenrod']],
-];
-/** The plant in a seat, one of its three pictures: the one its insect is known by, a grass for a grasshopper, or else what blooms that day,
- *  the tall kinds behind. `stands`: what grows there already, and goes on for as long as it is in season. */
+/** Lying flat, so it may be some way off over the caption. */
+const LIES: readonly PlantKind[] = ['log', 'earth'];
+/** The plant in a seat, one of its three pictures: what its insect lives on (rules/home.ts), or else what blooms that day, the tall kinds
+ *  behind. `stands`: what grows there already, and goes on for as long as it is in season. */
 export function plantFor(day: number, leaf: number, nth: number, on: 'tall' | 'low', sp: Species | null, stands: PlantKind | null = null): { kind: PlantKind; variant: number } {
-  const grown = GROWS(day);
   const pick = (kind: PlantKind) => {
     // behind, one of the two slimmer ones: names stand beside it
     const slim = [0, 1, 2].sort((a, b) => CROWN[kind + a]![3] - CROWN[kind + b]![3]);
     return { kind, variant: on === 'tall' ? slim[(nth + leaf) % 2]! : (nth * 2 + leaf + 1) % 3 };
   };
-  const fond = sp && FOND.find(([who]) => who.test(sp.name))?.[1].find((k) => grown.includes(k));
-  if (fond) return pick(fond);
-  const grass = GRASSES.filter((k) => grown.includes(k));
-  if (sp && grass[0] && (on === 'low' || TALL[grass[0]] > 0.8) && (sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'ant')) return pick(grass[0]);
+  if (sp) return pick(homeOf(sp, day, nth + leaf, on, stands).plant);
+  const grown = GROWS(day);
   const kinds = [...new Set(grown)].filter((k) => !GRASSES.includes(k)).sort((a, b) => TALL[b] - TALL[a]);
-  if (!kinds.length) return pick(grass[0] ?? 'grass');
+  if (!kinds.length) return pick(GRASSES.find((k) => grown.includes(k)) ?? 'grass');
   if (stands && kinds.includes(stands)) return pick(stands);
   const most = Math.ceil((kinds.length * 2) / 3);
   const some = on === 'tall' ? kinds.slice(0, most) : kinds.slice(-most).reverse();
@@ -137,6 +133,10 @@ export function hold(kind: PlantKind, variant: number, mirror: 1 | -1, y: number
   const [cx, cy, foot] = CROWN[kind + variant]!;
   const stem = (foot - cy) * PLANT_BOX.h; // of one a unit tall
   const full = TALL[kind] * scale;
+  if (LIES.includes(kind)) {
+    const at = Math.max(floor + stem * full, y - 0.1 * scale);
+    return { height: full, y: at, dx: -(PLANT_BOX.x + cx * PLANT_BOX.w) * full * mirror, base: at - (PLANT_BOX.y + (1 - cy) * PLANT_BOX.h) * full };
+  }
   const shows = Math.min(y - floor, stem * (on === 'tall' ? Math.max(full * 1.12, 0.62 * scale) : full * 0.62));
   const height = Math.max(shows / stem, full * 0.8);
   const at = floor + shows;

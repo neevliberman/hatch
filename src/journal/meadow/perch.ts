@@ -1,34 +1,74 @@
-// The leaf under an insect that has the page to itself: common milkweed, green in summer and dry from October. Only for those that walk
-// or settle (`rests`); butterflies and dragonflies keep the air. Drawn by draw/burin/perch.py.
+// What an insect that has the page to itself rests on: the flower it is most often recorded at, a leaf, or a stalk (rules/home.ts). Those of
+// the ground and of trunks have soil or bark behind them instead (around.ts). The 3D ones
+// take off from it and come back. Drawn by draw/burin/rests.py and, the milkweed leaf, perch.py.
+import type { PlantKind } from '../art/flora.ts';
 import { reachOf } from '../art/pictures.ts';
+import type { Species } from '../art/species.ts';
 import { bind, placeMatrix, program, type Program, unitSquare } from '../gl/gl.ts';
 import { pictureTexture } from '../gl/picture.ts';
-import { ease } from '../rules/maths.ts';
+import { homeOf } from '../rules/home.ts';
+import { clamp, ease } from '../rules/maths.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
 
-type Leaf = 'leaf' | 'leaf-dry';
-const SHAPE = 1792 / 853; // the picture, height to width
-const BLADE = 0.45; // the middle of the blade, from the top
-const TILT = 0.13; // radians
+type Rest = 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
+interface Shape {
+  /** height to width */
+  tall: number;
+  /** where on it the insect's middle comes, 0-1 from the top left */
+  at: readonly [x: number, y: number];
+  /** how long it is, millimetres; none: a leaf or a stalk, which is as large as its insect needs */
+  mm?: number;
+  tilt?: number;
+}
+const LEAF = { tilt: 0.13 };
+const SHAPES: Partial<Record<Rest, Shape>> = {
+  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 1621 / 575, at: [0.5, 0.45], ...LEAF },
+  stem: { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, 'stem-dry': { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, stalk: { tall: 916 / 116, at: [0.82, 0.012], tilt: 0.42 },
+  alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1108 / 1240, at: [0.5, 0.5], mm: 45 },
+  blazingstar: { tall: 1240 / 275, at: [0.5, 0.3], mm: 150 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
+  palecone: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 }, goldenrod: { tall: 1240 / 840, at: [0.47, 0.45], mm: 120 }, lupine: { tall: 1240 / 427, at: [0.55, 0.4], mm: 120 },
+  milkweed: { tall: 1127 / 1240, at: [0.5, 0.48], mm: 80 }, phlox: { tall: 1055 / 1240, at: [0.5, 0.5], mm: 60 }, pods: { tall: 1240 / 518, at: [0.5, 0.45], mm: 90 },
+  shootingstar: { tall: 1240 / 660, at: [0.42, 0.25], mm: 60 }, spiderwort: { tall: 1121 / 1240, at: [0.46, 0.52], mm: 40 }, susan: { tall: 1236 / 1240, at: [0.47, 0.5], mm: 65 }, violet: { tall: 1111 / 1240, at: [0.5, 0.5], mm: 25 },
+};
+/** A flower is as large beside its insect as in life, as far as the page allows: this many times the insect's own length. */
+const [LEAST, MOST] = [1.1, 2.5];
+const FADE = 0.3; // seconds
+const KEEP = 4; // pictures
 const AGAIN = 20_000; // ms, after a picture could not be had
 
-const STALK = 0.5; // of its height: how far its stalk runs on under the picture, out of sight
-
-const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight;in vec2 vU;
-void main(){vec4 c=texture(uG,vec2(vU.x,min((1.-vU.y)*${(1 + STALK).toFixed(2)},.985)));if(c.a<.004)discard;
- c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,.20*(1.-uNight)); // under paper, so that the insect stands out
+const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;uniform vec2 uOn;in vec2 vU;
+void main(){vec4 c=texture(uG,vec2(vU.x,clamp((1.-vU.y)*(1.+uOn.x+uOn.y)-uOn.x,.015*step(.001,uOn.x),1.-.015*step(.001,uOn.y))));if(c.a<.004)discard;
+ c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight)); // under paper, so that the insect stands out
  c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;}`;
+/** Of its height: how far a stalk runs on over the picture and under it, out of sight. */
+const runsOn = (r: Rest): [over: number, under: number] => (r.startsWith('milkleaf') ? [0, 0.5] : r === 'stalk' ? [0, 1.5] : r === 'cherry' ? [0, 0.3] : r.startsWith('stem') ? [1, 1] : [0, 0]);
 
-export const rests = (b: Insect): boolean => !b.bed && !b.winter && b.sp.k !== 'fly' && b.sp.k !== 'dragon' && b.sp.k !== 'damsel';
+/** Not for one asleep in its winter bed. */
+export const rests = (b: Insect): boolean => !b.bed && !b.winter;
+
+/** What a species rests on that day; none for those of the ground and of trunks. `stands`: the plant it sits on in the meadow. */
+export function restOf(sp: Species, day: number, stands: PlantKind | null = null): Rest | null {
+  const { at, plant } = homeOf(sp, day, 0, 'tall', stands);
+  if (at === 'flower' || at === 'pods') return plant;
+  if (at === 'milkleaf') return day > 278 ? 'milkleaf-dry' : 'milkleaf';
+  if (at === 'leaf' || at === 'treeleaf') return 'cherry';
+  if (at !== 'stem' && at !== 'grass') return null;
+  // a dragonfly keeps to the very tip; darners hang on a stem, as those that climb do
+  if ((sp.k === 'dragon' || sp.k === 'damsel') && sp.mm < 70) return 'stalk';
+  return day < 118 || day > 278 ? 'stem-dry' : 'stem';
+}
 
 export class Perch {
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
   private readonly square: { draw(): void };
-  private readonly have = new Map<Leaf, WebGLTexture | null>();
+  private readonly have = new Map<Rest, WebGLTexture | null>();
+  /** the last is the one it sits on; those before it are on their way out, as when the day moves on to another flower */
+  private layers: { s: number; rest: Rest; k: number }[] = [];
+  private dt = 0;
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
@@ -36,35 +76,74 @@ export class Perch {
     this.square = unitSquare(gl);
   }
 
-  private get(leaf: Leaf): WebGLTexture | null {
-    if (!this.have.has(leaf)) {
-      this.have.set(leaf, null);
-      pictureTexture(this.gl, `view/${leaf}.webp`, { alpha: true, small: true }).then(
-        (t) => this.have.set(leaf, t),
-        () => setTimeout(() => this.have.delete(leaf), AGAIN),
+  private get(rest: Rest): WebGLTexture | null {
+    if (!this.have.has(rest)) {
+      this.have.set(rest, null);
+      pictureTexture(this.gl, `rests/${rest === 'palecone' ? 'coneflower' : rest}.webp`, { alpha: true, small: true }).then(
+        (t) => {
+          this.have.set(rest, t);
+          for (const [old, texture] of this.have) {
+            if (this.have.size <= KEEP) break;
+            if (!texture || this.layers.some((l) => l.rest === old)) continue;
+            this.gl.deleteTexture(texture);
+            this.have.delete(old);
+          }
+        },
+        () => setTimeout(() => this.have.delete(rest), AGAIN),
       );
     }
-    return this.have.get(leaf)!;
+    return this.have.get(rest)!;
   }
 
-  /** Says whether the leaf is there, so that the insect can cast its shadow on it. */
-  draw(v: View, b: Insect, alpha: number): boolean {
+  step(dt: number): void {
+    this.dt += dt;
+  }
+
+  /** Says whether there is something under the insect, so that it can cast its shadow on it. `stands`: the plant it had in the meadow. */
+  draw(v: View, b: Insect, alpha: number, stands: PlantKind | null): boolean {
     const { gl, prog } = this;
-    const texture = this.get(v.day > 278 || v.day < 118 ? 'leaf-dry' : 'leaf');
-    if (!texture || alpha <= 0) return false;
-    const { wide } = reachOf(b.sp.i);
-    const width = Math.max(2.9 * wide * b.length, (1.75 * (b.high - b.low)) / SHAPE / 0.86);
-    const height = width * SHAPE;
-    const side = b.s % 2 ? 1 : -1;
-    const { x, y } = b.aim;
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    prog.use();
-    prog.set({
-      uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + (b.low + b.high) / 2) * S, v.spot.z, 0, 0, TILT * side, S, side),
-      uBox: [-width / 2, -height * (1 - BLADE + STALK), width, height * (1 + STALK)], uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha), uNight: v.night, uG: bind(gl, 0, texture),
-    });
-    this.square.draw();
-    return true;
+    const want = restOf(b.sp, v.day, stands);
+    if (!want || alpha <= 0) return false;
+    this.layers = this.layers.filter((l) => l.s === b.s);
+    if (this.layers.at(-1)?.rest !== want) {
+      this.layers = this.layers.filter((l) => l.rest !== want);
+      this.layers.push({ s: b.s, rest: want, k: this.layers.length ? 0 : 1 });
+    }
+    const [dt, here] = [this.dt, this.get(want) !== null];
+    this.dt = 0;
+    const top = this.layers.at(-1)!;
+    if (here) for (const l of this.layers) l.k = clamp(l.k + ((l === top ? 1 : -1) * dt) / FADE);
+    this.layers = this.layers.filter((l) => l === top || l.k > 0);
+    let under = false;
+    for (const l of this.layers) {
+      const texture = this.get(l.rest);
+      const shape = SHAPES[l.rest];
+      if (!texture || !shape || !l.k) continue;
+      under = true;
+      const { tall, at, mm, tilt = 0 } = shape;
+      const wide = 2 * reachOf(b.sp.i).wide * b.length;
+      const long = b.high - b.low;
+      const span = Math.max(wide, long);
+      let width: number;
+      if (mm) width = (span * clamp(mm / b.sp.mm, LEAST, MOST)) / Math.max(1, tall);
+      else if (l.rest === 'stalk') width = (span * 1.15) / tall;
+      else if (l.rest.startsWith('stem')) width = (2.3 * long) / tall;
+      else width = Math.max(1.45 * wide, (1.75 * long) / tall / 0.86);
+      const height = width * tall;
+      const [over, on] = runsOn(l.rest);
+      const side = b.s % 2 ? 1 : -1;
+      const { x, y } = b.aim;
+      // a dragonfly holds the tip under its thorax, not under its middle
+      const grip = l.rest === 'stalk' ? b.low + long * 0.74 : (b.low + b.high) / 2;
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      prog.use();
+      prog.set({
+        uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
+        uBox: [-width * at[0], -height * (1 - at[1] + on), width, height * (1 + over + on)], uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: [over, on], uVeil: mm ? 0.42 : 0.24, uG: bind(gl, 0, texture),
+      });
+      this.square.draw();
+    }
+    return under;
   }
 }
