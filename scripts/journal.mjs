@@ -461,8 +461,12 @@ const checks = {
     await settled(page, 'portrait');
     const told = new Set();
     for (let day = 130; day <= 250; day += 4) {
-      await page.evaluate((d) => window.journal.store.set({ day: d }), day);
-      await page.waitForTimeout(120);
+      // two frames, however long they take: a busy machine can draw none in a tenth of a second
+      await page.evaluate((d) => {
+        window.journal.store.set({ day: d });
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }, day);
+      await page.waitForTimeout(60);
       told.add(await page.evaluate(() => window.journal.scene.life.moment?.say ?? ''));
     }
     if ((await state(page)).insect === null) throw new Error('its page closed');
