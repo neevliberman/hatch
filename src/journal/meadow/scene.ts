@@ -1,10 +1,11 @@
 // The meadow at one spot: who is out, where they stand, and drawing them.
+import { reachOf } from '../art/pictures.ts';
 import type { Art, Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { project } from '../gl/gl.ts';
-import { ease, follow, lerp } from '../rules/maths.ts';
+import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { flies, lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -242,7 +243,7 @@ export class Scene {
     const all = [...this.rows.fliers, ...this.rows.crawlers];
     const free = stage.seats.filter((o) => !all.some((b) => b.seat === o));
     const fresh = all.filter((b) => !b.seat);
-    seatsFor(fresh.map((b) => b.sp), free).forEach((o, k) => {
+    seatsFor(fresh.map((b) => b.sp), free, fresh.map((b) => b.flying)).forEach((o, k) => {
       fresh[k]!.seat = o ?? null;
     });
     this.garden.tend(state.day, open.spot, leaf, stage, screen);
@@ -250,7 +251,8 @@ export class Scene {
     for (const b of all) {
       if (!b.seat) continue;
       const [x, y] = stage.slot(b.seat);
-      b.slot = [x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
+      const edge = Math.max(0, screen.w / 2 / stage.px - reachOf(b.sp.i).wide * b.length - 0.03); // both its wings on the page
+      b.slot = [b.seat.on === 'air' ? clamp(x, -edge, edge) : x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
     }
     return leaf;
   }

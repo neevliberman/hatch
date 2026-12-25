@@ -15,6 +15,7 @@ const VEIL: Record<Ground, number> = { soil: 0.16, bark: 0.2, wood: 0.2, litter:
 const REACH = 7; // sleeper's lengths, from the middle to where it ends: past the edge of any screen
 const TILE = 2.3; // the picture is this many of the sleeper's lengths wide
 const FADE = 0.35; // seconds
+const REST = 12; // seconds, before the pictures are given back
 const AGAIN = 20_000; // ms, after a picture could not be had
 
 const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;uniform vec3 uAt;uniform float uLong;out vec2 vP;
@@ -47,6 +48,8 @@ export class Around {
   private readonly have = new Map<Ground, WebGLTexture | 'coming' | 'lost'>();
   /** the last is the one that is open; those before it are on their way out */
   private layers: Layer[] = [];
+  /** for how long none was needed, seconds */
+  private unused = 0;
 
   constructor(gl: WebGL2RenderingContext, still: boolean) {
     this.gl = gl;
@@ -71,6 +74,8 @@ export class Around {
 
   /** `open`: the sleeper that has the page to itself. */
   step(dt: number, open: Sleeper | null): void {
+    this.unused = open || this.layers.length ? 0 : this.unused + dt;
+    if (this.unused > REST && this.have.size) this.forget();
     const top = this.layers.at(-1);
     if (open && top?.of !== open) this.layers.push({ of: open, texture: null, k: 0 });
     this.layers.forEach((l, i) => {
@@ -105,8 +110,11 @@ export class Around {
 
   /** Give the pictures back. */
   forget(): void {
-    for (const t of this.have.values()) if (typeof t !== 'string') this.gl.deleteTexture(t);
-    this.have.clear();
+    for (const [ground, t] of this.have) {
+      if (typeof t === 'string') continue; // one still on its way is kept, or it would be lost sight of
+      this.gl.deleteTexture(t);
+      this.have.delete(ground);
+    }
     this.layers = [];
   }
 }

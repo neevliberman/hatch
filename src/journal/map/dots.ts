@@ -17,6 +17,18 @@ void main(){vec2 p=(gl_PointCoord-.5)*(2.*(vR+1.6*uRatio)+2.);float a=atan(p.y,p
  float ink=1.-smoothstep(vR-.7,vR+.7,r),rim=(1.-smoothstep(vR+.3*uRatio,vR+1.3*uRatio,r))*.55*(1.-uNight),glow=uNight*.35*(1.-smoothstep(vR*.6,vR+1.6*uRatio,r));
  vec3 c=mix(vec3(.290,.098,.200),vec3(1.,.86,.56),uNight);float o=ink*.94;vec4 k=vec4(vec3(.984,.965,.918)*rim,rim)*(1.-o)+vec4(c*o,o);k+=vec4(c,1.)*glow*(1.-k.a);colour=k*vA*uA;}`;
 
+/** The first photo of that day or later; they are in order. */
+function from(days: Uint16Array, day: number): number {
+  let low = 0;
+  let high = days.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (days[mid]! < day) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 export class DotLayer {
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
@@ -76,7 +88,7 @@ export class DotLayer {
     for (const { day: days, x, y, sp } of this.parts) {
       const n = days.length;
       if (day < days[0]! || day > days[n - 1]! + DRIES + 1) continue;
-      for (let k = 0; k < n; k++) {
+      for (let k = from(days, day - DRIES - 1); k < n && days[k]! <= day; k++) {
         const age = day - days[k]! - ((k * 0.618) % 1); // through the day, not all at midnight
         if (age < 0 || age >= DRIES) continue;
         const s = sp[k]!;
@@ -106,25 +118,31 @@ export class DotLayer {
     return this.turned < 1;
   }
 
+  /** Not drawn for now: nothing is left half done. */
+  rest(): void {
+    this.turned = 1;
+  }
+
   /** `dt`: seconds */
   draw(v: View, dt: number): void {
     // last, once the opening has drawn the map; and gone before the snow, when the map counts who is hiding instead
     const alpha = (1 - v.dive) * ease(0.7, 1, v.drawn) * (1 - ease(336, 346, v.day));
-    if (v.dive > 0.98 || alpha <= 0) return;
+    if (v.dive > 0.98 || alpha <= 0) return this.rest();
     const { gl } = this;
     gl.bindVertexArray(this.array);
     const unit = unitsPerPixel(v, v.R);
     const cell = comb(unit, this.cell);
     if (cell !== this.cell) {
-      this.before = this.cell;
+      // the clearer of the two gives way: a fast zoom passes several
+      if (this.turned >= 0.5) this.before = this.cell;
       this.turned = this.cell ? 0 : 1;
       this.cell = cell;
     } else this.turned = Math.min(1, this.turned + dt / 0.25);
-    const now = [this.turned, v.day.toFixed(2), v.R.toFixed(4), v.h, this.only, this.dark, this.size].join();
+    const now = [this.turned, Math.round(v.day * 8), v.R.toFixed(4), v.h, this.only, this.dark, this.size].join();
     if (now !== this.drawn) {
       this.drawn = now;
       this.count = 0;
-      const one = clamp(1.15 * (14 / v.R) ** 0.45, 1.05, 3.4) * (this.only === null ? 1 : 1.3);
+      const one = clamp(1.15 * (14 / v.R) ** 0.45, 1.05, 3.4) * (this.only === null ? clamp(v.h / 760, 0.75, 1) : 1.3);
       if (this.turned > 0) this.gather(v.day, cell, unit, one, this.turned);
       if (this.turned < 1) this.gather(v.day, this.before, unit, one, 1 - this.turned);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);

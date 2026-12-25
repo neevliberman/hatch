@@ -166,7 +166,7 @@ export class Journal {
   }
 
   async dots(part: number): Promise<Dots> {
-    const box = openBox(await this.get(`dots/${part}.bin`)); // copied to the graphics card and let go, so not kept
+    const box = openBox(await this.get(`dots/${part}.bin`)); // kept by the map (map/dots.ts), so not here too
     return { day: box.u16('day'), x: box.u16('x'), y: box.u16('y'), sp: box.u8('sp') };
   }
 

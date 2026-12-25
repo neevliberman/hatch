@@ -89,11 +89,11 @@ function suits(sp: Species, seat: Seat): number {
   if (sp.k === 'bee' || sp.k === 'hover' || sp.k === 'wasp') return air ? 0 : 2;
   return seat.on === (sp.k === 'mantis' || sp.k === 'cicada' ? 'tall' : 'low') ? 1 : 0;
 }
-/** A seat for each newcomer, the best one still free. */
-export function seat(line: readonly Species[], free: readonly Seat[]): (Seat | undefined)[] {
+/** A seat for each newcomer, the best one still free. `up`: which of them take a flier's; in winter that is where they sleep. */
+export function seat(line: readonly Species[], free: readonly Seat[], up: readonly boolean[] = line.map(flies)): (Seat | undefined)[] {
   const left = [...free];
   const got: (Seat | undefined)[] = line.map(() => undefined);
-  const wishes = line.flatMap((sp, n) => left.filter((o) => o.flying === flies(sp)).map((o) => ({ n, o, worth: suits(sp, o) * 100 - left.indexOf(o) - n * 0.01 }))).sort((a, b) => b.worth - a.worth);
+  const wishes = line.flatMap((sp, n) => left.filter((o) => o.flying === up[n]).map((o) => ({ n, o, worth: suits(sp, o) * 100 - left.indexOf(o) - n * 0.01 }))).sort((a, b) => b.worth - a.worth);
   for (const { n, o } of wishes) {
     if (got[n] || !left.includes(o)) continue;
     got[n] = o;
@@ -111,8 +111,8 @@ const FOND: readonly (readonly [who: RegExp, on: readonly PlantKind[]])[] = [
   [/Goldenrod|Locust Borer|Ambush/, ['goldenrod']],
 ];
 /** The plant in a seat, one of its three pictures: the one its insect is known by, a grass for a grasshopper, or else what blooms that day,
- *  the tall kinds behind. */
-export function plantFor(day: number, leaf: number, nth: number, on: 'tall' | 'low', sp: Species | null): { kind: PlantKind; variant: number } {
+ *  the tall kinds behind. `stands`: what grows there already, and goes on for as long as it is in season. */
+export function plantFor(day: number, leaf: number, nth: number, on: 'tall' | 'low', sp: Species | null, stands: PlantKind | null = null): { kind: PlantKind; variant: number } {
   const grown = GROWS(day);
   const pick = (kind: PlantKind) => {
     // behind, one of the two slimmer ones: names stand beside it
@@ -125,6 +125,7 @@ export function plantFor(day: number, leaf: number, nth: number, on: 'tall' | 'l
   if (sp && grass[0] && (on === 'low' || TALL[grass[0]] > 0.8) && (sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'ant')) return pick(grass[0]);
   const kinds = [...new Set(grown)].filter((k) => !GRASSES.includes(k)).sort((a, b) => TALL[b] - TALL[a]);
   if (!kinds.length) return pick(grass[0] ?? 'grass');
+  if (stands && kinds.includes(stands)) return pick(stands);
   const most = Math.ceil((kinds.length * 2) / 3);
   const some = on === 'tall' ? kinds.slice(0, most) : kinds.slice(-most).reverse();
   return pick(some[(nth + leaf) % some.length]!);

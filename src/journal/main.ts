@@ -1589,6 +1589,7 @@ async function start(): Promise<void> {
     }
     // the season's look need not change on every frame while it plays
     const runs = playing || (intro && (!intro.down || intro.run !== null));
+    scene.passing(intro !== null);
     if (changed && (!runs || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
     if (scene.open && !s.spot && R > 2.4) {
       scene.leave();
@@ -1656,7 +1657,6 @@ async function start(): Promise<void> {
       return;
     }
     sheets.step(clock, v, fit, intro !== null);
-    scene.passing(intro !== null);
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, nights.list.length, running ? 0 : n?.k, screen.w, screen.h, ratio, drawn].join();
     idle = scene.open || sheets.busy || dots.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
@@ -1671,6 +1671,7 @@ async function start(): Promise<void> {
     }
     pen.draw(v);
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
+    else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
     scene.draw(v, s.insect);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');

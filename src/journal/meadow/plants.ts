@@ -52,6 +52,8 @@ interface Plant extends Place {
   veil: number;
   /** the seat it holds up */
   seat: Seat | null;
+  /** the one that takes its place: until that one's picture is here, it stays */
+  next: Plant | null;
 }
 export const VARIANTS = 3;
 const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
@@ -144,7 +146,7 @@ export class Garden {
       for (const p of this.plants) if (p.drift === drift) p.going = true;
       for (const o of this.places[drift]!) {
         const height = heightFor(o.x, o.z, Math.min(TALL[kind] * o.grown, kind === 'compass' ? 1.5 : o.near ? 0.62 : TALLEST), stage);
-        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % this.variants, alpha: o.near ? 0.9 : lerp(0.55, 0.3, -o.z / 8), veil: 0.35, base: 0, seat: null, up: 0, going: false });
+        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % this.variants, alpha: o.near ? 0.9 : lerp(0.55, 0.3, -o.z / 8), veil: 0.35, base: 0, seat: null, next: null, up: 0, going: false });
       }
     });
     if (changed) this.order();
@@ -159,7 +161,7 @@ export class Garden {
     const highs = new Map<Seat, number>();
     stage.seats.forEach((seat, n) => {
       if (seat.on === 'air') return;
-      const { kind, variant: best } = plantFor(day, leaf, n, seat.on, who.get(seat) ?? null);
+      const { kind, variant: best } = plantFor(day, leaf, n, seat.on, who.get(seat) ?? null, this.hosts.get(seat)?.kind ?? null);
       const variant = best % this.variants;
       const mirror = n % 2 ? -1 : 1;
       const [x, y] = stage.slot(seat);
@@ -167,10 +169,10 @@ export class Garden {
       highs.set(seat, at.y);
       const old = this.hosts.get(seat);
       if (old?.kind === kind && old.variant === variant) return;
-      if (old) old.going = true;
       const plant: Plant = {
-        n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.38 : 0.12, base: at.base, seat, up: 0, going: false,
+        n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.38 : 0.12, base: at.base, seat, next: null, up: 0, going: false,
       };
+      if (old) [old.going, old.next] = [true, plant];
       this.hosts.set(seat, plant);
       this.plants.push(plant);
       this.order();
@@ -178,9 +180,13 @@ export class Garden {
     return highs;
   }
 
+  /** grass stays, thinly, round a portrait; half a flower would only be a stain on it */
+  private grassy = (p: Plant) => p.drift < 3 || p.drift === 8;
+
   step(dt: number): void {
     for (const p of this.plants) {
       if (!p.going && !this.art.has(p.kind + p.variant)) continue; // not drawn yet
+      if (p.next && !p.next.going && !this.art.has(p.next.kind + p.next.variant)) continue;
       p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
@@ -232,7 +238,7 @@ export class Garden {
       if (!t || rise <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - (p.seat ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
+        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
       });
       this.square.draw();
     }

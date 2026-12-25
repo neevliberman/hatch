@@ -5,6 +5,7 @@ import type { Species } from '../art/species.ts';
 import type { Insect } from '../meadow/insect.ts';
 import type { Scene } from '../meadow/scene.ts';
 import { project } from '../gl/gl.ts';
+import { clamp } from '../rules/maths.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
 import { COLD } from '../rules/season.ts';
@@ -126,10 +127,13 @@ export class InsectLabels {
     // one that is written keeps a little ahead of the others, so that they do not flicker
     const far = (o: { x: number; y: number; b: Insect }) => Math.hypot(o.x - v.w / 2, o.y - v.foot / 2) - (this.written.has(o.b) ? 40 : 0);
     const now = new Set<Insect>();
-    for (const { el, x, y, b } of all.map((o) => ({ ...o, far: far(o) })).sort((a, c) => a.far - c.far)) {
+    for (const { el, x: middle, y, b } of all.map((o) => ({ ...o, far: far(o) })).sort((a, c) => a.far - c.far)) {
       let size = this.sizes.get(b);
       if (!size?.w) this.sizes.set(b, (size = { w: el.offsetWidth - 6, h: el.offsetHeight - 12 }));
       const { w, h } = size;
+      // at the edge of the page a name moves in a little, rather than not be there
+      const x = clamp(middle, Math.min(middle + w * 0.4, w / 2 + 6), Math.max(middle - w * 0.4, v.w - w / 2 - 6));
+      if (x !== middle) move(el, x, y, ' translate(-50%,-8%)');
       const shows = x - w / 2 > 3 && x + w / 2 < v.w - 3 && y > 4 && y + h < v.foot - 2 && !(y < 48 && (x + w / 2 > v.w - 104 || x - w / 2 < 56));
       const free = shows && !told.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && y < o.y + o.h && y + h > o.y);
       if (free) {

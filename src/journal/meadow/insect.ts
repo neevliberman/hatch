@@ -125,7 +125,7 @@ export class Insect {
     this.off.y = this.side || !this.flying ? 0 : away * 0.6;
     now.x = x + (Math.sin(t * 0.53 + q) * 0.014 + Math.sin(t * 1.31 + q * 2) * 0.006) * air * calm * on + this.off.x;
     now.y = y + (Math.sin(t * 0.71 + q * 3) * 0.014 + Math.sin(t * 1.9 + q) * 0.006) * air * calm * on + this.off.y;
-    now.z = 0.02 * (this.s % 9);
+    now.z = 0;
 
     const face = ((q % 1) - 0.5) * 1.1; // which way it points: each its own
     let bob = 0;
