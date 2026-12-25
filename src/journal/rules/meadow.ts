@@ -87,5 +87,3 @@ export function odds(chance: number): string {
   if (chance > 0.94) return 'almost certain';
   return chance >= 0.15 ? `about ${Math.round(chance * 10)} in 10` : `about 1 in ${Math.round(1 / chance)}`;
 }
-/** A share of photos in words: "1 in 40". */
-export const oneIn = (share: number) => `1 in ${Math.max(2, Math.round(1 / Math.max(share, 1e-5))).toLocaleString('en-US')}`;

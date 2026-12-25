@@ -49,7 +49,7 @@ test('every drawing has a picture, and every picture says what it was drawn from
     assert.ok(files.has(`${id}.webp`), id);
     const d = from[id];
     assert.ok(d, `${id} has no credit`);
-    if (!solid.has(id)) assert.ok(d.photos?.length || d.words || d.adult || d.credit || d.from_ === 'marks', `${id} does not say what it was drawn from`);
+    if (!solid.has(id)) assert.ok(d.photos?.length || d.words || d.adult || d.own || d.credit || d.from_ === 'marks', `${id} does not say what it was drawn from`);
     for (const p of d.photos ?? []) assert.match(p.link, /^https:\/\//);
   }
   assert.equal(byline({ who: '(c) Ann Lee, some rights reserved (CC BY)', lic: 'CC BY' }), 'Ann Lee, CC BY');

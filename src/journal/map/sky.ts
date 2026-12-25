@@ -11,7 +11,7 @@ float h21(vec2 p){return texelFetch(uNoise,ivec2(p)&255,0).x;}
 void main(){vec2 p=vec2(vU.x*uAsp,vU.y);vec3 c=vec3(.972,.950,.902)+(.5-fbm(p*60.))*.02;
  float d=fbm(p*1.5+vec2(uSeed+uT*.006,2.+uSeed*.7));float v=d*.9+(vU.y-.86)*1.05+.16*abs(vU.x-.42)+.1*sin(uSeed*3.);
  float gr=.8+.35*fbm(p*14.);float L=(wash(v,.46)*.2+wash(v,.55)*.34+wash(v,.7)*.34)*gr;
- c=mix(c,c*mix(vec3(.60,.74,1.),vec3(.74,.80,.90),uSnow),clamp(L,0.,1.));
+ c=mix(c,c*mix(vec3(.60,.74,1.),vec3(.74,.80,.90),uSnow),clamp(L,0.,1.)*.1); /* bare paper, like the landscape that takes its place */
  float warm=1.-smoothstep(0.,.5,distance(p,vec2(uAsp*.82,.73)));c=mix(c,c*mix(vec3(1.02,.96,.83),vec3(1.03,.88,.72),uLow),warm*.6);
  if(uNight>0.){
   vec3 nt=mix(vec3(.23,.27,.44),vec3(.10,.13,.27),vU.y);nt=mix(nt,nt*vec3(.72,.76,.92),clamp(L*.9,0.,1.))+(.5-fbm(p*50.))*.02;

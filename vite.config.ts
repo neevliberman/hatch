@@ -34,7 +34,7 @@ function serviceWorker(): Plugin {
       // cached when they are fetched, like their data.
       const isLater = (f: string) => /^assets\/(radar|journal-exo|byhand|creature|shaders)/.test(f);
       const code = files.filter((f) => /^assets\//.test(f) && !isLater(f));
-      const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif|caveat)/.test(f);
+      const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif)/.test(f);
       const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
       const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
       const version = hash.digest('hex').slice(0, 12);
@@ -77,7 +77,10 @@ const chunkOf = (id: string): string | undefined => {
   // The drawing code. Its worker (src/journal/art/studio.ts) has a copy of its own; the page fetches this one only where that cannot run.
   if (id.endsWith('/src/journal/art/hides.ts')) return 'byhand-winter';
   if (id.includes('/src/journal/art/stages')) return 'byhand-life';
-  if (/\/src\/journal\/art\/(easel|insects|bodies|wings|plants|trees)\.ts$/.test(id)) return 'byhand';
+  if (/\/src\/journal\/art\/(easel|insects|bodies|wings)\.ts$/.test(id)) return 'byhand';
+  // The two drawings that cover everything, each opened by a tap.
+  if (id.endsWith('/src/journal/ui/tree.ts') || id.includes('/src/journal/kin/')) return 'journal-tree';
+  if (id.endsWith('/src/journal/ui/guide.ts')) return 'journal-guide';
   // Sounds, once asked for (ui/ear.ts).
   if (/\/src\/journal\/sound\/(chorus|voices|hear|mixer|forge)/.test(id)) return 'journal-sound';
   if (id.includes('/src/journal/')) return 'journal';

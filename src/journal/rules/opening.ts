@@ -54,7 +54,7 @@ export function townOf(zone: string): string {
 }
 
 /** What is new in a meadow since a visit on day `from`, or '' for nothing. `seen`: the days of each insect's photos near here.
- *  `spring`: "Butterflies in 11 weeks." */
+ *  `spring`: "First butterflies in 11 weeks." */
 export function news(o: { names: readonly string[]; seen: readonly ArrayLike<number>[]; from: number; today: number; cold: number; year: number; spring: string }): string {
   const { from, today } = o;
   const since = `Since ${dateOf(o.year, from)}`;
@@ -68,9 +68,9 @@ export function news(o: { names: readonly string[]; seen: readonly ArrayLike<num
   if (firsts.length) {
     const [a, b] = firsts;
     const who = firsts.length === 1 ? a : firsts.length === 2 ? `${a} and ${b}` : `${a}, ${b} and ${firsts.length - 2} more`;
-    return `${since}, first photos of the year near here: ${who}.`;
+    return `${since}, first photos of the year nearby: ${who}.`;
   }
-  if (today >= o.cold) return from < o.cold ? `${since}, everything here has gone to sleep. ${o.spring}` : `${Math.round(today - from)} days closer to spring. ${o.spring}`;
+  if (today >= o.cold) return from < o.cold ? `Winter began since your last visit. ${o.spring}` : o.spring;
   const n = days.flat().filter(recent).length;
-  return n ? `${since}: ${n} new photo${n > 1 ? 's' : ''} near here.` : '';
+  return n ? `${since}: ${n} new photo${n > 1 ? 's' : ''} nearby.` : '';
 }

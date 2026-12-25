@@ -28,7 +28,7 @@ export const EVENINGS: readonly Evening[] = [
   },
   {
     id: 'kdvn-2012-06-23', at: [-90.35, 41.7], near: 'Davenport, IA', year: 2012, offset: -5, site: 'Davenport',
-    say: 'A cloud along the river fits mayflies. The rest may be storms.', fewer: 'the upper Mississippi, down 52% from 2012 to 2019',
+    say: 'Mayflies along the river. Some of this may be storms.', fewer: 'the upper Mississippi, down 52% from 2012 to 2019',
   },
   {
     id: 'kcle-2019-06-26', at: [-82.94, 41.51], near: 'Port Clinton, OH', year: 2019, offset: -4, site: 'Cleveland',

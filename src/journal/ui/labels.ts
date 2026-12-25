@@ -21,6 +21,8 @@ const LEFT_OUT = /St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Auror
 
 export class TownLabels {
   private readonly box = $('cities');
+  /** where the towns' names stood when last placed */
+  taken: readonly Taken[] = [];
   private readonly towns: { el: HTMLElement; x: number; z: number; wide: number }[];
   constructor(cities: BaseMap['cities']) {
     this.towns = cities
@@ -39,15 +41,22 @@ export class TownLabels {
     if (!show) return;
     const most = v.R > 22 ? 6 : v.R > 12 ? 14 : 40;
     const taken = [...before];
-    this.towns.forEach((t, k) => {
+    const written: Taken[] = [];
+    const larger = v.w >= 1600 && v.h >= 900 ? 1.16 : 1; // the type on a large monitor (journal.css)
+    this.towns.forEach((town, k) => {
+      const t = { ...town, wide: town.wide * larger };
       const { x, y } = project(v.camera, t.x, 0, t.z, v.w, v.h);
       const on =
-        k < most && x > 0 && x + t.wide < v.w && y > 90 && y < foot - 12 &&
+        k < most && x > 0 && x + t.wide < v.w && y > 24 && !(y < 64 && x + t.wide > v.w - 104) && y < foot - 14 &&
         !taken.some((o) => x < o.x + o.wide && o.x < x + t.wide && Math.abs(o.y - y) < 22);
-      if (on) taken.push({ x, y, wide: t.wide });
+      if (on) {
+        taken.push({ x, y, wide: t.wide });
+        written.push({ x, y, wide: t.wide });
+      }
       t.el.style.opacity = on ? '1' : '0';
       move(t.el, x, y);
     });
+    this.taken = written;
   }
 }
 
@@ -56,21 +65,20 @@ export class InsectLabels {
   /** the insect whose name takes the keyboard's place once it is back: the one just put down */
   focusOn: number | null = null;
   private readonly made = new Map<Insect, HTMLButtonElement>();
+  private readonly sizes = new WeakMap<Insect, { w: number; h: number }>();
+  private written = new Set<Insect>();
   private readonly cast: readonly Species[];
   private readonly look: (s: number) => void;
   constructor(cast: readonly Species[], look: (s: number) => void) {
     this.cast = cast;
     this.look = look;
   }
-  /** The small line under a name, and whether it is news. */
+  /** The small line under a name, and whether nobody has ever recorded it here. */
   private under(scene: Scene, s: number, day: number): [text: string, news: boolean] {
     const hit = scene.open!.found.get(s);
-    if (scene.isYours(s)) return ['you saw it', true];
-    if (hit && !scene.unseen(s, day)) return [`first here, ${hit.date.replaceAll(' ', '\u00a0')}`, true];
-    if (day >= COLD && !hit) return ['', false];
-    if (scene.unseen(s, day)) return ['never recorded here', true];
-    const n = scene.photosLately(s, day);
-    return [n ? `${n.toLocaleString('en-US')} photo${n > 1 ? 's' : ''}` : '', false];
+    if (scene.isYours(s)) return ['you saw it', false];
+    if (hit && !scene.unseen(s, day)) return [`first here ${hit.date.replaceAll(' ', '\u00a0')}`, false];
+    return ['', day < COLD && scene.unseen(s, day)];
   }
   place(scene: Scene, v: View, day: number, portrait: boolean): void {
     for (const [b, el] of this.made)
@@ -79,11 +87,12 @@ export class InsectLabels {
         this.made.delete(b);
       }
     if (!scene.open || !scene.grid) return;
-    this.box.style.setProperty('--column', `${Math.round(scene.grid.column - 6)}px`);
+    this.box.style.setProperty('--column', `${scene.grid.label}px`);
+    const low: { el: HTMLElement; x: number; y: number; b: Insect }[] = [];
     for (const b of scene.insects) {
       let el = this.made.get(b);
       if (!el) {
-        el = make('button', calledOn(this.cast[b.s]!.name, day), 'tag');
+        el = make('button', calledOn(this.cast[b.s]!.name, day), b.bed ? 'tag bed' : 'tag');
         el.onclick = () => this.look(b.s);
         this.box.append(el);
         this.made.set(b, el);
@@ -97,14 +106,37 @@ export class InsectLabels {
       }
       if (!on || !b.at) continue;
       el.classList.toggle('pencil', !scene.inked(b.s, day));
-      const [under, news] = this.under(scene, b.s, day);
-      el.classList.toggle('first', news);
+      const [under, never] = this.under(scene, b.s, day);
+      el.classList.toggle('first', never);
       if ((el.dataset.n ?? '') !== under) {
         if (under) el.dataset.n = under;
         else delete el.dataset.n;
       }
-      const p = scene.onScreen(b.at[0], b.at[1] - (b.flying ? 0.185 : 0.16) * scene.grid.size - 0.025, 0, v);
-      move(el, p.x, p.y, ' translate(-50%,-22%)');
+      const below = b.bed ? b.bed.name + b.bed.hang - 0.005 : (b.flying ? 0.185 : 0.16) * scene.grid.size + 0.025;
+      const p = scene.onScreen(b.at[0], b.at[1] - below, 0, v);
+      move(el, p.x, p.y, ` translate(-50%,${b.bed ? -8 : -22}%)`);
+      if (b.bed) low.push({ el, ...p, b });
     }
+    this.sortOut(low, v);
+  }
+  /** In the winter scene names can run into each other: the one nearer the middle is written, and the other waits. */
+  private sortOut(all: { el: HTMLElement; x: number; y: number; b: Insect }[], v: View): void {
+    const told: { x: number; y: number; w: number; h: number }[] = [];
+    // one that is written keeps a little ahead of the others, so that they do not flicker
+    const far = (o: { x: number; y: number; b: Insect }) => Math.hypot(o.x - v.w / 2, o.y - v.foot / 2) - (this.written.has(o.b) ? 40 : 0);
+    const now = new Set<Insect>();
+    for (const { el, x, y, b } of all.map((o) => ({ ...o, far: far(o) })).sort((a, c) => a.far - c.far)) {
+      let size = this.sizes.get(b);
+      if (!size?.w) this.sizes.set(b, (size = { w: el.offsetWidth - 6, h: el.offsetHeight - 12 }));
+      const { w, h } = size;
+      const shows = x > -w / 2 && x < v.w + w / 2 && y > -40 && y + h < v.foot - 2 && !(y < 48 && (x + w / 2 > v.w - 104 || x - w / 2 < 56));
+      const free = shows && !told.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && y < o.y + o.h && y + h > o.y);
+      if (free) {
+        told.push({ x, y, w, h });
+        now.add(b);
+      }
+      el.classList.toggle('waits', !free);
+    }
+    this.written = now;
   }
 }

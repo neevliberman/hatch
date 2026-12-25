@@ -1,38 +1,44 @@
-// The one thing worth knowing on this screen, with at most one or two things to do about it. For an open insect the card says it.
+// The one fact on this screen, with at most two things to do about it. For an open insect the card says it.
 import { $, make } from './dom.ts';
 
+export interface Act {
+  text: string;
+  go?(): void;
+  /** it opens a page instead */
+  href?: string;
+  /** the one thing this screen is for */
+  main?: boolean;
+}
 export interface Tip {
   text?: string;
-  /** a pill beside it */
-  act?: { text: string; go(): void };
-  /** and another */
-  also?: { text: string; go(): void };
-  /** insects to look for: what each is good for, its name */
-  picks?: { why: string; name: string; go(): void }[];
+  acts?: readonly Act[];
+  /** an insect to look for: why, and its name */
+  pick?: { why: string; name: string; go(): void };
 }
 
 let was = '';
+/** What the buttons do now: it may have changed while the words did not. */
+let todo: Tip | null = null;
 /** Cheap to call often: the page changes only when the words do, so a button keeps its place under the finger. */
 export function setTip(tip: Tip | null): void {
-  const words = tip ? [tip.text, tip.act?.text, tip.also?.text, ...(tip.picks ?? []).flatMap((p) => [p.why, p.name])].join('|') : '';
+  const acts = tip?.acts ?? [];
+  const words = tip ? [tip.text, tip.pick?.name, ...acts.map((a) => a.text + (a.href ?? ''))].join('|') : '';
   todo = tip;
   if (words === was) return;
   was = words;
   const box = $('tip');
   const held = box.contains(document.activeElement);
-  const act = make('button', tip?.act?.text, 'act');
-  act.onclick = () => todo?.act?.go();
-  const also = make('button', tip?.also?.text, 'act');
-  also.onclick = () => todo?.also?.go();
-  const picks = make('div', '', 'picks');
-  tip?.picks?.forEach((p, k) => {
-    const b = make('button');
-    b.append(make('small', p.why), make('span', p.name));
-    b.onclick = () => todo?.picks?.[k]?.go();
-    picks.append(b);
+  const text = make('span', tip?.text);
+  text.classList.toggle('whole', acts.length > 2);
+  const pick = make('button', '', 'pick');
+  pick.append(make('span', `${tip?.pick?.why}: `), tip?.pick?.name ?? '');
+  pick.onclick = () => todo?.pick?.go();
+  const buttons = acts.map((a, k) => {
+    const el = a.href ? Object.assign(make('a', a.text), { href: a.href, target: '_blank', rel: 'noopener' }) : make('button', a.text);
+    el.className = a.main ? 'act main' : 'act';
+    el.onclick = () => todo?.acts?.[k]?.go?.();
+    return el;
   });
-  box.replaceChildren(...(tip?.text ? [make('span', tip.text)] : []), ...(tip?.act ? [act] : []), ...(tip?.also ? [also] : []), ...(tip?.picks?.length ? [picks] : []));
-  if (held) box.querySelector('button')?.focus({ preventScroll: true });
+  box.replaceChildren(...(tip?.text ? [text] : []), ...(tip?.pick ? [pick] : []), ...buttons);
+  if (held) box.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
 }
-/** What the buttons do now: it may have changed while the words did not. */
-let todo: Tip | null = null;

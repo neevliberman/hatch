@@ -18,6 +18,15 @@ export function pictureOf(atlas: number, look: Look): string | null {
   return id in CUTS ? id : null;
 }
 
+/** How tall an insect is drawn beside its width, wings spread. */
+export function shapeOf(atlas: number): number {
+  const parts = CUTS[String(atlas)]?.slice(1) as Cut[] | undefined;
+  if (!parts?.length) return 0.75;
+  const low = Math.min(...parts.map((p) => p[5]));
+  const high = Math.max(...parts.map((p) => p[5] + p[7]));
+  return (high - low) / (2 * Math.max(...parts.map((p) => p[4] + p[6])));
+}
+
 const load = async (name: string): Promise<HTMLImageElement> => {
   const image = new Image();
   image.src = fileUrl(`journal/drawn/${name}.webp`);
@@ -34,6 +43,15 @@ export function cuttingOf(atlas: number, look: Look, near: boolean): (Order & { 
 }
 
 let sheet: Promise<HTMLImageElement> | null = null;
+let here: HTMLImageElement | null = null;
+/** The small picture straight away, `size` pixels across with its corner on (x, y). False, and `come` is called once it can be. */
+export function putSmall(g: CanvasRenderingContext2D, sp: Species, ink: boolean, x: number, y: number, size: number, come: () => void): boolean {
+  const n = SMALL[sp.i];
+  if (n === undefined) return false;
+  if (here) g.drawImage(here, (n % ACROSS) * TILE, (Math.floor(n / ACROSS) + (ink ? 0 : index.rows)) * TILE, TILE, TILE, x, y, size, size);
+  else (sheet ??= load('small')).then((image) => ((here = image), come()), () => (sheet = null));
+  return here !== null;
+}
 /** The small picture for a list, drawn on `g` once it is here. False when it could not be. */
 export async function smallPicture(sp: Species, ink: boolean, g: CanvasRenderingContext2D): Promise<boolean> {
   const n = SMALL[sp.i];

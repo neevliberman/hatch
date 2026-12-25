@@ -1,4 +1,4 @@
-// The rough areas worth searching for one at-risk insect, circled on the map as you would on paper. The circles keep their true size.
+// The rough areas to search for one at-risk insect, circled on the map as you would on paper. The circles keep their true size.
 import type { AtRisk } from '../data/risk.ts';
 import { project } from '../gl/gl.ts';
 import { placeName, type Town, xOf, zOf } from '../rules/space.ts';
@@ -51,6 +51,21 @@ export class Areas {
     const far = this.marks.map((m) => Math.hypot(m.x - x, m.y - y));
     const k = far.indexOf(Math.min(...far));
     this.tell(k >= 0 && far[k]! < Math.max(NEAR, this.marks[k]!.el.offsetWidth / 2) ? k : null);
+  }
+  /** The circle nearest to a point on the screen, and where it is. */
+  nearest(x: number, y: number): { k: number; x: number; y: number } {
+    const far = this.marks.map((m) => Math.hypot(m.x - x, m.y - y));
+    const k = far.indexOf(Math.min(...far));
+    return { k, x: this.marks[k]!.x, y: this.marks[k]!.y };
+  }
+  at = (k: number) => ({ x: this.marks[k]!.x, y: this.marks[k]!.y });
+  /** Which were searched: 'seen', signs were found there, 'looked', none. */
+  mark(of: (k: number) => 'seen' | 'looked' | null): void {
+    this.marks.forEach(({ el }, k) => {
+      const m = of(k);
+      el.classList.toggle('seen', m === 'seen');
+      el.classList.toggle('looked', m === 'looked');
+    });
   }
   place(v: View): void {
     const size = `${Math.max(20, WIDE / unitsPerPixel(v, v.R)).toFixed(1)}px`;

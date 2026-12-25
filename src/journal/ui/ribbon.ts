@@ -1,20 +1,24 @@
 // The season ribbon: pencil for what is expected through the year, ink for what was photographed up to the day shown. It is also the
 // slider that sets the day. For an evening on radar it is that one evening long.
 import { rgba } from '../art/pen.ts';
-import { gain, isDrag, isTap, seats, tapped } from '../rules/line.ts';
+import { putSmall } from '../art/pictures.ts';
+import type { Species } from '../art/species.ts';
+import { gain, isDrag, isTap, tapped } from '../rules/line.ts';
 import { clamp, lerp } from '../rules/maths.ts';
-import { dateOf, dayOf, FIRST_DAY, LAST_DAY, MONTHS } from '../rules/season.ts';
-import { $ } from './dom.ts';
+import { spread } from '../rules/waiting.ts';
+import { dateOf, dayOf, FIRST_DAY, LAST_DAY, MONTHS, pigment } from '../rules/season.ts';
 
 export interface Season {
   /** expected, [day, amount]; without it the pencil line follows the ink */
   expected: [day: number, amount: number][] | null;
   /** photos per week, week 0 first */
   photos: ArrayLike<number>;
-  /** the ink's colour, #rrggbb */
-  colour: string;
+  /** the ink's colour, #rrggbb; null: each date in the land's own */
+  colour: string | null;
   /** on the night sky */
   pale: boolean;
+  /** insects standing on their own dates, in ink once those have come */
+  marks?: readonly { sp: Species; at: number; ink: boolean }[];
 }
 /** An evening on radar, for the same line. */
 export interface OneEvening {
@@ -59,8 +63,7 @@ export class Ribbon {
   /** held by a finger or the mouse: where it is, 0-1, and how the finger got there */
   private held: { id: number; share: number; x: number; from: number; at: number; since: number; speed: number; far: number } | null = null;
 
-  /** `date`: moves with the handle, and can be dragged like the line itself. */
-  constructor(el: HTMLCanvasElement, date: HTMLElement, year: number, today: number, on: Hands) {
+  constructor(el: HTMLCanvasElement, year: number, today: number, on: Hands) {
     this.el = el;
     this.year = year;
     this.today = today;
@@ -68,13 +71,12 @@ export class Ribbon {
     const under = (e: PointerEvent) => clamp((e.clientX - el.getBoundingClientRect().left - EDGE) / width());
     const start = (e: PointerEvent) => {
       if (e.button || this.held) return; // the first finger has it
-      const target = e.currentTarget as HTMLElement;
-      target.setPointerCapture(e.pointerId);
+      el.setPointerCapture(e.pointerId);
       this.held = { id: e.pointerId, share: on.grab(), x: e.clientX, from: e.clientX, at: e.timeStamp, since: e.timeStamp, speed: 0, far: 0 };
       if (covers(e)) on.drag((this.held.share = under(e)));
     };
     // a mouse hides nothing: the handle goes right under it
-    const covers = (e: PointerEvent) => e.pointerType === 'mouse' && e.currentTarget === el;
+    const covers = (e: PointerEvent) => e.pointerType === 'mouse';
     const move = (e: PointerEvent) => {
       const h = this.held;
       if (e.pointerId !== h?.id) return;
@@ -92,16 +94,12 @@ export class Ribbon {
       const h = this.held;
       if (e.pointerId !== h?.id) return;
       this.held = null;
-      if (e.type === 'pointerup' && e.currentTarget === el && !covers(e) && isTap(h.far, e.timeStamp - h.since)) on.tap(this.mark === null ? under(e) : tapped(under(e), this.mark, width()));
+      if (e.type === 'pointerup' && !covers(e) && isTap(h.far, e.timeStamp - h.since)) on.tap(this.mark === null ? under(e) : tapped(under(e), this.mark, width()));
       on.drop();
     };
-    for (const part of [el, date]) {
-      part.addEventListener('pointerdown', start);
-      part.addEventListener('pointermove', move);
-      part.addEventListener('pointerup', end);
-      part.addEventListener('pointercancel', end);
-      part.addEventListener('lostpointercapture', end); // whatever took the finger away, the line is let go
-    }
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointermove', move);
+    for (const over of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(over, end); // whatever took the finger away, the line is let go
     el.addEventListener('keydown', (e) => {
       const days = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -999, End: 999 }[e.key];
       if (!days) return;
@@ -175,20 +173,43 @@ export class Ribbon {
     g.beginPath();
     g.rect(0, 0, x(day), h);
     g.clip();
-    g.beginPath();
-    g.moveTo(x(FIRST_DAY), base);
+    const hill = new Path2D();
+    hill.moveTo(x(FIRST_DAY), base);
     for (let k = 0; k <= 120; k++) {
       const d = lerp(FIRST_DAY, LAST_DAY, k / 120);
-      g.lineTo(x(d), up(photosOn(d) / most));
+      hill.lineTo(x(d), up(photosOn(d) / most));
     }
-    g.lineTo(x(LAST_DAY), base);
-    g.closePath();
-    g.fillStyle = rgba(s.colour, 0.8);
-    g.fill();
+    hill.lineTo(x(LAST_DAY), base);
+    hill.closePath();
+    // engraved like a hill: strokes run down from the crest, heavier on the side away from the light
+    const tint = g.createLinearGradient(x(FIRST_DAY), 0, x(LAST_DAY), 0);
+    for (let k = 0; k <= 12; k++) tint.addColorStop(k / 12, rgba(s.colour ?? cssColour(pigment(lerp(FIRST_DAY, LAST_DAY, k / 12))), s.pale ? 0.62 : 0.72));
+    g.fillStyle = tint;
+    g.fill(hill);
+    g.save();
+    g.clip(hill);
+    g.fillStyle = s.pale ? 'rgba(20,22,44,.62)' : 'rgba(38,30,26,.62)';
+    const tall = (d: number) => base - up(photosOn(d) / most);
+    const perPixel = (LAST_DAY - FIRST_DAY) / (w - 2 * EDGE);
+    for (let at = EDGE + 1.5, k = 0; at < x(day); at += 2.6, k++) {
+      const d = FIRST_DAY + (at - EDGE) * perPixel;
+      const crest = tall(d);
+      if (crest < 2) continue;
+      const falls = clamp(0.45 + (tall(d - 4) - tall(d + 4)) * 0.16);
+      const wide = 0.25 + 0.75 * falls;
+      const foot = base - crest + crest * (0.42 + 0.5 * falls + 0.08 * Math.sin(k * 2.4));
+      g.beginPath();
+      g.moveTo(at - wide, base - crest);
+      g.lineTo(at + wide, base - crest);
+      g.lineTo(at + 0.1, foot);
+      g.lineTo(at - 0.1, foot);
+      g.fill();
+    }
+    g.restore();
     g.strokeStyle = line;
     g.lineWidth = 1.4;
     g.lineJoin = 'round';
-    g.stroke();
+    g.stroke(hill);
     g.restore();
 
     g.strokeStyle = `rgba(${pencil},.75)`;
@@ -217,6 +238,21 @@ export class Ribbon {
     g.globalAlpha = 1;
     g.textAlign = 'left';
 
+    // those that crowd lean apart
+    const marks = [...(s.marks ?? [])].sort((a, b) => a.at - b.at);
+    const size = Math.min(30, base - 11, w / Math.max(1, marks.length));
+    const seats = spread(marks.map((m) => x(m.at)), size, w);
+    marks.forEach((m, k) => {
+      const at = seats[k]!;
+      g.strokeStyle = line;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(x(m.at), base);
+      g.lineTo(at, base - 10);
+      g.stroke();
+      putSmall(g, m.sp, m.ink, at - size / 2, base - 10 - size, size, () => this.draw(day, s));
+    });
+
     // today
     g.beginPath();
     g.moveTo(x(this.today), base - 1);
@@ -228,7 +264,6 @@ export class Ribbon {
 
     knob(g, x(day), base, s.pale, this.held !== null);
     this.mark = (this.today - FIRST_DAY) / (LAST_DAY - FIRST_DAY);
-    this.ride(x(day), x(this.today), w);
     this.tell('Day of the season', FIRST_DAY, LAST_DAY, Math.round(day), dateOf(this.year, day));
   }
 
@@ -271,17 +306,7 @@ export class Ribbon {
     g.textAlign = 'left';
     knob(g, x(k), base, true, this.held !== null);
     this.mark = null;
-    this.ride(x(k), 0, w);
     this.tell('Time of the evening', 0, last, Math.round(k), e.clock);
-  }
-
-  /** The date rides above the handle: when it is and what you hold are one thing. */
-  private ride(handle: number, mark: number, w: number): void {
-    const [at, now, more] = [$('at'), $('now'), $('more')];
-    const fixed = innerHeight <= 560 && innerWidth >= 760; // a phone held sideways: the note shares this row
-    const s = seats(handle, mark, at.offsetWidth, now.offsetWidth, w - more.offsetWidth, fixed);
-    at.style.transform = `translateX(${s.date.toFixed(1)}px)`;
-    now.style.transform = `translateX(${s.today.toFixed(1)}px)`;
   }
 
   private tell(label: string, from: number, to: number, now: number, text: string): void {

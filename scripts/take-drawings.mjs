@@ -1,5 +1,5 @@
-// Copy a new set of drawings into Hatch: node scripts/take-drawings.mjs <folder with drawn/ and young/>
-// They are engravings made from museum specimens and from photos of living insects, by the scripts in draw/ of the field-journal
+// Copy a new set of drawings into Hatch: node scripts/take-drawings.mjs <the field-journal prototype's folder>
+// drawn/ and young/ are engravings made from museum specimens and from photos of living insects, by the scripts in draw/ of the field-journal
 // prototype. One WebP each: ink above, its pencil twin below as gray on black; the body at the left, its right wing beside it.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,13 +7,44 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const from = process.argv[2];
-if (!from) throw new Error('usage: node scripts/take-drawings.mjs <folder with drawn/ and young/>');
+if (!from) throw new Error('usage: node scripts/take-drawings.mjs <folder with drawn/, young/ and the scenery>');
 const to = 'public/journal/drawn';
 const read = (f) => JSON.parse(readFileSync(join(from, f), 'utf8'));
 rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 for (const folder of ['drawn', 'young'])
   for (const f of readdirSync(join(from, folder))) if (f.endsWith('.webp')) cpSync(join(from, folder, f), join(to, f));
+// The scenery, as it is: the map's pen and crowns and the five landscapes (view), the meadow's plants, the winter scene and everyone
+// asleep in it (beds), the family tree's branches (kin), and the plant of the search page (plan).
+for (const folder of ['view', 'plants', 'beds', 'kin', 'plan']) {
+  rmSync(join('public/journal', folder), { recursive: true, force: true });
+  mkdirSync(join('public/journal', folder));
+  for (const f of readdirSync(join(from, folder))) if (f.endsWith('.webp')) cpSync(join(from, folder, f), join('public/journal', folder, f));
+}
+// The large ones a little coarser than they come, which the eye cannot tell. And for a phone, the middle of each landscape, all it can show
+// (1500 pixels: `stripFor`, rules/landscape.ts), and the map at half the size, for screens that would only shrink it (map/sheets.ts).
+const SQUEEZE = `
+import glob, os, sys
+from concurrent.futures import ProcessPoolExecutor
+from PIL import Image
+Image.MAX_IMAGE_PIXELS = None
+def go(job):
+    p, to, q, how = job; m = Image.open(p); m = m.convert('RGBA' if m.mode == 'RGBA' else 'RGB')
+    if how == 'mid': x = (m.width - 1500) // 2; m = m.crop((x, 0, x + 1500, m.height))
+    if how == 'half': m = m.resize((m.width // 2, m.height // 2), Image.LANCZOS)
+    m.save(to, quality=q, method=6, alpha_quality=60)
+if __name__ == '__main__':
+    d = sys.argv[1]; views = [os.path.join(d, 'view', f + '.webp') for f in ('bare', 'spring', 'summer', 'autumn', 'winter')]
+    jobs = [(p, p[:-5] + '-mid.webp', 80, 'mid') for p in views] + [(d + '/view/map.webp', d + '/view/map-half.webp', 80, 'half')]
+    jobs += [(p, p, 55, '') for p in glob.glob(d + '/view/map[0-9][0-9].webp')] + [(d + f, d + f, 60, '') for f in ('/beds/beds.webp', '/beds/section.webp')]
+    with ProcessPoolExecutor(3) as e: list(e.map(go, jobs))
+`;
+writeFileSync(join(tmpdir(), 'squeeze.py'), SQUEEZE);
+execFileSync('python3', [join(tmpdir(), 'squeeze.py'), 'public/journal']);
+for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/plan']]) {
+  mkdirSync(join('src/journal', name, '..'), { recursive: true });
+  writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);
+}
 // the meadow shows a dozen at once, each as wide as a thumb: half the size will do there
 const HALF = `
 import sys, os

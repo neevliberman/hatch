@@ -6,9 +6,9 @@ import { CAST } from '../art/species.ts';
 import { EVENINGS } from '../data/evenings.ts';
 import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
-import { fromLink, levelOf, makeStore, settleState, slugOf, type State, toLink } from '../state.ts';
+import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
-import { bestDay, flies, group, isOut, lineup, odds, oneIn, shareOf } from './meadow.ts';
+import { bestDay, flies, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
 import { between, busyness, COLD, dateOf, dayFromIso, dayOf, FIRST_DAY, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
@@ -61,7 +61,7 @@ test('the zoom is one smooth line from map to portrait', () => {
   assert.equal(phase(0.3).tilt, 1);
   let was = pose(30, { x: 0, z: 0 }, { x: 1, z: 1 }, null, phone);
   for (let R = 30; R > 0.06; R *= 0.995) {
-    const p = pose(R, { x: 1, z: 1 }, { x: 1, z: 1 }, { x: 0.2, y: 1.3, z: 0, distance: 0.06 }, phone);
+    const p = pose(R, { x: 1, z: 1 }, { x: 1, z: 1 }, { x: 0.2, y: 1.3, z: 0, distance: 0.06, high: 0 }, phone);
     assert.ok(p.y > 0, 'never underground');
     if (R < 29) assert.ok(Math.abs(p.y - was.y) < 0.02 * R + 0.01, `no jump at R=${R}`);
     was = p;
@@ -138,13 +138,11 @@ test('chances in words', () => {
   assert.equal(odds(0.97), 'almost certain');
   assert.equal(odds(0.32), 'about 3 in 10');
   assert.equal(odds(0.05), 'about 1 in 20');
-  assert.equal(oneIn(0.025), '1 in 40');
-  assert.equal(oneIn(0), '1 in 100,000');
   assert.equal(shareOf(0), 0);
   assert.ok(Math.abs(shareOf(255) - 1) < 1e-9);
 });
 
-const base: State = { day: 171, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, risk: null };
+const base: State = { ...PLAIN, day: 171, spot: null, leaf: 0 };
 const slugs = CAST.map((s) => slugOf(s.name));
 
 test('one state: impossible pages cannot be asked for', () => {
@@ -160,7 +158,20 @@ test('one state: impossible pages cannot be asked for', () => {
   store.set({ follow: null, evening: EVENINGS[0]!.id });
   store.set({ night: false });
   assert.equal(store.get().evening, null, 'by day there is no evening');
-  store.set({ day: 999 });
+  store.set({ spot: { x: 0, z: 0 }, mates: true });
+  assert.equal(store.get().mates, false, 'nobody flies with nobody');
+  store.set({ insect: 4 });
+  store.set({ mates: true });
+  assert.equal(store.get().mates, true);
+  store.set({ spot: null, waiting: true });
+  assert.ok(store.get().waiting && !store.get().mates);
+  store.set({ risk: 2, guide: 5 });
+  assert.equal(store.get().waiting, false, 'one thing on the map at a time');
+  store.set({ night: true });
+  assert.deepEqual([store.get().risk, store.get().guide], [2, 5], 'the guide can be read at night');
+  store.set({ guide: null });
+  assert.equal(store.get().risk, null, 'the map of areas is for the day');
+  store.set({ night: false, day: 999 });
   assert.equal(store.get().day, LAST_DAY);
 });
 
@@ -184,6 +195,8 @@ test('a link reopens the same page', () => {
   assert.equal(toLink(back, 2026, slugs), link);
   assert.match(link, /^\?at=43\.07,-89\.40&date=2026-06-20&night=1&insect=/);
   assert.deepEqual(fromLink('?at=here&date=never&insect=dragon&night=no&evening=never', slugs), {});
+  assert.equal(fromLink('?tree=beetles', slugs).tree, 'beetles');
+  assert.equal(fromLink('?tree=<b>', slugs).tree, undefined);
   const night = { ...base, night: true, evening: EVENINGS[1]!.id };
   assert.deepEqual({ ...base, ...fromLink(toLink(night, 2026, slugs), slugs) }, night);
   assert.equal(fromLink(`?evening=${night.evening}`, slugs).night, true, 'an evening is always at night');
@@ -203,23 +216,23 @@ test('the opening ends where it should, for a first and a later visit', () => {
 
 test('what is new since the last visit', () => {
   const o = { names: ['A', 'B', 'C'], seen: [[100, 210], [205], [208]], from: 200, today: 212, cold: COLD, year: 2026, spring: 'Butterflies in 9 weeks.' };
-  assert.equal(news(o), 'Since Jul 19, first photos of the year near here: C and B.');
-  assert.equal(news({ ...o, seen: [[100, 210], [], []] }), 'Since Jul 19: 1 new photo near here.');
+  assert.equal(news(o), 'Since Jul 19, first photos of the year nearby: C and B.');
+  assert.equal(news({ ...o, seen: [[100, 210], [], []] }), 'Since Jul 19: 1 new photo nearby.');
   assert.equal(news({ ...o, seen: [[100], [], []] }), '');
-  assert.equal(news({ ...o, seen: [], from: 330, today: 350 }), 'Since Nov 26, everything here has gone to sleep. Butterflies in 9 weeks.');
-  assert.equal(news({ ...o, seen: [], from: 345, today: 350 }), '5 days closer to spring. Butterflies in 9 weeks.');
+  assert.equal(news({ ...o, seen: [], from: 330, today: 350 }), 'Winter began since your last visit. Butterflies in 9 weeks.');
+  assert.equal(news({ ...o, seen: [], from: 345, today: 350 }), 'Butterflies in 9 weeks.');
 });
 
 test('at-risk areas: only by day on the whole map, and never said to be lived in', () => {
-  const s: State = { day: 200, spot: null, insect: null, follow: null, night: false, leaf: 0, evening: null, risk: 3 };
+  const s: State = { ...PLAIN, day: 200, spot: null, leaf: 0, risk: 3 };
   assert.equal(settleState(s).risk, 3);
   for (const other of [{ spot: { x: 0, z: 0 } }, { follow: 1 }, { night: true }]) assert.equal(settleState({ ...s, ...other }).risk, null);
-  const o: AtRisk = { name: 'X', latin: 'X y', months: [6, 9, 10], areas: [[-89.6, 40.7, 2009], [-89.4, 43.1, 0]] };
-  assert.equal(sayAreas(o, TOWNS, null), 'At risk. Two areas worth a look, Jun, Sep and Oct.');
-  assert.equal(sayAreas({ ...o, months: [7, 8, 9] }, TOWNS, null), 'At risk. Two areas worth a look, Jul to Sep.');
-  assert.equal(sayAreas(o, TOWNS, 0), 'Near Peoria, IL. Last recorded here in 2009, but not on iNaturalist.');
-  assert.equal(sayAreas(o, TOWNS, 1), 'Near Madison, WI. Not on iNaturalist here yet.');
-  assert.equal(sayAreas({ ...o, areas: [[-93.3, 45.9, 0]] }, TOWNS, 0), 'About 50 mi NE of St. Cloud, MN. Not on iNaturalist here yet.');
+  const o: AtRisk = { id: 1, name: 'X', latin: 'X y', months: [6, 9, 10], areas: [[-89.6, 40.7, 2009], [-89.4, 43.1, 0]] };
+  assert.equal(sayAreas(o, TOWNS, null), 'At risk. 2 areas to search, Jun, Sep and Oct.');
+  assert.equal(sayAreas({ ...o, months: [7, 8, 9] }, TOWNS, null), 'At risk. 2 areas to search, Jul to Sep.');
+  assert.equal(sayAreas(o, TOWNS, 0), 'Near Peoria, IL. Last record: 2009.');
+  assert.equal(sayAreas(o, TOWNS, 1), 'Near Madison, WI. No record yet.');
+  assert.equal(sayAreas({ ...o, areas: [[-93.3, 45.9, 0]] }, TOWNS, 0), '50 mi NE of St. Cloud, MN. No record yet.');
   assert.ok(isInSeason(o, 171) && !isInSeason(o, 200));
 });
 

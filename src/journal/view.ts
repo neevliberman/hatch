@@ -9,11 +9,15 @@ export interface View {
   /** CSS pixels */
   w: number;
   h: number;
+  /** where the caption under the drawing starts, CSS pixels from the top */
+  foot: number;
   /** the camera's distance (rules/zoom.ts), and what follows from it */
   R: number;
   tilt: number;
   dive: number;
   rise: number;
+  /** the ground in the middle of the screen */
+  focus: Point;
   /** seconds, for things that sway */
   time: number;
   day: number;

@@ -7,7 +7,7 @@ import type { Scene } from '../meadow/scene.ts';
 import { odds } from '../rules/meadow.ts';
 import { dateOf } from '../rules/season.ts';
 import { type Point, xOf, zOf } from '../rules/space.ts';
-import { $, make, say } from './dom.ts';
+import { $, make, say, TAP } from './dom.ts';
 import { thumbnail } from './thumbnail.ts';
 
 const SHEETS = ['find', 'cast', 'page', 'proof', 'about'] as const;
@@ -26,7 +26,6 @@ export function openSheet(name: Name, search?: HTMLInputElement): void {
 }
 export const closeSheet = () => sheet().close();
 
-const HERE_ONLY = 'Stays on your phone';
 export interface Places {
   /** false: outside the seven states */
   go(spot: Point): boolean;
@@ -57,7 +56,7 @@ export function wireSheets(on: Places): void {
         return b;
       }),
     );
-    if (!found.length) say($('towns'), 'No town by that name here yet. Tap the map instead.');
+    if (!found.length) say($('towns'), `No match. ${TAP} the map instead.`);
   };
   q.addEventListener('input', list);
   q.addEventListener('keydown', (e) => {
@@ -67,7 +66,7 @@ export function wireSheets(on: Places): void {
     q.value = '';
     list();
     $('all').hidden = on.whole();
-    say($('near-say'), HERE_ONLY);
+    say($('near-say'), '');
     openSheet('find', q);
   };
   $('key').onclick = () => openSheet('about');
@@ -86,15 +85,15 @@ export function wireSheets(on: Places): void {
     const mine = ++asked;
     const tell = (text: string) => mine === asked && say($('near-say'), text);
     const waiting = () => mine === asked && !$('find').hidden;
-    if (!('geolocation' in navigator)) return tell('This browser cannot tell. Type your town.');
-    tell('Looking...');
+    if (!('geolocation' in navigator)) return tell('Location is not available here. Search for a town.');
+    tell('Finding you');
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (!waiting()) return; // gone elsewhere since
         if (on.go({ x: xOf(coords.longitude), z: zOf(coords.latitude) })) box.close();
-        else tell('Outside the seven states so far.');
+        else tell('Outside the seven states Hatch covers.');
       },
-      () => tell('No location. Type your town.'),
+      () => tell('Location is off. Search for a town.'),
       { timeout: 9000, maximumAge: 6e5 },
     );
   };
@@ -105,7 +104,7 @@ export function openMissing(journal: Journal, cast: readonly Species[], scene: S
   if (!scene.open) return;
   const { data } = scene.open;
   const { year } = journal.meta;
-  say($('p-line'), `${data.recorded.toLocaleString('en-US')} species are recorded on this page, about 10 miles across. These are not, yet.`);
+  say($('p-line'), `${data.recorded.toLocaleString('en-US')} species are recorded within about 5 miles of here. These are not yet.`);
   const through = new Date(`${journal.meta.pages_through}T12:00:00Z`);
   say($('p-through'), through.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }));
   const row = (o: Missing) => {
@@ -117,7 +116,7 @@ export function openMissing(journal: Journal, cast: readonly Species[], scene: S
     const day = drawn ? bestHere(journal, cast, data, o.s) : 0;
     words.append(
       make('b', drawn ? cast[o.s]!.name : o.name),
-      make('i', day ? `best around ${dateOf(year, day)}` : o.latin === o.name ? 'not drawn yet' : o.latin),
+      make('i', day ? `peaks around ${dateOf(year, day)}` : o.latin === o.name ? 'not drawn yet' : o.latin),
     );
     a.append(words, make('em', odds(o.chance)));
     if (drawn) a.append(thumbnail(cast[o.s]!));

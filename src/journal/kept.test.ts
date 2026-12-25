@@ -162,7 +162,7 @@ test('a find that went to be posted is remembered as such, and only that one', (
 });
 
 test('the card says when it was seen, and the form gets the insect and the day but no place', () => {
-  assert.equal(yourWords({ on: '2026-12-23' }, true).seen, 'You saw it Dec 23. It would be a first here.');
+  assert.equal(yourWords({ on: '2026-12-23' }, true).seen, 'You saw it Dec 23. That would be a first here.');
   assert.equal(yourWords({ on: '' }, false).seen, 'You saw it here.');
   assert.notEqual(yourWords({ on: '', sent: 1 }, false).button, yourWords({ on: '' }, false).button);
   assert.equal(formFor(48662, '2026-12-23'), 'https://www.inaturalist.org/observations/new?taxon_id=48662&observed_on_string=2026-12-23');
@@ -202,4 +202,21 @@ test('a guessed place stays a guess until the visitor chooses, and visits are co
   assert.equal(kept.guessed, true);
   kept.home = CHICAGO;
   assert.equal(kept.guessed, false);
+});
+
+test('the waiting list and the searches are kept, in order, and a search can be taken back', () => {
+  const b = browser();
+  const kept = b.tab();
+  kept.wait(60, true);
+  kept.wait(0, true);
+  kept.wait(60, true);
+  assert.deepEqual(kept.awaited, [0, 60]);
+  kept.wait(0, false);
+  assert.deepEqual(b.tab().awaited, [60]);
+  const one = { id: 205862, lng: -88.1, lat: 41.5, on: '2027-05-28', n: 50, found: false };
+  kept.search(one);
+  const undo = kept.search(one);
+  assert.equal(b.tab().searches.length, 2);
+  undo();
+  assert.deepEqual(b.tab().searches, [one]);
 });

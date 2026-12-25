@@ -24,16 +24,12 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.goto(`http://localhost:${server.address().port}/?at=41.88,-87.65&date=2026-07-10`);
 await page.waitForFunction(() => document.querySelectorAll('.tag.on').length > 6, null, { timeout: 60000 });
 await page.addStyleTag({
-  content: `#dock, #sun, header, #say { display: none !important }
-    #title-card { position: fixed; left: 44px; bottom: 14px; display: flex; align-items: baseline; gap: 26px; color: #29262c; font: 600 38px Caveat, cursive }
-    #title-card b { font: 400 96px/1 'Instrument Serif', serif }`,
+  content: `#dock > *, #sun, header, #say { display: none !important }
+    #dock { height: 118px; padding: 0 }
+    #title-card { position: fixed; left: 44px; right: 44px; bottom: 12px; display: flex; align-items: baseline; gap: 28px; color: #29262c; font: 400 38px 'Instrument Serif', serif }
+    #title-card b { font-size: 92px; font-weight: 400; line-height: 1 }`,
 });
-await page.evaluate(() => {
-  const card = Object.assign(document.createElement('div'), { id: 'title-card', innerHTML: '<b>Hatch</b>The insects around you, in pencil and ink' });
-  card.style.fontFamily = getComputedStyle(document.body).fontFamily;
-  card.firstChild.style.fontFamily = getComputedStyle(document.getElementById('where')).fontFamily;
-  document.body.append(card);
-});
+await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { id: 'title-card', innerHTML: '<b>Hatch</b>Which insects are out near you, today' })));
 await page.waitForTimeout(2500);
 await page.screenshot({ path: 'public/og-journal.jpg', quality: 88 });
 await browser.close();
