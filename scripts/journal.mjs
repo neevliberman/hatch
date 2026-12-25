@@ -434,10 +434,18 @@ const checks = {
   }],
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
+    // with a typeface that comes late: names measured in another one must be measured again
+    await page.route(/InstrumentSerif.*woff2/, async (route) => {
+      await new Promise((done) => setTimeout(done, 3000));
+      await route.continue().catch(() => {});
+    });
+    await page.reload();
     await settled(page, 'meadow');
     const tip = await page.locator('#tip').textContent();
     if (!/^\d+ species overwinter here\. Drag to look around\.$/.test(tip)) throw new Error(tip);
     await until(page, 'the scene has come to rest', () => window.journal.scene.beds.at && !window.journal.scene.beds.sink);
+    await until(page, 'the typeface is here', () => document.fonts.status === 'loaded' && [...document.fonts].some((f) => f.status === 'loaded'));
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const { bad, names } = await overlaps(page, true);
     if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
     const tag = await page.locator('.tag.on', { hasText: 'Chinese Mantis' }).boundingBox();

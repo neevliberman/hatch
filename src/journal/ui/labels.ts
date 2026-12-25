@@ -66,13 +66,15 @@ export class InsectLabels {
   /** the insect whose name takes the keyboard's place once it is back: the one just put down */
   focusOn: number | null = null;
   private readonly made = new Map<Insect, HTMLButtonElement>();
-  private readonly sizes = new WeakMap<Insect, { w: number; h: number }>();
+  private sizes = new WeakMap<Insect, { w: number; h: number }>();
   private written = new Set<Insect>();
   private readonly cast: readonly Species[];
   private readonly look: (s: number) => void;
   constructor(cast: readonly Species[], look: (s: number) => void) {
     this.cast = cast;
     this.look = look;
+    // names measured before their typeface was here are measured again
+    document.fonts.addEventListener('loadingdone', () => (this.sizes = new WeakMap()));
   }
   /** The small line under a name, and whether nobody has ever recorded it here. */
   private under(scene: Scene, s: number, day: number): [text: string, news: boolean] {
