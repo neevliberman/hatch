@@ -1,5 +1,5 @@
-// Copy a new set of drawings into Hatch: node scripts/take-drawings.mjs <folder with drawn/ and young/>
-// They are engravings made from museum specimens and from photos of living insects, by the scripts in draw/ of the field-journal
+// Copy a new set of drawings into Hatch: node scripts/take-drawings.mjs <the field-journal prototype's folder>
+// drawn/ and young/ are engravings made from museum specimens and from photos of living insects, by the scripts in draw/ of the field-journal
 // prototype. One WebP each: ink above, its pencil twin below as gray on black; the body at the left, its right wing beside it.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,13 +7,24 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const from = process.argv[2];
-if (!from) throw new Error('usage: node scripts/take-drawings.mjs <folder with drawn/ and young/>');
+if (!from) throw new Error('usage: node scripts/take-drawings.mjs <folder with drawn/, young/ and the scenery>');
 const to = 'public/journal/drawn';
 const read = (f) => JSON.parse(readFileSync(join(from, f), 'utf8'));
 rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 for (const folder of ['drawn', 'young'])
   for (const f of readdirSync(join(from, folder))) if (f.endsWith('.webp')) cpSync(join(from, folder, f), join(to, f));
+// The scenery, as it is: the map's pen and crowns and the five landscapes (view), the meadow's plants, the winter scene and everyone
+// asleep in it (beds), the family tree's branches (kin), and the plant of the search page (plan).
+for (const folder of ['view', 'plants', 'beds', 'kin', 'plan']) {
+  rmSync(join('public/journal', folder), { recursive: true, force: true });
+  mkdirSync(join('public/journal', folder));
+  for (const f of readdirSync(join(from, folder))) if (f.endsWith('.webp')) cpSync(join(from, folder, f), join('public/journal', folder, f));
+}
+for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/plan']]) {
+  mkdirSync(join('src/journal', name, '..'), { recursive: true });
+  writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);
+}
 // the meadow shows a dozen at once, each as wide as a thumb: half the size will do there
 const HALF = `
 import sys, os

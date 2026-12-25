@@ -14,6 +14,8 @@ export interface View {
   tilt: number;
   dive: number;
   rise: number;
+  /** the ground in the middle of the screen */
+  focus: Point;
   /** seconds, for things that sway */
   time: number;
   day: number;

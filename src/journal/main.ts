@@ -32,6 +32,7 @@ import { DotLayer } from './map/dots.ts';
 import { type BaseMap, Ground } from './map/ground.ts';
 import { type Night, Nights } from './map/nights.ts';
 import { PenLines } from './map/pen.ts';
+import { Sheets } from './map/sheets.ts';
 import { Sky } from './map/sky.ts';
 import { bestHere } from './meadow/best.ts';
 import { YOUNG } from './meadow/life.ts';
@@ -115,6 +116,7 @@ async function start(): Promise<void> {
   const shelf = new Shelf(gl, CAST);
   const sky = new Sky(gl, noise);
   const ground = new Ground(gl, noise, base, journal.cells);
+  const sheets = new Sheets(gl, still);
   const pen = new PenLines(gl, base);
   const dots = new DotLayer(gl, CAST, meta.box);
   const nights = new Nights(gl, noise);
@@ -1243,7 +1245,7 @@ async function start(): Promise<void> {
     const b = scene.find(s.insect);
     const at = pose(R, focus, spot, b ? { ...b.aim, distance: portraitDistance(screen, b.frame) } : null, screen);
     v = {
-      camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, R, tilt: p.tilt, dive: p.dive, rise: p.rise, time, day: s.day,
+      camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, R, tilt: p.tilt, dive: p.dive, rise: p.rise, focus, time, day: s.day,
       night, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
       snow: snowOn(s.day), low: low(s.day), seed: skySeed(spot ?? focus), drawn,
     };
@@ -1276,14 +1278,15 @@ async function start(): Promise<void> {
       drawLine();
     }
 
+    sheets.step(clock, v, fit);
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, nights.list.length, running ? 0 : n?.k, screen.w, screen.h, ratio, drawn].join();
-    idle = scene.open || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
+    idle = scene.open || sheets.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
     // with only the insects beside the map moving, or the radar's evenings, every other frame is enough, and spares the battery
     const lively = still ? running && n !== null : parade.here || (n ? running : others && night > 0 && nights.list.length > 0);
     if (idle > 2 && (!lively || idle % 2)) return;
     if (p.tilt > 0.3) sky.draw(v);
-    ground.draw(v);
+    ground.draw(v, sheets);
     pen.draw(v);
     if (s.evening === null && s.risk === null) dots.draw(v);
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
