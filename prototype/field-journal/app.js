@@ -227,6 +227,8 @@ let lit; function nightShift(v) {
   }
   const w = Math.min(W - 1, day / 7 | 0); for (let c = 0; c < C; c++) { const l = N.map((s, k) => [share(s, c, day), k]).filter((o) => o[0] > 1 / 4000).sort((a, b) => b[0] - a[0]).slice(0, 12); v[c] = l.length > 2 ? 255 * l.filter(([, k]) => lit[k][w * C + c]).length / l.length : 0; }
 }
+/** The colour of the land on a day. */
+const pigOf = (d, stops = [[60, '#c9c08a'], [105, '#b6cf7c'], [150, '#8fc46c'], [205, '#5fa564'], [245, '#9aa94e'], [285, '#d59a45'], [332, '#b98a62'], [352, '#c4b28e'], [424, '#c4b28e']]) => { let q = 0; while (q < stops.length - 2 && d > stops[q + 1][0]) q++; return mix(stops[q][1], stops[q + 1][1], clamp((d - stops[q][0]) / (stops[q + 1][0] - stops[q][0]))); };
 function paint() {                                                        // the washes for this day
   const T = data.days.length, C = data.cells.length, f = clamp((day - data.days[0]) / 8, 0, T - 1.001), k = f | 0, t = f - k, v = new Float32Array(C), e = new Float32Array(C);
   const dark = nightTo > .5; world.drops.material.uniforms.uOnly.value = followed >= 0 ? followed : dark ? -2 : -1;
@@ -236,9 +238,8 @@ function paint() {                                                        // the
   const p = Live.part(followed), g = new Float32Array(C); if (p) for (let c = 0; c < C; c++) if (p.lo[c] && p.hi[c]) g[c] = 255 * clamp(.5 + Math.min(day - p.lo[c][0], p.hi[c][0] - day) / 14);     // how sure: where the front likely stands today
   near.forEach((l, i) => { let a = 0, b = 0, q = 0; if (l) for (const [c, w] of l) { a += v[c] * w; b += e[c] * w; q += g[c] * w; } field[4 * i] = a; field[4 * i + 1] = b; field[4 * i + 2] = q; });
   fieldTex.needsUpdate = true;
-  const stops = [[60, '#c9c08a'], [105, '#b6cf7c'], [150, '#8fc46c'], [205, '#5fa564'], [245, '#9aa94e'], [285, '#d59a45'], [332, '#b98a62'], [352, '#c4b28e'], [424, '#c4b28e']];
   U.uSnow.value = snowOn(day); U.uLow.value = ease(230, 330, day) * .9 + (1 - ease(60, 130, day)) * .6; leafage();
-  let q = 0; while (q < stops.length - 2 && day > stops[q + 1][0]) q++; U.uPig.value.set(mix(stops[q][1], stops[q + 1][1], clamp((day - stops[q][0]) / (stops[q + 1][0] - stops[q][0]))));
+  U.uPig.value.set(pigOf(day));
 }
 
 // ------------------------------------------------------------------------------------------------ drawings as textures
@@ -347,8 +348,8 @@ class Insect {
 class Hide extends Insect {
   make() { this.root = new THREE.Group(); this.mats = []; this.len = .28; this.reach = .19; this.fill(); }
   fill() {
-    const w = WINTER[this.sp.name], own = this.home !== patch && Young.of[`${this.sp.i}-bed`], a = Young.get(this.s, own ? 'bed' : 'winter', (ink) => drawHide(w.art || w.as, this.s * 7 + 3, ink, this.sp.name)); if (!a) return;
-    const m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m); this.pic = a; if (own) m.scale.setScalar(.92 / Math.max(a.box.w, a.box.h)); a.used = (a.used || 0) + 1;
+    const w = WINTER[this.sp.name], own = this.home !== patch, a = Young.get(this.s, 'winter', (ink) => drawHide(w.art || w.as, this.s * 7 + 3, ink, this.sp.name)); if (!a) return;
+    const m = new THREE.Mesh(quad(a.box), inkMat(a.ink, a.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m); this.pic = a; if (own) m.scale.setScalar(1.12 / Math.max(a.box.w, a.box.h)); a.used = (a.used || 0) + 1;
   }
   free() { if (this.pic) this.pic.used--; super.free(); }
   step(dt, t, on, focusMe) {
@@ -646,7 +647,11 @@ function ribbon() {
   if (s >= 0) want.push([COLD, 0], [D1, 0]); const wt = Math.max(...want.map((q) => q[1]), 1e-9);
   g.save(); g.beginPath(); g.moveTo(ribX(D0), base); for (const [d, v] of want) g.lineTo(ribX(d), base - H * (v / wt) ** .8); g.lineTo(ribX(D1), base); g.clip(); g.strokeStyle = pale ? 'rgba(226,232,248,.3)' : 'rgba(66,62,68,.3)'; g.lineWidth = .8; for (let x = -h; x < w + h; x += 5) { g.beginPath(); g.moveTo(x, base); g.lineTo(x + h * .8, base - h); g.stroke(); } g.restore();
   g.save(); g.beginPath(); g.rect(0, 0, ribX(day), h); g.clip(); g.beginPath(); g.moveTo(ribX(D0), base); for (let k = 0; k <= 120; k++) { const d = lerp(D0, D1, k / 120); g.lineTo(ribX(d), base - H * (at7(d) / top) ** .8); } g.lineTo(ribX(D1), base); g.closePath();
-  const c = s >= 0 ? (dark(who(s).f) < .16 ? mix(who(s).f, '#a89a7a', .5) : who(s).f) : pale ? '#c39a4c' : '#' + U.uPig.value.getHexString(); g.fillStyle = rgba(c, .8); g.fill(); g.strokeStyle = inkC; g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(); g.restore();
+  // engraved like a hill: the colour of each date, with strokes running down from the crest, heavier on the side away from the light
+  const own = s >= 0 ? (dark(who(s).f) < .16 ? mix(who(s).f, '#a89a7a', .5) : who(s).f) : pale ? '#c39a4c' : '', up1 = (d) => H * (at7(d) / top) ** .8, tint = g.createLinearGradient(ribX(D0), 0, ribX(D1), 0); for (let k = 0; k <= 12; k++) { const d = lerp(D0, D1, k / 12); tint.addColorStop(k / 12, rgba(own || pigOf(d), pale ? .62 : .72)); }
+  g.fillStyle = tint; g.fill(); g.save(); g.clip(); g.fillStyle = pale ? 'rgba(20,22,44,.62)' : 'rgba(38,30,26,.62)';
+  for (let x = ribX(D0) + 1.5, k = 0; x < ribX(day); x += 2.6, k++) { const d = D0 + (x - 14) / (ribW - 28) * (D1 - D0), y = up1(d), fall = clamp(.45 + (up1(d - 4) - up1(d + 4)) * .16), len = y * (.42 + .5 * fall + .08 * Math.sin(k * 2.4)); if (y < 2) continue; const w1 = .25 + .75 * fall; g.beginPath(); g.moveTo(x - w1, base - y); g.lineTo(x + w1, base - y); g.lineTo(x + .1, base - y + len); g.lineTo(x - .1, base - y + len); g.fill(); }
+  g.restore(); g.strokeStyle = inkC; g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(); g.restore(); document.body.style.setProperty('--pig', pigOf(Math.min(day, 332)));
   g.strokeStyle = pc; g.lineWidth = 1; g.beginPath(); want.forEach(([d, v], k) => { const y = base - H * (v / wt) ** .8; k ? g.lineTo(ribX(d), y) : g.moveTo(ribX(d), y); }); g.stroke();
   g.strokeStyle = inkC; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ribX(D0) - 6, base + .5); g.lineTo(ribX(D1) + 6, base); g.stroke();
   const year = (m) => (Date.UTC(YEAR, m, 1) - Date.UTC(YEAR, 0, 0)) / 864e5; g.fillStyle = inkC; g.textAlign = 'center';
@@ -959,14 +964,24 @@ $('blank').onclick = () => { const C = data.cells.length, k = clamp(Math.round((
 
 /** The sun, or the moon as it really stood that night (new moon: 18 January 2026, then every 29.53 days). */
 function drawSun() {
-  const moon = night > .5, phase = (((day - 18.8) / 29.5306) % 1 + 1) % 1, key = moon ? Math.round(phase * 28) : 'sun'; if (key === drawSun.key) return; drawSun.key = key; const p = new Pen({ x: -1.5, y: -1.5, w: 3, h: 3 }, 220, true, 5);
+  const moon = night > .5, phase = (((day - 18.8) / 29.5306) % 1 + 1) % 1, key = moon ? Math.round(phase * 28) : 'sun'; if (key === drawSun.key) return; drawSun.key = key;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), T = 2 * Math.PI; c.width = c.height = 184; g.translate(92, 92); g.lineCap = 'round';
+  // a pen stroke from a to b, thick in the middle or at its start
+  const pen = (f, w, n = 22) => { const l = [], q = []; for (let i = 0; i <= n; i++) { const t = i / n, [x, y] = f(t), [u, v] = f(t + .01), m = Math.hypot(u - x, v - y) || 1, h = w(t) / 2; l.push([x - (v - y) / m * h, y + (u - x) / m * h]); q.unshift([x + (v - y) / m * h, y - (u - x) / m * h]); } g.beginPath(); [...l, ...q].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); };
   if (moon) {
-    const grow = phase < .5, edge = Math.cos(phase * 2 * Math.PI) * (grow ? 1 : -1), side = grow ? 1 : -1, a = Array.from({ length: 13 }, (_, k) => -Math.PI / 2 + k / 12 * Math.PI), disc = ell(0, 0, .9, .9);
-    p.wash(disc, '#3a4468', .55); p.line(disc, 1.2, '#8d96b8', .7);
-    if (Math.min(phase, 1 - phase) > .025) { const m = smooth([...a.map((t) => [side * .9 * Math.cos(t), .9 * Math.sin(t)]), ...a.slice(1, -1).reverse().map((t) => [(grow ? 1 : 1) * edge * .9 * Math.cos(t), .9 * Math.sin(t)])]); p.wash(m, '#f4ecd0', 1.2); p.clip(m, () => { for (const [x, y, q] of [[-.25, .3, .22], [.2, .1, .16], [-.1, -.3, .2], [.35, -.35, .12]]) p.wash(ell(x, y, q, q * .8), '#cfc6ae', .5); }); p.line(m, 2, '#f8f3e4'); }
+    // lines curve round the ball; they thin out toward the lit side and stop there
+    const r = 58, sx = phase < .5 ? 1 : -1, lx = Math.sin(phase * T), lz = -Math.cos(phase * T), lit = (x, y) => (x * lx + Math.sqrt(Math.max(0, 1 - x * x - y * y)) * lz); g.beginPath(); g.arc(0, 0, r, 0, T); g.fillStyle = '#2c365f'; g.fill(); g.save(); g.clip();
+    const d = g.getImageData(0, 0, 184, 184), p = d.data; for (let j = 0; j < 184; j++) for (let i = 0; i < 184; i++) { const x = (i - 91.5) / r, y = (j - 91.5) / r; if (x * x + y * y > 1) continue; const v = ease(-.02, .16, lit(x, y)), m = [[-.32, -.30, .30], [.18, -.36, .22], [.34, -.02, .20], [-.45, .10, .22], [-.10, .34, .13]].reduce((a, [u, w, q]) => a + .16 * ease(1.1, .75, Math.hypot(x - u, y - w) / q), 0), k = 4 * (j * 184 + i), t = [246 * (1 - m), 238 * (1 - m), 214 * (1 - m * .8)]; for (let e = 0; e < 3; e++) p[k + e] = lerp(p[k + e], t[e], v); } g.putImageData(d, 0, 0);
+    for (let k = -11; k <= 11; k++) { const y0 = k / 11.5, w = Math.sqrt(1 - y0 * y0), at1 = (t) => [r * w * (2 * t - 1), r * (y0 + .10 * (1 - (2 * t - 1) ** 2) * (1 - y0 * y0))]; g.fillStyle = 'rgba(44,40,58,.8)'; pen(at1, (t) => { const [x, y] = at1(t), v = lit(x / r, y / r); return v < 0 ? 0 : 2.6 * ease(.55, .02, v); }, 44); g.fillStyle = 'rgba(148,162,206,.55)'; pen(at1, (t) => { const [x, y] = at1(t), v = lit(x / r, y / r); return v > 0 ? 0 : 1.1 + .8 * Math.max(0, -v * -sx); }, 44); }
+    g.restore(); g.strokeStyle = '#c9cfe4'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, T); g.stroke();
+  } else {
+    // sixteen rays, straight and waving by turns, round a disc shaded with hoops
+    const ink1 = '#3a2716'; for (let k = 0; k < 16; k++) { const a = k * T / 16 + .06, wave = k % 2, r0 = 50, r1 = wave ? 80 : 86, f = (o) => (t) => { const q = lerp(r0, r1, t), b = a + (wave ? .07 * Math.sin(t * 7) * (1 - t * .3) : 0) + o * (1 - t) / q; return [q * Math.cos(b), q * Math.sin(b)]; }; g.fillStyle = '#eeb04f'; pen(f(0), (t) => 11.5 * (1 - t) + .4); g.fillStyle = ink1; pen(f(5.6), (t) => 1.1 + .4 * (1 - t)); pen(f(-5.6), (t) => 2.2 * (1 - t * .5)); pen((t) => f(-1.6)(t * .7), (t) => 1.5 * (1 - t)); }
+    g.beginPath(); g.arc(0, 0, 45, 0, T); g.fillStyle = '#f3b851'; g.fill(); const lg = g.createRadialGradient(-15, -17, 4, 0, 0, 46); lg.addColorStop(0, 'rgba(255,236,178,.95)'); lg.addColorStop(.6, 'rgba(255,214,120,.2)'); lg.addColorStop(1, 'rgba(206,116,34,.55)'); g.fillStyle = lg; g.fill();
+    g.fillStyle = ink1; for (let k = 0; k < 9; k++) { const q = 43 - k * 4.1, m = 1.75 - k * .16; if (m > .1) pen((t) => { const b = .82 + (t - .5) * 2 * m; return [q * Math.cos(b), q * Math.sin(b)]; }, (t) => (2.5 - k * .17) * Math.sin(Math.PI * t), 40); }
+    g.strokeStyle = ink1; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, 45, 0, T); g.stroke();
   }
-  else { p.wash(ell(.05, 0, 1.02, .98), '#f7cf86', .55); p.wash(ell(0, .03, .72, .72), '#f5b14e', .8); p.line(ell(0, 0, .74, .72), 3); p.line(ell(.05, .03, .7, .72), 2); for (let k = 0; k < 13; k++) { const a = k * .483 + .1, r = 1 + p.r() * .12; p.line(seg([Math.cos(a) * r, Math.sin(a) * r], [Math.cos(a + .05) * (r + .3), Math.sin(a + .05) * (r + .3)]), 2.6); } }
-  $('sun-c').replaceChildren(p.canvas);
+  $('sun-c').replaceChildren(c);
 }
 
 // ------------------------------------------------------------------------------------------------ sound, and your own journal
