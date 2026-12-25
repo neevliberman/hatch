@@ -392,9 +392,16 @@ export class SearchGuide {
     const { w, day, night } = this.view;
     const there = ease(m.from - 1, m.from + 4, day) * (1 - ease(m.to - 4, m.to + 1, day)) > 0.5;
     const [wide, high] = [el.offsetWidth, el.offsetHeight];
-    const [px, y] = this.place(m.put);
+    let [px, y] = this.place(m.put);
+    const out = (v: number) => v - high / 2 <= top - 6 || v + high / 2 >= low + 4;
+    if (out(y) && w > low - top) {
+      // a low screen, wider than the plant: the name goes beside its thing, further out
+      const [sx, sy] = this.place([Math.sign(m.put[0]) * 1.25, m.at[1]]);
+      const near = clamp(sy, top + high / 2, low - high / 2 + 2);
+      if (Math.abs(near - sy) < high) [px, y] = [sx, near];
+    }
     const x = clamp(px, wide / 2 + 10, w - wide / 2 - 10);
-    const on = there && y - high / 2 > top - 6 && y + high / 2 < low + 4;
+    const on = there && !out(y);
     el.classList.toggle('on', on);
     el.classList.toggle('here', this.told === m.key);
     el.disabled = !on;

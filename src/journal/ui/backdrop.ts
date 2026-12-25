@@ -1,11 +1,12 @@
 // The land behind the tree and the search guide: the same engraved view the meadows have (meadow/landscape.ts), on an ordinary canvas,
 // down to a little below its horizon.
 import { fileUrl } from '../../core/files.ts';
-import { LAND, type Look, looksOn } from '../rules/landscape.ts';
+import { LAND, type Look, looksOn, MIDDLE } from '../rules/landscape.ts';
 
 const LOW = 1100; // rows of the picture kept: the rest is near ground, which these drawings have of their own
 const AGAIN = 20_000; // ms
-const kept = new Map<Look, HTMLCanvasElement | null>();
+const kept = new Map<Look, HTMLCanvasElement>();
+const coming = new Set<Look>();
 const lost = new Map<Look, number>();
 
 export async function picture(path: string): Promise<HTMLImageElement> {
@@ -15,26 +16,29 @@ export async function picture(path: string): Promise<HTMLImageElement> {
   return image;
 }
 
-function view(look: Look, come: () => void): HTMLCanvasElement | null {
+/** `whole`: the middle of the picture is not enough, as on a phone turned on its side. */
+function view(look: Look, whole: boolean, come: () => void): HTMLCanvasElement | null {
   const have = kept.get(look);
-  if (have !== undefined || performance.now() < (lost.get(look) ?? 0)) return have ?? null;
-  kept.set(look, null);
-  const middle = innerWidth <= 700; // all a phone can show
-  picture(`view/${look}${middle ? '-mid' : ''}.webp`).then(
-    (image) => {
-      const c = document.createElement('canvas');
-      const k = middle ? 0.5 : 0.6;
-      [c.width, c.height] = [image.width * k, LOW * k];
-      c.getContext('2d')!.drawImage(image, 0, 0, image.width, LOW, 0, 0, c.width, c.height);
-      kept.set(look, c);
+  const enough = have && (!whole || have.width / have.height > MIDDLE / LOW + 0.1);
+  if (enough || coming.has(look) || performance.now() < (lost.get(look) ?? 0)) return have ?? null;
+  coming.add(look);
+  const middle = !whole;
+  picture(`view/${look}${middle ? '-mid' : ''}.webp`)
+    .then(
+      (image) => {
+        const c = document.createElement('canvas');
+        const k = middle ? 0.5 : 0.6;
+        [c.width, c.height] = [image.width * k, LOW * k];
+        c.getContext('2d')!.drawImage(image, 0, 0, image.width, LOW, 0, 0, c.width, c.height);
+        kept.set(look, c);
+      },
+      () => lost.set(look, performance.now() + AGAIN),
+    )
+    .finally(() => {
+      coming.delete(look);
       come();
-    },
-    () => {
-      kept.delete(look);
-      lost.set(look, performance.now() + AGAIN);
-    },
-  );
-  return null;
+    });
+  return have ?? null;
 }
 
 /** `scale`: screen pixels to one of the picture's. (x, y): where its middle and its horizon lie. `veil`: how much paper lies over it, 0-1.
@@ -44,8 +48,9 @@ export function drawLand(g: CanvasRenderingContext2D, day: number, w: number, h:
   g.fillStyle = '#f8f2e6';
   g.fillRect(0, 0, w, h);
   const { from, to, mix } = looksOn(day);
+  const whole = w + 2 * Math.abs(o.x - w / 2) > MIDDLE * o.scale;
   for (const [look, a] of [[from, mix < 1 ? 1 : 0], [to, mix]] as const) {
-    const c = a > 0 ? view(look, come) : null;
+    const c = a > 0 ? view(look, whole, come) : null;
     if (!c) continue;
     g.globalAlpha = a;
     const wide = (c.width / c.height) * LOW * o.scale;

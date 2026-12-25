@@ -120,7 +120,21 @@ for (const [phone, engine, pw0, ph0, dpr] of phones) {
     // (a real fingertip does). Real touch events need Chromium's protocol; WebKit has no equivalent.
     const swipeText = async (box, stop) => {
       const cdp = await ctx.newCDPSession(page);
-      const x = Math.round(width / 2), y = Math.round(box.y + box.height * 0.6);
+      const x = Math.round(width / 2);
+      // The card may still be growing as the tapped spot fills it: once it rests, the finger goes down on a line of text and not on
+      // whatever has moved there meanwhile (the season chart keeps a finger to itself).
+      const y = await page.evaluate(async ([x, mid]) => {
+        const d = document.querySelector('#drawer');
+        for (let same = 0, was = ''; same < 4; ) {
+          await new Promise((r) => setTimeout(r, 100));
+          const now = `${d.getBoundingClientRect().top} ${d.scrollHeight}`;
+          same = now === was ? same + 1 : 0;
+          was = now;
+        }
+        for (let off = 0; off < 160; off += 4)
+          for (const y of [mid + off, mid - off]) if (document.elementFromPoint(x, y)?.closest('#drawer p')) return y;
+        return mid;
+      }, [x, Math.round(box.y + box.height * 0.6)]);
       const touch = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy, id: 1 }] });
       const full = await page.locator('#drawer.full').count();
       // What the sheet saw of the finger, for the failure message: this check has failed on CI and never on a desk.
