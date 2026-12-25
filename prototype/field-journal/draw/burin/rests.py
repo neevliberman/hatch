@@ -25,7 +25,11 @@ def stalks(o):
             x,y=at(c,30/89); p.blade(x-.008,y,128,.10,.014,col[1],bend=.5,sep=4)      # a stub, and the empty cup at the tip
             for a in(-34,-12,12,34): p.blade(*at(c,1),90+a,.030,.012,col[1],bend=-a/60,sep=4)
         a=trim(flat(p.b)); save(a,f'{o}/{n}.webp'); print(n,a.shape)
+def necks(o):
+    """The plain stem under a flower head, run on down the page by meadow/perch.ts."""
+    for n,cols in(('neck',(150,184,104)),('neck-dry',(206,178,128))):
+        p=Plant(7); c=p.cv([(.0,-.02),(.0,.35),(.0,.70),(.0,1.0)],90); q=np.full(90,.0155)*N/2; p.strip(c,q,q,cols,sep=3.2,dark=.85); a=trim(flat(p.b),1); save(a,f'{o}/{n}.webp'); print(n,a.shape)
 if __name__=='__main__':
     o=os.path.abspath(sys.argv[1]); os.makedirs(o,exist_ok=True)
     for k in FLOWERS: flower_(k,o)
-    a=trim(np.rot90(np.asarray(mats.cherry(1500))).astype(np.float32)); save(a,f'{o}/cherry.webp'); print('cherry',a.shape); stalks(o)
+    a=trim(np.rot90(np.asarray(mats.cherry(1500))).astype(np.float32)); save(a,f'{o}/cherry.webp'); print('cherry',a.shape); stalks(o); necks(o)

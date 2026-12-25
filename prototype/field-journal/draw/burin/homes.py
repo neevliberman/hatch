@@ -24,15 +24,13 @@ def round_(p,half,mid,top,seed,scale=2.5,off=0):
     dark=ss(-.1,1.,u)**1.3*.62+.16*ss(.75,1.,-u); m=mask(top); col=col*(1-.42*dark[...,None])+np.float32([122,104,88])*.42*dark[...,None]; return col,m,dark
 @plant
 def snag(p,v):
-    r=p.r; w=(.128,.140,.118)[v]; h=(.93,.86,.97)[v]; lean=(.012,-.018,.0)[v]; y=(1-Y/N)/U; half=np.where(y<.13,w*(1+.75*(1-(y/.13).clip(0,1))**2),w*(1-.10*y))*U*N; mid=N/2+U*N*(lean*y+.008*np.sin(y*7+v))
+    r=p.r; w=(.112,.150,.094)[v]; h=(.95,.80,.99)[v]; lean=(.045,-.030,-.055)[v]; y=(1-Y/N)/U; half=np.where(y<.13,w*(1+.75*(1-(y/.13).clip(0,1))**2),w*(1-.10*y))*U*N; mid=N/2+U*N*(lean*y+.008*np.sin(y*7+v))
     # the broken top: a few long splinters
     xs=np.linspace(-1,1,15); up=np.array([h-.10*abs(q-(.35,-.4,.1)[v])-(.045*r.rand() if i%2 else 0) for i,q in enumerate(xs)]); ys=np.linspace(-.012,h-.14,60); f=lambda yy,s: ((N/2+U*N*(lean*yy+.008*np.sin(yy*7+v)))+s*np.where(yy<.13,w*(1+.75*(1-(yy/.13).clip(0,1))**2),w*(1-.10*yy))*U*N*(1+.03*np.sin(yy*31+s+v)),(1-yy*U)*N)
     A=np.stack(f(ys,-1),1); B=np.stack(f(ys,1),1); C=np.stack([f(q,s)[0]*np.ones(1) if 0 else [f(np.array(q),s)[0],f(np.array(q),s)[1]] for q,s in zip(up,xs*.97)]).reshape(-1,2).astype(float); P=np.concatenate([A,C,B[::-1]])
     for bx,by,ang,l in ((1,.52,52,.13),(-1,.62,125,.10),(1,.38,40,.09))[v:v+1]+((-1,.33,140,.07),)*(v!=2):      # what is left of its branches
         x0=lean*by+bx*w*.6; e=(x0+np.cos(np.deg2rad(ang))*l,by+np.sin(np.deg2rad(ang))*l); c=p.cv([(x0-bx*w*.4,by-.03),((x0+e[0])/2,(by+e[1])/2-.004),e],40); q=np.linspace(.021,.012,40)*N*.6; p.strip(c,q,q,(206,194,176),sep=3.4,dark=.8); p.b[...]=p.b
     col,m,dark=round_(p,half,mid,P,v,2.4,(100,640,980)[v]); ink=hatch(dark*.72,np.pi/2,5.2,m,v+3)*.55; wash(p,col,m,1-(1-ink)*(1-edge(m)*.9))
-    # the bare wood where the bark has come away
-    wx,wy,ww,wh=((-.25,.60,.42,.17),(.22,.46,.45,.15),(-.1,.34,.5,.16))[v]; t=np.linspace(0,2*np.pi,40); o=1+.10*np.sin(5*t+v)+.06*np.sin(9*t); hx=w*(1-.1*wy)*U*N; W=np.stack([N/2+U*N*(lean*wy)+wx*hx+np.cos(t)*o*ww*hx,(1-(wy+np.sin(t)*o*wh/1.4)*U)*N],1); wm=mask(W)*m; wc=np.rot90(sheet('wood'),1); wc=np.tile(wc,(2,2,1))[200:200+N,(150+v*200):(150+v*200)+N]*np.float32([.97,.95,.92]); wash(p,wc*(1-.20*dark[...,None]),wm,1-(1-hatch(dark*.6,np.pi/2,5.6,wm,v+9)*.5)*(1-edge(wm,1.6,2.6)*.85),k=0)
     feet(p,GREEN[:2]+TAN[:1],16,.15)
 @plant
 def log(p,v):
@@ -51,16 +49,20 @@ def log(p,v):
     for _ in range(26): x=p.u(-.40,.40); p.blade(x,-.012,90+p.j(24),p.u(.05,.13),.009,p.pick(GREEN[:2]+TAN[:2]),bend=p.j(.6))
 @plant
 def earth(p,v):
-    r=p.r; hx,hy=.41,(.105,.098,.112)[v]; cy=.115; T=np.linspace(0,2*np.pi,240); o=1+.05*np.sin(3*T+v)+.035*np.sin(5*T+2*v)+.03*np.sin(11*T+v)+.05*nd.gaussian_filter1d(r.randn(240),2,mode='wrap'); P=np.stack([N/2+np.cos(T)*o*hx*U*N,(1-(cy+np.sin(T)*o*hy)*U)*N],1); m=mask(P); xx=(X/N-.5)/U/hx; yy=((1-Y/N)/U-cy)/hy; d=np.hypot(xx,yy)
-    # seen low, so the ground runs together towards the back; it thins out into the grass, with no outline
-    m=m*np.clip((1.04-d)*7+.35*G(r.randn(N,N).astype(np.float32),5)*18,0,1); col=look('soil',(X-N/2)*2.2*(1+.30*yy.clip(-1,1))+700+300*v,(Y*4.6)+350*v); wash(p,col*(1-.10*ss(.3,1.,d)[...,None]),m,k=0)
+    """A worn scrape in the grass: no rim to it. The soil thins out in patches, and tufts stand in it and before it."""
+    r=p.r; hx,hy=.40,(.088,.080,.094)[v]; cy=.125; xx=(X/N-.5)/U/hx; yy=((1-Y/N)/U-cy)/hy; d=np.hypot(xx,yy)
+    n1=G(r.randn(N,N).astype(np.float32),38); n1/=n1.std(); n2=G(r.randn(N,N).astype(np.float32),7); n2/=n2.std()
+    m=np.clip((.80-d+.13*n1+.05*n2)*5.5,0,1)
+    col=look('soil',(X-N/2)*2.2*(1+.30*yy.clip(-1,1))+700+300*v,(Y*4.6)+350*v); wash(p,col*.55+np.float32([238,226,200])*.45,m*.92,k=0)
     for i in range((4,5,3)[v]):          # stones
-        x=(-.24,.21,.02,-.10,.27)[i]+p.j(.03); y=cy+p.u(-.075,-.01); z=p.u(.018,.040); t=np.linspace(0,2*np.pi,40); q=1+.10*np.sin(2*t+i)+.06*np.sin(3*t+v+i); W=np.stack([N/2+(x+np.cos(t)*q*z)*U*N,(1-(y+np.sin(t)*q*z*.55)*U)*N],1); sm=mask(W); e=ss(-.6,1.,((X-W[:,0].mean())*.5+(Y-W[:,1].mean())*.9)/(z*U*N*.6)); wash(p,np.float32([226,221,209])*np.ones((N,N,1),np.float32)*(1-.24*e[...,None]),sm,1-(1-hatch(e*.7,.25,4.6,sm,i+3)*.7)*(1-edge(sm,.9,2.6)*.95),k=.5)
-    G3=((156,186,108),(140,172,96),(182,196,124),(206,192,136))
-    for i in range(150):               # grass all round, thickest at the two ends
-        t=p.u(0,2*np.pi); x=np.cos(t)*hx*p.u(.93,1.08); y=cy+np.sin(t)*hy*p.u(.92,1.10); f=abs(x)/hx
-        if abs(x)<.17 and y>cy: continue
-        p.blade(x,y-.008,90-x*60+p.j(17),p.u(.03,.075)*(.55+.9*f),.0075,p.pick(G3),bend=-x*2.4+p.j(.5),sep=5)
+        x=(-.20,.17,.02,-.09,.22)[i]+p.j(.03); y=cy+p.u(-.045,.01); z=p.u(.013,.026); t=np.linspace(0,2*np.pi,40); q=1+.10*np.sin(2*t+i)+.06*np.sin(3*t+v+i); W=np.stack([N/2+(x+np.cos(t)*q*z)*U*N,(1-(y+np.sin(t)*q*z*.55)*U)*N],1); sm=mask(W); e=ss(-.6,1.,((X-W[:,0].mean())*.5+(Y-W[:,1].mean())*.9)/(z*U*N*.6)); wash(p,np.float32([232,228,217])*np.ones((N,N,1),np.float32)*(1-.18*e[...,None]),sm,1-(1-hatch(e*.6,.25,4.6,sm,i+3)*.5)*(1-edge(sm,.8,2.0)*.8),k=.3)
+    G3=((176,200,134),(164,190,122),(196,206,146),(212,202,154))
+    T=sorted(((p.u(0,2*np.pi),p.u(.62,1.12)) for _ in range(46)),key=lambda q:-np.sin(q[0])*q[1])
+    for t,q in T:                        # tufts, the far ones first, longer in front
+        x=np.cos(t)*hx*q; y=cy+np.sin(t)*hy*q
+        if abs(x)<.13 and y>cy-.045: continue      # the insect's own place
+        l=.052*(1+.55*(-np.sin(t)).clip(0,1))
+        for _ in range(r.randint(3,6)): p.blade(x+p.j(.014),y-.010,90+p.j(34),p.u(.6,1.15)*l,.0062,p.pick(G3),bend=p.j(.7),sep=5)
 @plant
 def cherry(p,v):
     top=(.80,.76,.82)[v]; b=(.03,-.03,.02)[v]; c=p.stem([(0,-.01),(b,.33),(-b*.7,.66),(0,top)],.017,.007,(156,120,98),dark=.8)
