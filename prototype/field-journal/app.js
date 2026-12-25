@@ -70,7 +70,7 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;
 float wash(float v,float t){float e=fwidth(v)*.9+.0012;return smoothstep(t-e,t+e,v)*(1.+.55*(1.-smoothstep(0.,.05,v-t)));}
 `;
 const GROUND_FS = `
-uniform sampler2D uBase,uField;uniform float uDay,uDive,uNight,uS,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig;varying vec3 vW;${NOISE}
+uniform sampler2D uBase,uField,uPenT;uniform float uAtlas,uDay,uDive,uNight,uS,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig;varying vec3 vW;${NOISE}
 float hatch(vec2 p,float px){float per=px*7.,l=log2(per),f=fract(l),a=exp2(floor(l)),b=a*2.;
  float w=vn(p/a*.35)*.5;float u=p.x*.8+p.y*.6;
  float la=abs(fract(u/a+w*.3)-.5)*a,lb=abs(fract(u/b+w*.3)-.5)*b;
@@ -87,8 +87,31 @@ void main(){
  // the opening: the pen starts at Lake Michigan and works outwards, water follows, then pencil comes up from the south
  float far=length((w-vec2(1.3,-.2))*vec2(.85,1.))+2.4*(vn(w*.9)-.5);float drawn=1.-smoothstep(-.5,.3,far-uDraw*17.);
  float wet=1.-smoothstep(-.9,.2,far-(uDraw-.16)*17.),pencil=1.-smoothstep(-.8,.2,(7.-w.y)+1.6*(n-.5)-(uDraw-.42)*30.);
+ float L=0.,gold=0.,gw=F.b+(n-.5)*.10;float wv=b.b*(1.-smoothstep(6.05,6.55,w.x));vec3 chalk=vec3(0.);
+ if(uAtlas>.5){
+  // the engraved map (draw/burin/map_eng.py): red = the pen on land, green = the pen on water, blue = crowns, each tree its own shade
+  vec3 e=texture2D(uPenT,vec2(uv.x,1.-uv.y),-.6).rgb*in01;float tree=smoothstep(.06,.16,e.b)*land,ever=tree*(1.-smoothstep(.33,.45,e.b)),leafy=tree-ever,own=clamp((e.b-.5)*2.,0.,1.);
+  float v=F.r*(1.-uFollow)+(n-.5)*.10,here=smoothstep(.06,.62,v),want=mix(.55,F.g,uFollow),bare=uSnow;
+  float fall=smoothstep(.02,.30,uPig.r-uPig.g);      // autumn: from the colour of the day
+  vec3 pig=uPig*mix(vec3(1.16,1.02,.80),vec3(1.05,1.06,1.0),fall),deep=pig*pig*vec3(.95,.86,.72);
+  // lakes: clear near the shore, blue lines that follow it
+  c=mix(c,vec3(.80,.875,.93),wet*wv*(.55+.25*n));c=mix(c,vec3(.90,.94,.97),wv*bare*.6);
+  // ground colour where they have been photographed
+  vec3 g0=mix(vec3(1.),mix(vec3(1.),pig,.50),here);vec3 gt=mix(vec3(1.),mix(pig,mix(mix(pig*vec3(1.08,1.04,.78),deep*1.3,own),(own<.36?vec3(1.02,.80,.28):own<.7?vec3(.86,.36,.16):own<.86?vec3(.72,.20,.14):vec3(.62,.66,.34))/g0,fall*.9),.92),here*leafy);
+  gt=mix(gt,mix(vec3(1.),vec3(.44,.56,.46),max(.35+.65*here,bare)),ever);
+  vec3 lit=c*g0*mix(vec3(1.),gt,tree*(1.-bare*(1.-ever)));c=mix(c,lit,land*pencil);
+  c=mix(c,vec3(.985,.988,.992),land*bare*pencil*(1.-.9*ever));
+  // one insect: the pencil shades the country where it is expected
+  c=mix(c,c*vec3(.80,.79,.80),land*uFollow*pencil*smoothstep(.04,.9,F.g)*.75*(1.-bare));
+  gold=clamp(wash(gw,.47)*.62+wash(gw,.72)*.16,0.,1.)*land*uFollow*(1.-uDive);c=mix(c,c*vec3(.98,.80,.42),gold*(1.-uNight));
+  float k1=e.r*pencil*(1.-uDive);vec3 inkc=mix(vec3(.40,.385,.40),mix(vec3(.16,.13,.11),deep*.40,.6),here);inkc=mix(inkc,vec3(.36,.39,.47),bare);
+  c=mix(c,inkc,k1*land*mix(mix(.66,.95,here),.18+.62*smoothstep(0.,.8,F.g),uFollow*(1.-bare)));
+  c=mix(c,vec3(.20,.35,.50),e.g*wv*wet*(1.-uDive)*mix(.95,.5,bare));
+  chalk=mix(vec3(.50,.58,.80),vec3(.98,.78,.42),here*.75)*k1*land*mix(.42+.30*here,.14+.5*F.g,uFollow)+vec3(.34,.48,.78)*e.g*wv*wet*(1.-uDive)*.55;L=here*(.10+.28*leafy);
+  if(uDive<1.){vec3 dark=mix(vec3(.105,.135,.25),vec3(.075,.105,.225),wv);dark*=mix(1.,.86,tree)*(1.-.35*k1*land);c=mix(c,(dark-vec3(.02,.03,.07))/vec3(.20,.25,.42),uNight*(1.-uDive));}
+ }else{
  // lakes: a cool wash, deeper off the shore
- float wv=b.b*(1.-smoothstep(6.05,6.55,w.x));c=mix(c,vec3(.63,.75,.88),wet*wv*(.34+.34*n+wash(fbm(w*1.3+7.),.5)*.2));
+ c=mix(c,vec3(.63,.75,.88),wet*wv*(.34+.34*n+wash(fbm(w*1.3+7.),.5)*.2));
  // pencil: hatching where insects are expected
  float want=mix(.8,F.g,uFollow);
  vec2 hp=w;float ht=hatch(hp,px)*smoothstep(.06,.5,want)+hatch(vec2(w.x,-w.y)*1.02+3.,px)*smoothstep(.55,.9,want)*uFollow;
@@ -96,14 +119,15 @@ void main(){
  c=mix(c,vec3(.33,.32,.36),pencil*(1.-uDive)*(1.-uSnow)*land*ht*(.5-.36*smoothstep(.2,.8,ink))*(.5+.6*n2)*mix(1.,.3+1.5*F.g,uFollow));
  // ink: washes laid one over another as more of the cast is seen
  float v=ink+(n-.5)*.34+(n2-.5)*.1;vec3 p2=mix(uPig,uPig*uPig,.55);
- float L=wash(v,.16)*.26+wash(v,.36)*.24+wash(v,.56)*.26+wash(v,.76)*.3;
+ L=wash(v,.16)*.26+wash(v,.36)*.24+wash(v,.56)*.26+wash(v,.76)*.3;
  c=mix(c,c*mix(vec3(1.),mix(uPig,p2,clamp(L-.35,0.,1.)),clamp(L*1.35,0.,1.)*pencil),land);
  // a nightly forecast's own doubt: a gold wash over where the front likely stands
- float gw=F.b+(n-.5)*.10,gold=clamp(wash(gw,.47)*.62+wash(gw,.72)*.16,0.,1.)*land*uFollow*(1.-uDive);c=mix(c,c*vec3(.98,.80,.42),gold*(1.-uNight));
+ gold=clamp(wash(gw,.47)*.62+wash(gw,.72)*.16,0.,1.)*land*uFollow*(1.-uDive);c=mix(c,c*vec3(.98,.80,.42),gold*(1.-uNight));
  // the pen
  float cold=uSnow*1.7-.45*(w.y+7.)/14.-.12,sn=smoothstep(-.05,.05,cold-n*.75-n2*.3);
  vec3 white=mix(vec3(.985,.985,.99),vec3(.80,.86,.95),clamp(wash(fbm(w*3.3+30.),.56)*.4+wash(fbm(w*8.+3.),.62)*.22,0.,1.));
  sn*=pencil;c=mix(c,white,land*sn*.92);c=mix(c,vec3(.90,.94,.98),wv*uSnow*.5*step(.55,n));
+ }
  c=mix(c,vec3(.13,.12,.15),b.r*.9*drawn*(1.-.82*uDive));
  // the meadow's own ground takes over close in
  vec2 m=(w-uAt)/uS;float r=length(m*vec2(1.,.8));
@@ -112,7 +136,7 @@ void main(){
  float ms=smoothstep(-.04,.04,uSnow*1.25-g*.72-.18);vec3 mw=mix(vec3(.985,.985,.985),vec3(.74,.82,.94),clamp(wash(fbm(m*vec2(.6,1.7)+9.),.5)*.34+wash(fbm(m*vec2(1.1,2.6)),.62)*.3,0.,1.));gr=mix(gr,mw,ms*.96);
  c=mix(c,gr,uDive*(1.-smoothstep(7.,26.,r+g*6.)));
  float haze=smoothstep(uFar*.25,uFar,length(w-uAt))*uDive;c=mix(c,vec3(.965,.945,.905),haze);
- c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);c+=vec3(.40,.25,-.08)*gold*uNight;c+=vec3(.62,.44,.17)*clamp(L,0.,1.)*land*pencil*(1.-uSnow)*uNight*(1.-uDive)*.62;c=mix(c,vec3(.70,.76,.92),b.r*.62*drawn*uNight*(1.-uDive));
+ c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);c+=chalk*uNight*(1.-uDive);c+=vec3(.40,.25,-.08)*gold*uNight;c+=vec3(.62,.44,.17)*clamp(L,0.,1.)*land*pencil*(1.-uSnow)*uNight*(1.-uDive)*.62;c=mix(c,vec3(.70,.76,.92),b.r*.62*drawn*uNight*(1.-uDive));
  gl_FragColor=vec4(c,1.);}`;
 const SKY_FS = `
 uniform float uT,uNight,uAsp,uUp,uSeed,uSnow,uLow;varying vec2 vU;${NOISE}
@@ -167,6 +191,11 @@ function basemap() {
   g.strokeStyle = 'rgb(130,0,0)'; g.lineWidth = 1 * u; g.save(); g.translate(1.8 * u, 1.4 * u); for (const r of B.core) { ink(g, r, k, 1); g.stroke(); } g.restore(); // the pen goes round twice
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
+/** The engraved land and lakes (made by draw/burin/map_eng.py from real land cover and heights). Until it is here, or without a signal, the plain washes show. */
+const Atlas = {
+  is: { value: 0 }, tex: new THREE.Texture(),
+  open() { if (!/[?&]map=new/.test(location.search)) return; const i = new Image(); i.onload = () => { const t = this.tex; t.image = i; t.format = THREE.RGBFormat; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; this.is.value = 1; dirty = true; }; i.src = 'view/map.webp'; },
+};
 /** Every photo of the year on show, as points. */
 function dropsOf() {
   const pos = new Float32Array(data.n * 3), col = new Float32Array(data.n * 3), inf = new Float32Array(data.n * 2), cols = CAST.map((s, k) => { const c = new THREE.Color(mix('#dd7433', k % 2 ? '#b9502a' : '#e9a04a', (k * .37) % .5)); return [c.r, c.g, c.b]; });
@@ -175,16 +204,16 @@ function dropsOf() {
   return g;
 }
 function build() {
-  near = []; for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = ((i + .5) / FN - .5) * MAP, z = ((j + .5) / FN - .5) * MAP; const l = data.cells.map(([cx, cz], k) => [(cx - x) ** 2 + (cz - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 5); if (l[0][0] > .5) { near.push(null); continue; } const w = l.map(([d]) => 1 / (d + .012)), t = w.reduce((a, b) => a + b); near.push(l.map(([, k], n) => [k, w[n] / t])); }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...deriv, uniforms: { ...U, uBase: { value: basemap() }, uField: { value: fieldTex } }, vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: GROUND_FS, depthWrite: false, depthTest: false }));
+  Atlas.open(); near = []; for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = ((i + .5) / FN - .5) * MAP, z = ((j + .5) / FN - .5) * MAP; const l = data.cells.map(([cx, cz], k) => [(cx - x) ** 2 + (cz - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 5); if (l[0][0] > .5) { near.push(null); continue; } const w = l.map(([d]) => 1 / (d + .012)), t = w.reduce((a, b) => a + b); near.push(l.map(([, k], n) => [k, w[n] / t])); }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...deriv, uniforms: { ...U, uBase: { value: basemap() }, uPenT: { value: Atlas.tex }, uAtlas: Atlas.is, uField: { value: fieldTex } }, vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: GROUND_FS, depthWrite: false, depthTest: false }));
   ground.renderOrder = -9;
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...deriv, uniforms: U, vertexShader: PASS_VS, fragmentShader: SKY_FS, depthTest: false, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = -10;
   // every photo: a drop of its insect's own colour that lands, spreads and dries over three weeks
   const g = dropsOf();
-  const drops = new THREE.Points(g, new THREE.ShaderMaterial({ ...deriv, transparent: true, depthTest: false, depthWrite: false, uniforms: { uDay: U.uDay, uNight: U.uNight, uPx: { value: 1 }, uOnly: { value: -1 }, uA: { value: 1 } },
-    vertexShader: `attribute vec3 col;attribute vec2 inf;uniform float uDay,uPx,uOnly;varying vec3 vC;varying float vA,vS;void main(){float age=uDay-inf.x;bool on=age>=0.&&age<21.&&(uOnly<-1.5?fract(inf.y)>.1:uOnly<-.5||abs(inf.y-uOnly)<.5);
+  const drops = new THREE.Points(g, new THREE.ShaderMaterial({ ...deriv, transparent: true, depthTest: false, depthWrite: false, uniforms: { uDay: U.uDay, uNight: U.uNight, uAtlas: Atlas.is, uPx: { value: 1 }, uOnly: { value: -1 }, uA: { value: 1 } },
+    vertexShader: `attribute vec3 col;attribute vec2 inf;uniform float uDay,uPx,uOnly,uAtlas;varying vec3 vC;varying float vA,vS;void main(){float age=uDay-inf.x;bool on=age>=0.&&age<21.&&(uOnly<-1.5?fract(inf.y)>.1:uOnly<-.5||abs(inf.y-uOnly)<.5);
       vC=col;vS=fract(inf.x*7.31+inf.y*.13);vA=on?(1.-smoothstep(5.,21.,age))*.55:0.;float pop=1.+1.3*exp(-age*1.6);
-      gl_Position=on?projectionMatrix*modelViewMatrix*vec4(position,1.):vec4(9.,9.,9.,1.);gl_PointSize=on?uPx*(.65+vS*.8)*pop*(uOnly<-.5?1.:1.7):0.;}`,
+      gl_Position=on?projectionMatrix*modelViewMatrix*vec4(position,1.):vec4(9.,9.,9.,1.);gl_PointSize=on?uPx*(.65+vS*.8)*pop*(uOnly<-.5?1.-.42*uAtlas:1.7):0.;}`,
     fragmentShader: `uniform float uA,uNight;varying vec3 vC;varying float vA,vS;void main(){vec2 p=gl_PointCoord-.5;float a=atan(p.y,p.x),r=length(p)*2.*(1.+.13*sin(a*3.+vS*40.)+.07*sin(a*5.+vS*90.));if(r>1.)discard;float e=smoothstep(.62,.95,r);gl_FragColor=vec4(mix(vC,vec3(1.,.88,.58),uNight*.72)*(1.-.24*e),vA*uA*(.62+.38*e)*(1.-smoothstep(.93,1.,r)));}` }));
   drops.frustumCulled = false; drops.renderOrder = -8; world.add(sky, ground, drops); Object.assign(world, { ground, sky, drops }); outdoors();
 }

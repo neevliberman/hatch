@@ -126,3 +126,11 @@ Flower heads of the meadow plants:
 | seedhead0 | Sandy Wolkenberg | CC BY | 328568034 |
 | seedhead2 | Ken Potter | CC BY-NC | 142266910 |
 | snowhead | Sandy Wolkenberg | CC BY | 420548955 |
+
+## The map (`view/map.webp`, shown only with `?map=new`)
+
+`map_get.py` fetches land cover (NLCD 2021, USGS) and heights (Terrain Tiles), `map_data.py` lays them on the map's grid, `map_eng.py <name> 1.3` draws, `map_inst.py <name>.png map.webp` saves.
+
+- Every tree stands where there is forest, pines where the forest is evergreen. Furrows are cropland, short strokes are hills, dashes are wetland. The furrows follow a made-up grid of fields, not real ones.
+- Red channel: pen on land. Green: pen on water. Blue: tree crowns, each with its own shade, so autumn can colour them one by one; below .45 is a pine.
+- The shader (`GROUND_FS` in `app.js`) colours the drawing: plain pencil where insects are expected, colour where they were photographed.
