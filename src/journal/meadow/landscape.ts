@@ -18,7 +18,7 @@ void main(){
  else{float n=.6*vn(v*vec2(60.,46.))+.4*vn(v*vec2(300.,230.));c=mix(texture(uP,v).rgb,texture(uQ,v).rgb,smoothstep(-uSoft,uSoft,uMix*(1.+2.*uSoft)-uSoft-n));}
  float up=vU.y-${(1 - LAND.horizon / LAND.h).toFixed(4)};c=mix(c,vec3(.972,.950,.902),clamp(uVeil*(.35+smoothstep(-.1,.42,vU.y)),0.,1.));
  if(uNight>0.){
-  vec3 d=c*vec3(.20,.25,.42)+vec3(.02,.03,.07);d+=vec3(.05,.07,.12)*smoothstep(.30,.0,up)*step(0.,up);
+  vec3 d=c*vec3(.20,.25,.42)+vec3(.02,.03,.07);d+=vec3(.05,.07,.12)*smoothstep(.30,.06,up)*smoothstep(-.03,.10,up); /* the last light, over the trees and not cut off along the ground */
   vec2 q=vU*vec2(150.,78.),i=floor(q),f=fract(q)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);f-=vec2(fract(h*91.7)-.5,fract(h*47.3)-.5)*.7;
   d+=vec3(.75,.80,.92)*step(.90,h)*(1.-smoothstep(.03,.09+.05*fract(h*13.),length(f)))*smoothstep(.10,.34,up);
   c=mix(c,d,uNight);c+=vec3(.30,.13,-.06)*uNight*(1.-uNight)*2.4*exp(-abs(up)*7.);

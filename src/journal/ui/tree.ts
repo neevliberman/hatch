@@ -32,6 +32,8 @@ interface Branch {
 }
 /** The branches are drawn on a page this large, seen from this far: its middle, and where a branch's foot is. */
 const PAGE = { w: 395, h: 560 };
+/** Leaves reach this far past the page on either side, and the pictures with them. */
+const PAST = 40;
 const HEART = [197, 330] as const;
 /** The size from which a branch grows out of the place that was tapped, and to which the wider tree swells meanwhile. */
 const [SEED, NEAR] = [0.22, 3.4];
@@ -68,7 +70,7 @@ function solidity(image: HTMLImageElement): Uint8Array {
   const c = make('canvas');
   [c.width, c.height] = [PAGE.w, PAGE.h];
   const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(image, 0, 0, image.width, image.height / 2, 0, 0, PAGE.w, PAGE.h);
+  g.drawImage(image, 0, 0, image.width, image.height / 2, -PAST, 0, PAGE.w + 2 * PAST, PAGE.h);
   const { data } = g.getImageData(0, 0, PAGE.w, PAGE.h);
   return Uint8Array.from({ length: PAGE.w * PAGE.h }, (_, k) => data[k * 4 + 3]!);
 }
@@ -445,10 +447,10 @@ export class Tree {
       within(p, () => {
         const image = this.wooden(p.key);
         if (!image) return;
-        g.drawImage(image, 0, 0, image.width, image.height / 2, 0, 0, PAGE.w, PAGE.h);
+        g.drawImage(image, 0, 0, image.width, image.height / 2, -PAST, 0, PAGE.w + 2 * PAST, PAGE.h);
         if (leafy <= 0.01) return;
         g.globalAlpha = p.alpha * leafy;
-        g.drawImage(this.leaves(p.key, image), 0, 0, PAGE.w, PAGE.h);
+        g.drawImage(this.leaves(p.key, image), -PAST, 0, PAGE.w + 2 * PAST, PAGE.h);
       });
     drawNight(g, night, w, h);
     const inked = (t: Twig) => (t.key ? this.branches[t.key]!.all.some(this.host.about) : this.host.about(t.s));

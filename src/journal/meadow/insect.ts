@@ -59,7 +59,10 @@ export class Insect {
     this.seed = ((s * 0.618) % 1) * 40;
     this.winter = winter;
     this.bed = bed;
-    if (bed) this.slot = [bed.x, bed.y];
+    if (bed) {
+      this.slot = [bed.x, bed.y];
+      [this.now.x, this.now.y] = [bed.x, bed.y - bed.hang]; // known before it is first drawn: whoever is off the screen is not drawn at all
+    }
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
     const long = sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'cicada';

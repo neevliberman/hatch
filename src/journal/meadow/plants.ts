@@ -16,7 +16,11 @@ import { VERTEX } from './painter.ts';
 // grass blades stand in front of a plant's foot, so that it grows out of the meadow and not out of thin air
 const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed;in vec2 vU;
 float tuft(float x,float n){float i=floor(x*n),f=abs(fract(x*n)-.5)*2.;return (.25+.75*fract(sin(dot(vec2(i,uSeed),vec2(127.1,311.7)))*43758.5453))*max(0.,1.-f);}
-void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
+void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;
+ if(uNight>0.){ /* by night they are dark shapes, with the moon along their upper edges */
+  float lit=max(0.,k.a-texture(uInkT,vec2(vU.x+.007,1.-vU.y-.010)).a);vec3 grey=vec3(dot(k.rgb,vec3(.3,.55,.15)));
+  k.rgb=mix(k.rgb,mix(k.rgb,grey,.45)*vec3(.36,.44,.72)+vec3(.015,.025,.06)*k.a+vec3(.34,.42,.56)*lit,uNight);}
+
  if(vU.y<.12)k*=smoothstep(0.,.008,vU.y-.02-.085*max(max(tuft(vU.x+vU.y*.12,26.),tuft(vU.x-vU.y*.18+.37,33.)),.6*tuft(vU.x+.71,51.)));
  colour=k*uA;}`;
 
