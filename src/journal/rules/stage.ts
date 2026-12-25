@@ -57,7 +57,7 @@ export function makeStage(s: Screen, icons: number): Stage {
       else put(x, foot - 104 * Math.max(k, 0.8), 'tall', c % 4 === 2, c % 4 ? -0.28 : 0.25, apart - 10);
     }
   } else {
-    const n = clamp(Math.round(w / (w < 600 ? 131 : 236)), w < 340 ? 2 : 3, 7);
+    const n = clamp(Math.round(w / (w < 600 ? 131 : w < 1000 ? 200 : 236)), w < 340 ? 2 : 3, 7);
     const apart = Math.min(w / n, 300);
     const x = (c: number) => w / 2 + (c - (n - 1) / 2) * apart;
     const rise = [204, 176, 212, 186, 200, 178, 208];
