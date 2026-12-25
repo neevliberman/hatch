@@ -85,7 +85,7 @@ export function makeStage(s: Screen, icons: number): Stage {
  *  tall, those on the ground something low, and moths asleep by day anything but the air. */
 function suits(sp: Species, seat: Seat, day: number): number {
   const air = seat.on === 'air';
-  const { at } = homeOf(sp, day);
+  const { at } = homeOf(sp, day, 0, 'low');
   if (at === 'bark' || at === 'treeleaf' || at === 'stem') return seat.on === 'tall' ? 3 : air ? (sp.n ? -1 : 1) : 0;
   if (at === 'ground' || at === 'log') return seat.on === 'low' ? 3 : 0;
   if (sp.k === 'fly') return air === sp.mm >= 62 ? 1 : 0;

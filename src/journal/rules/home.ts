@@ -21,7 +21,11 @@ const BLOOMS: readonly PlantKind[] = [
 ];
 /** One it is seen at this much less than at its favourite will do as well, so that a page is not all one flower. */
 const NEARLY = 0.3;
+/** What stands in a tall seat is at least this tall, or its insect would hang among the names of those in front. */
+const REACHES = 0.6;
 const inLeaf = (day: number) => day >= 118 && day <= 290;
+
+const SPROUTS = 125; // milkweed comes up in early May
 
 /** It spends its time on the ground or on fallen wood, so it is not hung in the air. */
 export const isGrounded = (sp: Species): boolean => ['ground', 'log'].includes(rowOf(sp)[0][0]!);
@@ -33,9 +37,12 @@ export const headDown = (sp: Species): boolean => rowOf(sp)[2] === 'down';
  *  if it will do. */
 export function homeOf(sp: Species, day: number, nth = 0, on: 'tall' | 'low' = 'tall', stands: PlantKind | null = null): Home {
   const [places, visits] = rowOf(sp);
-  const grown = [...new Set(GROWS(day))];
+  const grown = [...new Set(GROWS(day))].filter((k) => on === 'low' || TALL[k] >= REACHES);
+  const grassy = grown.find((k) => GRASSES.includes(k)) ?? (on === 'tall' ? 'stalks' : 'grass');
+  // up there is no bare soil: some other place it uses, or else a dead trunk
+  const some = on === 'low' ? places : places.filter((at) => at !== 'ground' && at !== 'log');
   const one = (kinds: readonly PlantKind[]) => (stands && kinds.includes(stands) ? stands : kinds[nth % kinds.length]!);
-  for (const at of places) {
+  for (const at of some) {
     if (at === 'flower') {
       // pale coneflowers are counted with the others
       const at_ = (k: PlantKind) => visits[k === 'palecone' ? 'coneflower' : k] ?? 0;
@@ -43,6 +50,7 @@ export function homeOf(sp: Species, day: number, nth = 0, on: 'tall' | 'low' = '
       if (open[0]) return { at, plant: one(open.filter((k) => at_(k) >= NEARLY * at_(open[0]!))) };
     } else if (at === 'milkleaf') {
       if (day >= 140 && day < 285) return { at, plant: day < 236 ? 'milkweed' : 'pods' };
+      if (day >= SPROUTS && day < 140) return { at, plant: 'stalks' }; // young milkweed, at the foot of last year's stalks
     } else if (at === 'pods') {
       if (day >= 236 && day < 340) return { at, plant: 'pods' };
     } else if (at === 'leaf') {
@@ -50,12 +58,12 @@ export function homeOf(sp: Species, day: number, nth = 0, on: 'tall' | 'low' = '
       if (inLeaf(day)) return { at, plant: leafy.length ? one(leafy.slice(0, Math.ceil((leafy.length * 2) / 3))) : 'cherry' };
     } else if (at === 'treeleaf') {
       if (inLeaf(day)) return { at, plant: 'cherry' };
-    } else if (at === 'stem') return { at, plant: sp.k === 'dragon' || sp.k === 'damsel' || on === 'tall' ? 'stalks' : grown.find((k) => GRASSES.includes(k)) ?? 'grass' };
-    else if (at === 'grass') return { at, plant: grown.find((k) => GRASSES.includes(k)) ?? 'grass' };
+    } else if (at === 'stem') return { at, plant: sp.k === 'dragon' || sp.k === 'damsel' || on === 'tall' ? 'stalks' : grassy };
+    else if (at === 'grass') return { at, plant: grassy };
     else if (at === 'bark') return { at, plant: on === 'tall' ? 'snag' : 'log' };
-    // up among the tall seats a patch of soil would hang in the air: the nearest thing there is a dead trunk
-    else return { at, plant: on === 'tall' ? 'snag' : at === 'log' ? 'log' : 'earth' };
+    else return { at, plant: at === 'log' ? 'log' : 'earth' };
   }
+  if (on === 'tall' && isGrounded(sp)) return { at: 'bark', plant: 'snag' };
   // before anything is in leaf, and after
-  return { at: 'grass', plant: grown.find((k) => GRASSES.includes(k)) ?? 'straw' };
+  return { at: 'grass', plant: grassy };
 }

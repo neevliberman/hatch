@@ -7,6 +7,7 @@ import { EVENINGS } from '../data/evenings.ts';
 import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
+import { TALL } from '../art/flora.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
@@ -135,6 +136,9 @@ test('each insect rests where its kind does', () => {
   assert.deepEqual(at('Red Milkweed Beetle', 180), { at: 'milkleaf', plant: 'milkweed' });
   assert.deepEqual(homeOf(named('Six-spotted Tiger Beetle'), 140, 0, 'low'), { at: 'ground', plant: 'earth' });
   assert.equal(at('Six-spotted Tiger Beetle', 140).plant, 'snag', 'no soil up in the air');
+  assert.notEqual(at('Eastern Pondhawk', 200).at, 'ground');
+  assert.deepEqual(homeOf(named('Swamp Milkweed Leaf Beetle'), 135, 0, 'low'), { at: 'milkleaf', plant: 'stalks' });
+  for (const sp of CAST) for (let day = 60; day <= 337; day += 7) assert.ok(TALL[homeOf(sp, day).plant] >= 0.6, `${sp.name}, day ${day}: up among the tall ones, clear of the names in front`);
   assert.equal(at('White-spotted Sawyer', 190).at, 'bark');
   assert.equal(at('Halloween Pennant', 190).at, 'stem');
   assert.equal(at('Monarch', 270).at, 'flower');

@@ -13,7 +13,7 @@ import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
 
-type Rest = 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
+type Rest = 'neck' | 'neck-dry' | 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
 interface Shape {
   /** height to width */
   tall: number;
@@ -33,10 +33,17 @@ const SHAPES: Partial<Record<Rest, Shape>> = {
   milkweed: { tall: 1127 / 1240, at: [0.5, 0.48], mm: 80 }, phlox: { tall: 1055 / 1240, at: [0.5, 0.5], mm: 60 }, pods: { tall: 1240 / 518, at: [0.5, 0.45], mm: 90 },
   shootingstar: { tall: 1240 / 660, at: [0.42, 0.25], mm: 60 }, spiderwort: { tall: 1121 / 1240, at: [0.46, 0.52], mm: 40 }, susan: { tall: 1236 / 1240, at: [0.47, 0.5], mm: 65 }, violet: { tall: 1111 / 1240, at: [0.5, 0.5], mm: 25 },
 };
+/** The stems a flower head stands on, which its picture leaves out: from where on it, 0-1 from the top left, and how thick, of its width. */
+const NECKS: Partial<Record<Rest, readonly (readonly [x: number, y: number, wide: number])[]>> = {
+  alexanders: [[0.555, 0.5, 0.022]], aster: [[0.33, 0.68, 0.022], [0.73, 0.4, 0.022]], bergamot: [[0.5, 0.62, 0.04]], blazingstar: [[0.44, 0.97, 0.16]], compass: [[0.5, 0.6, 0.045]],
+  coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.52, 0.96, 0.045]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
+  phlox: [[0.58, 0.5, 0.026]], pods: [[0.5, 0.96, 0.1]], spiderwort: [[0.5, 0.5, 0.045]], susan: [[0.5, 0.6, 0.035]], violet: [[0.52, 0.5, 0.035]],
+};
+const NECK = 979 / 20; // height to width of its picture
 /** A flower is as large beside its insect as in life, as far as the page allows: this many times the insect's own length. */
 const [LEAST, MOST] = [1.1, 2.5];
 const FADE = 0.3; // seconds
-const KEEP = 4; // pictures
+const KEEP = 5; // pictures
 const REST = 12; // seconds, before the pictures are given back
 const AGAIN = 20_000; // ms, after a picture could not be had
 
@@ -45,14 +52,17 @@ void main(){vec4 c=texture(uG,vec2(vU.x,clamp((1.-vU.y)*(1.+uOn.x+uOn.y)-uOn.x,.
  c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight)); // under paper, so that the insect stands out
  c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;}`;
 /** Of its height: how far a stalk runs on over the picture and under it, out of sight. */
-const runsOn = (r: Rest): [over: number, under: number] => (r.startsWith('milkleaf') ? [0, 0.5] : r === 'stalk' ? [0, 1.5] : r === 'cherry' ? [0, 0.3] : r.startsWith('stem') ? [1, 1] : [0, 0]);
+const runsOn = (r: Rest): [over: number, under: number] => (r.startsWith('stem') ? [1, 1] : r in NECKS ? [0, 0] : [0, 1.5]);
 
 /** Not for one asleep in its winter bed. */
 export const rests = (b: Insect): boolean => !b.bed && !b.winter;
 
+/** Whether it has a tall plant in the meadow. */
+export const onOf = (b: Insect): 'tall' | 'low' => (b.seat?.on === 'tall' ? 'tall' : 'low');
+
 /** What a species rests on that day; none for those of the ground and of trunks. `stands`: the plant it sits on in the meadow. */
-export function restOf(sp: Species, day: number, stands: PlantKind | null = null): Rest | null {
-  const { at, plant } = homeOf(sp, day, 0, 'tall', stands);
+export function restOf(sp: Species, day: number, on: 'tall' | 'low' = 'low', stands: PlantKind | null = null): Rest | null {
+  const { at, plant } = homeOf(sp, day, 0, on, stands);
   if (at === 'flower' || at === 'pods') return plant;
   if (at === 'milkleaf') return day > 278 ? 'milkleaf-dry' : 'milkleaf';
   if (at === 'leaf' || at === 'treeleaf') return 'cherry';
@@ -86,7 +96,7 @@ export class Perch {
           this.have.set(rest, t);
           for (const [old, texture] of this.have) {
             if (this.have.size <= KEEP) break;
-            if (!texture || this.layers.some((l) => l.rest === old)) continue;
+            if (!texture || old.startsWith('neck') || this.layers.some((l) => l.rest === old)) continue;
             this.gl.deleteTexture(texture);
             this.have.delete(old);
           }
@@ -111,7 +121,7 @@ export class Perch {
   /** Says whether there is something under the insect, so that it can cast its shadow on it. `stands`: the plant it had in the meadow. */
   draw(v: View, b: Insect, alpha: number, stands: PlantKind | null): boolean {
     const { gl, prog } = this;
-    const want = restOf(b.sp, v.day, stands);
+    const want = restOf(b.sp, v.day, onOf(b), stands);
     if (!want || alpha <= 0) return false;
     this.layers = this.layers.filter((l) => l.s === b.s);
     if (this.layers.at(-1)?.rest !== want) {
@@ -147,11 +157,22 @@ export class Perch {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       prog.use();
-      prog.set({
-        uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
-        uBox: [-width * at[0], -height * (1 - at[1] + on), width, height * (1 + over + on)], uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: [over, on], uVeil: mm ? 0.42 : 0.24, uG: bind(gl, 0, texture),
-      });
-      this.square.draw();
+      const put = (box: number[], ends: number[], picture: WebGLTexture) => {
+        prog.set({
+          uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
+          uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
+        });
+        this.square.draw();
+      };
+      const necks = NECKS[l.rest];
+      const neck = necks && this.get(l.rest === 'pods' ? 'neck-dry' : 'neck');
+      if (neck)
+        for (const [nx, ny, wide] of necks) {
+          const long = wide * width * NECK;
+          const more = Math.max(0, (4 * span) / long - 1); // down past the foot of the page
+          put([width * (nx - at[0] - wide / 2), height * (at[1] - ny) - long * (1 + more), wide * width, long * (1 + more)], [0, more], neck);
+        }
+      put([-width * at[0], -height * (1 - at[1] + on), width, height * (1 + over + on)], [over, on], texture);
     }
     return under;
   }

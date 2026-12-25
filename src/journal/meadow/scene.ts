@@ -22,7 +22,7 @@ import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
-import { type Perch, rests } from './perch.ts';
+import { onOf, type Perch, rests } from './perch.ts';
 import { type Garden, VARIANTS } from './plants.ts';
 
 export interface Open {
@@ -372,12 +372,12 @@ export class Scene {
   private ground(held: number, day: number): Sleeper | null {
     const b = this.find(held);
     if (!b || this.inBed || !rests(b) || this.life.itself < 0.5) return null;
-    const { at } = homeOf(b.sp, day);
+    const { at } = homeOf(b.sp, day, 0, onOf(b));
     if (at !== 'bark' && at !== 'log' && at !== 'ground') return null;
     const kind = at === 'ground' ? 'soil' : 'bark';
     if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, x: 0, y: 0, long: 0, open: false } };
     const { x, y } = b.aim;
-    return Object.assign(this.lies.on, { x, y: y + (b.low + b.high) / 2, long: Math.max(b.high - b.low, 2 * reachOf(b.sp.i).wide * b.length) });
+    return Object.assign(this.lies.on, { pencil: 1 - b.ink, x, y: y + (b.low + b.high) / 2, long: Math.max(b.high - b.low, 2 * reachOf(b.sp.i).wide * b.length) });
   }
 
   /** Is this species' drawing still wanted? */
