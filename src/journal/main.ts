@@ -205,6 +205,7 @@ async function start(): Promise<void> {
   let way = 0; // which way along the meadow the last step went
   let paintDay = -1;
   let changed = true;
+  let held = 0; // until when the paper must not change: a finger is on one of its buttons, which would move away from under it
   let v!: View;
 
   /** Where the camera is heading: it follows from the level alone. */
@@ -356,6 +357,10 @@ async function start(): Promise<void> {
     },
     true,
   );
+  $('dock').addEventListener('pointerdown', (e) => (held = (e.target as Element).closest('button, a') ? performance.now() + 800 : 0));
+  document.addEventListener('pointerup', () => (held = Math.min(held, performance.now() + 60))); // its click comes a little later
+  document.addEventListener('pointercancel', () => (held = 0));
+  document.addEventListener('click', () => (held = 0), true);
   // a screen reader presses buttons without a finger or a key
   document.addEventListener('click', (e) => e.target !== canvas && !$('tags').contains(e.target as Node) && arrive(), true);
   addEventListener(
@@ -1453,6 +1458,7 @@ async function start(): Promise<void> {
   const seen = new Float32Array(journal.cells.length);
   const expected = new Float32Array(journal.cells.length);
   const refresh = () => {
+    if (performance.now() < held) return; // `changed` stays, so it is not forgotten
     const s = store.get();
     journal.inkOn(s.day, s.night, seen);
     const fallen = 1 - ease(330, 348, s.day); // the last autumn color goes under the snow
