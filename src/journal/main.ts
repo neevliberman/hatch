@@ -1530,6 +1530,10 @@ async function start(): Promise<void> {
     for (let c = 0; c < seen.length; c++) seen[c]! *= fallen;
     const one = onMap();
     dots.only = one;
+    if (one !== null && one === s.follow && everywhere?.s !== one) {
+      const share = fronts.of(one)?.share; // its map came on a later try
+      if (share) everywhere = { s: one, share };
+    }
     const all = one === null ? null : everywhere?.s === one ? everywhere.share : (s.waiting && fronts.of(one)?.share) || null;
     const top = one === null ? 1 : journal.species[one]!.top;
     for (let c = 0; c < expected.length; c++) expected[c] = all ? 255 * clamp((all(c, s.day) / top) ** 0.5) : 0;
