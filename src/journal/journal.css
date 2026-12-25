@@ -21,6 +21,7 @@
   --s: 16px;
   --print: 'Instrument Serif', Georgia, serif;
   --paper: #fbf6ea;
+  --photo: #4a1933;
   --foot: #f8f2e6;
   --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 5' preserveAspectRatio='none' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M0 2.6C60 1.900 110 3.300 170 2.900S290 1.800 350 2.400 460 3.400 520 2.700 600 2.200 640 2.600'/%3E%3C/svg%3E");
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 2C4 4.200 6 6 8.200 8c1.900-2.200 3.800-4.200 6-6.200'/%3E%3C/svg%3E");
@@ -621,7 +622,7 @@ body.one #key .i {
   width: 10px;
   height: 10px;
   border-radius: 9px;
-  background: #e2731f;
+  background: var(--photo);
   box-shadow: none;
 }
 .act {
@@ -1043,7 +1044,7 @@ body.evening #date {
   height: 12px;
   margin: 5px 0 0 3px;
   border-radius: 9px;
-  background: #e2731f;
+  background: var(--photo);
 }
 #about dt .n,
 #key .n {

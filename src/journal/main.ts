@@ -937,7 +937,7 @@ async function start(): Promise<void> {
     for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
     say($('k-expected'), branch ? `${branch.all.length - out} not out` : inMeadow ? `${scene.here.length - inked} expected` : 'expected');
     $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night || ringed;
-    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'one photo' : 'seen nearby');
+    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'photos' : 'seen nearby');
 
     const n = evening();
     say($('date'), !one ? dateOf(meta.year, s.day) : n ? clockOf(one, n.sweeps, n.k) : String(one.year));
@@ -1658,7 +1658,7 @@ async function start(): Promise<void> {
     sheets.step(clock, v, fit, intro !== null);
     scene.passing(intro !== null);
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, nights.list.length, running ? 0 : n?.k, screen.w, screen.h, ratio, drawn].join();
-    idle = scene.open || sheets.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
+    idle = scene.open || sheets.busy || dots.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
     // with only the insects beside the map moving, or the radar's evenings, every other frame is enough, and spares the battery
     const lively = still ? running && n !== null : parade.here || (n ? running : others && night > 0 && nights.list.length > 0);
@@ -1670,7 +1670,7 @@ async function start(): Promise<void> {
       ground.draw(v, sheets);
     }
     pen.draw(v);
-    if (s.evening === null && s.risk === null) dots.draw(v, sheets.shown);
+    if (s.evening === null && s.risk === null) dots.draw(v, dt);
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
     scene.draw(v, s.insect);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
