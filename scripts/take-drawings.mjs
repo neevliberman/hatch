@@ -41,7 +41,7 @@ if __name__ == '__main__':
 `;
 writeFileSync(join(tmpdir(), 'squeeze.py'), SQUEEZE);
 execFileSync('python3', [join(tmpdir(), 'squeeze.py'), 'public/journal']);
-for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/plan']]) {
+for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/silphium']]) {
   mkdirSync(join('src/journal', name, '..'), { recursive: true });
   writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);
 }
