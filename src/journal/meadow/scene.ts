@@ -437,7 +437,7 @@ export class Scene {
     if (inside) this.outdoors.drawAir(v, aside);
     this.beds.draw(v);
     if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
-    this.beds.around.draw(v, ease(0.15, 0.8, v.rise));
+    this.beds.around.draw(v, ease(0.15, 0.8, v.rise) * (1 - company));
     if (!inside) this.outdoors.drawAir(v, aside);
     if (held !== null) this.alone = held;
     const one = this.apart > 0 ? this.insects.find((b) => b.s === this.alone && !b.leaving) : undefined;

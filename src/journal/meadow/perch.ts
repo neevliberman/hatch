@@ -37,6 +37,7 @@ const SHAPES: Partial<Record<Rest, Shape>> = {
 const [LEAST, MOST] = [1.1, 2.5];
 const FADE = 0.3; // seconds
 const KEEP = 4; // pictures
+const REST = 12; // seconds, before the pictures are given back
 const AGAIN = 20_000; // ms, after a picture could not be had
 
 const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;uniform vec2 uOn;in vec2 vU;
@@ -68,6 +69,7 @@ export class Perch {
   private readonly have = new Map<Rest, WebGLTexture | null>();
   /** the last is the one it sits on; those before it are on their way out, as when the day moves on to another flower */
   private layers: { s: number; rest: Rest; k: number }[] = [];
+  /** since it was last drawn, seconds */
   private dt = 0;
 
   constructor(gl: WebGL2RenderingContext) {
@@ -97,6 +99,13 @@ export class Perch {
 
   step(dt: number): void {
     this.dt += dt;
+    if (this.dt < REST || !this.have.size) return;
+    this.layers = [];
+    for (const [rest, texture] of this.have) {
+      if (!texture) continue; // still on its way
+      this.gl.deleteTexture(texture);
+      this.have.delete(rest);
+    }
   }
 
   /** Says whether there is something under the insect, so that it can cast its shadow on it. `stands`: the plant it had in the meadow. */

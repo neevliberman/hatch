@@ -133,7 +133,8 @@ test('each insect rests where its kind does', () => {
   assert.deepEqual(at('Locust Borer', 250), { at: 'flower', plant: 'goldenrod' });
   assert.deepEqual(at('Two-spotted Bumble Bee', 195), { at: 'flower', plant: 'bergamot' });
   assert.deepEqual(at('Red Milkweed Beetle', 180), { at: 'milkleaf', plant: 'milkweed' });
-  assert.deepEqual(at('Six-spotted Tiger Beetle', 140), { at: 'ground', plant: 'earth' });
+  assert.deepEqual(homeOf(named('Six-spotted Tiger Beetle'), 140, 0, 'low'), { at: 'ground', plant: 'earth' });
+  assert.equal(at('Six-spotted Tiger Beetle', 140).plant, 'snag', 'no soil up in the air');
   assert.equal(at('White-spotted Sawyer', 190).at, 'bark');
   assert.equal(at('Halloween Pennant', 190).at, 'stem');
   assert.equal(at('Monarch', 270).at, 'flower');

@@ -174,6 +174,7 @@ docs/             engineering notes and README media
 - **Atlas sightings:** [GBIF](https://www.gbif.org/) downloads of iNaturalist research-grade insect records; tree of life from [Open Tree of Life](https://opentreeoflife.github.io/), its group names from [iNaturalist](https://www.inaturalist.org/); wind for Night from the [Open-Meteo](https://open-meteo.com/) ERA5 archive.
 - **Temperatures:** [Daymet](https://daymet.ornl.gov/) v4 daily 1 km data, Thornton et al., ORNL DAAC.
 - **State outlines, town names and populations:** US Census Bureau (outlines via [us-atlas](https://github.com/topojson/us-atlas)). Public domain.
+- **Which flowers each insect visits:** [Global Biotic Interactions](https://www.globalbioticinteractions.org/), Poelen et al. 2014, which gathers records from iNaturalist, Robertson's flower visitors and others.
 - **Lakes, rivers, highways, national parks and the land beyond the US:** [Natural Earth](https://www.naturalearthdata.com/). Public domain.
 - **National forests:** [US Forest Service](https://data.fs.usda.gov/geodata/edw/datasets.php). Public domain.
 - **Woods (deciduous and mixed forest):** [USGS National Land Cover Database 2021](https://www.mrlc.gov/). Public domain.

@@ -53,7 +53,8 @@ export function homeOf(sp: Species, day: number, nth = 0, on: 'tall' | 'low' = '
     } else if (at === 'stem') return { at, plant: sp.k === 'dragon' || sp.k === 'damsel' || on === 'tall' ? 'stalks' : grown.find((k) => GRASSES.includes(k)) ?? 'grass' };
     else if (at === 'grass') return { at, plant: grown.find((k) => GRASSES.includes(k)) ?? 'grass' };
     else if (at === 'bark') return { at, plant: on === 'tall' ? 'snag' : 'log' };
-    else return { at, plant: at === 'log' ? 'log' : 'earth' };
+    // up among the tall seats a patch of soil would hang in the air: the nearest thing there is a dead trunk
+    else return { at, plant: on === 'tall' ? 'snag' : at === 'log' ? 'log' : 'earth' };
   }
   // before anything is in leaf, and after
   return { at: 'grass', plant: grown.find((k) => GRASSES.includes(k)) ?? 'straw' };
