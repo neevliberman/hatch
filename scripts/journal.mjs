@@ -590,7 +590,8 @@ const checks = {
     await page.goBack(); // to the forecast map, and from there by its own way home
     await page.locator('#home').click({ timeout: 60000 });
     await until(page, 'home again', () => window.journal && document.body.classList.contains('ready')); // the opening plays: its map does not stay
-    await page.locator('#w-what').click();
+    await until(page, 'on its way down', () => window.journal.store.get().spot);
+    await page.locator('#w-what').click({ delay: 150 }); // as long as a finger's: the button must not move away under it
     await page.locator('#atlas').click();
     await page.waitForURL(/forecast\.html(#find)?$/, { waitUntil: 'commit' });
     await until(page, 'its search is open', () => document.getElementById('species-sheet')?.hidden === false && document.getElementById('sp-q') !== null && location.hash === '');
