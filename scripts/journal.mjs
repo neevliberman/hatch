@@ -954,7 +954,7 @@ const checks = {
     await until(page, 'it says the map could not load', () => /did not load/.test(document.getElementById('say').textContent));
     await page.unroute(/data\/species\//);
     await pick('#w-what', '#w', 'monarch', '#cast-l');
-    await until(page, 'choosing it again loads it', () => /Most likely|Arriv/.test(document.getElementById('tip').textContent));
+    await until(page, 'choosing it again loads it', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
     await page.locator('#back').focus();
     await page.keyboard.press('Enter');
     await until(page, 'the keyboard goes on from the label', () => document.activeElement.id === 'w-what');
