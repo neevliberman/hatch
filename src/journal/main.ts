@@ -1352,6 +1352,7 @@ async function start(): Promise<void> {
     const { insect } = store.get();
     if (insect !== null) toggleWait(insect);
   };
+  $('c-on').onclick = () => glide(Number($('c-on').dataset.day)); // and the ink runs into the drawing
   $('c-kin').onclick = () => void openTree(store.get().insect);
   $('kin').onclick = () => void openTree(null);
   $('wait').onclick = openWaiting;
@@ -1618,6 +1619,7 @@ async function start(): Promise<void> {
     if (scene.open || (parade.here && ++frames % 3 === 0)) shelf.work(5, (n) => scene.needs(n) || parade.needs(n));
     if (scene.open) {
       const was = scene.life.moment;
+      scene.heading = gliding;
       scene.step(dt, v, s.insect);
       if (scene.life.moment?.say !== was?.say) {
         changed = true;

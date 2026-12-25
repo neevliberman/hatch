@@ -117,6 +117,8 @@ export class Scene {
     return this.open ? countLately(this.open.data.seen[s]!, day, this.lately) : 0;
   }
   /** Never recorded on this page, as of the day shown. */
+  /** the day the season is running to by itself, if it is: an insect does not go through what lies between */
+  heading: number | null = null;
   unseen(s: number, day: number): boolean {
     if (!this.open?.firsts.has(s)) return false;
     return !this.open.found.get(s)?.by(day);
@@ -324,7 +326,9 @@ export class Scene {
     const rest = !first || first.life > 0 || this.artOf(first) !== null;
     if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || (rest && this.artOf(b) !== null), this.still);
     this.insects = this.insects.filter((b) => !(b.leaving && b.life <= 0));
-    this.life.step(dt, this.find(held) ?? null, day);
+    const one = this.find(held) ?? null;
+    const then = this.heading ?? day;
+    this.life.step(dt, one, then, one !== null && this.inked(one.s, then));
     this.garden.step(dt);
   }
 

@@ -258,10 +258,16 @@ export const hasLife = (name: string): name is LifeName => Object.hasOwn(LIFE, n
 
 /** What a species is doing on a day (an earlier one than 60 counts as next year), with its place in the list. Null for
  *  a species whose year is not known. */
-export function lifeAt(name: string, day: number): (Moment & { index: number }) | null {
+/** `here`: photographed nearby these days. A photo knows better than the calendar, so it is not away then. */
+export function lifeAt(name: string, day: number, here = false): (Moment & { index: number }) | null {
   if (!hasLife(name)) return null;
   const moments: readonly Moment[] = LIFE[name];
   const date = day < FIRST_DAY ? day + 365 : day;
-  const index = Math.max(0, moments.filter((moment) => moment.from <= date).length - 1);
+  let index = Math.max(0, moments.filter((moment) => moment.from <= date).length - 1);
+  if (here && moments[index]!.stage === 'away') {
+    const ends = (k: number) => moments[k + 1]?.from ?? Infinity;
+    const far = (k: number) => (k > index ? moments[k]!.from - date : date - ends(k));
+    index = moments.map((_, k) => k).filter((k) => moments[k]!.stage !== 'away').sort((a, b) => far(a) - far(b))[0] ?? index;
+  }
   return { ...moments[index]!, index };
 }

@@ -217,6 +217,10 @@ body.over :is(.tag, .area, .ring, .glow) {
 #waits .pencil {
   color: var(--soft);
 }
+/* paper under the drawing, where a small phone leaves it no room beside the map */
+#waits canvas {
+  background: radial-gradient(closest-side, var(--foot, var(--paper)) 55%, transparent);
+}
 #waits i {
   font-style: normal;
   color: var(--now);
@@ -742,7 +746,7 @@ body.evening #date {
   vertical-align: 1px;
 }
 :is(#tip, #say):empty,
-#dock.saying :is(#tip, #line, #c-seen) {
+#dock.saying :is(#tip, #line, #c-photo) {
   display: none;
 }
 #more {
@@ -817,7 +821,7 @@ body.evening #date {
   display: none;
 }
 #card :is(#c-expect, #c-log, #c-life, .l),
-#card.pencil #c-seen {
+#card.pencil #c-photo {
   color: var(--soft);
 }
 #c-latin {
@@ -935,6 +939,17 @@ body.evening #date {
   gap: 0 20px;
 }
 /* ways on, quieter than a button */
+#c-on {
+  position: relative;
+  color: inherit;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+#c-on::before {
+  content: '';
+  position: absolute;
+  inset: -10px -12px;
+}
 .ways :is(button, a) {
   min-height: 44px;
   display: inline-flex;

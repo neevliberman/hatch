@@ -475,6 +475,15 @@ const checks = {
     if ((await state(page)).insect === null) throw new Error('its page closed');
     if (told.size < 4) throw new Error(`only ${told.size} moments: ${[...told].join(' / ')}`);
   }],
+  // before its first photo an insect is in pencil; the date on its card leads to the day the ink runs in
+  ink: ['all', PHONE, '?at=43.07,-89.40&date=2026-04-20&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    await alive(page);
+    if (!(await page.evaluate(() => document.getElementById('card').classList.contains('pencil')))) throw new Error('it is in ink already');
+    const day = await page.locator('#c-on').textContent();
+    await page.locator('#c-on').tap();
+    await until(page, 'that day, in ink', (d) => document.getElementById('date').textContent === d && !document.getElementById('card').classList.contains('pencil') && document.getElementById('c-on').hidden, day);
+  }],
   // a guess that came true, from the list of places: its page, and the season running through the day
   rings: ['all', PHONE, '?date=2026-12-20', async (page) => {
     await settled(page, 'map');

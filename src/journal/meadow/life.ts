@@ -16,8 +16,8 @@ export const YOUNG = 1.72;
 const BARE: Readonly<Record<string, Look>> = { 'Black Swallowtail': 'pupabrown', 'Tiger Swallowtail': 'pupa', 'Cabbage White': 'pupa' };
 
 /** What an insect is doing on a day, and the picture for it, or null when it is its grown self (or away). */
-export function stageOn(name: string, day: number): { moment: Moment; look: Look | null } | null {
-  const moment = lifeAt(name, day);
+export function stageOn(name: string, day: number, here = false): { moment: Moment; look: Look | null } | null {
+  const moment = lifeAt(name, day, here);
   if (!moment) return null;
   const { stage } = moment;
   if (stage === 'adult' || stage === 'away') return { moment, look: null };
@@ -52,14 +52,14 @@ export class LifeStory {
     this.still = still;
   }
 
-  step(dt: number, b: Insect | null, day: number): void {
+  step(dt: number, b: Insect | null, day: number, here: boolean): void {
     if (b?.s !== this.held?.s) {
       this.from = day;
       this.living = false;
     }
     if (b) this.held = b;
     this.living ||= b !== null && Math.abs(day - this.from) > 1;
-    const now = b && this.living && hasLife(b.sp.name) ? stageOn(b.sp.name, day) : null;
+    const now = b && this.living && hasLife(b.sp.name) ? stageOn(b.sp.name, day, here) : null;
     this.moment = now?.moment ?? null;
     const look = now && now.look !== b!.look ? now.look : null;
     this.look = now?.look ?? null;
