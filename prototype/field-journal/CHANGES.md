@@ -1,12 +1,19 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
-## 25 December, 02:00 UTC: search page, sun, moon, season line (PREVIEW ONLY); a map on trial
+## 25 December, 02:40 UTC: the engraved map (PREVIEW ONLY; Neev chose it from pictures)
+- `Atlas` in app.js. `view/map.webp` is the whole map; red = pen on land, green = pen on water, blue = tree crowns, and `GROUND_FS` colours them by date and by what was photographed. `?map=old` shows the washes, which also stay for a missing file.
+- From closer (R below about .45 of `Rfit`), `Atlas.near()` lays out sheets of a second drawing with twice as many lines, `view/map<column><row>.webp`: at most six in memory, faded in one by one. Borders thin out with it.
+- Made by `draw/burin/map_get.py`, `map_data.py`, `map_eng.py` (`big 1.3 8192` for the finer one, 2 minutes) and `map_cut.py`. Sources are named in "How Hatch works".
+- Software rendering, phone size: 326 ms a frame against 425 for the washes; close in 337 against 329. No phone measured.
+- `draw/bundle.py`: four insects a file and five sleepers, to stay under the preview's 512 files.
+- `draw/burin/tree.py` draws the family tree (oak). Sketches only, waiting for Neev.
+
+## 25 December, 02:00 UTC: search page, sun, moon, season line (PREVIEW ONLY)
 - Every picture in `plan/` is new and `plan.json` has new sizes; `Plan.sky` draws the meadow's landscape (`Plan.far`) instead of painted hills.
 - `drawSun` engraves the sun, and the moon with its true phase, on one small canvas.
 - `ribbon`: the photographed part has the colour of each date (`pigOf`, shared with the map) and strokes from the crest. `--pig` on `body` colours the key.
 - Under the winter map the sleepers stand in their place (`young/*-winter`), not cut out of it.
-- NOT IN THE PREVIEW: `?map=new` (`Atlas`, `uAtlas`, `view/map.webp`), an engraved map from real land cover. Neev has been sent pictures.
 
 ## 25 December, 01:20 UTC: an engraved landscape for every season (PREVIEW ONLY; Neev has seen pictures, not this)
 - New file `view.js`, loaded before `app.js`, and five pictures in `view/`. `View.step()` runs at the end of `place()`. To go back to the painted background: `View.on = false`, or open the page with `?background=old`.

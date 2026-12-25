@@ -9,7 +9,7 @@ def pack(name,files):
         for p in files: b=open(f'{here}/{p}','rb').read(); at[p]=[name+'.webp',f.tell(),len(b)]; f.write(b)
 def groups(name,files,n):
     for k in range(0,len(files),n): pack(f'{name}{k//n}',files[k:k+n])
-groups('awake',[f'drawn/{i}.webp' for i in order],3); groups('winter',[f'young/{i}-winter.webp' for i in order if f'{i}-winter' in young],4)
+groups('awake',[f'drawn/{i}.webp' for i in order],4); groups('winter',[f'young/{i}-winter.webp' for i in order if f'{i}-winter' in young],5)
 groups('bed',[f'beds/{i}-bed.webp' for i in order if os.path.exists(f'{here}/beds/{i}-bed.webp')],6)
 kinds=dict.fromkeys(k for y in re.findall(r"^  (\[\[60.*)$",open(here+'/plants.js').read(),re.M) for _,k in sorted((int(d),k) for d,k in re.findall(r"\[(\d+), '(\w+)'\]",y))); first={}
 for d,k in re.findall(r"\[(\d+), '(\w+)'\]",open(here+'/plants.js').read()): first[k]=min(int(d),first.get(k,999))

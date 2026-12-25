@@ -70,15 +70,18 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;
 float wash(float v,float t){float e=fwidth(v)*.9+.0012;return smoothstep(t-e,t+e,v)*(1.+.55*(1.-smoothstep(0.,.05,v-t)));}
 `;
 const GROUND_FS = `
-uniform sampler2D uBase,uField,uPenT;uniform float uAtlas,uDay,uDive,uNight,uS,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig;varying vec3 vW;${NOISE}
+uniform sampler2D uBase,uField,uPenT,uF0,uF1,uF2,uF3,uF4,uF5;uniform vec3 uTile[6];uniform float uFine,uAtlas,uDay,uDive,uNight,uS,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig;varying vec3 vW;${NOISE}
 float hatch(vec2 p,float px){float per=px*7.,l=log2(per),f=fract(l),a=exp2(floor(l)),b=a*2.;
  float w=vn(p/a*.35)*.5;float u=p.x*.8+p.y*.6;
  float la=abs(fract(u/a+w*.3)-.5)*a,lb=abs(fract(u/b+w*.3)-.5)*b;
  return mix(1.-smoothstep(px*.35,px*1.1,la),1.-smoothstep(px*.35,px*1.1,lb),smoothstep(.55,.95,f));}
+// one sheet of the finer drawing, where it lies and once it is here (z)
+void sheet(sampler2D t,vec3 at,vec2 q,inout vec3 e){if(at.z<=0.)return;vec2 p=q-at.xy;vec3 f=texture2D(t,vec2(p.x,1.-p.y),-.6).rgb;e=mix(e,f,at.z*step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.));}
 void main(){
  vec2 w=vW.xz,uv=w/${MAP.toFixed(1)}+.5;float px=length(fwidth(w))*.7+1e-6;
  float in01=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
  vec4 b=texture2D(uBase,vec2(uv.x,1.-uv.y))*in01;
+ if(uFine>0.){float k=smoothstep(.72,1.,b.r);b.r=mix(b.r,k*.92+b.r*.45*(1.-k),uFine);}      // from closer the borders stay as thin as the rest of the pen
  vec3 paper=vec3(.972,.950,.902)+(.5-fbm(w*9.))*.022;vec3 c=paper;
  float n=fbm(w*2.6),n2=fbm(w*9.+4.);
  vec2 wob=(vec2(fbm(w*1.7),fbm(w*1.7+9.))-.5)*.02;
@@ -90,7 +93,9 @@ void main(){
  float L=0.,gold=0.,gw=F.b+(n-.5)*.10;float wv=b.b*(1.-smoothstep(6.05,6.55,w.x));vec3 chalk=vec3(0.);
  if(uAtlas>.5){
   // the engraved map (draw/burin/map_eng.py): red = the pen on land, green = the pen on water, blue = crowns, each tree its own shade
-  vec3 e=texture2D(uPenT,vec2(uv.x,1.-uv.y),-.6).rgb*in01;float tree=smoothstep(.06,.16,e.b)*land,ever=tree*(1.-smoothstep(.33,.45,e.b)),leafy=tree-ever,own=clamp((e.b-.5)*2.,0.,1.);
+  vec3 e=texture2D(uPenT,vec2(uv.x,1.-uv.y),-.6).rgb;
+  if(uFine>0.){vec2 q=uv*4.;vec3 g=e;sheet(uF0,uTile[0],q,g);sheet(uF1,uTile[1],q,g);sheet(uF2,uTile[2],q,g);sheet(uF3,uTile[3],q,g);sheet(uF4,uTile[4],q,g);sheet(uF5,uTile[5],q,g);e=mix(e,g,uFine);}
+  e*=in01;float tree=smoothstep(.06,.16,e.b)*land,ever=tree*(1.-smoothstep(.33,.45,e.b)),leafy=tree-ever,own=clamp((e.b-.5)*2.,0.,1.);
   float v=F.r*(1.-uFollow)+(n-.5)*.10,here=smoothstep(.06,.62,v),want=mix(.55,F.g,uFollow),bare=uSnow;
   float fall=smoothstep(.02,.30,uPig.r-uPig.g);      // autumn: from the colour of the day
   vec3 pig=uPig*mix(vec3(1.16,1.02,.80),vec3(1.05,1.06,1.0),fall),deep=pig*pig*vec3(.95,.86,.72);
@@ -191,11 +196,28 @@ function basemap() {
   g.strokeStyle = 'rgb(130,0,0)'; g.lineWidth = 1 * u; g.save(); g.translate(1.8 * u, 1.4 * u); for (const r of B.core) { ink(g, r, k, 1); g.stroke(); } g.restore(); // the pen goes round twice
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
-/** The engraved land and lakes (made by draw/burin/map_eng.py from real land cover and heights). Until it is here, or without a signal, the plain washes show. */
+/**
+ * The engraved land and lakes (made by draw/burin/map_eng.py from real land cover and heights). Until it is here, or without a signal, the plain washes show.
+ * Seen from closer, the pen would grow thick. So there is a second drawing with twice as many lines, cut in 4 x 4 sheets: near() lays out the ones
+ * in view, at most six, and forgets the farthest.
+ */
 const Atlas = {
-  is: { value: 0 }, tex: new THREE.Texture(),
-  open() { if (!/[?&]map=new/.test(location.search)) return; const i = new Image(); i.onload = () => { const t = this.tex; t.image = i; t.format = THREE.RGBFormat; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; this.is.value = 1; dirty = true; }; i.src = 'view/map.webp'; },
+  is: { value: 0 }, tex: new THREE.Texture(), sheets: { uFine: { value: 0 }, uTile: { value: [...Array(6)].map(() => new THREE.Vector3(9, 9, 0)) } }, on: [], blank: /^(03|30)$/,
+  fetch(src, then) { const i = new Image(); i.onload = () => { const t = new THREE.Texture(i); t.format = THREE.RGBFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; then(t); dirty = true; }; i.src = src; },
+  open(u) { this.u = u; if (/[?&]map=old/.test(location.search)) return; this.fetch('view/map.webp', (t) => { t.anisotropy = 4; u.uPenT.value = t; this.is.value = 1; }); },
+  /** Each frame: x, z = middle of the view, w, h = half its size, all in map units. */
+  near(x, z, w, h, dt) {
+    const want = this.is.value ? 1 - ease(.36, .5, R / Rfit) : 0; this.sheets.uFine.value = want; if (!want) return;
+    const c = (v) => (v / MAP + .5) * 4, list = []; for (let i = Math.floor(c(x - w)); i <= c(x + w); i++) for (let j = Math.floor(c(z - h)); j <= c(z + h); j++) if (i >= 0 && j >= 0 && i < 4 && j < 4 && !this.blank.test('' + i + j)) list.push([Math.hypot(i + .5 - c(x), j + .5 - c(z)), i, j]);
+    list.sort((a, b) => a[0] - b[0]); const keep = new Set(list.slice(0, 6).map(([, i, j]) => '' + i + j)), at = this.sheets.uTile.value;
+    for (const k of keep) if (!this.on.some((o) => o?.k === k)) {
+      let n = [0, 1, 2, 3, 4, 5].find((n) => !this.on[n]); if (n === undefined) n = this.on.findIndex((o) => !keep.has(o.k)); const o = this.on[n] = { k }; at[n].z = 0;
+      this.fetch(`view/map${k}.webp`, (t) => { if (this.on[n] !== o) return t.dispose(); this.u['uF' + n].value?.dispose(); this.u['uF' + n].value = t; at[n].set(+k[0], +k[1], 0); o.here = true; });
+    }
+    this.on.forEach((o, n) => { if (o.here && at[n].z < 1) { at[n].z = Math.min(1, at[n].z + dt * 2.5); dirty = true; } });
+  },
 };
+for (let n = 0; n < 6; n++) Atlas.sheets['uF' + n] = { value: null };
 /** Every photo of the year on show, as points. */
 function dropsOf() {
   const pos = new Float32Array(data.n * 3), col = new Float32Array(data.n * 3), inf = new Float32Array(data.n * 2), cols = CAST.map((s, k) => { const c = new THREE.Color(mix('#dd7433', k % 2 ? '#b9502a' : '#e9a04a', (k * .37) % .5)); return [c.r, c.g, c.b]; });
@@ -204,9 +226,9 @@ function dropsOf() {
   return g;
 }
 function build() {
-  Atlas.open(); near = []; for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = ((i + .5) / FN - .5) * MAP, z = ((j + .5) / FN - .5) * MAP; const l = data.cells.map(([cx, cz], k) => [(cx - x) ** 2 + (cz - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 5); if (l[0][0] > .5) { near.push(null); continue; } const w = l.map(([d]) => 1 / (d + .012)), t = w.reduce((a, b) => a + b); near.push(l.map(([, k], n) => [k, w[n] / t])); }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...deriv, uniforms: { ...U, uBase: { value: basemap() }, uPenT: { value: Atlas.tex }, uAtlas: Atlas.is, uField: { value: fieldTex } }, vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: GROUND_FS, depthWrite: false, depthTest: false }));
-  ground.renderOrder = -9;
+  near = []; for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const x = ((i + .5) / FN - .5) * MAP, z = ((j + .5) / FN - .5) * MAP; const l = data.cells.map(([cx, cz], k) => [(cx - x) ** 2 + (cz - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 5); if (l[0][0] > .5) { near.push(null); continue; } const w = l.map(([d]) => 1 / (d + .012)), t = w.reduce((a, b) => a + b); near.push(l.map(([, k], n) => [k, w[n] / t])); }
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...deriv, uniforms: { ...U, uBase: { value: basemap() }, uPenT: { value: Atlas.tex }, uAtlas: Atlas.is, ...Atlas.sheets, uField: { value: fieldTex } }, vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}', fragmentShader: GROUND_FS, depthWrite: false, depthTest: false }));
+  Atlas.open(ground.material.uniforms); ground.renderOrder = -9;
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...deriv, uniforms: U, vertexShader: PASS_VS, fragmentShader: SKY_FS, depthTest: false, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = -10;
   // every photo: a drop of its insect's own colour that lands, spreads and dries over three weeks
   const g = dropsOf();
@@ -819,7 +841,7 @@ function frame(dt) {
   night += clamp(nightTo - night, -dt * .42, dt * .42); U.uNight.value = night;
   const moved = Math.abs(day - lastDay) > .15; if (moved || dirty) { U.uDay.value = day; paint(); if (meadow) { if (!intro?.run || Math.abs(day - (intro.gathered ?? -99)) > 30) { if (intro) intro.gathered = day; gather(); } grow(); if (close) card(close); } ribbon(); words(); lastDay = day; dirty = false; }
   const one = followed >= 0 || Nights.open || Rare.open ? 1 : 0; U.uFollow.value += (one - U.uFollow.value) * (1 - Math.exp(-dt * 4)); if (Math.abs(U.uFollow.value - one) < .01) U.uFollow.value = one;
-  Beds.step(dt); if (intro) opening(dt); const { dive } = place(); Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
+  Beds.step(dt); if (intro) opening(dt); const { dive } = place(); if (R > 1 && !intro) { const t = R * Math.tan(FOV * Math.PI / 360), d = t * dockRoom() / innerHeight; Atlas.near(focus.x, focus.z - d, t * innerWidth / innerHeight, t - d, dt); } Nights.step(dt, night * (1 - dive)); if (Nights.open && Rto > 1 && !hands.pts.size) { const k = 1 - Math.exp(-dt * 3), n = Nights.open; focus.x = lerp(focus.x, X(n.at[0]), k); focus.z = lerp(focus.z, Z(n.at[1]) + (innerHeight > innerWidth ? .5 : .25), k); } cast(dt); drawSun();
   if (meadow) {
     if (Rto > 1 && R > 2.4) { leaveMeadow(); if (nightTo > .5) dirty = true; words(); ribbon(); }
     else {

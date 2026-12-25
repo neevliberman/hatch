@@ -3,7 +3,7 @@ import sys,json,math,numpy as np,cv2,time
 sys.path.insert(0,'/tmp/burin');from burin import strokes,lay,ss,G
 from scipy.ndimage import map_coordinates as mc
 t0=time.time();out=sys.argv[1];Z=float(sys.argv[2]) if len(sys.argv)>2 else 1.
-K=4096;kx=math.cos(math.radians(43.2));k=K/14.6
+K=int(sys.argv[3]) if len(sys.argv)>3 else 4096;q_=K/4096;up=lambda a:a if K==4096 else cv2.resize(a,(K,K),interpolation=cv2.INTER_CUBIC);kx=math.cos(math.radians(43.2));k=K/14.6
 B=json.load(open('/home/user/hatch/prototype/field-journal/data/base.json'))
 pt=lambda r:np.array([[((a+89)*kx/14.6+.5)*K,((43-b)/14.6+.5)*K] for a,b in r],np.float32)
 def poly(L):
@@ -11,7 +11,7 @@ def poly(L):
   for r in L:cv2.fillPoly(m,[(pt(r)*16).astype(np.int32)],255,cv2.LINE_AA,4)
   return m
 core=poly(B['core']);water=poly(B['water']);land=(core>127)&(water<128)
-C=dict(np.load('cover.npz'));f=lambda n,s:G(C[n].astype(np.float32)/255,s)
+C=dict(np.load('cover.npz'));f=lambda n,s:up(G(C[n].astype(np.float32)/255,s))   # softened on the 4096 grid, then brought to size
 u=1/Z                                               # pen size
 wood=f('f',10*u+3)+f('c',10*u+3)+.8*f('s',10*u+3);con=f('c',30)+.6*f('s',30);crop=f('a',12);grass=f('g',12)+f('p',12);wet=f('m',14)
 el=np.load('el.npy').astype(np.float32)
@@ -19,7 +19,7 @@ r=np.random.RandomState(4)
 ink=np.zeros((K,K),np.float32);crown=np.zeros((K,K),np.float32)
 inside=cv2.erode(land.astype(np.uint8),np.ones((5,5)))>0
 # hills: lines down the slope, thick on the side away from the light (light from the upper left)
-e=G(el,8*u+3);gx=cv2.Sobel(e,cv2.CV_32F,1,0)/8;gy=cv2.Sobel(e,cv2.CV_32F,0,1)/8;sl=np.hypot(gx,gy);th=np.arctan2(gy,gx)
+e=G(el,(8*u+3)/q_**.5);gx=up(cv2.Sobel(e,cv2.CV_32F,1,0)/8);gy=up(cv2.Sobel(e,cv2.CV_32F,0,1)/8);del e;sl=np.hypot(gx,gy);th=np.arctan2(gy,gx)
 shade=(gx*.7+gy*.7)                                 # rising toward the lower right = lit? the light side falls toward the light
 dark=ss(.65,3.6,sl)*(.3+.7*ss(-.6,1.4,-shade))
 print('slope',np.percentile(sl[land],[50,90,99]),round(time.time()-t0))
@@ -102,7 +102,8 @@ for x,y in T:
 print('trees',len(T),round(time.time()-t0));ink*=land
 # water: lines that repeat the shore, closer and firmer beside it
 wm=(water>127).astype(np.uint8);d=cv2.distanceTransform(wm,cv2.DIST_L2,5);dd=d>2;d=np.where(d<40*u,G(d,2.2),G(d,12*u));nz=G(r.randn(K,K).astype(np.float32),26)*26*3.5;wl=np.zeros((K,K),np.float32);q=9*u;gap=9.5*u
-for i in range(19):
-  w=max(.8,(3.3-.09*i))*u**.9*(1+.35*nz.clip(-1,1));wl=np.maximum(wl,(1-ss(w*.5-.6,w*.5+.8,np.abs(d-q+nz*i*.12)))*(1-i/19.5)**1.1);q+=gap;gap*=1.115
+nl=int(19*q_**.8)
+for i in range(nl):
+  w=max(.8,(3.3-.09*i*19/nl))*u**.9*(1+.35*nz.clip(-1,1));wl=np.maximum(wl,(1-ss(w*.5-.6,w*.5+.8,np.abs(d-q+nz*i*.12)))*(1-i/(nl+.5))**1.1);q+=gap;gap*=1.115**(19/nl)
 wl*=dd;print('water',round(time.time()-t0))
 cv2.imwrite(out+'.png',np.dstack([crown*255,wl*255,ink*255]).clip(0,255).astype(np.uint8))
