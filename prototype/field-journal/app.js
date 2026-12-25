@@ -131,13 +131,15 @@ void main(){vec2 p=vec2(vU.x*uAsp,vU.y);vec3 c=vec3(.972,.950,.902)+(.5-fbm(p*60
 const PASS_VS = 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,.9999,1.);}';
 const INK_VS = 'uniform float uSway,uT,uRise;varying vec2 vU;void main(){vU=uv;vec3 p=position;p.y*=uRise;p.x+=uSway*sin(uT*.9+modelMatrix[3].x*90.)*p.y*p.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}';
 const INK_FS = `
-uniform sampler2D uPen,uInkT;uniform float uInk,uSeed,uNight,uA,uGlow,uChalk;varying vec2 vU;${NOISE}
+uniform sampler2D uPen,uInkT;uniform float uInk,uSeed,uNight,uA,uGlow,uChalk,uFoot;varying vec2 vU;${NOISE}
+float tuft(float x,float n){float i=floor(x*n),f=abs(fract(x*n)-.5)*2.;return (.25+.75*h21(vec2(i,uSeed)))*max(0.,1.-f);}      // grass blades standing in front of a plant's foot
 void main(){vec4 k=texture2D(uInkT,vU),p=texture2D(uPen,vU);
  p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);p.rgb=mix(p.rgb,vec3(.93,.90,.83)*p.a,uChalk*(1.-uNight));      // on dark ground the pencil is a white one
 
  k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
  float n=fbm(vU*5.+uSeed),m=smoothstep(n-.09,n+.09,uInk*1.25-.12);
  vec4 c=mix(p,k,m);float rim=m*(1.-m)*4.;c.rgb*=1.-.25*rim;
+ if(uFoot>0.&&vU.y<.12)c*=smoothstep(0.,.008,vU.y-.02-uFoot*max(max(tuft(vU.x+vU.y*.12,26.),tuft(vU.x-vU.y*.18+.37,33.)),.6*tuft(vU.x+.71,51.)));
  gl_FragColor=c*uA;}`;
 
 // ------------------------------------------------------------------------------------------------ the scene
@@ -261,7 +263,7 @@ const Young = {
 };
 /** An insect's drawing as textures, or null while its picture is still on the way. */
 function artOf(s) { if (!art.has(s) && Drawn.has(s)) { Drawn.fetch(s); return null; } if (!art.has(s)) { const a = drawInsect(CAST[s], true), b = drawInsect(CAST[s], false); art.set(s, ['body', 'wing'].map((k) => a[k] && { box: a[k].box, ink: tex(a[k].canvas), pen: tex(b[k].canvas) })); } return art.get(s); }
-const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uChalk: { value: 0 }, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+const inkMat = (inkT, pen, seed) => new THREE.ShaderMaterial({ uniforms: { uInkT: { value: inkT }, uPen: { value: pen }, uInk: { value: 0 }, uSeed: { value: seed }, uNight: U.uNight, uChalk: { value: 0 }, uA: { value: 1 }, uGlow: { value: 0 }, uSway: { value: 0 }, uFoot: { value: 0 }, uT: U.uT, uRise: { value: 1 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 const quad = (b) => { const g = new THREE.PlaneGeometry(b.w, b.h); g.translate(b.x + b.w / 2, b.y + b.h / 2, 0); return g; };
 const plantArt = new Map();
 /** One of a kind's three pictures (made by draw/burin/plants/plants.py), or null while it is on its way. Without a signal the pen kit draws it (plants.js). */
@@ -371,7 +373,7 @@ void main(){vec4 t=texture2D(uTree,vec2(vU.x*2.4+uSeed*.31,vU.y));float n=fbm(vU
  float lf=smoothstep(.0,.16,t.g-(1.-uLeafy)*(.75+.5*n))*step(.01,uLeafy);vec3 lc=mix(uLeafC,uLeafC*vec3(.78,.82,.86),big)*(.92+.2*n);
  float wood=t.r*(1.-.75*lf),pen=t.b*lf;vec3 c=mix(vec3(.40,.35,.35),lc,lf);c=mix(c,vec3(.2,.2,.24),pen*.7);c=mix(c,vec3(.93,.95,.985),(1.-lf)*uSnow*.35);
  float a=clamp(max(lf*.38,wood*.42)+pen*.2,0.,.55)*smoothstep(0.,.05,vU.y);c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);gl_FragColor=vec4(c,a*uRise);}` }));
-  m.geometry.translate(0, 16 * h / w, 0); m.position.set(0, -.02, -26); m.renderOrder = -6; patch.add(m);
+  m.geometry.translate(0, 16 * h / w, 0); m.position.set(0, -.02, -26); m.renderOrder = -6; patch.add(m); outside.trees = m;
   const N = 160, pos = new Float32Array(N * 4 * 3), id = new Float32Array(N * 4 * 3); for (let k = 0; k < N * 4; k++) { id[3 * k] = k / 4 | 0; id[3 * k] = ((k >> 2) + .5) / N; id[3 * k + 1] = k % 4; id[3 * k + 2] = q(); pos[3 * k] = q(); pos[3 * k + 1] = q(); pos[3 * k + 2] = q(); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('id', new THREE.BufferAttribute(id, 3));
   // Fireflies are the Big Dipper kind: a yellow flash of half a second, drawn upwards in a J, about every six seconds.
@@ -410,7 +412,7 @@ function grid() {
   const top = $('sun').getBoundingClientRect().top + (short || wide ? 6 : 48), ground = h / 2 + EYE * U, room = Math.min(ground - (short ? 74 : .18 * h - 10), h - dockRoom() - (wide ? 8 : h < 700 ? 36 : 84)) - top, fp = .385 * U + 52, cp = .27 * U + 52;
   const [f, c] = [[2, 2], [2, 1], [1, 1]].find(([f, c]) => (!wide || c === 1) && (!short || f === 1) && (f * fp + c * cp) * (h < 700 ? .85 : .92) <= room) || [1, 1], air = clamp(room / (f * fp + c * cp), .7, 1.18), size = Math.min(1, (air * fp - 52) / (fp - 52));
   const rows = []; let y = top + Math.max(0, (room - (f * fp + c * cp) * air) * (wide ? .5 : 0)); for (let k = 0; k < f + c; k++) { const fly = k < f; rows.push({ fly, y: y + (fly ? .195 : .125) * U * Math.min(size * 1.02, 1) + (air > 1 ? (air - 1) * 30 : 0), n: cols, from: 0 }); y += (fly ? fp : cp) * air; }
-  const X0 = (c) => (c - (cols - 1) / 2) * cw / U, Y0 = (y) => EYE + (h / 2 - y) / U; document.documentElement.style.setProperty('--cw', `${Math.round(cw - 12)}px`);
+  const X0 = (c) => (c - (cols - 1) / 2) * cw / U, Y0 = (y) => EYE + (h / 2 - y) / U; document.documentElement.style.setProperty('--cw', `${Math.round(cw - (wide ? 26 : 12))}px`);
   const cells = rows.flatMap((q) => Array.from({ length: q.n }, (_, c) => ({ p: [X0(c + q.from), Y0(q.y)] }))), room4 = (fly) => rows.filter((q) => q.fly === fly).reduce((t, q) => t + q.n, 0);
   return { rows, cells, size, cw: cw / U, name: (.2 * U * size + 54) / U, flyers: room4(true), crawlers: room4(false), X0, Y0, cols };
 }
@@ -532,7 +534,7 @@ const sow = [];
 function sprout(ms = 6) {
   const t = performance.now(); for (let left = sow.length; left--;) {
     const o = sow.shift(), n = o.n % 3; if (o.for !== meadow || meadow.drifts[o.drift]?.kind !== o.kind) continue; const p = plantOf(o.kind, n); if (!p) { sow.push(o); continue; } const m = new THREE.Mesh(quad(p.box), inkMat(p.tex, p.tex, o.n)), u = m.material.uniforms;
-    u.uInk.value = 1; u.uSway.value = calm ? 0 : .02; u.uRise = { value: 0 }; m.position.set(o.x, 0, o.z); m.scale.set(o.h * o.flip, o.h, o.h); m.renderOrder = Math.round(o.z * 4) - 1; Object.assign(m.userData, { n: o.n, drift: o.drift, up: calm ? 1 : 0, a: o.near ? .95 : lerp(.55, .3, -o.z / 8) }); patch.add(m); meadow.plants.push(m);
+    u.uInk.value = 1; u.uFoot.value = .085; u.uSway.value = calm ? 0 : .02; u.uRise = { value: 0 }; m.position.set(o.x, 0, o.z); m.scale.set(o.h * o.flip, o.h, o.h); m.renderOrder = Math.round(o.z * 4) - 1; Object.assign(m.userData, { n: o.n, drift: o.drift, up: calm ? 1 : 0, a: o.near ? .95 : lerp(.55, .3, -o.z / 8) }); patch.add(m); meadow.plants.push(m);
     if (performance.now() - t > ms) break;
   }
 }
@@ -688,7 +690,7 @@ function place() {
   camera.position.set(fx, fy + R * Math.sin(el), fz + R * Math.cos(el)); camera.rotation.set(-el, 0, 0); camera.updateMatrixWorld();
   U.uDive.value = dive; U.uRise.value = 1 - ease(Math.log(.42), Math.log(1.3), Math.log(R)); world.sky.visible = tilt > .3; U.uUp.value = ease(.86, .99, tilt); U.uFar.value = lerp(40, 7, tilt);
   world.drops.material.uniforms.uPx.value = ratio * clamp(2.2 * (30 / R) ** .6, 1.9, 9); world.drops.material.uniforms.uA.value = (1 - dive) * ease(.7, 1, U.uDraw.value) * (1 - ease(336, 346, day)); world.drops.visible = dive < .98 && !Nights.open && !Rare.open;
-  patch.visible = !!meadow && R < 2; return { dive, tilt };
+  patch.visible = !!meadow && R < 2; View.step(); return { dive, tilt };
 }
 const sun = $('sun');
 
@@ -971,7 +973,7 @@ $('c-proof').onclick = async () => {
   const el = (t, x, href) => { const n = document.createElement(t); n.textContent = x; if (href) { n.href = href; n.target = '_blank'; n.rel = 'noopener'; } return n; }, tell = (h, ...kids) => { const p = el('p', ''); p.append(el('b', h), ' ', ...kids); box.append(p); }, links = (l) => l.flatMap((u, k) => [k ? ', ' : '', el('a', k + 1, u)]), of = (b) => [...new Set(e.parts.filter((p) => p.basis === b && !own.includes(p)).map((p) => p.what))].join(', ');
   if (e.young) {
     const y = e.young, by = (p) => el('a', `${p.who.replace(/^\(c\) |, (some|no) rights reserved.*$/g, '')}, ${p.lic}`, p.link), names = (p) => { const i = el('i', p.of.split(' ').length > 1 ? p.of : `${p.of} (not named more closely)`); return i; };
-    y.photos.forEach((p) => (p.kin ? tell('Drawn from a related species:', names(p), ', because no open photo of this one was found. Photo: ', by(p), '.') : tell('Drawn from a photo:', by(p), '.')));
+    y.photos.forEach((p) => (p.kin ? tell('Drawn from a related species:', names(p), ', because no open photo of this one was found. Photo: ', by(p), '.') : tell(y.hand ? 'Drawn from its anatomy, checked against a photo:' : 'Drawn from a photo:', by(p), '.')));
     if (y.own) tell('Animal:', 'the drawing of the adult.'); if (y.words) tell('Estimated:', 'drawn from written descriptions.'); if (y.adult) tell('Combined:', 'the empty case and the adult are two drawings.');
     if (y.place) tell('Setting:', ...(y.set ? ['drawn from photos by ', ...y.set.flatMap((p, k) => [k ? '; ' : '', by(p)]), '. '] : []), 'Not to scale.'); if (y.photos.some((p) => /SA$/.test(p.lic))) tell('License:', 'same as the photo.'); return;
   }

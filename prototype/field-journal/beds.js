@@ -54,7 +54,7 @@ const Beds = {
       else if (this.to) { const k = 1 - Math.exp(-dt * 4.5); a.x = lerp(a.x, this.to.x, k); a.y = lerp(a.y, this.to.y, k); if (Math.hypot(a.x - this.to.x, a.y - this.to.y) < .003) this.to = null; }
       else if (!hands.pts.size && Math.hypot(v.x, v.y) > .01 && !close) { a.x += v.x * dt; a.y += v.y * dt; this.hold(a); const f = Math.exp(-dt * 4.2); v.x *= f; v.y *= f; }
     }
-    const m = this.back, q = m.material.uniforms; m.visible = this.k > 0 && !!meadow; this.dim = lerp(this.dim ?? 1, close && on ? .3 : 1, calm ? 1 : 1 - Math.exp(-dt * 4)); q.uA.value = ease(0, 1, this.k) * ease(.15, .8, U.uRise.value) * this.dim;      // an open sleeper has the page to itself q.uCold.value = U.uSnow.value; m.scale.y = 1; outside.air.position.x = a.x * ease(0, 1, this.k);
+    const m = this.back, q = m.material.uniforms; m.visible = this.k > 0 && !!meadow; this.dim = lerp(this.dim ?? 1, close && on ? 0 : 1, calm ? 1 : 1 - Math.exp(-dt * 4)); q.uA.value = ease(0, 1, this.k) * ease(.15, .8, U.uRise.value) * this.dim;      // an open sleeper has the page to itself q.uCold.value = U.uSnow.value; m.scale.y = 1; outside.air.position.x = a.x * ease(0, 1, this.k);
   },
 };
 
@@ -62,7 +62,7 @@ const Beds = {
 class Bed extends Hide {
   make() {
     this.root = new THREE.Group(); this.mats = []; const [, x, y, w, h, bx, by, bw, bh, , stem] = Beds.d.of[this.sp.i], n = Beds.d.sheet, long = Math.max(bw, bh), kind = this.slot.bed;
-    this.len = (kind === 'stem' ? .46 : kind === 'bark' ? .31 : /^wood|soil/.test(kind) ? .34 : kind === 'twig' ? .32 : lerp(.24, .32, clamp(this.sp.mm / 70))) / long; this.reach = this.len * long * .6; this.low = kind === 'stem' ? .23 : this.len * bh / 2;
+    this.len = (kind === 'stem' ? .46 : kind === 'bark' ? .27 : /^wood|soil/.test(kind) ? .34 : kind === 'twig' ? .32 : lerp(.24, .32, clamp(this.sp.mm / 70))) / long; this.reach = this.len * long * .6; this.low = kind === 'stem' ? .23 : this.len * bh / 2;
     this.box = { x: -bw * (stem ?? .5), y: -bh / 2, w: bw, h: bh }; if (kind === 'twig') this.hang = this.len * bh * (bh > bw ? .42 : .1);
     const g = quad(this.box), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (x + uv.getX(k) * w) / n, 1 - (y + (1 - uv.getY(k)) * h) / n);
     const m = new THREE.Mesh(g, inkMat(Beds.sheet, Beds.pen, this.seed)); m.renderOrder = 20 + this.s * 4; this.mats = [m.material]; this.root.add(m);

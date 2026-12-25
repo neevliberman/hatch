@@ -36,8 +36,14 @@ P3=lambda *c:np.array(c,np.float32)
 PAL=dict(
  summer=dict(paper=P3(250,243,228),ink=P3(44,48,52),haze=P3(142,152,160),sky=P3(196,212,228),far=[P3(206,219,205),P3(190,208,190)],leaf=[P3(112,138,96),P3(150,172,118),P3(194,205,150)],g=[P3(229,227,190),P3(212,216,168),P3(190,203,146),P3(162,183,124)],water=[P3(219,230,234),P3(190,211,222)]),
  winter=dict(paper=P3(250,243,228),ink=P3(50,48,56),haze=P3(150,152,166),sky=P3(214,216,226),far=[P3(222,222,228),P3(208,210,220)],leaf=[P3(150,136,130)]*3,g=[P3(251,251,250),P3(238,242,247),P3(222,230,241),P3(204,216,233)],water=[P3(196,212,226),P3(166,188,208)]))
+PAL['spring']=dict(PAL['summer'],far=[P3(214,220,200),P3(204,212,182)],leaf=[P3(146,160,92),P3(184,192,116),P3(218,216,152)],g=[P3(234,228,190),P3(222,219,164),P3(200,208,136),P3(172,190,112)])
+PAL['autumn']=dict(PAL['summer'],sky=P3(204,212,224),far=[P3(224,214,192),P3(212,192,162)],leaf=[P3(160,118,84),P3(194,152,108),P3(222,190,142)],g=[P3(238,222,180),P3(228,204,154),P3(214,180,126),P3(192,150,100)],water=[P3(216,226,232),P3(184,203,217)])
+PAL['bare']=dict(PAL['winter'],sky=P3(210,214,222),far=[P3(224,218,208),P3(208,200,192)],g=[P3(238,228,200),P3(228,212,176),P3(214,192,150),P3(194,168,126)],water=[P3(212,222,228),P3(180,197,210)])
+# another tree here and there turns or greens differently
+MIX=dict(spring=[1.,(1.04,1.,.96),(.98,1.02,1.04)],summer=[1.],autumn=[1.,(1.06,1.12,.94),(1.02,.90,.86),(.90,1.06,.92)])
+BLADE=dict(summer=[P3(236,234,190),P3(214,220,158),P3(160,184,112),P3(96,122,80)],spring=[P3(240,232,186),P3(222,218,150),P3(178,198,108),P3(120,148,78)],autumn=[P3(244,226,178),P3(228,192,134),P3(196,136,82),P3(134,84,56)],bare=[P3(240,228,196),P3(222,200,156),P3(188,158,114),P3(126,100,76)])
 def land(season):
-    c=PAL[season]; win=season=='winter'; pg=np.broadcast_to(c['paper'],(H,W,3)).copy(); inw,run=stream(); D=np.clip((YY-HY)/(H-HY),0,1);
+    c=PAL[season]; win=season in('winter','bare'); snow=season=='winter'; pg=np.broadcast_to(c['paper'],(H,W,3)).copy(); inw,run=stream(); D=np.clip((YY-HY)/(H-HY),0,1);
     def wash(a,col): nonlocal pg; pg=pg*(1-a[...,None])+col*a[...,None]
     def pen(a,col,k): nonlocal pg; a=(np.clip(a,0,1)*k)[...,None]; pg=pg*(1-a)+col*a
     # sky: ruled lines, and clouds left as paper with a little line under each billow
@@ -60,12 +66,12 @@ def land(season):
     n1=noise(520,46,11,4); n2=noise(210,30,14,3); v=n1*.75+n2*.35; 
     def meadow(f,lo,hi,a=1.):
         m=ground(f); wash(m*a,c['g'][0])
-        for q,t in zip(c['g'][1:],lo): wash(m*a*ss(t-.05,t+.05,v+.35*(1-D)*(not win))*hi*(.55+.45*D),q)
-    for n,s,x,yb,fl,z in put:
+        for q,t in zip(c['g'][1:],lo): wash(m*a*ss(t-.05,t+.05,v+.35*(1-D)*(not snow))*hi*(.55+.45*D),q)
+    for num,(n,s,x,yb,fl,z) in enumerate(put):
         if z and not done: meadow(far,(-.5,.2,.9),.55); done=1
         i,t,m=tree(fn,n,s,x,yb,fl); k=(.34,.50,.62)[z]; ic=c['ink']*(.42+.29*z)+c['haze']*(.58-.29*z) if z<2 else c['ink']
         if not win:
-            col=c['leaf'][0]*(t<.36)[...,None]+c['leaf'][1]*((t>=.36)&(t<.66))[...,None]+c['leaf'][2]*(t>=.66)[...,None]; col=G(col.astype(np.float32),.8); hz=(.66,.38,.24)[z]; col=col*(1-hz)+c['far'][1]*hz; am=m[...,None]*(.80,.9,.95)[z]; pg=pg*(1-am)+col*am
+            col=c['leaf'][0]*(t<.36)[...,None]+c['leaf'][1]*((t>=.36)&(t<.66))[...,None]+c['leaf'][2]*(t>=.66)[...,None]; col=np.minimum(G(col.astype(np.float32),.8)*np.array(MIX[season][num%len(MIX[season])],np.float32),255); hz=(.66,.38,.24)[z]; col=col*(1-hz)+c['far'][1]*hz; am=m[...,None]*(.80,.9,.95)[z]; pg=pg*(1-am)+col*am
         pen(i,ic,k); trees.append((x,s,z,yb,n))
     # the near meadow
     meadow(mid,(-.35,.35,1.0),.85)
@@ -73,24 +79,24 @@ def land(season):
     sd=np.zeros((H,W),np.float32)
     for x,s,z,yb,n in trees:
         if z and (win or s>.45): y0=float(yb(np.array(x)))+4; rx=s*(560 if not win else 640); sd=np.maximum(sd,ss(1.,.72,np.hypot((XX-x+rx*(.12 if not win else .22))/rx,(YY-y0-rx*.03)/(rx*.085))+.10*noise(60,16,71)))
-    sd*=ground(mid)*(1-inw); wash(sd*.42,P3(112,146,92) if not win else P3(170,186,214)); pen(ruled(sd*.8,4.5,12,ml=8),c['ink'],.0 if not win else .30)
+    sd*=ground(mid)*(1-inw); wash(sd*.42,{"summer":P3(112,146,92),"spring":P3(134,158,92),"autumn":P3(168,128,88),"bare":P3(172,150,118),"winter":P3(170,186,214)}[season]); pen(ruled(sd*.8,4.5,12,ml=8),c['ink'],.30 if snow else 0)
     # the stream: pale, with the bank's shadow under its far edge and short level strokes that open out towards us
-    wash(inw,c['water'][0]); vv=noise(330,12,81,3); wash(inw*ss(.1,.3,vv)*.7,c['water'][1]); sh=inw*cv2.GaussianBlur(np.exp(-run/(5+46*D)).astype(np.float32),(0,0),sigmaX=26,sigmaY=.6); wash(sh*.55,P3(118,140,128) if not win else P3(126,150,180))
+    wash(inw,c['water'][0]); vv=noise(330,12,81,3); wash(inw*ss(.1,.3,vv)*.7,c['water'][1]); sh=inw*cv2.GaussianBlur(np.exp(-run/(5+46*D)).astype(np.float32),(0,0),sigmaX=26,sigmaY=.6); wash(sh*.55,P3(126,150,180) if snow else P3(118,140,128) if not win else P3(128,140,146))
     dens=inw*np.clip(.70*sh*(.6+.4*(vv>-.2))+.26*ss(.45,1.2,vv)+.12*ss(1.,1.6,-vv),0,1); sp=(3.4+12*D).astype(np.float32); pen(lay((H,W),strokes(np.zeros((H,W),np.float32),dens,sp,inw>.5,.13,15,7,.002),(3.4+9*D)*(.04+.34*dens),15,20,S=2),c['ink'],.55)
     # grass, row behind row: pale blades first in each row, dark ones over them, thick in the hollows and thin on the open swells
     r=np.random.RandomState(4); T=[]; y=HY+33.; hz=c['haze']; wet=G((inw>.3).astype(np.float32),1)
-    cols=[P3(236,234,190),P3(214,220,158),P3(160,184,112),P3(96,122,80),c['ink']] if not win else [P3(226,206,170),P3(206,178,138),P3(176,140,100),P3(122,92,68),P3(80,64,60)]
+    cols=[*BLADE[season],c['ink']] if not snow else [P3(226,206,170),P3(206,178,138),P3(176,140,100),P3(122,92,68),P3(80,64,60)]
     while y<H+75:
-        d=min(max((y-HY)/(H-HY),0),1); h=5+74*d**1.05; step=(1.25+3.4*d)*(1 if not win else 1.6); xs=np.arange(0,W,step)+r.uniform(0,step,int(np.ceil(W/step))); ys=y+r.normal(0,h*.16,len(xs)); j=np.clip(ys,0,H-1).astype(int); i=np.clip(xs,0,W-1).astype(int); q=v[j,i]; bk=np.clip(wet[np.clip(j+int(3+16*d),0,H-1),i]+wet[np.clip(j-int(2+8*d),0,H-1),i],0,1)
-        p=(.30+.45*ss(-.3,.9,q) if not win else .02+.30*ss(.7,1.7,n2[j,i]))+.6*bk; ok=(wet[j,i]<.4)&(r.uniform(size=len(xs))<p)&(ys>mid(xs)+1); wind=.34+.22*np.sin(xs/260+y/90)+.12*np.sin(xs/71)
+        d=min(max((y-HY)/(H-HY),0),1); h=5+74*d**1.05; step=(1.25+3.4*d)*(1.6 if snow else 1); xs=np.arange(0,W,step)+r.uniform(0,step,int(np.ceil(W/step))); ys=y+r.normal(0,h*.16,len(xs)); j=np.clip(ys,0,H-1).astype(int); i=np.clip(xs,0,W-1).astype(int); q=v[j,i]; bk=np.clip(wet[np.clip(j+int(3+16*d),0,H-1),i]+wet[np.clip(j-int(2+8*d),0,H-1),i],0,1)
+        p=(.30+.45*ss(-.3,.9,q) if not snow else .02+.30*ss(.7,1.7,n2[j,i]))+.6*bk; ok=(wet[j,i]<.4)&(r.uniform(size=len(xs))<p)&(ys>mid(xs)+1); wind=.34+.22*np.sin(xs/260+y/90)+.12*np.sin(xs/71)
         for x_,y_,q_,b_,w_ in zip(xs[ok],ys[ok],q[ok],bk[ok],wind[ok]):
             k=r.uniform(); dk=.10+.30*max(0,min(1,(q_+.2)/1.3))+.25*b_; kk=4 if k<dk*.55 else 3 if k<dk*1.25 else 2 if k<.62 else 1 if k<.84 else 0; f=(1-d)*.62; g=.86-.36*(1-d) if kk>2 else .8; c0=cols[kk]*(1-f)+hz*f if kk>2 else cols[kk]*(1-f*.4)+c['far'][0]*f*.4; u0=pg[int(min(max(y_,0),H-1)),int(min(x_,W-1))]; c0=c0*g+u0*(1-g)
-            T.append((x_,y_,h*r.uniform(.45,1.05)*(1.+.3*b_)*(.8 if win else 1),w_*r.uniform(.3,1.5)+r.normal(0,.16),(.8+1.9*d)*(1.25 if kk<3 else 1),tuple(float(z) for z in c0)))
+            T.append((x_,y_,h*r.uniform(.45,1.05)*(1.+.3*b_)*(.8 if snow else 1),w_*r.uniform(.3,1.5)+r.normal(0,.16),(.8+1.9*d)*(1.25 if kk<3 else 1),tuple(float(z) for z in c0)))
         y+=max(1.9,h*.17)
     pg=blades(pg,T)
-    if win:          # drift lines
+    if snow:          # drift lines
         dr=ss(.06,.0,np.abs(((n1*1.1+D*7)%1.)-.5))*ground(mid)*(1-inw)*ss(-.2,.7,n2); pen(dr,P3(150,168,200),.42)
-    else:            # a few blazing stars and coneflowers, as dabs
+    elif season=='summer':            # a few blazing stars and coneflowers, as dabs
         fl=np.zeros((H*2,W*2),np.uint8); fy=fl.copy(); ey=fl.copy(); sm=fl.copy()
         for _ in range(900):
             d=r.uniform(0,1)**1.3; yy=HY+50+(H-HY-50)*d; x=r.uniform(0,W); j=int(yy)
@@ -109,4 +115,4 @@ def land(season):
     return pg.clip(0,255).astype(np.uint8)
 def noise_at(n,j,x): return n[min(j,H-1),min(int(x),W-1)]
 if __name__=='__main__':
-    for s in sys.argv[1:] or ['summer','winter']: a=land(s); cv2.imwrite(f'land-{s}.png',a[...,::-1]); print(s)
+    for s in sys.argv[1:] or ['spring','summer','autumn','bare','winter']: a=land(s); cv2.imwrite(f'land-{s}.png',a[...,::-1]); print(s)

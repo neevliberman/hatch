@@ -27,3 +27,6 @@ data/live/
 
 # The meadow plants, made by draw/burin/plants/plants.py. A copy is in the shared folder.
 /plants/
+
+# The view behind the insects, made by draw/burin/land.py. A copy is in the shared folder.
+/view/

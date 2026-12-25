@@ -18,15 +18,14 @@ Smooth subjects need their parts traced by hand (seams, wing, gold band). Follow
 Keep lines about 1.5 px apart at the size shown on the phone, whatever the drawing's scale.
 A stroke set from one photo should not be used twice side by side.
 
-## The landscape behind the insects (trial, not in the app yet)
+## The landscape behind the insects (`view/`, in the preview since 25 December)
 
-`trees.py` cuts oaks out of photos, in leaf and bare. `python land.py summer` (or `winter`) draws the whole view, 3300 x 1700, about 90 seconds; save it as WebP at quality 80.
-`land-trial.js` puts it behind the insects in the running prototype as one textured quad, replacing the old sky, ground and treeline.
+`trees.py` cuts oaks out of photos, in leaf and bare. `python land.py spring` (`summer`, `autumn`, `bare`, `winter`) draws the whole view, 3300 x 1700, about 90 seconds; save it as WebP at quality 80 in `view/`.
+`view.js` puts it behind the insects as one textured quad and changes the season with the date.
 
+- The stream, the hills and the trees in leaf stand in the same places in every picture, so one season can melt into the next.
 - Nearer means darker, thicker, more colour. The nearest tree stays paler than any insect.
 - A veil of paper colour goes over it: 0.34 behind many insects, 0.14 behind them at night, 0.10 behind one insect.
-- On the software renderer one frame took 85 ms against 279 ms for the old sky and ground. Not measured on a phone.
-- Still to do when it is built in: spring and autumn colours, the change to snow, and names that overlap on wide screens.
 
 Paths point at `/tmp/burin` and `/tmp/ref`; the cut-outs and photos are not in the repo.
 
@@ -40,6 +39,12 @@ Paths point at `/tmp/burin` and `/tmp/ref`; the cut-outs and photos are not in t
 
 Rules: settings are paler than any animal; where things touch there is a tight dark edge, never a soft shadow. `164-egg` (firefly eggs) is drawn from descriptions, because no open photo of them was found.
 The engraved animals, materials, photos and finished pages are in the project's shared folder, not here.
+
+## Round close-ups (`lens.py`)
+
+23 pictures: eggs, the bumble bee nest, two new caterpillars and the winter clusters. The first ones were traced from photos and looked it.
+Now an egg is a solid of revolution: ribs, hoops and pits are worked out on its surface, and each line swells away from the light. Numbers of ribs and the kind of surface come from the species.
+`python lens.py out [keys]`, then `python lens_install.py out`. `boxelder.py` gives the faded museum boxelder bug its living black and red.
 
 ## Meadow plants (`plants/`)
 

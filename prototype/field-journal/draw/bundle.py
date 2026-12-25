@@ -13,7 +13,7 @@ groups('awake',[f'drawn/{i}.webp' for i in order],3); groups('winter',[f'young/{
 groups('bed',[f'beds/{i}-bed.webp' for i in order if os.path.exists(f'{here}/beds/{i}-bed.webp')],6)
 kinds=dict.fromkeys(k for y in re.findall(r"^  (\[\[60.*)$",open(here+'/plants.js').read(),re.M) for _,k in sorted((int(d),k) for d,k in re.findall(r"\[(\d+), '(\w+)'\]",y))); first={}
 for d,k in re.findall(r"\[(\d+), '(\w+)'\]",open(here+'/plants.js').read()): first[k]=min(int(d),first.get(k,999))
-groups('plants',[f'plants/{k}{n}.webp' for k in sorted(kinds,key=first.get) for n in range(3)],9)     # what blooms together comes together
+groups('plants',[f'plants/{k}{n}.webp' for k in sorted(kinds,key=first.get) for n in range(3)],15)     # what blooms together comes together
 for i in order:
     own=[f'young/{k}.webp' for k in young if k.startswith(f'{i}-') and not k.endswith('winter')]
     if own: pack(f'year{i}',own)

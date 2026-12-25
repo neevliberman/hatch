@@ -1,6 +1,16 @@
 # Changes, newest first
 For whoever ports this. Function names are in app.js unless a file is given.
 
+## 25 December, 01:20 UTC: an engraved landscape for every season (PREVIEW ONLY; Neev has seen pictures, not this)
+- New file `view.js`, loaded before `app.js`, and five pictures in `view/`. `View.step()` runs at the end of `place()`. To go back to the painted background: `View.on = false`, or open the page with `?background=old`.
+- `View.YEAR` says which picture belongs to which day. Two pictures melt through a noise pattern; at most three are kept in memory, and a phone keeps only the strip it can show.
+- When the picture covers everything, the painted ground and sky are not drawn. In software rendering a frame took 68 to 79 ms against 134 to 166 ms. No phone measured.
+- Winter: the view also stands behind the cut-open scene and moves with it. An opened sleeper no longer has a see-through trunk behind it (`Beds.dim` goes to 0).
+- `inkMat` has `uFoot`: grass blades in front of a plant's foot. Bark beds are a little smaller, for the names.
+- Wide screens: names wrap sooner (`--cw`), so neighbours no longer touch.
+- 23 round close-ups redrawn (`draw/burin/lens.py`). `credits.json` entries can have `hand`: "Drawn from its anatomy, checked against a photo".
+- Eastern Boxelder Bug: living colours, `drawn/59.webp` and `drawn/small.webp`.
+
 ## 25 December, 00:50 UTC: the meadow plants engraved (PREVIEW ONLY until Neev has reacted)
 28 kinds, three pictures each, made by `draw/burin/plants/`. Flower heads are engraved from open photos; stems, blades and most leaves are drawn.
 - `plantOf()` loads `plants/<kind><n>.webp` and returns null until it is there; `sprout()` tries again next frame. Without a signal, `plants.js` still draws them, with a finer pen.

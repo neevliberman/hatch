@@ -1,0 +1,4 @@
+"""python boxelder.py drawn/59.webp: a faded museum specimen given its living colours, near black with red-orange lines."""
+import sys,numpy as np; from PIL import Image
+f=sys.argv[1]; im=Image.open(f).convert('RGBA'); a=np.asarray(im).astype(np.float32); H=im.height//2 if im.height>im.width else im.height; c=a[...,:3]; r,g,b=c[...,0],c[...,1],c[...,2]; s=lambda lo,hi,x:(lambda t:t*t*(3-2*t))(np.clip((x-lo)/(hi-lo),0,1))
+k=s(150,205,r)*s(75,120,r-b); w=(a[:H,:,3]>128)[H//3:H].sum(0); x=int(round((w*np.arange(len(w))).sum()/w.sum())); m=np.zeros_like(k); n=min(x,k.shape[1]-1-x); m[:,x-n:x+n+1]=k[:,x-n:x+n+1][:,::-1]; import cv2; k=(k*s(.015,.10,cv2.GaussianBlur(m,(0,0),12)))[...,None]; l=(c@np.array([.4,.45,.15],np.float32))[...,None]; dark=l*np.array([.66,.60,.60],np.float32)+6; red=np.stack([np.minimum(r*1.05,255),g*.72,b*.62],-1); o=dark*(1-k)+red*k; a[:H,:,:3]=o[:H]; Image.fromarray(a.clip(0,255).astype(np.uint8)).save(f,quality=90,method=6)
