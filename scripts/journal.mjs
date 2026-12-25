@@ -1073,10 +1073,11 @@ for (const engine of engines) {
     await context.addInitScript(calendar);
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
     // WebKit now and then refuses the addresses of pictures already in memory (blob:). Exo then asks for them by their own (exo.js,
     // `texture`), and the checks still wait for the insect to come alive.
-    // It also reports a picture whose page was left before it came.
+    // It also reports what a page had asked for when it was left (goto), as a script error whose text starts in the middle of the address.
+    const wasLeft = (e) => engine === 'webkit' && /\/localhost:\d+\/\S+ due to access control checks\.?$/.test(e.message);
+    page.on('pageerror', (e) => !wasLeft(e) && errors.push(e.message));
     const isBlob = (m) => /^Cannot load blob:/.test(m.text()) || /\.webp\?v=\w+ due to access control checks/.test(m.text());
     page.on('console', (m) => m.type() === 'error' && !isBlob(m) && !(['offline', 'patience', 'worker', 'first', 'drawn'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
