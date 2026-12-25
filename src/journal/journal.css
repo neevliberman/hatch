@@ -1105,6 +1105,17 @@ body.evening #date {
 [hidden] + #p-rare {
   display: none;
 }
+/* the smallest phones */
+@media (max-width: 345px) {
+  #card .act {
+    padding-inline: 10px;
+    font-size: 17px;
+  }
+  #mate-names .mark {
+    font-size: var(--s);
+    padding-inline: 5px;
+  }
+}
 /* a large monitor is looked at from further off */
 @media (min-width: 1600px) and (min-height: 900px) {
   :root {
