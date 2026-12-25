@@ -7,7 +7,7 @@ import type { Scene } from '../meadow/scene.ts';
 import { odds } from '../rules/meadow.ts';
 import { dateOf } from '../rules/season.ts';
 import { type Point, xOf, zOf } from '../rules/space.ts';
-import { $, make, say } from './dom.ts';
+import { $, make, say, TAP } from './dom.ts';
 import { thumbnail } from './thumbnail.ts';
 
 const SHEETS = ['find', 'cast', 'page', 'proof', 'about'] as const;
@@ -56,7 +56,7 @@ export function wireSheets(on: Places): void {
         return b;
       }),
     );
-    if (!found.length) say($('towns'), 'No match. Tap the map instead.');
+    if (!found.length) say($('towns'), `No match. ${TAP} the map instead.`);
   };
   q.addEventListener('input', list);
   q.addEventListener('keydown', (e) => {

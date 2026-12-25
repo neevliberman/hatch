@@ -65,7 +65,7 @@ export class Ear {
       } catch {
         if (!this.wanted) return;
         this.quiet();
-        return this.needs.tell('The sound could not load. Check your connection and tap again.');
+        return this.needs.tell('The sound could not load. Check your connection and try again.');
       }
       if (!this.wanted) return; // left, or tapped again, while it was on its way
     }

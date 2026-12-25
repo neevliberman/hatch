@@ -23,7 +23,17 @@ export interface State {
   evening: string | null;
   /** the at-risk insect whose areas are circled on the map (its line in data/risk.ts), or null */
   risk: number | null;
+  /** the search guide of one of those areas (its place in the list), or null */
+  guide: number | null;
+  /** the map is about the insects the visitor waits for */
+  waiting: boolean;
+  /** the branch of the family tree that covers everything (kin/kin.json), or null */
+  tree: string | null;
+  /** the open insect has its company with it: "Flies with" */
+  mates: boolean;
 }
+/** Nothing on the label but the place and the day. */
+export const PLAIN = { insect: null, follow: null, night: false, evening: null, risk: null, guide: null, waiting: false, tree: null, mates: false } as const satisfies Partial<State>;
 
 export const levelOf = (s: State): Level => (s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map');
 
@@ -35,11 +45,23 @@ export interface Store {
 }
 
 /** Keeps the parts consistent, whatever was asked for: no portrait or leaf without a meadow, no radar evening but on the night map, and at-risk
- *  areas only by day, with nothing else on the label. */
+ *  areas or the waiting list only by day, with nothing else on the label. */
 export function settleState(s: State): State {
   const out = { ...s, day: clampDay(s.day) };
-  if (out.spot) return { ...out, follow: null, evening: null, risk: null };
-  return { ...out, insect: null, leaf: 0, evening: out.night && out.follow === null ? out.evening : null, risk: out.night || out.follow !== null ? null : out.risk };
+  if (out.tree !== null) out.insect = null;
+  if (out.spot) return { ...out, follow: null, evening: null, risk: null, guide: null, waiting: false, mates: out.mates && out.insect !== null };
+  const free = out.follow === null && (!out.night || out.guide !== null); // the guide can be seen at night
+  const risk = free ? out.risk : null;
+  return {
+    ...out,
+    insect: null,
+    leaf: 0,
+    mates: false,
+    evening: out.night && out.follow === null && risk === null ? out.evening : null,
+    risk,
+    guide: risk === null || out.tree !== null ? null : out.guide,
+    waiting: free && risk === null && !out.night && out.waiting,
+  };
 }
 
 export function makeStore(first: State): Store {
@@ -75,6 +97,7 @@ export function toLink(s: State, year: number, slugs: readonly string[]): string
   if (s.insect !== null) q.set('insect', slugs[s.insect]!);
   if (s.follow !== null) q.set('follow', slugs[s.follow]!);
   if (s.evening !== null) q.set('evening', s.evening);
+  if (s.tree !== null) q.set('tree', s.tree);
   return `?${q.toString().replace('%2C', ',')}`;
 }
 
@@ -92,6 +115,8 @@ export function fromLink(search: string, slugs: readonly string[]): Partial<Stat
   if (named('follow') >= 0) out.follow = named('follow');
   const evening = EVENINGS.find((e) => e.id === q.get('evening'));
   if (evening) [out.evening, out.night] = [evening.id, true];
+  const tree = q.get('tree');
+  if (tree && /^[a-z]{1,20}$/.test(tree)) out.tree = tree; // the tree knows its own branches (ui/tree.ts)
   return out;
 }
 

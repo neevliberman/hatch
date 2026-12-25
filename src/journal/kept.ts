@@ -1,5 +1,5 @@
-// What this visitor keeps between visits, in this browser only: the insects they saw themselves, their last meadow, the day of their
-// last visit, and whether they have lived an insect's year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
+// What this visitor keeps between visits, in this browser only: the insects they saw themselves and those they wait for, their searches for
+// at-risk insects, their last meadow, the day of their last visit, and whether they have lived an insect's year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
 import { isoOf } from './rules/season.ts';
 import { latOf, lngOf, type Point, xOf, zOf } from './rules/space.ts';
 
@@ -14,8 +14,24 @@ export interface Sighting {
   /** the visitor opened iNaturalist's form for it; whether they posted it is theirs to know */
   sent?: 1;
 }
+/** A search for an at-risk insect in one of its areas, most of all one that found nothing. */
+export interface Search {
+  /** the insect's iNaturalist number */
+  id: number;
+  /** the middle of the area, to a tenth of a degree */
+  lng: number;
+  lat: number;
+  /** "2027-05-20" */
+  on: string;
+  /** plants checked, near enough */
+  n: number;
+  found: boolean;
+}
 interface Contents {
   mine: Sighting[];
+  /** insects waited for (Species.i) */
+  wait?: number[];
+  looked?: Search[];
   home?: [lng: number, lat: number];
   /** `home` is the page's guess: the visitor has not chosen a place */
   guess?: 1;
@@ -54,6 +70,13 @@ function understand(text: string | null): Contents {
   if (isPlace(home[0], home[1])) out.home = [coarse(home[0] as number), coarse(home[1] as number)];
   if (raw.guess && out.home) out.guess = 1;
   if (raw.lived) out.lived = 1;
+  const wait = Array.isArray(raw.wait) ? (raw.wait as unknown[]).filter((i): i is number => Number.isInteger(i)) : [];
+  if (wait.length) out.wait = [...new Set(wait)];
+  const looked = (Array.isArray(raw.looked) ? (raw.looked as unknown[]) : []).flatMap((l): Search[] => {
+    if (!isRecord(l) || !Number.isInteger(l.id) || !isPlace(l.lng, l.lat) || typeof l.on !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(l.on)) return [];
+    return [{ id: l.id as number, lng: l.lng as number, lat: l.lat as number, on: l.on, n: typeof l.n === 'number' && l.n > 0 ? l.n : 1, found: l.found === true }];
+  });
+  if (looked.length) out.looked = looked;
   if (typeof raw.last === 'number' && Number.isFinite(raw.last)) out.last = raw.last;
   return out;
 }
@@ -121,6 +144,34 @@ export class Kept {
       const it = nearest(c.mine, i, spot, reach);
       return { ...c, mine: c.mine.map((m) => (m === it ? { ...m, sent: 1 as const } : m)) };
     });
+  }
+
+  /** The insects waited for (Species.i), the first asked for first. */
+  get awaited(): readonly number[] {
+    return this.now.wait ?? [];
+  }
+  /** Wait for insect `i`, or stop. */
+  wait(i: number, yes: boolean): void {
+    this.change((c) => {
+      const rest = (c.wait ?? []).filter((o) => o !== i);
+      return { ...c, wait: yes ? [...rest, i] : rest };
+    });
+  }
+
+  /** Searches for at-risk insects, oldest first. */
+  get searches(): readonly Search[] {
+    return this.now.looked ?? [];
+  }
+  /** Write a search down; answers how to take it back. */
+  search(s: Search): () => void {
+    this.change((c) => ({ ...c, looked: [...(c.looked ?? []), s] }));
+    const same = (o: Search) => o.id === s.id && o.on === s.on && o.lng === s.lng && o.lat === s.lat && o.n === s.n && o.found === s.found;
+    return () =>
+      this.change((c) => {
+        const l = c.looked ?? [];
+        const at = l.map(same).lastIndexOf(true);
+        return { ...c, looked: l.filter((_, k) => k !== at) };
+      });
   }
 
   /** The last meadow. */

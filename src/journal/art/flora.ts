@@ -1,22 +1,16 @@
-// What grows in the meadow, and when. The plants themselves are drawn in plants.ts and hides.ts, which the page leaves to a worker.
+// What grows in the meadow, and when. Each kind has three engraved pictures in public/journal/plants/.
 import type { Box } from './pen.ts';
 
-/** Drawn by drawPlant, in plants.ts. */
-export type GrowingKind =
+export type PlantKind =
   | 'straw' | 'shoots' | 'violet'
   | 'grass' | 'shootingstar' | 'alexanders' | 'phlox' | 'lupine' | 'spiderwort' | 'palecone' | 'milkweed'
   | 'coneflower' | 'bergamot' | 'susan' | 'compass' | 'blazingstar' | 'bigbluestem'
   | 'goldenrod' | 'aster' | 'copper' | 'pods' | 'seedhead' | 'stalks'
-  | 'tuft' | 'drytuft';
-/** What still stands above the snow. Drawn in hides.ts, which loads only in winter. */
-export type WinterPlantKind = 'bluestem' | 'snowcap' | 'twigs';
-export type PlantKind = GrowingKind | WinterPlantKind;
+  | 'tuft' | 'drytuft'
+  | 'bluestem' | 'snowcap' | 'twigs';
 
-/** The sheet every plant is drawn on. */
+/** What a plant's picture covers, for one a unit tall. */
 export const PLANT_BOX: Box = { x: -0.42, y: -0.02, w: 0.84, h: 1.06 };
-export const PLANT_PIXELS = 560;
-/** Weight of the pen on a plant as tall as an insect's drawing. */
-export const PLANT_NIB = 0.42;
 
 /** Height of each plant beside the others. */
 export const TALL: Record<PlantKind, number> = {
@@ -80,11 +74,3 @@ export function GROWS(day: number): PlantKind[] {
     return (begun.at(-1) ?? year[0]!)[1];
   });
 }
-
-const WINTER_PLANT_KINDS: readonly PlantKind[] = ['bluestem', 'snowcap', 'twigs'];
-/** True for the plants that hides.ts draws. */
-export const isWinterPlant = (kind: PlantKind): kind is WinterPlantKind => WINTER_PLANT_KINDS.includes(kind);
-
-/** The picture of the far trees (trees.ts), pixels. */
-export const TREES_WIDE = 2048;
-export const TREES_HIGH = 170;

@@ -21,6 +21,8 @@ const LEFT_OUT = /St\. Paul|Warren|Sterling|Independence|Naperville|Joliet|Auror
 
 export class TownLabels {
   private readonly box = $('cities');
+  /** where the towns' names stood when last placed */
+  taken: readonly Taken[] = [];
   private readonly towns: { el: HTMLElement; x: number; z: number; wide: number }[];
   constructor(cities: BaseMap['cities']) {
     this.towns = cities
@@ -39,15 +41,20 @@ export class TownLabels {
     if (!show) return;
     const most = v.R > 22 ? 6 : v.R > 12 ? 14 : 40;
     const taken = [...before];
+    const written: Taken[] = [];
     this.towns.forEach((t, k) => {
       const { x, y } = project(v.camera, t.x, 0, t.z, v.w, v.h);
       const on =
         k < most && x > 0 && x + t.wide < v.w && y > 24 && !(y < 64 && x + t.wide > v.w - 104) && y < foot - 14 &&
         !taken.some((o) => x < o.x + o.wide && o.x < x + t.wide && Math.abs(o.y - y) < 22);
-      if (on) taken.push({ x, y, wide: t.wide });
+      if (on) {
+        taken.push({ x, y, wide: t.wide });
+        written.push({ x, y, wide: t.wide });
+      }
       t.el.style.opacity = on ? '1' : '0';
       move(t.el, x, y);
     });
+    this.taken = written;
   }
 }
 

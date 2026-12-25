@@ -64,8 +64,19 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   return out;
 }
 
-/** `more`: with everything on it. `hint`: what to try with the animal next. */
-export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, more: boolean, hint: string): void {
+export interface CardLook {
+  /** with everything on it */
+  more: boolean;
+  /** what to try with the animal next */
+  hint: string;
+  /** it has its company with it ("Flies with"): what to say of them */
+  mates: string | null;
+  /** its button for that; '' where there is none to show */
+  matesTitle: string;
+  /** it is out here on this day */
+  out: boolean;
+}
+export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, { more, hint, mates, matesTitle, out }: CardLook): void {
   if (!scene.open) return;
   const sp = cast[s]!;
   const facts = journal.species[s]!;
@@ -79,16 +90,22 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   $('card').setAttribute('aria-label', calledOn(sp.name, day));
   say($('c-latin'), facts.latin);
   say($('c-size'), size(sp));
-  say($('c-seen'), told?.seen ?? words.seen);
-  say($('c-expect'), told && !grown ? told.expect : words.expect);
+  say($('c-seen'), mates ?? told?.seen ?? words.seen);
+  say($('c-expect'), mates !== null ? '' : told && !grown ? told.expect : words.expect);
   say($('c-best'), words.best);
   say($('c-log'), told && !found.has(s) ? '' : words.log);
   const teach = hint ? `${hint[0]!.toUpperCase()}${hint.slice(1)}.` : hasLife(sp.name) && !kept.lived ? 'Drag the timeline to see its life cycle.' : '';
   say($('c-life'), teach);
-  $('c-life').hidden = !teach || more || mine !== undefined;
+  $('c-life').hidden = !teach || more || mine !== undefined || mates !== null;
   $('c-rest').hidden = !more;
   $('c-taxon').hidden = !more;
   $('c-proof').hidden = !more;
+  $('c-kin').hidden = !more;
+  say($('c-with'), matesTitle);
+  $('c-with').hidden = !matesTitle || mates !== null;
+  const waits = kept.awaited.includes(sp.i);
+  say($('c-wait'), waits ? 'Stop waiting' : 'Wait for it');
+  $('c-wait').hidden = !more && (out || waits || day >= COLD);
   say($('c-more'), more ? 'Less' : 'More');
   $('c-more').setAttribute('aria-expanded', String(more));
   say($('c-mine'), mine ? 'Undo' : 'I saw one');

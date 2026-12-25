@@ -3,17 +3,12 @@
 import { drawInsect } from './insects.ts';
 import type { DrawnStage } from './life.ts';
 import { type Box, type Pen, sheetOfPaper } from './pen.ts';
-import { drawPlant } from './plants.ts';
-import { isWinterPlant, type PlantKind } from './flora.ts';
 import type { Species } from './species.ts';
-import { treeLine } from './trees.ts';
 
 /** Where a part lies in an engraving, pixels, and the box it covers in the insect's own units. No width: all of it. */
 export type Cut = [x: number, y: number, w: number, h: number, bx: number, by: number, bw: number, bh: number];
 /** `picture`: the ink above, the pencil below, each `height` tall at full size. */
 export type Order =
-  | { make: 'plant'; kind: PlantKind; seed: number }
-  | { make: 'trees' }
   | { make: 'picture'; url: string; height: number; parts: Cut[] }
   | { make: 'sketch'; sp: Species; look: 'itself' | 'winter' | 'thawed' | DrawnStage; seed: number };
 
@@ -74,14 +69,9 @@ async function cutOut(url: string, height: number, parts: Cut[]): Promise<Sheet[
   return pieces.map(({ box, top, w, h, ink }) => sheetOf(box, all, top, w, h, !ink));
 }
 
-/** An insect comes as its body in ink and in pencil, then its wing if it has one apart; anything else as one sheet. */
+/** An insect comes as its body in ink and in pencil, then its wing if it has one apart. */
 export async function work(order: Order): Promise<Sheet[]> {
-  if (order.make === 'trees') return [read({ box: { x: 0, y: 0, w: 1, h: 1 }, canvas: treeLine() })];
   if (order.make === 'picture') return cutOut(order.url, order.height, order.parts);
-  if (order.make === 'plant') {
-    const { kind, seed } = order;
-    return [read(isWinterPlant(kind) ? (await import('./hides.ts')).drawWinterPlant(kind, seed) : drawPlant(kind, seed))];
-  }
   const { sp, look, seed } = order;
   let draw: (ink: boolean) => { body: Pick<Pen, 'box' | 'canvas'>; wing?: Pick<Pen, 'box' | 'canvas'> | null };
   if (look === 'itself') draw = (ink) => drawInsect(sp, ink);

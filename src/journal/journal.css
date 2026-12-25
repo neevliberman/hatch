@@ -97,6 +97,142 @@ button {
 body.close #tags {
   opacity: 0;
 }
+/* drawings on a canvas of their own: the dated lines on the map, an insect's company, the family tree, the search guide */
+#lines,
+#mates,
+#tree,
+#guide {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#mates,
+#tree,
+#guide {
+  visibility: hidden;
+}
+#lines {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#tree,
+#guide {
+  opacity: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+#guide {
+  cursor: grab;
+}
+#guide:active {
+  cursor: grabbing;
+}
+#mate-names,
+#tree-names,
+#guide-names,
+#waits {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  visibility: hidden;
+}
+#mate-names,
+#waits {
+  opacity: 0;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
+}
+:is(#mate-names, #waits).on {
+  opacity: 1;
+  visibility: visible;
+}
+/* what lies under a drawing that covers everything */
+body.over :is(#cities, #tags, #areas, #rings, #glows, #lines) {
+  visibility: hidden;
+}
+body.over :is(.tag, .area, .ring, .glow) {
+  visibility: hidden;
+}
+/* a name on one of those drawings */
+.mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 9px 8px;
+  font: 400 var(--m) / 1 var(--print);
+  white-space: nowrap;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  text-shadow: var(--shine);
+}
+.mark.on {
+  opacity: 1;
+  visibility: inherit;
+  pointer-events: auto;
+}
+#guide-names .mark {
+  transition: opacity 0.25s;
+}
+.mark.pencil {
+  color: var(--soft);
+}
+.mark.here {
+  text-decoration: underline 2px var(--now);
+  text-underline-offset: 4px;
+}
+:is(#mate-names, #tree-names) .mark {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 0.95;
+}
+#tree-names .mark {
+  max-width: 144px;
+  padding: 5px 6px;
+}
+#mate-names .mark {
+  max-width: 128px;
+  padding: 4px 4px 0;
+}
+/* the insects waited for */
+#waits button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  font: 400 var(--m) / 0.95 var(--print);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: var(--shine);
+  transition: transform 0.5s;
+}
+#waits.on button {
+  pointer-events: auto;
+}
+#waits .pencil {
+  color: var(--soft);
+}
+#waits i {
+  font-style: normal;
+  color: var(--now);
+}
+@media (hover: hover) {
+  :is(.tag, .mark, #waits button):hover {
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+  }
+  :is(.act, #sheet .big):hover {
+    background-image: linear-gradient(rgb(128 128 128 / 0.12), rgb(128 128 128 / 0.12));
+  }
+  :is(#title button, .ib, #tip .pick):hover {
+    opacity: 0.72;
+  }
+}
 #tags,
 #cities,
 #glows {
@@ -187,6 +323,16 @@ body.close #tags {
   border: 1.8px solid var(--now);
   border-radius: 54% 46% 57% 43% / 48% 55% 45% 52%;
   background: color-mix(in srgb, var(--now) calc(var(--k) * 46%), transparent);
+}
+/* searched, and nothing found; or signs */
+.area.looked::before {
+  border-style: dashed;
+  border-color: var(--ink);
+  background: repeating-linear-gradient(125deg, color-mix(in srgb, var(--ink) 55%, transparent) 0 1.2px, transparent 1.2px 6px);
+}
+.area.seen::before {
+  border-color: var(--ink);
+  background: var(--now);
 }
 .area.here::before {
   border-width: 3.5px;
@@ -968,12 +1114,18 @@ body.evening #date {
   #dock {
     padding-top: 6px;
   }
+  #tip {
+    gap: 6px 8px;
+  }
+  #tip .act {
+    padding-inline: 13px;
+  }
 }
 /* wide screens, and a phone held sideways: the same caption on one row (`oneRow`, rules/zoom.ts) */
 @media (min-width: 700px), (min-width: 560px) and (orientation: landscape) {
   #dock {
     grid-template: 'title note when' auto 'year year year' auto / minmax(170px, auto) minmax(0, 1fr) auto;
-    column-gap: clamp(16px, 3vw, 36px);
+    column-gap: clamp(16px, 2.2vw, 36px);
     padding-left: calc(24px + env(safe-area-inset-left, 0px));
     padding-right: calc(24px + env(safe-area-inset-right, 0px));
   }
@@ -1008,6 +1160,20 @@ body.evening #date {
 }
 .tag:not(.on) {
   visibility: hidden;
+}
+@media (max-width: 350px) {
+  #key {
+    gap: 9px;
+  }
+  #key i:not(.o) {
+    width: 17px;
+  }
+  #more {
+    margin-right: -14px;
+  }
+  #more .ib {
+    width: 32px;
+  }
 }
 #load button {
   min-height: 44px;

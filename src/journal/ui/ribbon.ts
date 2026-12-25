@@ -1,8 +1,11 @@
 // The season ribbon: pencil for what is expected through the year, ink for what was photographed up to the day shown. It is also the
 // slider that sets the day. For an evening on radar it is that one evening long.
 import { rgba } from '../art/pen.ts';
+import { putSmall } from '../art/pictures.ts';
+import type { Species } from '../art/species.ts';
 import { gain, isDrag, isTap, tapped } from '../rules/line.ts';
 import { clamp, lerp } from '../rules/maths.ts';
+import { spread } from '../rules/waiting.ts';
 import { dateOf, dayOf, FIRST_DAY, LAST_DAY, MONTHS, pigment } from '../rules/season.ts';
 
 export interface Season {
@@ -14,6 +17,8 @@ export interface Season {
   colour: string | null;
   /** on the night sky */
   pale: boolean;
+  /** insects standing on their own dates, in ink once those have come */
+  marks?: readonly { sp: Species; at: number; ink: boolean }[];
 }
 /** An evening on radar, for the same line. */
 export interface OneEvening {
@@ -232,6 +237,21 @@ export class Ribbon {
     }
     g.globalAlpha = 1;
     g.textAlign = 'left';
+
+    // those that crowd lean apart
+    const marks = [...(s.marks ?? [])].sort((a, b) => a.at - b.at);
+    const size = Math.min(30, base - 11, w / Math.max(1, marks.length));
+    const seats = spread(marks.map((m) => x(m.at)), size, w);
+    marks.forEach((m, k) => {
+      const at = seats[k]!;
+      g.strokeStyle = line;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(x(m.at), base);
+      g.lineTo(at, base - 10);
+      g.stroke();
+      putSmall(g, m.sp, m.ink, at - size / 2, base - 10 - size, size, () => this.draw(day, s));
+    });
 
     // today
     g.beginPath();

@@ -2,6 +2,7 @@
 // In ink: photographed lately (here, or anywhere in the seven states from the map), or seen by the visitor.
 import type { Species } from '../art/species.ts';
 import type { Journal } from '../data/journal.ts';
+import { guideTo } from '../data/guide.ts';
 import { askAtRisk, atRisk } from '../data/risk.ts';
 import type { Kept, Sighting } from '../kept.ts';
 import { dateOf, dayOf } from '../rules/season.ts';
@@ -23,6 +24,8 @@ export interface Present {
   firsts: boolean;
   /** an insect is on the label already */
   one: boolean;
+  /** the map is about the waiting list already */
+  waiting: boolean;
   /** circle an at-risk insect's areas on the map: its line in data/risk.ts */
   search(k: number): void;
 }
@@ -52,7 +55,10 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   const list = () => {
     const want = box.value.trim().toLowerCase();
     $('cast-n').hidden = !seen || want !== '';
-    $('every').hidden = !now.one || want !== '';
+    $('every').hidden = !(now.one || now.waiting) || want !== '';
+    $('wait').hidden = now.waiting || want !== '';
+    say($('wait'), kept.awaited.length ? `Waiting for ${kept.awaited.length}` : 'Waiting list');
+    $('kin').hidden = want !== '';
     $('firsts').hidden = !now.firsts || want !== '';
     const risk = atRisk();
     const named = want ? risk.flatMap((o, k) => (`${o.name} ${o.latin}`.toLowerCase().includes(want) ? [{ o, k }] : [])) : [];
@@ -61,7 +67,7 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
     $('risk-l').replaceChildren(
       ...named.map(({ o, k }) => {
         const b = make('button', o.name, 'big');
-        b.append(make('small', 'At risk'));
+        b.append(make('small', guideTo(o.id) ? 'At risk, with a search guide' : 'At risk'));
         b.onclick = () => now.search(k);
         return b;
       }),

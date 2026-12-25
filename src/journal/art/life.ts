@@ -131,14 +131,14 @@ export const LIFE = {
   ],
   'Cecropia Moth': [
     { from: 60, stage: 'winter', say: 'Cocoon along a bare twig.' },
-    { from: 147, stage: 'emerging', say: 'It pushes out of the loose end of the silk in the morning and hangs to dry.' },
-    { from: 150, stage: 'adult', say: 'Our largest moth. It has no working mouth and about two weeks to live.' },
-    { from: 161, stage: 'egg', say: 'A short row of speckled eggs on a cherry leaf.' },
-    { from: 173, stage: 'young1', say: 'They hatch black and bristly, and stay close together at first.' },
-    { from: 186, stage: 'young2', say: 'Now yellow, and the knobs along its back begin to color.' },
-    { from: 205, stage: 'young3', say: 'As long as your finger, with red, yellow and blue knobs.' },
-    { from: 236, stage: 'cocoon', say: 'It ties leaves around itself with silk, then spins one case inside another.' },
-    { from: 310, stage: 'winter', say: 'The leaves are gone, and the cocoon is plain to see on the bare twig.' },
+    { from: 147, stage: 'emerging', say: 'Emerging, usually in the morning.' },
+    { from: 150, stage: 'adult', say: 'Adult. It cannot eat, and lives about 2 weeks.' },
+    { from: 161, stage: 'egg', say: 'Eggs, on a cherry leaf.' },
+    { from: 173, stage: 'young1', say: 'Newly hatched. Black at first.' },
+    { from: 186, stage: 'young2', say: 'Caterpillar, now yellow.' },
+    { from: 205, stage: 'young3', say: 'Caterpillar, up to 4 inches long.' },
+    { from: 236, stage: 'cocoon', say: 'Spinning its cocoon.' },
+    { from: 310, stage: 'winter', say: 'Cocoon along a bare twig.' },
   ],
   // One brood is the rule in Wisconsin; Chicago's latitude sometimes gets a small second one.
   'Luna Moth': [
@@ -177,8 +177,7 @@ export const LIFE = {
     { from: 176, stage: 'adult', say: 'Worker. All are daughters of one queen.' },
     { from: 206, stage: 'colony', say: 'A full nest, with hundreds of bees.' },
     { from: 238, stage: 'adult', say: 'New queens and males leave to mate.' },
-    { from: 292, stage: 'winter',
-      say: 'The new queen has dug in. Her mother and all the workers die with the frosts.' },
+    { from: 292, stage: 'winter', say: 'The new queen digs in. The rest of the nest dies.' },
   ],
   'Common Whitetail': [
     { from: 60, stage: 'winter', say: 'Nymph in the mud of a pond.' },

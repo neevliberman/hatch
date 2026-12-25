@@ -1,10 +1,13 @@
 // At-risk insects and the rough areas to search (pipeline/journal/risk.py). An area is about 45 km across and that is as near as it
 // gets: the file holds only its middle, to a tenth of a degree.
+import { guideTo } from './guide.ts';
 import { MONTHS } from '../rules/season.ts';
 import { placeName, type Town, xOf, zOf } from '../rules/space.ts';
 import { fromSite } from './journal.ts';
 
 export interface AtRisk {
+  /** its iNaturalist number */
+  id: number;
   name: string;
   latin: string;
   /** when it is out, 1-12, in order */
@@ -20,6 +23,7 @@ export async function askAtRisk(): Promise<boolean> {
   if (!list.length)
     try {
       list = (JSON.parse(new TextDecoder().decode(await fromSite('rare.json'))) as { species: AtRisk[] }).species;
+      list = [...list].sort((a, b) => Number(guideTo(b.id) !== null) - Number(guideTo(a.id) !== null)); // those with a search guide first
     } catch {
       // asked for again the next time
     }
@@ -27,10 +31,16 @@ export async function askAtRisk(): Promise<boolean> {
 }
 
 const monthOf = (day: number) => new Date(Date.UTC(2026, 0, day)).getUTCMonth() + 1;
-export const isInSeason = (o: AtRisk, day: number) => o.months.includes(monthOf(day));
+/** Is it worth looking on this day? */
+export function isInSeason(o: AtRisk, day: number): boolean {
+  const guide = guideTo(o.id);
+  return guide ? guide.good(day) > 0.5 : o.months.includes(monthOf(day));
+}
 
 /** "Jul to Sep", or "Jun, Sep and Oct" when its months are not in a row. */
-export function monthsOf({ months: m }: AtRisk): string {
+export function monthsOf({ id, months: m }: AtRisk): string {
+  const guide = guideTo(id);
+  if (guide) return guide.peak;
   const names = m.map((k) => MONTHS[k - 1]!);
   if (m.length < 2) return names.join();
   return m.every((k, i) => !i || k === m[i - 1]! + 1) ? `${names[0]} to ${names.at(-1)}` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;

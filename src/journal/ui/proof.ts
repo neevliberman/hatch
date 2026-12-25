@@ -19,6 +19,21 @@ const numbered = (links: readonly string[], what: string) => {
 };
 
 type Part = (title: string, ...what: (string | HTMLElement)[]) => void;
+function write(tell: (part: Part) => void): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  tell((title, ...what) => {
+    const p = make('p');
+    p.append(...what);
+    out.push(make('h3', title), p);
+  });
+  return out;
+}
+/** Open the sheet with something else to read, in the same form. */
+export function fillProof(title: string, tell: (part: Part) => void): void {
+  $('proof-title').textContent = title;
+  $('proof-l').replaceChildren(...write(tell));
+  openSheet('proof');
+}
 /** Open the sheet, fetch what it is about, and let `tell` fill it in. */
 async function show<T>(name: string, file: string, tell: (found: T, part: Part) => void): Promise<void> {
   const box = $('proof-l');
@@ -35,13 +50,7 @@ async function show<T>(name: string, file: string, tell: (found: T, part: Part) 
     return;
   }
   if ($('proof-title').textContent !== name) return; // another insect's by now
-  const out: HTMLElement[] = [];
-  tell(found, (title, ...what) => {
-    const p = make('p');
-    p.append(...what);
-    out.push(make('h3', title), p);
-  });
-  box.replaceChildren(...out);
+  box.replaceChildren(...write((part) => tell(found, part)));
 }
 
 /** An insect without a body in three dimensions, or one of its young: what its picture was drawn from. */

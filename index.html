@@ -50,11 +50,20 @@
   <body>
     <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or choose one by name."></canvas>
+    <canvas id="lines" aria-hidden="true"></canvas>
     <div id="cities" aria-hidden="true"></div>
     <div id="areas" role="group" aria-label="Areas to search"></div>
     <div id="rings" role="group" aria-label="Predictions that came true"></div>
     <div id="glows" role="group" aria-label="Evenings on radar"></div>
+    <div id="waits" role="group" aria-label="Your waiting list"></div>
+    <canvas id="mates" aria-hidden="true"></canvas>
     <div id="tags"></div>
+    <!-- the living insect goes here (creature/) -->
+    <div id="mate-names" role="group" aria-label="Often out with it"></div>
+    <canvas id="tree" role="img" aria-label="The family tree of the insects, drawn as an oak"></canvas>
+    <div id="tree-names" role="group" aria-label="On this branch"></div>
+    <canvas id="guide" role="img" aria-label="A prairie plant, cut open to show where the insect lives"></canvas>
+    <div id="guide-names" role="group" aria-label="What to look for"></div>
     <header>
       <button class="ib" id="back" hidden aria-label="Back up">
         <svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500C8 9.500 10.500 7.500 12 4.500c1.500 3 4 5 6.500 7" /></svg>
@@ -115,7 +124,8 @@
           <div class="row">
             <button class="act" id="c-wake" hidden>See it in season</button><button class="act main" id="c-mine">I saw one</button
             ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post on iNaturalist</a
-            ><button class="act" id="b-page" hidden>Others not seen here</button><button class="act" id="c-proof" hidden>Sources</button
+            ><button class="act" id="b-page" hidden>Others not seen here</button><button class="act" id="c-with" hidden>Flies with</button
+            ><button class="act" id="c-wait" hidden>Wait for it</button><button class="act" id="c-kin" hidden>Relatives</button><button class="act" id="c-proof" hidden>Sources</button
             ><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
             ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
           </div>
@@ -144,7 +154,7 @@
           <h2 id="cast-title" tabindex="-1">Insect</h2>
           <input id="w" type="search" placeholder="Search names, or “beetle”" aria-label="Search insects" autocomplete="off" />
           <p id="cast-n" hidden></p>
-          <button class="big" id="every">All insects</button><button class="big" id="firsts">Not yet seen here</button
+          <button class="big" id="every">All insects</button><button class="big" id="wait">Waiting list</button><button class="big" id="kin">Family tree</button><button class="big" id="firsts">Not yet seen here</button
           ><button class="big" id="risk" hidden>At risk</button>
           <div id="risk-l"></div>
           <ul id="cast-l"></ul>
@@ -175,7 +185,7 @@
             <dt><i class="i"></i></dt>
             <dd>Photographed within 25 miles in the last three weeks. In winter, any time in <span class="year"></span>.</dd>
             <dt><i class="g"></i></dt>
-            <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates.</dd>
+            <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates. They are typically 5 days off, checked on 180 insects.</dd>
             <dt><i class="n"></i></dt>
             <dd>Never recorded at this place. On the map: a place where Hatch predicted an insect before anyone had photographed it. <span id="about-score"></span></dd>
             <dt>I saw one</dt>

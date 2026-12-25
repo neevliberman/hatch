@@ -39,10 +39,11 @@ export const homeOn = (s: Screen): Point => ({
 });
 /** A phone lower than this, pixels, has room for two insects under the map. */
 export const SMALL = 770;
-/** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
-export function portraitDistance(s: Screen, size: number): number {
+/** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. `back`: it stands this much
+ *  further off, to leave room for its company. */
+export function portraitDistance(s: Screen, size: number, back = 0): number {
   const free = (s.h - captionRoom(s) - 120) / s.h; // the card is taller than the caption alone
-  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, Math.max(0.2, free))), 0.05, R_MEADOW * 0.72);
+  return clamp(((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, Math.max(0.2, free)))) * (1 + back), 0.05, R_MEADOW * 0.72);
 }
 /** Map units covered by one pixel at the centre of the screen. */
 export const unitsPerPixel = (s: Screen, R: number) => (2 * R * HALF) / s.h;
@@ -66,7 +67,11 @@ export interface Portrait {
   y: number;
   z: number;
   distance: number;
+  /** 0 it is alone, 1 it stands higher, over its company */
+  high: number;
 }
+/** How much further off an insect with company stands: a long one, such as a Luna Moth with its tails, more. `shape`: height over width. */
+export const roomForMates = (shape: number) => 0.42 + clamp(shape - 0.75, 0, 0.4);
 export interface Pose {
   x: number;
   y: number;
@@ -89,7 +94,7 @@ export function pose(R: number, focus: Point, spot: Point | null, portrait: Port
   if (portrait && spot) {
     const k = 1 - easeLog(portrait.distance, R_MEADOW, R);
     const m = R / S;
-    const lift = m * (s.h > s.w ? (s.h < 640 ? 0.2 : 0.17) : 0.15); // leaves room for the card below it
+    const lift = m * ((s.h > s.w ? (s.h < 640 ? 0.2 : 0.17) : 0.15) + (s.h > s.w ? 0.06 : 0.08) * portrait.high); // leaves room for the card below it
     x = lerp(x, spot.x + portrait.x * S, k);
     y = lerp(y, (portrait.y - lift) * S, k);
     z = lerp(z, spot.z + portrait.z * S, k);

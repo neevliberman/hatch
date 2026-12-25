@@ -55,6 +55,8 @@ export interface Meadowside {
   letGo(): void;
   /** `hint` has changed */
   hint(): void;
+  /** how much of the room below it is taken by its company, 0-1 */
+  company(): number;
   /** `deep` has changed */
   dived(deep: boolean): void;
 }
@@ -136,7 +138,8 @@ export class Creature {
     this.host = host;
     const hint = root.getElementById('hint')!;
     new MutationObserver(() => {
-      this.hint = hint.classList.contains('on') ? (hint.textContent ?? '') : '';
+      const text = hint.classList.contains('on') ? (hint.textContent ?? '') : '';
+      this.hint = text.replace('now rest the pointer', 'now hold the mouse button'); // `hover: false`, below
       this.side.hint();
     }).observe(hint, { attributes: true, childList: true });
     const exo = mount({
@@ -225,7 +228,7 @@ export class Creature {
     if (this.deep || performance.now() / 1000 - this.room.measured < 0.3) return;
     if (document.getElementById('card')!.hidden) return;
     const top = document.getElementById('sun')!.getBoundingClientRect().top + 26;
-    this.room = { top, bottom: document.getElementById('dock')!.getBoundingClientRect().top - 10, width: innerWidth - 16, measured: performance.now() / 1000 };
+    this.room = { top, bottom: document.getElementById('dock')!.getBoundingClientRect().top * (1 - 0.47 * this.side.company()) - 10, width: innerWidth - 16, measured: performance.now() / 1000 };
   }
 
   private async bring(b: Insect, look: Look): Promise<void> {

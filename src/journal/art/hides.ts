@@ -1,13 +1,12 @@
-// Winter's drawings: the hiding places in winter.ts, and the plants that still stand above the snow.
+// Winter's drawings: the hiding places in winter.ts, for when a picture cannot be had.
 //
 // Each hiding place is a setting (a twig, the ground cut open, a pond in section) with the sleeper in it. The setting is
 // sketched more faintly in pencil, so that the sleeper stands out.
 //
-// Units: a hiding place runs from -0.55 to 0.55 both ways. Plants are as in plants.ts.
+// Units: a hiding place runs from -0.55 to 0.55 both ways.
 
 import { ant, bee, beetle, bug, wasp } from './bodies.ts';
 import { type Box, ell, mix, Pen, type Point, rgba, seg, smooth } from './pen.ts';
-import { PLANT_BOX, PLANT_NIB, PLANT_PIXELS, type WinterPlantKind } from './flora.ts';
 import type { Species } from './species.ts';
 import { type HideKind, hideOf } from './winter.ts';
 
@@ -1815,153 +1814,3 @@ export function drawHide(sp: Species, seed: number, ink: boolean, snowy = true):
 }
 
 // ---- what still stands above the snow ----
-
-/** The snow each plant stands in. */
-function drift(pen: Pen, points: readonly Point[]): void {
-  const bank = smooth(points);
-  rubOut(pen, bank);
-  pen.wash(bank, SNOW);
-  pen.line(bank, 0.6, SNOW_LINE, 0.9);
-}
-
-function rubOut({ ctx }: Pen, path: Path2D): void {
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fill(path);
-  ctx.restore();
-}
-
-export const WINTER_PLANTS: Record<WinterPlantKind, (pen: Pen) => void> = {
-  /** A red-stemmed shrub, bare but for its buds. */
-  twigs(pen) {
-    const budColour = '#6e3a30';
-    const stick = (points: Point[], from: number, to: number, colour: string) => pen.part(limb(points, from, to), colour, 0.8);
-    for (const [foot, lean, height, joints] of [[-0.05, -0.22, 0.74, 2], [0.04, 0.24, 0.8, 3], [0, 0.02, 0.97, 4]] as const) {
-      const at = (t: number): Point => [foot + lean * t ** 1.4, height * t];
-      stick([at(0), at(0.35), at(0.7), at(1)], 0.026, 0.008, '#a4503c');
-      const topBud = ell(...at(1), 0.009, 0.02);
-      pen.wash(topBud, budColour, 1.1);
-      pen.line(topBud, 0.7);
-      for (let k = 0; k < joints; k++) {
-        for (const s of SIDES) {
-          if (pen.random() < 0.14) continue;
-          const [x, y] = at(0.34 + k * 0.16 + pen.jitter(0.03));
-          const length = (0.17 - k * 0.026) * (0.7 + pen.random() * 0.55);
-          const rise = 1 + pen.random() * 0.6;
-          const end: Point = [x + s * length, y + length * rise];
-          stick([[x, y], [x + s * length * 0.5, y + length * rise * 0.34], end], 0.012, 0.006, k % 2 ? '#b05a44' : '#9c4836');
-          if (pen.random() < 0.55) {
-            const fork: Point = [x + s * length * 0.55, y + length * rise * 0.4];
-            const tip: Point = [fork[0] + s * length * 0.1 + pen.jitter(0.02), fork[1] + length * 0.55];
-            stick([fork, tip], 0.007, 0.004, '#b05a44');
-            pen.wash(ell(...tip, 0.006, 0.013), budColour, 1.1);
-          }
-          const endBud = ell(...end, 0.008, 0.016, -s * 0.5);
-          pen.wash(endBud, budColour, 1.1);
-          pen.line(endBud, 0.7);
-          if (pen.random() < 0.5) {
-            // A little snow in the crook.
-            const [sx, sy] = [x + s * length * 0.4, y + length * rise * 0.27];
-            const lump = smooth([
-              [sx - 0.035, sy - 0.004], [sx - 0.02, sy + 0.022], [sx + 0.012, sy + 0.026], [sx + 0.035, sy + 0.008],
-              [sx, sy + 0.004],
-            ]);
-            pen.wash(lump, SNOW);
-            pen.line(lump, 0.6, SNOW_LINE, 0.9);
-          }
-        }
-      }
-    }
-    drift(pen, [[-0.2, 0], [-0.1, 0.035], [0.03, 0.045], [0.15, 0.03], [0.22, 0], [0, -0.012]]);
-  },
-
-  /** Coneflower heads, each in a cap of snow. */
-  snowcap(pen) {
-    for (const [foot, lean, height, r] of [
-      [-0.06, -0.13, 0.62, 0.05], [0.05, 0.17, 0.7, 0.052], [0, 0.03, 0.87, 0.064],
-    ] as const) {
-      const x = foot + lean;
-      const y = height + 0.02;
-      pen.part(limb([[foot, 0], [foot + lean * 0.4, height * 0.5], [x, height]], 0.02, 0.013), '#8a6a48', 0.8);
-      // Leaves gone to curls.
-      for (let k = 0; k < 3; k++) {
-        const b = height * (0.22 + k * 0.16);
-        const s = k % 2 ? 1 : -1;
-        const a = foot + lean * (b / height) ** 1.3;
-        const curl = smooth([
-          [a, b], [a + 0.05 * s, b + 0.012], [a + 0.085 * s, b - 0.05], [a + 0.06 * s, b - 0.09], [a + 0.05 * s, b - 0.03],
-        ]);
-        pen.wash(curl, '#9a7448', 0.9);
-        pen.line(curl, 0.7);
-      }
-      const head = smooth([
-        [x, y + r * 1.15], [x + r * 0.75, y + r * 0.75], [x + r, y - r * 0.1], [x + r * 0.55, y - r * 0.7], [x, y - r * 0.85],
-        [x - r * 0.55, y - r * 0.7], [x - r, y - r * 0.1], [x - r * 0.75, y + r * 0.75],
-      ]);
-      pen.part(head, '#54382a');
-      for (let k = 0; k < 46; k++) {
-        const a = pen.random() * 6.283;
-        const out = pen.random() ** 0.5;
-        const px = x + cos(a) * r * out;
-        const py = y + sin(a) * r * out;
-        const spine = seg([px, py], [px + cos(a) * r * 0.32, py + abs(sin(a)) * r * 0.3 + 0.006]);
-        pen.line(spine, 0.7, k % 3 ? '#2f1e18' : '#b07a4a');
-      }
-      const cap = smooth([
-        [x - r * 1.12, y + r * 0.42], [x - r * 0.98, y + r * 1.15], [x - r * 0.35, y + r * 1.78], [x + r * 0.45, y + r * 1.7],
-        [x + r * 1.02, y + r * 1.05], [x + r * 1.1, y + r * 0.4], [x + r * 0.5, y + r * 0.62], [x, y + r * 0.46],
-        [x - r * 0.5, y + r * 0.66],
-      ]);
-      rubOut(pen, cap);
-      pen.wash(cap, '#e8eff6');
-      pen.clip(cap, () => pen.wash(ell(x + r * 0.3, y + r * 0.5, r, r * 0.4), SNOW_SHADOW, 0.7));
-      pen.line(cap, 0.9);
-    }
-    drift(pen, [[-0.2, 0], [-0.08, 0.035], [0.05, 0.04], [0.16, 0.028], [0.21, 0], [0, -0.012]]);
-  },
-
-  /** Little bluestem: the copper clump that stands all winter. */
-  bluestem(pen) {
-    const coppers = ['#c4743c', '#a9542f', '#d99a5a', '#8f4a34'] as const;
-    for (let k = 0; k < 24; k++) {
-      const x = pen.jitter(0.09);
-      const lean = x * 2 + pen.jitter(0.1);
-      const height = 0.32 + pen.random() * 0.32;
-      const bend = x + lean * 0.3;
-      const tip: Point = [x + lean * 0.9, height];
-      const blade = smooth([[x - 0.006, 0], [bend - 0.009, height * 0.55], tip, [bend + 0.009, height * 0.55], [x + 0.006, 0]]);
-      pen.wash(blade, coppers[(k % 4) as 0 | 1 | 2 | 3], 0.85);
-      pen.line(seg([x, 0], [bend, height * 0.55], tip), 0.7, '#4a2a1e', 0.75);
-    }
-    for (let k = 0; k < 9; k++) {
-      const x = pen.jitter(0.06);
-      const lean = (k - 4) * 0.062 + pen.jitter(0.03);
-      const height = 0.74 + pen.random() * 0.24;
-      const at = (t: number): Point => [x + lean * t ** 1.6, height * t];
-      pen.line(seg(at(0), at(0.5), at(1)), 1.3, k % 2 ? '#9c4e2e' : '#b8683a');
-      for (let n = 0; n < 5; n++) {
-        const [a, b] = at(0.52 + n * 0.11);
-        const s = (n + k) % 2 ? 1 : -1;
-        const end: Point = [a + s * 0.035, b + 0.085];
-        pen.line(seg([a, b], [a + s * 0.012, b + 0.05], end), 1, '#a5593a');
-        // White tufts that catch low sun.
-        for (let m = 1; m <= 5; m++) {
-          const [tx, ty] = [a + (end[0] - a) * (m / 5), b + (end[1] - b) * (m / 5)];
-          pen.line(seg([tx, ty], [tx + s * 0.022 + pen.jitter(0.008), ty + 0.012 + pen.jitter(0.008)]), 0.7, '#f3e6cc');
-        }
-        pen.line(seg([a + s * 0.03, b + 0.07], [a + s * 0.048, b + 0.1]), 0.5, '#7a4630', 0.8);
-      }
-    }
-    drift(pen, [[-0.2, 0], [-0.1, 0.04], [0.02, 0.05], [0.14, 0.036], [0.2, 0], [0, -0.012]]);
-  },
-};
-
-/** Heights the winter plants were first drawn for. The meadow goes by TALL (plants.ts), which has them too. */
-export const WINTER_TALL: Record<WinterPlantKind, number> = { twigs: 1, snowcap: 0.95, bluestem: 0.9 };
-
-/** One of the winter plants, always in ink. */
-export function drawWinterPlant(kind: WinterPlantKind, seed: number): Pen {
-  const pen = new Pen(PLANT_BOX, PLANT_PIXELS, true, seed, PLANT_NIB);
-  WINTER_PLANTS[kind](pen);
-  return pen;
-}

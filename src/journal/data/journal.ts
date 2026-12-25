@@ -78,6 +78,9 @@ export interface Meadow {
 
 const PAGE_REACH = 0.03 ** 0.5; // pack.py's
 
+/** One species' expected share, by cell and day. */
+export type Everywhere = (cell: number, day: number) => number;
+
 export type Fetch = (path: string) => Promise<ArrayBuffer>;
 /** What index.html asked for before this code had come; nothing where that failed. */
 type Early = Record<string, Promise<Response | undefined> | undefined>;
@@ -178,7 +181,7 @@ export class Journal {
   }
 
   /** One species' expected share, any day and cell. */
-  async everywhere(s: number): Promise<(cell: number, day: number) => number> {
+  async everywhere(s: number): Promise<Everywhere> {
     const q = openBox(await this.file(`species/${s}.bin`)).u8('share');
     const C = this.cells.length;
     return (cell, day) => {

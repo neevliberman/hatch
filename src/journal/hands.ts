@@ -88,18 +88,33 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
   let turned = 1;
   let under: Point = { x: 0, z: 0 };
   let deafTo = 0;
+  let [gone, went] = [0, -1000];
+  let settled: ReturnType<typeof setTimeout> | undefined;
   view.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
       if (e.timeStamp < deafTo) return deaf(); // the rest of a turn that has done its work
+      const lines = e.deltaMode === 1 ? 24 : 1; // Firefox counts lines
+      // two fingers going sideways on a trackpad, or Shift with a wheel, go along instead
+      const along = e.ctrlKey ? 0 : (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * lines;
+      if (quiet === undefined && Math.abs(along) > (e.shiftKey ? 0 : Math.abs(e.deltaY * lines) * 1.2)) {
+        if (e.timeStamp - went > 200) gone = 0;
+        went = e.timeStamp;
+        const was = gone;
+        gone += along;
+        on.drag(-along, 0, 0.016);
+        if (Math.abs(was) < 60 && Math.abs(gone) >= 60) on.swipe(gone > 0 ? 1 : -1); // once for each push
+        clearTimeout(settled);
+        settled = setTimeout(() => on.drop(true), 120);
+        return;
+      }
       if (quiet === undefined) {
         turned = 1;
         under = groundAt(e.clientX, e.clientY);
         on.pinchStart();
       }
       clearTimeout(quiet);
-      const lines = e.deltaMode === 1 ? 24 : 1; // Firefox counts lines
       turned *= Math.exp(Math.max(-90, Math.min(90, e.deltaY * lines)) * (e.ctrlKey ? 0.012 : 0.0032));
       on.pinch({ ratio: turned, under, x: e.clientX, y: e.clientY });
       quiet = setTimeout(() => {
@@ -109,6 +124,22 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
     },
     { passive: false },
   );
+  // Safari on a Mac tells of a trackpad pinch in events of its own. On a phone the fingers have said it all.
+  let grown: Point | null = null;
+  const gesture = (how: string, then: (e: MouseEvent & { scale: number }) => void) =>
+    view.addEventListener(how, (e) => {
+      e.preventDefault();
+      if (!fingers.size) then(e as MouseEvent & { scale: number });
+    });
+  gesture('gesturestart', (e) => {
+    grown = groundAt(e.clientX, e.clientY);
+    on.pinchStart();
+  });
+  gesture('gesturechange', (e) => grown && on.pinch({ ratio: 1 / e.scale, under: grown, x: e.clientX, y: e.clientY }));
+  gesture('gestureend', () => {
+    if (grown) on.pinchEnd();
+    grown = null;
+  });
   /** Ignore the wheel until it has been silent for a moment. */
   const deaf = () => void (deafTo = performance.now() + 300);
   return { deaf };
