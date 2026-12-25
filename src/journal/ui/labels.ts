@@ -5,6 +5,7 @@ import type { Species } from '../art/species.ts';
 import type { Insect } from '../meadow/insect.ts';
 import type { Scene } from '../meadow/scene.ts';
 import { project } from '../gl/gl.ts';
+import { clamp } from '../rules/maths.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
 import { COLD } from '../rules/season.ts';
@@ -65,13 +66,15 @@ export class InsectLabels {
   /** the insect whose name takes the keyboard's place once it is back: the one just put down */
   focusOn: number | null = null;
   private readonly made = new Map<Insect, HTMLButtonElement>();
-  private readonly sizes = new WeakMap<Insect, { w: number; h: number }>();
+  private sizes = new WeakMap<Insect, { w: number; h: number }>();
   private written = new Set<Insect>();
   private readonly cast: readonly Species[];
   private readonly look: (s: number) => void;
   constructor(cast: readonly Species[], look: (s: number) => void) {
     this.cast = cast;
     this.look = look;
+    // names measured before their typeface was here are measured again
+    document.fonts.addEventListener('loadingdone', () => (this.sizes = new WeakMap()));
   }
   /** The small line under a name, and whether nobody has ever recorded it here. */
   private under(scene: Scene, s: number, day: number): [text: string, news: boolean] {
@@ -86,8 +89,7 @@ export class InsectLabels {
         el.remove();
         this.made.delete(b);
       }
-    if (!scene.open || !scene.grid) return;
-    this.box.style.setProperty('--column', `${scene.grid.label}px`);
+    if (!scene.open || !scene.stage) return;
     const low: { el: HTMLElement; x: number; y: number; b: Insect }[] = [];
     for (const b of scene.insects) {
       let el = this.made.get(b);
@@ -112,9 +114,11 @@ export class InsectLabels {
         if (under) el.dataset.n = under;
         else delete el.dataset.n;
       }
-      const below = b.bed ? b.bed.name + b.bed.hang - 0.005 : (b.flying ? 0.185 : 0.16) * scene.grid.size + 0.025;
+      const over = b.seat !== null && b.seat.on !== 'air'; // on a flower: its name stands over it
+      if (b.seat) el.style.maxWidth = `${b.seat.label}px`;
+      const below = b.bed ? b.bed.name + b.bed.hang - 0.005 : (over ? -b.high : -b.low) + (over ? -5 : 5) / scene.stage.px;
       const p = scene.onScreen(b.at[0], b.at[1] - below, 0, v);
-      move(el, p.x, p.y, ` translate(-50%,${b.bed ? -8 : -22}%)`);
+      move(el, p.x, p.y, ` translate(-50%,${b.bed ? '-8%' : over ? 'calc(-100% + 6px)' : '-6px'})`);
       if (b.bed) low.push({ el, ...p, b });
     }
     this.sortOut(low, v);
@@ -125,10 +129,13 @@ export class InsectLabels {
     // one that is written keeps a little ahead of the others, so that they do not flicker
     const far = (o: { x: number; y: number; b: Insect }) => Math.hypot(o.x - v.w / 2, o.y - v.foot / 2) - (this.written.has(o.b) ? 40 : 0);
     const now = new Set<Insect>();
-    for (const { el, x, y, b } of all.map((o) => ({ ...o, far: far(o) })).sort((a, c) => a.far - c.far)) {
+    for (const { el, x: middle, y, b } of all.map((o) => ({ ...o, far: far(o) })).sort((a, c) => a.far - c.far)) {
       let size = this.sizes.get(b);
       if (!size?.w) this.sizes.set(b, (size = { w: el.offsetWidth - 6, h: el.offsetHeight - 12 }));
       const { w, h } = size;
+      // at the edge of the page a name moves in a little, rather than not be there
+      const x = clamp(middle, Math.min(middle + w * 0.4, w / 2 + 6), Math.max(middle - w * 0.4, v.w - w / 2 - 6));
+      if (x !== middle) move(el, x, y, ' translate(-50%,-8%)');
       const shows = x - w / 2 > 3 && x + w / 2 < v.w - 3 && y > 4 && y + h < v.foot - 2 && !(y < 48 && (x + w / 2 > v.w - 104 || x - w / 2 < 56));
       const free = shows && !told.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 && y < o.y + o.h && y + h > o.y);
       if (free) {

@@ -45,6 +45,7 @@ import { YOUNG } from './meadow/life.ts';
 import { Outdoors } from './meadow/outdoors.ts';
 import { Painter } from './meadow/painter.ts';
 import { Parade } from './meadow/parade.ts';
+import { Perch } from './meadow/perch.ts';
 import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
@@ -140,7 +141,7 @@ async function start(): Promise<void> {
   const outdoors = new Outdoors(gl, still);
   const landscape = new Landscape(gl, noise, still);
   const beds = new Beds(gl, CAST, still);
-  const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), outdoors, land: landscape, beds }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined, () => (changed = true));
+  const scene = new Scene(CAST, { painter, garden: new Garden(gl, still), perch: new Perch(gl), outdoors, land: landscape, beds }, meta.lately, still, (s, spot) => kept.mine(CAST[s]!.i, spot, meta.near) !== undefined, () => (changed = true));
   const parade = new Parade(CAST, shelf, journal.regional, meta.days, still, trail);
   const towns = new TownLabels(base.cities);
   const names = new InsectLabels(CAST, (s) => store.set({ insect: s }));
@@ -506,6 +507,8 @@ async function start(): Promise<void> {
     store.set({ ...PLAIN, spot: null, risk: k });
     record();
     if (isInSeason(o, store.get().day)) return;
+    const g = guideTo(o.id);
+    if (g) return glide(g.best);
     const from = Array.from({ length: COLD - FIRST_DAY }, (_, d) => FIRST_DAY + d).find((d) => isInSeason(o, d));
     if (from) glide(from + 14);
   };
@@ -538,7 +541,7 @@ async function start(): Promise<void> {
           town: (lng, lat) => placeName(TOWNS, xOf(lng), zOf(lat)),
         });
       }
-      await guide.ready();
+      await guide.ready(o.id);
     } catch {
       return tell('The search guide did not load. Check your connection.');
     }
@@ -937,7 +940,7 @@ async function start(): Promise<void> {
     for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
     say($('k-expected'), branch ? `${branch.all.length - out} not out` : inMeadow ? `${scene.here.length - inked} expected` : 'expected');
     $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night || ringed;
-    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'one photo' : 'seen nearby');
+    say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'photos' : 'seen nearby');
 
     const n = evening();
     say($('date'), !one ? dateOf(meta.year, s.day) : n ? clockOf(one, n.sweeps, n.k) : String(one.year));
@@ -1036,7 +1039,7 @@ async function start(): Promise<void> {
       return { text: `${dateOf(meta.year, s.day)}, ${intro.fire ? 'firefly season' : 'evening'}` };
     }
     if (s.tree !== null) return tree?.open ? tree.note() : { text: 'Loading' };
-    if (s.guide !== null && guide) return guide.note();
+    if (s.guide !== null && guide) return guide.note(s.day);
     if (s.insect !== null) return null;
     const cold = s.day >= COLD;
     if (s.waiting) {
@@ -1527,6 +1530,10 @@ async function start(): Promise<void> {
     for (let c = 0; c < seen.length; c++) seen[c]! *= fallen;
     const one = onMap();
     dots.only = one;
+    if (one !== null && one === s.follow && everywhere?.s !== one) {
+      const share = fronts.of(one)?.share; // its map came on a later try
+      if (share) everywhere = { s: one, share };
+    }
     const all = one === null ? null : everywhere?.s === one ? everywhere.share : (s.waiting && fronts.of(one)?.share) || null;
     const top = one === null ? 1 : journal.species[one]!.top;
     for (let c = 0; c < expected.length; c++) expected[c] = all ? 255 * clamp((all(c, s.day) / top) ** 0.5) : 0;
@@ -1589,6 +1596,7 @@ async function start(): Promise<void> {
     }
     // the season's look need not change on every frame while it plays
     const runs = playing || (intro && (!intro.down || intro.run !== null));
+    scene.passing(intro !== null);
     if (changed && (!runs || Math.abs(s.day - paintDay) > 0.15 || paintDay < 0)) refresh();
     if (scene.open && !s.spot && R > 2.4) {
       scene.leave();
@@ -1656,9 +1664,8 @@ async function start(): Promise<void> {
       return;
     }
     sheets.step(clock, v, fit, intro !== null);
-    scene.passing(intro !== null);
     const picture = [R, focus.x, focus.z, s.day, following, night, dots.size, nights.list.length, running ? 0 : n?.k, screen.w, screen.h, ratio, drawn].join();
-    idle = scene.open || sheets.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
+    idle = scene.open || sheets.busy || dots.busy || picture !== pictured || (still && parade.unsettled) ? 0 : idle + 1;
     pictured = picture;
     // with only the insects beside the map moving, or the radar's evenings, every other frame is enough, and spares the battery
     const lively = still ? running && n !== null : parade.here || (n ? running : others && night > 0 && nights.list.length > 0);
@@ -1670,9 +1677,10 @@ async function start(): Promise<void> {
       ground.draw(v, sheets);
     }
     pen.draw(v);
-    if (s.evening === null && s.risk === null) dots.draw(v, sheets.shown);
+    if (s.evening === null && s.risk === null) dots.draw(v, dt);
+    else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect);
+    scene.draw(v, s.insect, ease(0, 1, mates.near));
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };

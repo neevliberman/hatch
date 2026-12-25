@@ -1,6 +1,7 @@
 // The winter scene: one engraved picture of the ground cut open, and the sleepers in it, small from one sheet and sharp once opened
 // (scripts/take-drawings.mjs). It is moved about like the map. Without a signal the meadow falls back to rows of single beds.
 import { fileUrl } from '../../core/files.ts';
+import { boxOf, hangs, nearOf, OF } from '../art/asleep.ts';
 import type { Art, Part } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { make } from '../art/studio.ts';
@@ -10,10 +11,9 @@ import { type At, type BedKind, type Box4, DOOR, hold, pixels, type Place, settl
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { S, type Screen } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
+import { Around, type Sleeper } from './around.ts';
 import data from './beds.json';
 
-type Entry = [kind: BedKind, x: number, y: number, w: number, h: number, bx: number, by: number, bw: number, bh: number, tall: number, stem?: number];
-const OF = data.of as unknown as Record<string, Entry | undefined>;
 const PLACES = data.slots as unknown as Place[];
 const BOX = data.box as unknown as Box4;
 
@@ -26,6 +26,8 @@ export interface Bed {
   scale: number;
   /** its longer side, meters */
   long: number;
+  /** on a twig or a blade that goes on past the page, with air behind it */
+  open: boolean;
   /** how far under its place its name goes, and how far it hangs below it */
   name: number;
   hang: number;
@@ -66,6 +68,8 @@ export class Beds {
   /** for how long nobody has seen it, seconds */
   private unused = 0;
   private others = 1;
+  readonly around: Around;
+  private readonly beds = new Map<number, Bed>();
   private sharp: { s: number; art: Art | null; k: number } | null = null;
   private screen: Screen = { w: 1, h: 1 };
   private foot = 0;
@@ -76,6 +80,7 @@ export class Beds {
     this.still = still;
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
+    this.around = new Around(gl, still);
   }
 
   /** Is the scene here? Asks for it the first time. `then`: it has come, or cannot be had. */
@@ -115,15 +120,17 @@ export class Beds {
   /** Who sleeps where. */
   settle(sleepers: readonly number[]): Map<number, Bed> {
     const out = new Map<number, Bed>();
+    this.beds.clear();
     const kinds = settle(sleepers, (s) => OF[this.cast[s]!.i]?.[0], PLACES);
     for (const [s, [kind, x, y]] of kinds) {
       const e = OF[this.cast[s]!.i];
       if (!e) continue;
       const [bw, bh] = [e[7], e[8]];
-      const long = kind === 'stem' ? 0.46 : kind === 'bark' ? 0.27 : kind === 'wood' || kind === 'soil' ? 0.34 : kind === 'twig' ? 0.32 : lerp(0.24, 0.32, clamp(this.cast[s]!.mm / 70));
+      const long = kind === 'stem' ? 0.46 : kind === 'bark' ? 0.27 : kind === 'wood' || kind === 'soil' ? 0.34 : kind === 'twig' ? 0.44 : lerp(0.24, 0.32, clamp(this.cast[s]!.mm / 70));
       const scale = long / Math.max(bw, bh);
-      out.set(s, { kind, x, y, scale, long, name: kind === 'stem' ? 0.23 : (scale * bh) / 2, hang: kind === 'twig' ? scale * bh * (bh > bw ? 0.42 : 0.1) : 0 });
+      out.set(s, { kind, x, y, scale, long, open: hangs(this.cast[s]!.i), name: kind === 'stem' ? 0.23 : (scale * bh) / 2, hang: kind === 'twig' ? scale * bh * (bh > bw ? 0.42 : 0.1) : 0 });
     }
+    for (const [s, bed] of out) this.beds.set(s, bed);
     return out;
   }
   /** Its drawing; `near`: sharp, once that is here. */
@@ -185,13 +192,14 @@ export class Beds {
     this.go(from.x + x * Math.min(1.6, (this.screen.w / pixels(this.screen)) * 0.6), from.y + y * 0.7);
   }
 
-  /** `on`: the meadow is asleep. `held`: the one that is open; it has the page to itself. */
-  step(dt: number, on: boolean, held: number | null, rise: number): void {
+  /** `on`: the meadow is asleep. `held`: the one that is open; it has the page to itself. `also`: one that sleeps on another day of its year. */
+  step(dt: number, on: boolean, held: number | null, rise: number, also: Sleeper | null): void {
     this.shown = this.still ? Number(on) : clamp(this.shown + (on ? dt : -dt) * 0.9);
-    this.unused = on || this.shown ? 0 : this.unused + dt;
+    this.unused = on || this.shown || also ? 0 : this.unused + dt;
     if (this.unused > REST && this.state === 'ready') this.forget();
     const alone = Number(held === null);
     this.others = this.still ? alone : lerp(this.others, alone, follow(4, dt));
+    this.around.step(dt, (on && held !== null && this.beds.get(held)) || also);
     const { at, speed: v } = this;
     if (on && !this.dragged) {
       if (this.sink) {
@@ -218,12 +226,11 @@ export class Beds {
   private sharpen(s: number): void {
     this.blur();
     const sp = this.cast[s]!;
-    const e = OF[sp.i];
-    if (!e) return;
+    const near = nearOf(sp.i);
+    if (!near) return;
     const it: NonNullable<typeof this.sharp> = { s, art: null, k: 0 };
     this.sharp = it;
-    const { x, y, w, h } = boxOf(e);
-    make({ make: 'picture', url: fileUrl(`journal/beds/${sp.i}-bed.webp`), height: e[9], parts: [[0, 0, 0, e[9], x, y, w, h]] }).then(
+    make({ make: 'picture', url: fileUrl(`journal/${near.path}`), height: near.tall, parts: [[0, 0, 0, near.tall, ...near.box]] }).then(
       ([ink, pencil]) => {
         if (this.sharp === it) it.art = { body: { box: ink!.box, ink: drawingTexture(this.gl, ink!), pencil: drawingTexture(this.gl, pencil!) }, wing: null };
       },
@@ -234,6 +241,7 @@ export class Beds {
   private forget(): void {
     const { body } = this.arts.values().next().value!;
     for (const t of [this.scene, this.cap, body.ink, body.pencil]) this.gl.deleteTexture(t);
+    this.around.forget();
     this.scene = this.cap = null;
     this.arts.clear();
     this.state = 'unasked';
@@ -262,8 +270,9 @@ export class Beds {
 
   draw(v: View): void {
     if (!this.scene || !this.cap || this.shown <= 0) return;
+    const { scene, cap } = this;
     const alpha = this.pull * ease(0.15, 0.8, v.rise) * this.others;
-    if (alpha <= 0.002) return;
+    if (alpha <= 0.002 || this.around.covers()) return;
     const { gl, prog } = this;
     const [x0, y0, x1, y1] = BOX;
     gl.enable(gl.BLEND);
@@ -271,10 +280,8 @@ export class Beds {
     prog.use();
     prog.set({
       uCam: v.camera, uAt: [v.spot.x, 0, v.spot.z], uBox: [x0, y0, x1 - x0, y1 - y0], uSnow: v.snow, uA: alpha, uNight: v.night,
-      uScene: bind(gl, 0, this.scene), uCap: bind(gl, 1, this.cap),
+      uScene: bind(gl, 0, scene), uCap: bind(gl, 1, cap),
     });
     this.square.draw();
   }
 }
-
-const boxOf = ([, , , , , , , w, h, , stem]: Entry) => ({ x: -w * (stem ?? 0.5), y: -h / 2, w, h });

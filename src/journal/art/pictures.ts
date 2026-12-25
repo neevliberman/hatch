@@ -2,6 +2,7 @@
 // living one (scripts/take-drawings.mjs), in two sizes: half for the meadow, whole for close by. Each is fetched when something first
 // wants to show it. Where there is none, or no signal, the pen in this folder (insects.ts, stages.ts, hides.ts) draws it instead.
 import { fileUrl } from '../../core/files.ts';
+import { nearOf } from './asleep.ts';
 import type { Cut, Order } from './easel.ts';
 import index from './pictures.json';
 import type { Look } from './shelf.ts';
@@ -12,19 +13,22 @@ const SMALL = index.small as Record<string, number>;
 const TILE = 112; // pixels, in small.webp
 const ACROSS = 10;
 
-/** Its name: "0" for the monarch, "0-young2" for its caterpillar; null when there is no picture of it. A bed thawed out is the same bed. */
+/** Its name: "0" for the monarch, "0-young2" for its caterpillar; null when there is no picture of it. */
 export function pictureOf(atlas: number, look: Look): string | null {
-  const id = look === 'itself' ? String(atlas) : `${atlas}-${look === 'thawed' ? 'winter' : look}`;
+  const id = look === 'itself' ? String(atlas) : `${atlas}-${look}`;
   return id in CUTS ? id : null;
 }
 
+/** What an insect covers with its wings spread, in its own units: from `low` up to `high`, and `wide` to either side. */
+export function reachOf(atlas: number): { low: number; high: number; wide: number } {
+  const parts = CUTS[String(atlas)]?.slice(1) as Cut[] | undefined;
+  if (!parts?.length) return { low: -0.75, high: 0.75, wide: 1 };
+  return { low: Math.min(...parts.map((p) => p[5])), high: Math.max(...parts.map((p) => p[5] + p[7])), wide: Math.max(...parts.map((p) => p[4] + p[6])) };
+}
 /** How tall an insect is drawn beside its width, wings spread. */
 export function shapeOf(atlas: number): number {
-  const parts = CUTS[String(atlas)]?.slice(1) as Cut[] | undefined;
-  if (!parts?.length) return 0.75;
-  const low = Math.min(...parts.map((p) => p[5]));
-  const high = Math.max(...parts.map((p) => p[5] + p[7]));
-  return (high - low) / (2 * Math.max(...parts.map((p) => p[4] + p[6])));
+  const { low, high, wide } = reachOf(atlas);
+  return (high - low) / (2 * wide);
 }
 
 const load = async (name: string): Promise<HTMLImageElement> => {
@@ -36,6 +40,8 @@ const load = async (name: string): Promise<HTMLImageElement> => {
 
 /** What cuts it out of its picture: the half-size one for the meadow, the whole one for close by. */
 export function cuttingOf(atlas: number, look: Look, near: boolean): (Order & { make: 'picture' }) | null {
+  const bed = look === 'asleep' ? nearOf(atlas) : null;
+  if (bed) return { make: 'picture', url: fileUrl(`journal/${bed.path}`), height: bed.tall, parts: [[0, 0, 0, bed.tall, ...bed.box]] };
   const name = pictureOf(atlas, look);
   if (!name) return null;
   const [height, ...parts] = CUTS[name]!;

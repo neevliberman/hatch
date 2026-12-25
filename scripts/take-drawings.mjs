@@ -41,10 +41,31 @@ if __name__ == '__main__':
 `;
 writeFileSync(join(tmpdir(), 'squeeze.py'), SQUEEZE);
 execFileSync('python3', [join(tmpdir(), 'squeeze.py'), 'public/journal']);
-for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/plan']]) {
+for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['plan', 'search/silphium']]) {
   mkdirSync(join('src/journal', name, '..'), { recursive: true });
   writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);
 }
+// where an insect sits on each plant: its highest solid part, or a third of the way down a grass; and where its foot is. 0-1, from the top left
+const CROWNS = `
+import glob, json, os, sys
+import numpy as np
+from PIL import Image
+out = {}
+for p in sorted(glob.glob(sys.argv[1] + '/plants/*.webp')):
+    m = Image.open(p).convert('RGBA'); w = 84; h = round(w * m.height / m.width)
+    on = np.asarray(m.resize((w, h), Image.BOX))[..., 3] > 130; n = on.sum(1); name = os.path.basename(p)[:-5]
+    top = next(y for y in range(h) if n[y] >= 4); foot = max(y for y in range(h) if n[y]) + 1
+    if name[:-1] in ('grass', 'bigbluestem', 'copper', 'bluestem', 'straw', 'shoots', 'tuft', 'drytuft', 'twigs', 'stalks'): top = round(top + 0.24 * (foot - top))
+    best = mid = 0
+    for y in range(top, min(h, top + 5)):  # the widest piece in each of the first rows
+        runs = np.flatnonzero(np.diff(np.concatenate([[0], on[y].astype(int), [0]]))).reshape(-1, 2)
+        if len(runs): a, b = max(runs.tolist(), key=lambda r: r[1] - r[0]); best += b - a; mid += (b - a) * (a + b) / 2
+    x = mid / best if best else w / 2; side = on[top + (foot - top) // 5: top + (foot - top) * 3 // 5]  # and how far it spreads under that, to one side
+    out[name] = [round(x / w, 3), round((top + 2) / h, 3), round(foot / h, 3), round(max(abs(np.nonzero(side)[1] - x)) / w, 2)]
+print(json.dumps(out, separators=(',', ':')))
+`;
+writeFileSync(join(tmpdir(), 'crowns.py'), CROWNS);
+writeFileSync('src/journal/art/crowns.json', execFileSync('python3', [join(tmpdir(), 'crowns.py'), 'public/journal']));
 // the meadow shows a dozen at once, each as wide as a thumb: half the size will do there
 const HALF = `
 import sys, os

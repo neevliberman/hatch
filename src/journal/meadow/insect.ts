@@ -1,10 +1,11 @@
 // One insect in the meadow: where it is, how it moves, how far it has turned from pencil to ink.
 import type { Art, Look, Part } from '../art/shelf.ts';
+import { reachOf } from '../art/pictures.ts';
 import type { Species } from '../art/species.ts';
 import { type Mat4, multiply, placeMatrix } from '../gl/gl.ts';
-import type { Slot } from '../rules/grid.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import type { Point } from '../rules/space.ts';
+import type { Seat, Slot } from '../rules/stage.ts';
 import { S } from '../rules/zoom.ts';
 import type { Bed } from './beds.ts';
 
@@ -24,11 +25,16 @@ export class Insect {
   readonly length: number;
   /** how much of that a portrait frames */
   readonly frame: number;
+  /** how far it reaches down and up from its middle, metres */
+  readonly low: number;
+  readonly high: number;
   /** asleep in its winter bed */
   readonly winter: boolean;
   /** its place in the winter scene; without one it has a picture of its own */
   readonly bed: Bed | null;
-  /** its place in the grid, and where it is on its way there */
+  /** its seat in the meadow */
+  seat: Seat | null = null;
+  /** the middle of its place, and where it is on its way there */
   slot: Slot = [0, 0];
   at: [number, number] | null = null;
   /** 0 pencil, 1 ink */
@@ -51,7 +57,7 @@ export class Insect {
   private readonly off = { x: 0, y: 0 };
   private readonly seed: number;
 
-  /** `size`: the grid's; `most`: as wide as its column allows. */
+  /** `size`: the screen's; `most`: as wide as its place allows. */
   constructor(s: number, sp: Species, flying: boolean, winter: boolean, size: number, tall: boolean, most = Infinity, bed: Bed | null = null) {
     this.s = s;
     this.sp = sp;
@@ -59,12 +65,17 @@ export class Insect {
     this.seed = ((s * 0.618) % 1) * 40;
     this.winter = winter;
     this.bed = bed;
-    if (bed) this.slot = [bed.x, bed.y];
+    if (bed) {
+      this.slot = [bed.x, bed.y];
+      [this.now.x, this.now.y] = [bed.x, bed.y - bed.hang]; // known before it is first drawn: whoever is off the screen is not drawn at all
+    }
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
     const long = sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'cicada';
     // an engraved body carries detail worth the room
     this.length = bed ? bed.scale : winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : Math.min(length * (long ? 1.1 : 1.32), most * 1.19);
+    const reach = reachOf(sp.i);
+    [this.low, this.high] = [reach.low * this.length, reach.high * this.length];
     this.frame = bed ? bed.long * 0.6 : winter ? 0.19 : this.length;
   }
 
@@ -92,8 +103,8 @@ export class Insect {
     this.ink += (Number(inked) - this.ink) * (still ? 1 : follow(2.2, dt));
   }
 
-  /** Its pieces, back to front. `held`: it is the one in the portrait, and keeps still for it. */
-  quads(art: Art, time: number, held: boolean, still: boolean, spot: Point): Quad[] {
+  /** Its pieces, back to front. `held`: it is the one in the portrait, and keeps still for it; `upright`, 0-1: how far it has turned to face up. */
+  quads(art: Art, time: number, held: boolean, still: boolean, spot: Point, upright = Number(held)): Quad[] {
     const { seed: q, sp, now, bed } = this;
     if (bed) {
       const [x, y] = this.at ?? this.slot;
@@ -103,17 +114,18 @@ export class Insect {
     }
     const t = still ? 0 : time;
     const on = still ? 0 : 1;
-    const air = this.flying && !this.winter ? 1 : 0;
+    const sits = this.seat !== null && this.seat.on !== 'air'; // on a flower
+    const air = this.flying && !this.winter && !sits ? 1 : 0;
     const calm = held ? 0.12 : 1;
     const come = ease(0, 1, this.life);
     const away = this.leaving ? (1 - clamp(this.life)) ** 2 : (1 - come) ** 2;
     const [x, y] = this.at ?? this.slot;
     const side = this.side || (x > 0 ? 1 : -1);
-    this.off.x = away * side * (this.side ? 0.8 : air * 0.9);
-    this.off.y = this.side ? 0 : away * air * 0.6;
+    this.off.x = away * side * (this.side ? 0.8 : this.flying ? 0.9 : 0);
+    this.off.y = this.side || !this.flying ? 0 : away * 0.6;
     now.x = x + (Math.sin(t * 0.53 + q) * 0.014 + Math.sin(t * 1.31 + q * 2) * 0.006) * air * calm * on + this.off.x;
     now.y = y + (Math.sin(t * 0.71 + q * 3) * 0.014 + Math.sin(t * 1.9 + q) * 0.006) * air * calm * on + this.off.y;
-    now.z = 0.02 * (this.s % 9);
+    now.z = 0;
 
     const face = ((q % 1) - 0.5) * 1.1; // which way it points: each its own
     let bob = 0;
@@ -138,6 +150,13 @@ export class Insect {
       roll = sp.k === 'mantis' ? face * 0.2 : face * 0.7 + Math.sin(t * 0.4 + q) * 0.02;
     }
 
+    if (sits && !this.winter && (!held || upright < 1)) {
+      // settled: it leans a little, and hardly stirs
+      roll = (this.seat!.lean + on * 0.02 * Math.sin(t * 0.5 + q)) * (1 - upright);
+      bob = 0;
+      if (sp.k === 'fly') open = 0.3 + on * 0.16 * Math.sin(t * 0.9 + q);
+    }
+
     const pose = 1 - this.flat;
     [open, tip, roll, bob] = [open * pose, tip * pose, roll * pose, bob * pose];
     const scale = S * this.length * (this.winter ? lerp(0.6, 1, come) : this.flying ? 1 : lerp(0.3, 1, come));
@@ -149,9 +168,15 @@ export class Insect {
     return sp.k === 'cicada' ? quads.reverse() : quads; // its clear wings lie over the body
   }
 
-  /** 0-1; fireflies pulse in the dark */
-  opacity(time: number, dark: boolean): number {
-    const glows = 'glow' in this.sp && this.sp.glow;
-    return ease(0, 1, this.life) * (glows && dark && !this.winter ? 0.75 + 0.25 * Math.sin(time * 2 + this.seed) : 1);
+  /** 0-1 */
+  get opacity(): number {
+    return ease(0, 1, this.life);
+  }
+  /** 0-1: a firefly's lamp. It flashes for half a second or so, every five or six; for a visitor who asked for less motion it stays lit. */
+  lamp(time: number, still: boolean): number {
+    if (!('glow' in this.sp && this.sp.glow) || this.winter) return 0;
+    if (still) return 0.7;
+    const t = (time + this.seed) % 5.6;
+    return t < 0.9 ? Math.sin((t / 0.9) * Math.PI) ** 0.7 : 0.06;
   }
 }

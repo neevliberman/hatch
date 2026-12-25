@@ -7,11 +7,11 @@ import { EVENINGS } from '../data/evenings.ts';
 import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
-import { makeGrid } from './grid.ts';
 import { bestDay, flies, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
 import { between, busyness, COLD, dateOf, dayFromIso, dayOf, FIRST_DAY, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
+import { hold, makeStage, plantFor, seat } from './stage.ts';
 import { fitDistance, phase, pose, R_MEADOW, restAt, zoomFocus } from './zoom.ts';
 
 test('days and dates agree both ways, leap years included', () => {
@@ -86,23 +86,44 @@ test('zooming keeps the ground under the fingers', () => {
   assert.ok(screens.every((s) => fitDistance(s) > 6));
 });
 
-test('insects and their names never overlap, on any screen, in any number', () => {
+test('insects and their names never overlap, on any screen, in any season', () => {
   for (const s of screens) {
-    const g = makeGrid(s, 18);
-    assert.equal(g.room.fliers + g.room.crawlers, g.cells.length);
-    for (const flying of [true, false]) {
-      const room = flying ? g.room.fliers : g.room.crawlers;
-      assert.ok(room >= 1);
-      for (let n = 0; n <= room + 3; n++) {
-        const at = g.places(flying, n);
-        assert.equal(at.length, Math.min(n, room));
-        for (const [k, a] of at.entries())
-          for (const b of at.slice(k + 1)) assert.ok(Math.abs(a[0] - b[0]) > g.wide * 0.99 || Math.abs(a[1] - b[1]) > g.name * 0.7, `${s.w}x${s.h}: ${n} insects, ${a} and ${b}`);
-        const half = (s.w / s.h) * 3.35 * Math.tan((25 * Math.PI) / 180);
-        for (const [x] of at) assert.ok(Math.abs(x) + g.wide / 2 <= half + 0.02, `${s.w}x${s.h}: off the side`);
+    const stage = makeStage(s, 18);
+    const { seats, room, px } = stage;
+    const at = `${s.w}x${s.h}`;
+    assert.equal(room.fliers + room.crawlers, seats.length);
+    assert.ok(room.fliers >= 1 && room.crawlers >= 1, at);
+    for (const day of [75, 105, 140, 196, 255, 300, 330])
+      for (let leaf = 0; leaf < 3; leaf++) {
+        const placed = seats.map((o, n) => {
+          const [x, y] = stage.slot(o);
+          if (o.on === 'air') return { o, x: x * px, y: y * px };
+          const { kind, variant } = plantFor(day, leaf, n, o.on, null);
+          const h = hold(kind, variant, 1, y, stage.floor, o.on, stage.size);
+          assert.ok(h.y <= y + 1e-9 && h.y > stage.floor && h.base <= stage.floor + 0.02, `${at} day ${day}: ${kind} holds its insect up from the caption`);
+          return { o, x: x * px, y: h.y * px };
+        });
+        for (const [k, a] of placed.entries()) {
+          assert.ok(Math.abs(a.x) + Math.min(a.o.label, 100) / 2 <= s.w / 2 + 1, `${at}: off the side`);
+          for (const b of placed.slice(k + 1)) {
+            const apart = Math.abs(a.x - b.x) >= (a.o.label + b.o.label) / 2 - 1 || Math.abs(a.y - b.y) >= 44 || Math.abs(a.x - b.x) >= Math.max(a.o.label, b.o.label) / 2 + 12;
+            assert.ok(apart, `${at} day ${day}: ${JSON.stringify([a, b])}`);
+          }
+        }
       }
-    }
   }
+});
+
+test('everyone gets a seat, and the one that suits', () => {
+  const { seats, room } = makeStage({ w: 395, h: 745 }, 18);
+  const named = (n: string) => CAST.find((o) => o.name === n)!;
+  const got = seat(['Common Eastern Bumble Bee', 'Blue Dasher', 'Monarch', 'Red Milkweed Beetle'].map(named), seats);
+  assert.deepEqual(got.map((o) => o?.on), ['tall', 'air', 'air', 'low']);
+  const all = seat(CAST.filter((o) => flies(o)).slice(0, room.fliers + 2), seats);
+  assert.equal(new Set(all.filter(Boolean)).size, room.fliers, 'one each, and those left over get none');
+  assert.equal(plantFor(196, 0, 3, 'low', named('Red Milkweed Beetle')).kind, 'milkweed');
+  assert.equal(plantFor(200, 0, 3, 'low', CAST.find((o) => o.k === 'hopper')!).kind, 'grass');
+  for (let day = 60; day <= 337; day += 7) for (const on of ['tall', 'low'] as const) assert.ok(plantFor(day, 1, 2, on, null).kind);
 });
 
 test('who is out: nobody missing, nobody twice, firsts first', () => {

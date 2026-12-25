@@ -99,7 +99,7 @@
           <button id="key">
             <span><i class="p"></i><span id="k-expected">expected</span></span
             ><span><i class="i"></i><span id="k-photographed">seen nearby</span></span
-            ><span id="k-dot"><i class="o"></i>one photo</span
+            ><span id="k-dot"><i class="o"></i>photos</span
             ><span id="k-ring" hidden><i class="n"></i>predicted, then seen</span
             ><span class="aside">. How to read this</span>
           </button>
@@ -146,9 +146,10 @@
           <h2 id="find-title" tabindex="-1">Place</h2>
           <input id="q" type="search" placeholder="Search towns" aria-label="Search towns" autocomplete="off" />
           <div id="find-more">
-            <button class="big" id="all">Whole Midwest</button><button class="big" id="near">Near me<small id="near-say" role="status"></small></button
-            ><button class="big" id="blank">A place with few photos</button
-            ><button class="big" id="hits" hidden>A prediction that came true</button>
+            <button class="big" id="near">Near me<small id="near-say" role="status"></small></button>
+            <div class="ways">
+              <button id="all">Whole Midwest</button><button id="blank">A place with few photos</button><button id="hits" hidden>A prediction that came true</button>
+            </div>
           </div>
           <div id="towns"></div>
           <button class="how">How Hatch works</button>
@@ -190,7 +191,7 @@
             <dt><i class="i"></i></dt>
             <dd>Seen nearby: photographed within 25 miles in the last three weeks. In winter, any time in <span class="year"></span>.</dd>
             <dt><i class="o"></i></dt>
-            <dd>One photo from the last three weeks. On one insect’s map, only its own.</dd>
+            <dd>Photos from the last three weeks. A larger mark is more photos; zoom in to separate them.</dd>
             <dt><i class="g"></i></dt>
             <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates. They are typically 5 days off, checked on 180 insects.</dd>
             <dt><i class="n"></i></dt>

@@ -7,7 +7,7 @@ const STRIP = 512; // rows
 
 /** `alpha`: it has clear parts (color already times alpha). `small`: smaller copies for when it is drawn small. `middle`: only this many
  *  pixels of its width. Rows run from the top down, so a shader reads it upside down. */
-export async function pictureTexture(gl: WebGL2RenderingContext, path: string, o: { alpha?: boolean; small?: boolean; middle?: number } = {}): Promise<WebGLTexture> {
+export async function pictureTexture(gl: WebGL2RenderingContext, path: string, o: { alpha?: boolean; small?: boolean; middle?: number; repeat?: boolean } = {}): Promise<WebGLTexture> {
   const got = await fetch(fileUrl(`journal/${path}`));
   if (!got.ok) throw new Error(`${got.status} ${path}`);
   const how: ImageBitmapOptions = { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' };
@@ -31,8 +31,8 @@ export async function pictureTexture(gl: WebGL2RenderingContext, path: string, o
   image.close();
   if (o.small) gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   return t;
 }
 

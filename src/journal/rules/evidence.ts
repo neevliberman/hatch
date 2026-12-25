@@ -26,6 +26,8 @@ export interface DrawnFrom {
   sex?: string;
   /** whose veins its wings follow */
   wings?: string;
+  /** a feature its specimen had lost */
+  added?: string;
   /** colors that fade in a drawer were set by eye */
   colour?: 1;
   /** the limbs drawn by eye, when not all of them: "front legs and feelers" */

@@ -77,9 +77,10 @@ export class Parade {
     if (show && (Math.abs(day - was.day) > 2 || cold !== was.day >= COLD || dark !== was.dark || places !== was.places)) this.choose(day, dark, places, s);
     this.big = 300 * (few && s.w < 500 ? 0.7 : Math.min(1, s.h / 800));
     const { big } = this;
+    const side = Math.max(124, s.w / 2 - s.h * 0.78); // on a wide screen, either side of the map by turns
     for (const p of this.list) {
       const { place } = p.star;
-      p.x = few ? (place ? s.w - Math.max(58, s.w * 0.13) : s.w * 0.16) : tall ? s.w * (0.18 + 0.32 * place) : Math.max(124, s.w / 2 - s.h * 0.78);
+      p.x = few ? (place ? s.w - Math.max(58, s.w * 0.13) : s.w * 0.16) : tall ? s.w * (0.18 + 0.32 * place) : place === 1 ? s.w - side : side;
       p.y = few ? dock - 78 : tall ? Math.min((below + dock) / 2 - 14, dock - 84) : top + ((last - top) * place) / (places - 1);
       const under = (p.b.winter ? 54 : tall ? 44 : 56) * (few ? 0.8 : 1); // its name
       if (p.label.isConnected && !p.name?.tall) p.name = { wide: p.label.offsetWidth, tall: p.label.offsetHeight };
@@ -142,7 +143,7 @@ export class Parade {
     painter.begin(cameraMatrix(FOV, s.w / s.h, 0.008, 10, { x: 0, y: 0, z, pitch: 0 }), night);
     for (const { b, air } of this.list) {
       const art = this.shelf.get(b.s, b.look);
-      const alpha = b.opacity(time, night > 0.5) * air;
+      const alpha = b.opacity * air;
       if (art && alpha > 0) painter.draw(b.quads(art, time, false, this.still, HERE), 1, b.noise, alpha);
     }
   }

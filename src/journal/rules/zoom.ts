@@ -31,11 +31,14 @@ export const captionRoom = (s: Screen) => (oneRow(s) ? (s.h < 560 ? 116 : 136) :
 
 /** The distance at which the seven states just fill what the caption leaves of the screen. */
 export const fitDistance = (s: Screen) => Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - (captionRoom(s) + 14) / s.h));
+/** On a tall phone the map goes up until Minnesota's tip is just under the icons' middle. */
+const lift = (s: Screen) => clamp(NORTH - HOME.z + (s.h / 2 - 46 - captionRoom(s) / 2 + 8) * unitsPerPixel(s, fitDistance(s)), 0.6, 2.2);
+const NORTH = -6.45;
 /** The map's middle, at rest: above the middle of the screen, since the caption covers its foot. A tall phone has room under the map for
  *  the insects of the season. */
 export const homeOn = (s: Screen): Point => ({
   x: HOME.x,
-  z: HOME.z + (captionRoom(s) / 2 - 8) * unitsPerPixel(s, fitDistance(s)) + (s.h > s.w && s.h >= SMALL ? 0.6 : 0),
+  z: HOME.z + (captionRoom(s) / 2 - 8) * unitsPerPixel(s, fitDistance(s)) + (s.h > s.w && s.h >= SMALL ? lift(s) : 0),
 });
 /** A phone lower than this, pixels, has room for two insects under the map. */
 export const SMALL = 770;

@@ -311,6 +311,27 @@ const checks = {
     await page.locator('#back').tap();
     await until(page, 'the whole map', () => window.journal.store.get().risk === null);
   }],
+  // the winter search has a drawing of its own: there from November to April over the turn of the year, and the search counts shrubs
+  january: ['chromium', PHONE, '?date=2027-01-20', async (page) => {
+    await settled(page, 'map');
+    await page.locator('#w-what').tap();
+    await page.locator('#w').fill('buck moth');
+    await page.locator('#risk-l button').tap();
+    await until(page, 'how rare, and where', () => /^Critically imperiled in Illinois/.test(document.getElementById('tip').textContent));
+    await page.locator('#tip .act', { hasText: 'Search guide' }).tap();
+    const names = (n) => until(page, `${n} names`, (n) => document.getElementById('guide').style.opacity === '1' && document.querySelectorAll('#guide-names .on').length === n, n);
+    await names(3);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${out}/january.png` });
+    await page.locator('#guide-names .on', { hasText: 'Not this' }).tap();
+    await until(page, 'the look-alike', () => /Tent caterpillar/.test(document.getElementById('tip').textContent));
+    for (const [day, n] of [[70, 3], [200, 0], [330, 3]]) {
+      await page.evaluate((day) => window.journal.store.set({ day }), day);
+      await names(n);
+    }
+    await page.locator('#tip .act', { hasText: 'I looked' }).tap();
+    await until(page, 'shrubs', () => /shrubs/.test(document.getElementById('tip').textContent));
+  }],
   // the family tree: a branch, an insect, and back the same way; Back is one branch
   tree: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
@@ -413,16 +434,24 @@ const checks = {
   }],
   // what sleeps where: every name readable, a card that says how, and spring only a drag away
   winter: ['all', PHONE, '?at=43.07,-89.40', async (page) => {
+    // with a typeface that comes late: names measured in another one must be measured again
+    await page.route(/InstrumentSerif.*woff2/, async (route) => {
+      await new Promise((done) => setTimeout(done, 3000));
+      await route.continue().catch(() => {});
+    });
+    await page.reload();
     await settled(page, 'meadow');
     const tip = await page.locator('#tip').textContent();
     if (!/^\d+ species overwinter here\. Drag to look around\.$/.test(tip)) throw new Error(tip);
     await until(page, 'the scene has come to rest', () => window.journal.scene.beds.at && !window.journal.scene.beds.sink);
+    await until(page, 'the typeface is here', () => document.fonts.status === 'loaded' && [...document.fonts].some((f) => f.status === 'loaded'));
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const { bad, names } = await overlaps(page, true);
     if (bad.length || names < 6) throw new Error(`${names} names; ${bad.join('; ')}`);
-    const tag = await page.locator('.tag.on', { hasText: 'Mourning Cloak' }).boundingBox();
+    const tag = await page.locator('.tag.on', { hasText: 'Chinese Mantis' }).boundingBox();
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
-    await until(page, 'the card says it is asleep', () => /behind loose bark/.test(document.getElementById('c-seen').textContent));
+    await until(page, 'the card says it is asleep', () => /foam case/.test(document.getElementById('c-seen').textContent));
     await page.waitForTimeout(800);
     if (await page.locator('#creature.on').count()) throw new Error('a sleeping insect came alive');
     await page.locator('#c-wake').click();
@@ -952,9 +981,16 @@ const checks = {
     await page.route(/data\/species\//, (r) => r.abort());
     await pick('#w-what', '#w', 'monarch', '#cast-l');
     await until(page, 'it says the map could not load', () => /did not load/.test(document.getElementById('say').textContent));
+    await pick('#w-what', '#w', 'monarch', '#cast-l'); // too soon: this fails as well
+    await page.waitForTimeout(300);
     await page.unroute(/data\/species\//);
-    await pick('#w-what', '#w', 'monarch', '#cast-l');
-    await until(page, 'choosing it again loads it', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
+    await until(page, 'its map comes by itself once there is a connection', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
+    await page.route(/data\/species\//, (r) => r.abort());
+    await pick('#w-what', '#w', 'luna', '#cast-l');
+    await until(page, 'it says that this one could not load', () => /did not load/.test(document.getElementById('say').textContent));
+    await page.unroute(/data\/species\//);
+    await pick('#w-what', '#w', 'luna', '#cast-l');
+    await until(page, 'choosing it again loads it', () => /\w/.test(document.getElementById('tip').textContent));
     await page.locator('#back').focus();
     await page.keyboard.press('Enter');
     await until(page, 'the keyboard goes on from the label', () => document.activeElement.id === 'w-what');

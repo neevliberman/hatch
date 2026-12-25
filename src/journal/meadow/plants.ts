@@ -1,22 +1,29 @@
-// The meadow's plants: scenery, and kept as such. Nothing grows over an insect or its name.
+// The meadow's plants. Those in front hold the insects up, one each (rules/stage.ts); the rest is scenery, pale, and nothing of it grows
+// over an insect or its name.
 //
 // Each kind has three engraved pictures; where one cannot be had, that plant does not grow.
 // They stand in twelve drifts, each with its own year (GROWS), so a day's step changes one drift and leaves the rest standing.
 import { GROWS, PLANT_BOX, type PlantKind, TALL } from '../art/flora.ts';
+import type { Species } from '../art/species.ts';
 import { rng } from '../art/pen.ts';
 import { bind, placeMatrix, program, type Program, unitSquare } from '../gl/gl.ts';
 import { pictureTexture } from '../gl/picture.ts';
-import type { Grid } from '../rules/grid.ts';
 import { clamp, ease, lerp } from '../rules/maths.ts';
 import type { Point } from '../rules/space.ts';
+import { hold, plantFor, type Seat, type Stage } from '../rules/stage.ts';
 import { EYE, R_MEADOW, S, type Screen } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 import { VERTEX } from './painter.ts';
 
 // grass blades stand in front of a plant's foot, so that it grows out of the meadow and not out of thin air
-const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed;in vec2 vU;
+const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed,uVeil;in vec2 vU;
 float tuft(float x,float n){float i=floor(x*n),f=abs(fract(x*n)-.5)*2.;return (.25+.75*fract(sin(dot(vec2(i,uSeed),vec2(127.1,311.7)))*43758.5453))*max(0.,1.-f);}
-void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
+void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;
+ k.rgb=mix(k.rgb,vec3(.965,.953,.886)*k.a,uVeil*(1.-uNight)); // paper over it, so that the insects stand out
+ if(uNight>0.){ /* by night they are dark shapes, with the moon along their upper edges */
+  float lit=max(0.,k.a-texture(uInkT,vec2(vU.x+.007,1.-vU.y-.010)).a);vec3 grey=vec3(dot(k.rgb,vec3(.3,.55,.15)));
+  k.rgb=mix(k.rgb,mix(k.rgb,grey,.45)*vec3(.36,.44,.72)+vec3(.015,.025,.06)*k.a+vec3(.34,.42,.56)*lit,uNight);}
+
  if(vU.y<.12)k*=smoothstep(0.,.008,vU.y-.02-.085*max(max(tuft(vU.x+vU.y*.12,26.),tuft(vU.x-vU.y*.18+.37,33.)),.6*tuft(vU.x+.71,51.)));
  colour=k*uA;}`;
 
@@ -39,6 +46,14 @@ interface Plant extends Place {
   /** 0 in the ground, 1 standing */
   up: number;
   going: boolean;
+  /** where its foot is, metres */
+  base: number;
+  /** 0-1: how much paper lies over it */
+  veil: number;
+  /** the seat it holds up */
+  seat: Seat | null;
+  /** the one that takes its place: until that one's picture is here, it stays */
+  next: Plant | null;
 }
 export const VARIANTS = 3;
 const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
@@ -55,27 +70,30 @@ function drifts(count: number, spot: Point, leaf: number, s: Screen): Place[][] 
   return Array.from({ length: count }, (_, k) => {
     const grass = k < 3 || k === 8;
     const m = k > 8 ? k - 4 : k - 3; // the flower drifts, from left to right
-    const middle = (((m + 0.5) / 8) * 2 - 1 + (random() - 0.5) * 0.16) * wide * 1.02;
     const echo = ((((m * 5) % 8) + 0.5) / 8 * 2 - 1) * wide * 1.7;
     return Array.from({ length: grass ? 11 : 9 }, (_, n): Place => {
-      const near = n < (grass ? 8 : 6);
+      const near = grass && n < 8; // the flowers in front are the ones insects sit on
       const z = near ? (s.h < 700 ? -0.3 : 0.02) - random() * (grass ? 1.1 : 0.8) : -1.2 - 6.5 * random();
       const off = (random() + random() + random()) / 1.5 - 1;
-      const x = grass ? (random() - 0.5) * 2.3 * wide * (1 - z * 0.3) : near ? middle + off * wide * 0.3 : echo + off * wide * 0.8;
+      const x = grass ? (random() - 0.5) * 2.3 * wide * (1 - z * 0.3) : echo + off * wide * 0.8;
       return { x, z, grown: 0.78 + random() * 0.5, n: k * 16 + n, near, mirror: random() < 0.5 ? -1 : 1 };
     });
   });
 }
 
-/** The tallest this plant can stand here with its outline, as the camera sees it, clear of every place in the grid; or undefined. */
-export function heightFor(x: number, z: number, full: number, grid: Grid): number | undefined {
+/** The tallest this plant can stand here with its outline, as the camera sees it, clear of every insect and its name; or undefined. */
+export function heightFor(x: number, z: number, full: number, stage: Stage): number | undefined {
   const camera = R_MEADOW / S; // metres from the insects
   const q = camera / (camera - z);
   const foot = EYE - EYE * q;
   return SHORTER.map((f) => f * full).find((height) => {
     const half = 0.4 * height * q; // the widest heads lean well out
     const top = EYE + (height - EYE) * q;
-    return !grid.cells.some(([px, py]) => Math.abs(px - x * q) < half + grid.wide * 0.52 && foot < py + 0.17 && top > py - grid.name);
+    return !stage.seats.some((o) => {
+      const [sx, sy] = stage.slot(o);
+      const air = o.on === 'air'; // its name is below it; that of one that sits, above
+      return Math.abs(sx - x * q) < half + (o.label / stage.px) * 0.52 && foot < sy + (air ? 0.17 : stage.name) && top > sy - (air ? stage.name : 0.1);
+    });
   });
 }
 
@@ -93,6 +111,7 @@ export class Garden {
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
   private leaf = -1;
+  private readonly hosts = new Map<Seat, Plant>();
 
   constructor(gl: WebGL2RenderingContext, still: boolean) {
     this.gl = gl;
@@ -106,13 +125,15 @@ export class Garden {
     this.places = [];
     this.kinds = [];
     this.leaf = -1;
+    this.hosts.clear();
   }
 
   /** What should stand here on this day and screenful; what no longer does sinks away. */
-  tend(day: number, spot: Point, leaf: number, grid: Grid, s: Screen): void {
+  tend(day: number, spot: Point, leaf: number, stage: Stage, s: Screen): void {
     const kinds = GROWS(day);
     if (leaf !== this.leaf) {
       for (const p of this.plants) p.going = true;
+      this.hosts.clear();
       this.places = drifts(kinds.length, spot, leaf, s);
       this.kinds = kinds.map(() => null);
       this.leaf = leaf;
@@ -124,16 +145,49 @@ export class Garden {
       changed = true;
       for (const p of this.plants) if (p.drift === drift) p.going = true;
       for (const o of this.places[drift]!) {
-        const height = heightFor(o.x, o.z, Math.min(TALL[kind] * o.grown, kind === 'compass' ? 1.5 : TALLEST), grid);
-        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % this.variants, alpha: o.near ? 0.95 : lerp(0.55, 0.3, -o.z / 8), up: 0, going: false });
+        const height = heightFor(o.x, o.z, Math.min(TALL[kind] * o.grown, kind === 'compass' ? 1.5 : o.near ? 0.62 : TALLEST), stage);
+        if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % this.variants, alpha: o.near ? 0.9 : lerp(0.55, 0.3, -o.z / 8), veil: 0.35, base: 0, seat: null, next: null, up: 0, going: false });
       }
     });
-    if (changed) this.plants.sort((a, b) => Math.round(a.z * 4) - Math.round(b.z * 4) || a.n - b.n);
+    if (changed) this.order();
   }
+  private order(): void {
+    const depth = (p: Plant) => (p.seat ? (p.seat.on === 'tall' ? 1 : 2) : Math.min(0, Math.round(p.z * 4)));
+    this.plants.sort((a, b) => depth(a) - depth(b) || a.n - b.n);
+  }
+
+  /** The plants the insects sit on: one for every seat that is not in the air. `who`: who sits there. Says how high each holds its flower. */
+  seat(day: number, leaf: number, stage: Stage, who: ReadonlyMap<Seat, Species>): ReadonlyMap<Seat, number> {
+    const highs = new Map<Seat, number>();
+    stage.seats.forEach((seat, n) => {
+      if (seat.on === 'air') return;
+      const { kind, variant: best } = plantFor(day, leaf, n, seat.on, who.get(seat) ?? null, this.hosts.get(seat)?.kind ?? null);
+      const variant = best % this.variants;
+      const mirror = n % 2 ? -1 : 1;
+      const [x, y] = stage.slot(seat);
+      const at = hold(kind, variant, mirror, y, stage.floor, seat.on, stage.size);
+      highs.set(seat, at.y);
+      const old = this.hosts.get(seat);
+      if (old?.kind === kind && old.variant === variant) return;
+      const plant: Plant = {
+        n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.38 : 0.12, base: at.base, seat, next: null, up: 0, going: false,
+      };
+      if (old) [old.going, old.next] = [true, plant];
+      if (old && !old.up) for (const p of this.plants) if (p.next === old) p.next = plant; // it never stood here: the one before it waits on
+      this.hosts.set(seat, plant);
+      this.plants.push(plant);
+      this.order();
+    });
+    return highs;
+  }
+
+  /** grass stays, thinly, round a portrait; half a flower would only be a stain on it */
+  private grassy = (p: Plant) => p.drift < 3 || p.drift === 8;
 
   step(dt: number): void {
     for (const p of this.plants) {
       if (!p.going && !this.art.has(p.kind + p.variant)) continue; // not drawn yet
+      if (p.next && !p.next.going && !this.art.has(p.next.kind + p.next.variant)) continue;
       p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
@@ -185,7 +239,7 @@ export class Garden {
       if (!t || rise <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, 0, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - 0.7 * fade) * here, uSeed: p.n,
+        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
       });
       this.square.draw();
     }
