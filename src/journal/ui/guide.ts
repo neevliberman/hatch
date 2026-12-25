@@ -73,8 +73,14 @@ export class SearchGuide {
     this.listen();
   }
   /** Fetch the drawing. */
-  async ready(): Promise<void> {
-    if (this.images) return;
+  ready(): Promise<void> {
+    return (this.coming ??= this.fetch().catch((e: unknown) => {
+      this.coming = null;
+      throw e;
+    }));
+  }
+  private coming: Promise<void> | null = null;
+  private async fetch(): Promise<void> {
     const names = [...Object.keys(LAYER), ...Object.keys(SIZE)];
     const all = await Promise.all(names.map((n) => picture(`plan/${n}.webp`)));
     this.images = Object.fromEntries(names.map((n, k) => [n, all[k]!]));
@@ -203,7 +209,7 @@ export class SearchGuide {
     const looked: Act = { text: 'I looked', main: true, go: go(() => (this.asking = 'many')) };
     const m = guide.marks.find((o) => o.key === this.told);
     if (m) {
-      const link = m.photo ? { text: 'See the photo', href: `https://www.inaturalist.org/observations/${m.photo}` } : m.taxon ? { text: 'See photos', href: `https://www.inaturalist.org/taxa/${m.taxon}` } : null;
+      const link = m.taxon ? { text: 'See photos', href: `https://www.inaturalist.org/taxa/${m.taxon}` } : null;
       return { text: m.more, acts: [...(link ? [link] : []), ...(good ? [looked] : [])] };
     }
     const wait: Act = {

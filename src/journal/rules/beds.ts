@@ -37,8 +37,10 @@ export function settle(sleepers: readonly number[], kindOf: (s: number) => BedKi
   return out;
 }
 
+/** On a low screen the camera comes closer, so that every insect keeps its size and its name: a share of the meadow's distance. */
+export const nearIn = (s: Screen) => clamp(s.h / 640, 0.56, 1);
 /** Screen pixels to a meter, where the insects are. */
-export const pixels = (s: Screen) => s.h / 2 / ((R_MEADOW / S) * Math.tan((FOV * Math.PI) / 360));
+export const pixels = (s: Screen) => s.h / 2 / ((R_MEADOW / S) * nearIn(s) * Math.tan((FOV * Math.PI) / 360));
 /** The nearest spot the middle of the screen can look at. `foot`: where the caption starts, pixels. */
 export function hold(p: At, box: Box4, s: Screen, foot: number): At {
   const px = pixels(s);

@@ -38,6 +38,8 @@ export class Insect {
   leaving = false;
   /** its 3D body lies over it (creature/creature.ts), so it is not drawn */
   covered = false;
+  /** in winter: it is somewhere else, and only drawn from memory */
+  absent = false;
   /** it spreads its wings flat, the pose in which it and its body in three dimensions are the same picture */
   lying = false;
   private flat = 0;

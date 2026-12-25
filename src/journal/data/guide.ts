@@ -1,5 +1,5 @@
 // How to search for an at-risk insect: when, what for, and what not to do. One insect has such a guide so far.
-// Facts: Michigan Natural Features Inventory and Wisconsin DNR; the photos named here are on iNaturalist.
+// Facts: Michigan Natural Features Inventory and Wisconsin DNR; the drawings are from photos on iNaturalist.
 import { ease } from '../rules/maths.ts';
 
 /** Something to look for on the drawing. Places are in plant widths from the foot of the plant, y up. */
@@ -17,8 +17,7 @@ export interface Mark {
   /** no line from the name to the thing */
   bare?: true;
   more: string;
-  /** an iNaturalist photo of it, or the plant's page */
-  photo?: number;
+  /** its page on iNaturalist. Never one record: some of this moth's tell exactly where it lives. */
   taxon?: number;
 }
 export interface Guide {
@@ -52,14 +51,14 @@ const SILPHIUM_BORER: Guide = {
     return 'Nothing to see until May 15.';
   },
   marks: [
-    { key: 'leaf', text: 'Brown leaf', from: 136, to: 200, at: [-0.66, 0.6], put: [-0.62, 1.24], hit: [-0.64, 0.33], more: 'It hangs limp while the other leaves are green. If all are brown, the cause is frost or drought.', photo: 286805467 },
-    { key: 'crumbs', text: 'Droppings', from: 140, to: 212, at: [-0.24, -0.01], put: [-0.66, -0.2], more: 'A small heap of damp brown droppings at the base. Look for this and the brown leaf together.', photo: 286805467 },
-    { key: 'hole', text: 'Entry hole', from: 140, to: 212, at: [0.6, -0.33], put: [0.6, -0.7], bare: true, more: 'About as wide as a pencil lead, with droppings around it. Do not pull or cut the stem.', photo: 201034201 },
-    { key: 'young', text: 'Caterpillar', from: 140, to: 186, at: [-0.05, -0.42], put: [-0.64, -0.66], more: 'It is inside the stem, out of sight. Opening it kills the plant and the insect.', photo: 201034192 },
-    { key: 'grub', text: 'Caterpillar', from: 186, to: 226, at: [-0.05, -0.42], put: [-0.64, -0.66], more: 'It moves down into the root, loses its stripes and grows to 2 inches.', photo: 391025808 },
-    { key: 'pupa', text: 'Pupa', from: 229, to: 258, at: [0.4, -0.42], put: [0.62, -0.7], more: 'In the soil beside the root. Please do not dig.', photo: 397961004 },
+    { key: 'leaf', text: 'Brown leaf', from: 136, to: 200, at: [-0.66, 0.6], put: [-0.62, 1.24], hit: [-0.64, 0.33], more: 'It hangs limp while the other leaves are green. If all are brown, the cause is frost or drought.' },
+    { key: 'crumbs', text: 'Droppings', from: 140, to: 212, at: [-0.24, -0.01], put: [-0.66, -0.2], more: 'A small heap of damp brown droppings at the base. Look for this and the brown leaf together.' },
+    { key: 'hole', text: 'Entry hole', from: 140, to: 212, at: [0.6, -0.33], put: [0.6, -0.7], bare: true, more: 'About as wide as a pencil lead, with droppings around it. Do not pull or cut the stem.' },
+    { key: 'young', text: 'Caterpillar', from: 140, to: 186, at: [-0.05, -0.42], put: [-0.64, -0.66], more: 'It is inside the stem, out of sight. Opening it kills the plant and the insect.' },
+    { key: 'grub', text: 'Caterpillar', from: 186, to: 226, at: [-0.05, -0.42], put: [-0.64, -0.66], more: 'It moves down into the root, loses its stripes and grows to 2 inches.' },
+    { key: 'pupa', text: 'Pupa', from: 229, to: 258, at: [0.4, -0.42], put: [0.62, -0.7], more: 'In the soil beside the root. Please do not dig.' },
     { key: 'plant', text: 'Prairie dock', from: 208, to: 246, at: [-0.1, 2.06], put: [-0.6, 1.86], more: 'Taller than a person when it flowers. A good time to find plants to check next May.', taxon: 121951 },
-    { key: 'moth', text: 'Moth', from: 246, to: 283, at: [-0.5, 0.8], put: [-0.52, 1.32], more: 'Dark brown with white flecks, 2 inches across. Similar moths need an expert to tell apart.', photo: 140178085 },
+    { key: 'moth', text: 'Moth', from: 246, to: 283, at: [-0.5, 0.8], put: [-0.52, 1.32], more: 'Dark brown with white flecks, 2 inches across. Similar moths need an expert to tell apart.', taxon: 205862 },
     { key: 'eggs', text: 'Eggs', from: 290, to: 424, at: [-0.12, 0.3], put: [-0.64, 0.72], more: 'Laid on or near the old plant, too small to find. They hatch in late spring. Mowing or burning now can kill them.' },
     { key: 'new', text: 'New leaves', from: 112, to: 134, at: [-0.24, 0.42], put: [-0.62, 0.95], more: 'Stiff, rough leaves as long as a forearm, growing straight up from the ground.', taxon: 121951 },
   ],

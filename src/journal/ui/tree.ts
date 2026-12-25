@@ -64,6 +64,15 @@ interface Pose {
   hinge: { x: number; y: number; px: number; py: number } | null;
 }
 
+function solidity(image: HTMLImageElement): Uint8Array {
+  const c = make('canvas');
+  [c.width, c.height] = [PAGE.w, PAGE.h];
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0, image.width, image.height / 2, 0, 0, PAGE.w, PAGE.h);
+  const { data } = g.getImageData(0, 0, PAGE.w, PAGE.h);
+  return Uint8Array.from({ length: PAGE.w * PAGE.h }, (_, k) => data[k * 4 + 3]!);
+}
+
 export class Tree {
   open: string | null = null;
   private readonly branches: Record<string, Branch>;
@@ -84,6 +93,9 @@ export class Tree {
   /** how far the drawing is pulled down where it is taller than the screen */
   private pulled = 0;
   private readonly wood = new Map<string, HTMLImageElement | null>();
+  /** where there is wood, for the names to keep off it: one byte to a unit of the page */
+  private readonly solid = new Map<string, Uint8Array>();
+  private seated: { key: string; at: (readonly [number, number])[] } = { key: '', at: [] };
   private readonly lost = new Map<string, number>();
   private readonly tinted = new Map<string, HTMLCanvasElement>();
 
@@ -114,7 +126,7 @@ export class Tree {
   get deeper(): boolean {
     return this.path.length > 0;
   }
-  has = (key: string) => key in this.branches;
+  has = (key: string) => Object.hasOwn(this.branches, key);
 
   /** Come to the whole tree, or to the smallest branch with insect `s`. */
   show(s: number | null): void {
@@ -271,6 +283,7 @@ export class Tree {
     picture(`kin/${key}.webp`).then(
       (image) => {
         this.wood.set(key, image);
+        this.solid.set(key, solidity(image));
         for (const old of this.wood.keys()) if (this.wood.size > 8 && old !== key && old !== this.open) this.wood.delete(old);
         this.drawn = '';
       },
@@ -337,6 +350,52 @@ export class Tree {
     this.paint();
   }
 
+  /** Where each name goes: under its insect, or as near to that as it stays clear of the wood, of the other names, of the insects and
+   *  of the caption. Pixels, before the drawing is pulled. */
+  private seats(v: { k: number; x: number; y: number }): (readonly [number, number])[] {
+    const { w, h, foot } = this.view;
+    const wood = this.open === null ? undefined : this.solid.get(this.open);
+    const key = [this.open, w, h, foot | 0, wood !== undefined, this.tags[0]?.offsetWidth].join();
+    if (this.seated.key === key) return this.seated.at;
+    const { tips } = this.branch!;
+    const top = v.y - this.pulled;
+    interface Box { x: number; y: number; w: number; h: number }
+    const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const bodies = tips.map((t): Box => ({ x: v.x + (t.x - t.u * 0.45) * v.k, y: top + (t.y - t.u * 0.4) * v.k, w: t.u * 0.9 * v.k, h: t.u * 0.8 * v.k }));
+    const written: Box[] = [];
+    const crossed = (b: Box): number => {
+      if (!wood) return 0;
+      let n = 0;
+      for (let y = b.y; y <= b.y + b.h; y += 2)
+        for (let x = b.x; x <= b.x + b.w; x += 2) if (wood[Math.round((y - top) / v.k) * PAGE.w + Math.round((x - v.x) / v.k)]! > 90) n += 4;
+      return n;
+    };
+    const at = tips.map((t, k) => {
+      const el = this.tags[k]!;
+      const [wide, tall] = [el.offsetWidth, el.offsetHeight];
+      if (foot < 480 && w > PAGE.w * v.k * 1.6) {
+        // a phone on its side: low, with room to the left and the right
+        const out = t.x < PAGE.w / 2 ? -1 : 1;
+        return [v.x + (t.x + out * t.u * 0.6) * v.k + (out < 0 ? 2 - wide : -2), top + (t.y - t.u * 0.1) * v.k - tall / 2] as const;
+      }
+      let [least, seat]: [number, readonly [number, number]] = [Infinity, [0, 0]];
+      for (let dy = -76; dy <= 44; dy += 4)
+        for (let dx = -72; dx <= 72; dx += 8) {
+          const x = clamp(v.x + t.x * v.k + dx - wide / 2, 3, w - wide - 3);
+          const y = top + t.ny * v.k - 5 + dy;
+          if (y + tall > foot - 1) continue;
+          const b = { x: x + 5, y: y + 5, w: wide - 10, h: tall - 10 }; // the letters, without the room for a fingertip
+          let bad = Math.abs(dx) * 0.6 + Math.abs(dy) * (dy < 0 ? 1.1 : 0.8) + crossed(b) * 0.9;
+          for (const o of written) bad += over(b, o) * 4;
+          for (const o of bodies) bad += over(b, o) * 1.5;
+          if (bad < least) [least, seat] = [bad, [x, y]];
+        }
+      written.push({ x: seat[0] + 3, y: seat[1] + 3, w: wide - 6, h: tall - 6 });
+      return seat;
+    });
+    this.seated = { key, at };
+    return at;
+  }
   private poses(): Pose[] {
     const m = this.move;
     if (!m) return [{ key: this.open!, alpha: 1, size: 1, hinge: null }];
@@ -409,12 +468,12 @@ export class Tree {
         g.fillRect(0, 0, w, 56);
       }
     }
+    const seats = this.seats(v);
     this.branch!.tips.forEach((t, k) => {
       const el = this.tags[k]!;
-      const wide = el.offsetWidth;
       el.classList.toggle('pencil', !inked(t));
-      const x = clamp(v.x + t.x * v.k, wide / 2 + 3, w - wide / 2 - 3);
-      el.style.transform = `translate(${(x - wide / 2).toFixed(1)}px,${(v.y + t.ny * v.k - 5).toFixed(1)}px)`;
+      const [x, y] = seats[k]!;
+      el.style.transform = `translate(${x.toFixed(1)}px,${(y + this.pulled).toFixed(1)}px)`;
     });
   }
 }

@@ -42,7 +42,7 @@ interface Plant extends Place {
 }
 export const VARIANTS = 3;
 const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
-const KEEP = 48; // pictures, over 1 MB each: a whole year in one meadow would come to 84
+const KEEP = Math.min(innerWidth, innerHeight) < 600 ? 30 : 48; // pictures, 2 MB each: a whole year in one meadow would come to 84
 const AGAIN = 20_000; // ms, after one could not be had
 const TALLEST = 1.05; // metres: more would hide the land; only the compass plant stands over the rest
 const SHORTER = [1.12, 1, 0.88, 0.76, 0.66, 0.56, 0.47, 0.38];
@@ -171,8 +171,8 @@ export class Garden {
     return more;
   }
 
-  /** `fade`: 0-1, how far they have stepped back for a portrait. */
-  draw(v: View, spot: Point, fade: number): void {
+  /** `fade`: 0-1, how far they have stepped back for a portrait. `here`: 0-1, how much of them the winter scene leaves. */
+  draw(v: View, spot: Point, fade: number, here: number): void {
     const { gl, prog } = this;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -185,7 +185,7 @@ export class Garden {
       if (!t || rise <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, 0, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - 0.7 * fade), uSeed: p.n,
+        uModel: placeMatrix(spot.x + p.x * S, 0, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - 0.7 * fade) * here, uSeed: p.n,
       });
       this.square.draw();
     }

@@ -12,6 +12,7 @@ import { unitsPerPixel } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
 const AGAIN = 20_000; // ms, after one could not be had
+const REST = 8; // seconds in a meadow, after which the sheets are given up
 interface Laid {
   name: string;
   texture: WebGLTexture | null;
@@ -29,6 +30,8 @@ export class Sheets {
   private readonly none: WebGLTexture;
   private whole: WebGLTexture | null = null;
   private asked = false;
+  /** for how long the map has been out of sight, seconds */
+  private unseen = 0;
   private readonly laid: (Laid | null)[] = Array.from({ length: 6 }, () => null);
   private readonly lost = new Map<string, number>();
 
@@ -49,6 +52,8 @@ export class Sheets {
     // it is drawn by the pen of the opening, so it must be there from the first line, or come up softly behind the finished map
     if (this.whole) this.shown = this.still || v.drawn < 0.05 ? 1 : clamp(this.shown + dt * 1.6);
     this.fine = this.whole ? 1 - finer(v.R / fit) : 0;
+    this.unseen = v.dive >= 1 ? this.unseen + dt : 0;
+    if (this.unseen > REST) this.forget();
     if (!this.fine || v.dive >= 1) return;
     const names = sheetsNear(v).slice(0, passing ? 2 : undefined);
     for (const name of names) {
@@ -71,6 +76,13 @@ export class Sheets {
       );
     }
     for (const o of this.laid) if (o?.texture) o.k = this.still ? 1 : clamp(o.k + dt * 2.5);
+  }
+  /** Down in a meadow: a phone needs the room, over 20 MB a sheet, and they come back from the browser's own store. */
+  private forget(): void {
+    this.laid.forEach((o, n) => {
+      this.gl.deleteTexture(o?.texture ?? null);
+      this.laid[n] = null;
+    });
   }
   /** At half the size where the screen has no more pixels than that for the whole map. */
   private fetchWhole(sharp: number): void {

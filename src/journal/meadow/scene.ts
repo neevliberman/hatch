@@ -103,7 +103,9 @@ export class Scene {
     this.grid = makeGrid(screen, top);
     this.empty();
   }
+  private again = false;
   private empty(): void {
+    this.again = this.inBed; // the winter scene stays where the visitor had moved it
     this.insects = [];
     this.rows = { fliers: [], crawlers: [] };
     this.cold = null;
@@ -242,7 +244,10 @@ export class Scene {
   /** Winter, in the scene of beds.ts: everyone who sleeps here has a place in it, and keeps it. */
   private bedtime(state: State, screen: Screen): number {
     this.garden.tend(state.day, this.open!.spot, 0, this.grid!, screen);
-    if (this.inBed) return 0;
+    if (this.inBed) {
+      this.visit(state, screen);
+      return 0;
+    }
     const { fliers, crawlers } = this.lineup(state, 0);
     const line: number[] = [];
     for (let k = 0; k < Math.max(fliers.length, crawlers.length); k++) line.push(...fliers.slice(k, k + 1), ...crawlers.slice(k, k + 1));
@@ -273,8 +278,19 @@ export class Scene {
     }
     const open = state.insect === null ? undefined : places.get(state.insect);
     if (open) this.beds.jump(open.x, open.y);
-    else this.beds.enter();
+    else if (!this.again) this.beds.enter();
+    this.again = false;
+    this.visit(state, screen);
     return 0;
+  }
+  /** One that spends the winter elsewhere, opened all the same: it is drawn in pencil, and is not one of the scene. */
+  private visit({ insect: s }: State, screen: Screen): void {
+    for (const b of this.insects) if (b.absent && b.s !== s) b.leaving = true;
+    if (s === null || this.find(s)) return;
+    const b = new Insect(s, this.cast[s]!, flies(this.cast[s]!), false, this.grid!.size, screen.h > screen.w, this.grid!.wide * 0.47);
+    b.absent = true;
+    b.slot = [this.beds.at.x, 1.1];
+    this.insects.push(b);
   }
   /** Its drawing, once it is here. `fine`: for the portrait. */
   private artOf = (b: Insect, fine = false): Art | null => (b.bed ? this.beds.art(b.s) : this.shelf.get(b.s, b.look, fine));
@@ -328,6 +344,7 @@ export class Scene {
     let nearest = Infinity;
     for (const b of this.insects) {
       if (b.leaving || b.life <= 0) continue;
+      if (b.absent) continue;
       const p = this.onScreen(b.now.x, b.now.y, b.now.z, v);
       const [dx, dy] = [x - p.x, y - p.y];
       const d = Math.hypot(dx, dy);
@@ -349,7 +366,7 @@ export class Scene {
     if (!this.warmed) {
       this.painter.warm();
       this.outdoors.warm();
-      this.land.warm();
+      this.land.warm(day);
       this.warmed = true;
       return true;
     }
@@ -363,14 +380,14 @@ export class Scene {
     const aside = this.beds.pull * this.beds.at.x;
     this.land.draw(v, aside);
     this.beds.draw(v);
-    this.garden.draw(v, open.spot, this.apart);
+    if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
     this.outdoors.drawAir(v, aside);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;
       if (!mine && b.life <= 0) continue; // `step` asks for its drawing
       const art = this.artOf(b, mine && this.flat(b));
-      let alpha = b.opacity(v.time, v.night > 0.5) * (b.bed ? this.beds.opacity(v.rise) : v.rise) * (mine ? this.life.itself : 1 - this.apart);
+      let alpha = b.opacity(v.time, v.night > 0.5) * (b.bed ? this.beds.opacity(v.rise) : v.rise) * (mine ? this.life.itself : 1 - this.apart) * (b.absent ? 0.6 : 1);
       if (b.bed && !mine) {
         const p = this.onScreen(b.now.x, b.now.y, 0, v);
         if (p.x < -80 || p.x > v.w + 80 || p.y < -80) alpha = 0;

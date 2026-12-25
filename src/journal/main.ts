@@ -56,6 +56,7 @@ import { anyDay, busyness, COLD, dateOf, dayFromIso, FIRST_DAY, LAST_DAY, pigmen
 import { between, clampToMap, latOf, lngOf, nearest, placeName, type Point, xOf, zOf } from './rules/space.ts';
 import { nextUp } from './rules/waiting.ts';
 import { calledOn, firstWings } from './rules/winter.ts';
+import { nearIn } from './rules/beds.ts';
 import { captionRoom, fitDistance, FOV, homeOn, type Level, phase, portraitDistance, pose, R_MEADOW, R_MIN_MAP, R_TILT, restAt, roomForMates, S, type Screen, unitsPerPixel, zoomFocus } from './rules/zoom.ts';
 import { singersHere } from './sound/singers.ts';
 import { fromLink, levelOf, makeStore, PLAIN, slugOf, type State, toLink } from './state.ts';
@@ -211,8 +212,10 @@ async function start(): Promise<void> {
     const level = levelOf(store.get());
     if (level === 'map') return rest;
     const b = scene.find(store.get().insect);
-    return b ? portrait(b) : R_MEADOW;
+    return b ? portrait(b) : meadowR();
   };
+  /** Where the camera rests in a meadow. */
+  const meadowR = () => R_MEADOW * (scene.wintry ? nearIn(screen) : 1);
   const portrait = (b: Insect) => portraitDistance(screen, b.frame, mates.near && roomForMates(shapeOf(b.sp.i)) * ease(0, 1, mates.near));
   /** Where the icons over the drawing start, pixels. */
   const icons = () => $('sun').getBoundingClientRect().top;
@@ -340,6 +343,7 @@ async function start(): Promise<void> {
     },
     true,
   );
+  document.addEventListener('pointerup', () => setTimeout(() => (skipTap = false))); // after that tap itself
   document.addEventListener(
     'keydown',
     (e) => {
@@ -497,7 +501,7 @@ async function start(): Promise<void> {
         const { SearchGuide } = await import('./ui/guide.ts');
         guide ??= new SearchGuide(kept, {
           still,
-          leave: () => store.set({ guide: null }),
+          leave: () => store.set({ guide: null, night: false }),
           glide,
           changed: () => (changed = true),
           date: () => {
@@ -657,7 +661,7 @@ async function start(): Promise<void> {
   const embodied = () => {
     const b = scene.find(store.get().insect);
     const { look, itself, settled } = scene.life;
-    return b && meadow() && !b.winter && b.life > 0.99 && (look ? settled : itself > 0.99) && creature.has(b.s, look ?? 'itself') ? b : null;
+    return b && meadow() && !b.winter && !b.absent && b.life > 0.99 && (look ? settled : itself > 0.99) && creature.has(b.s, look ?? 'itself') ? b : null;
   };
 
   // The dots, about a month at a time and only as far as the season has been played, since they are most of the download. A part that
@@ -1026,6 +1030,10 @@ async function start(): Promise<void> {
       if (how) return { text: HOW_SURE, acts: [{ text: 'Less', go: turn }] };
       const o = atRisk()[s.risk]!;
       const next: Act = { text: 'Next', go: () => search((s.risk! + 1) % atRisk().length) };
+      areas.mark((k) => {
+        const all = searchesOf(kept, o.id, o.areas[k]!);
+        return all.some((l) => l.found) ? 'seen' : all.length ? 'looked' : null;
+      });
       const last = areas.told === null ? undefined : searchesOf(kept, o.id, o.areas[areas.told]!).at(-1);
       const text = last ? sayWhatWasFound(last, dateOf(meta.year, dayFromIso(last.on)!)) : sayAreas(o, TOWNS, areas.told);
       if (!guideTo(o.id)) return { text, acts: [next, { text: 'Accuracy', go: turn }] };
@@ -1192,12 +1200,12 @@ async function start(): Promise<void> {
         if (spot) journal.prefetch(spot);
       }
       if (to > R_TILT * 0.66 && !store.get().spot) focus = zoomFocus(focus, R, to, under, fit, home);
-      if (to < R_MEADOW * 0.8 && s.spot && s.insect === null && scene.open) {
+      if (to < meadowR() * 0.8 && s.spot && s.insect === null && scene.open) {
         const b = scene.under(x, y, v);
         if (b) store.set({ insect: b.s });
-        else to = R_MEADOW * 0.8;
+        else to = meadowR() * 0.8;
       }
-      if (s.insect !== null && to > R_MEADOW * 0.95) store.set({ insect: null });
+      if (s.insect !== null && to > meadowR() * 0.95) store.set({ insect: null });
       if (s.insect !== null) to = Math.max(to, goal() * 0.6);
       R = to;
       changed = true;

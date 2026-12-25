@@ -37,8 +37,10 @@ export function makeGrid(s: Screen, icons: number): Grid {
   const top = icons + (wide ? 6 : 48);
   const px = h / 2 / (3.35 * Math.tan((FOV * Math.PI) / 360)); // pixels to a metre
   const least = 0.4 * px + 16;
-  const cols = clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7);
-  const column = Math.min((w - 10) / cols, least * 1.3);
+  const low = wide && h < 480; // a phone on its side: fewer, wider columns between the icons, for the names
+  const across = low ? w - 200 : w - 10;
+  const cols = low ? clamp(Math.floor(across / 104), 2, 7) : clamp(Math.floor((Math.min(w, 1180) - 10) / least), 2, 7);
+  const column = Math.min(across / cols, low ? 124 : least * 1.3);
 
   const ground = h / 2 + EYE * px;
   const height = Math.min(ground - (short ? 74 : 0.18 * h - 10), h - captionRoom(s) - (wide ? 8 : h < 700 ? 36 : 84)) - top;

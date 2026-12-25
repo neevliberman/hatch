@@ -52,8 +52,12 @@ export class Landscape {
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
   }
-  warm(): void {
+  /** Ready before anyone goes down, so that the way there ends in this picture and not in plain paint. */
+  warm(day: number): void {
     this.prog.use();
+    if (!this.strip) return;
+    const { from, to, mix } = looksOn(day);
+    this.want(mix < 0.5 ? from : to);
   }
 
   /** The picture, asked for if it is not here. A phone keeps only the strip it can show. */
@@ -109,7 +113,7 @@ export class Landscape {
     this.covers = this.alpha(v) > 0.995;
     if ((this.settled += dt) > 4 && this.settled - dt <= 4) this.want(nextLook(v.day)); // for the first turn of the season
   }
-  private alpha = (v: View) => this.here * ease(0.5, 0.92, v.rise);
+  private alpha = (v: View) => this.here * ease(0.1, 0.6, v.rise);
 
   /** `aside`: how far the view has moved along, metres; the picture goes with it, a little slower. */
   draw(v: View, aside: number): void {

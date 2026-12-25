@@ -67,7 +67,10 @@ export class Parade {
     // Under the map on a phone; with too little room there, two smaller ones in its empty lower corners, either side of Illinois.
     // Beside it on a wide screen.
     const few = tall && dock - Math.max(below, 0) <= ROOM;
-    const places = few ? 2 : 3;
+    // beside the map: spread over the height there is
+    const last = foot - 104;
+    const top = Math.max(76, Math.min(s.h * 0.29, last - s.h * 0.48));
+    const places = few || (!tall && last - top < 250) ? 2 : 3;
     const cold = day >= COLD;
     show &&= tall ? s.w > NARROW && !(few && cold && s.w < 500) : s.w > 1000; // a winter bed is larger than its insect
     const was = this.chosen;
@@ -77,7 +80,7 @@ export class Parade {
     for (const p of this.list) {
       const { place } = p.star;
       p.x = few ? (place ? s.w - Math.max(58, s.w * 0.13) : s.w * 0.16) : tall ? s.w * (0.18 + 0.32 * place) : Math.max(124, s.w / 2 - s.h * 0.78);
-      p.y = few ? dock - 78 : tall ? Math.min((below + dock) / 2 - 14, dock - 84) : s.h * (0.29 + 0.21 * place);
+      p.y = few ? dock - 78 : tall ? Math.min((below + dock) / 2 - 14, dock - 84) : top + ((last - top) * place) / (places - 1);
       const under = (p.b.winter ? 54 : tall ? 44 : 56) * (few ? 0.8 : 1); // its name
       if (p.label.isConnected && !p.name?.tall) p.name = { wide: p.label.offsetWidth, tall: p.label.offsetHeight };
       if (tall) p.y = Math.min(p.y, dock - 6 - under - (p.name?.tall ?? 0)); // a long name on three lines still ends above the note

@@ -63,9 +63,6 @@ export class Figures {
     if (!this.coming.has(s) && performance.now() >= (this.lost.get(s) ?? 0)) void this.fetch(s);
     return null;
   }
-  has(s: number): boolean {
-    return this.ready.has(s);
-  }
 
   private async fetch(s: number): Promise<void> {
     this.coming.add(s);

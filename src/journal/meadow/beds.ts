@@ -38,6 +38,7 @@ void main(){vec2 q=vec2(vU.x,1.-vU.y);vec4 c=texture(uScene,q),s=texture(uCap,q)
  c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);
  colour=c*uA*smoothstep(0.,.02,vU.x)*smoothstep(0.,.02,1.-vU.x)*smoothstep(0.,.09,vU.y)*smoothstep(0.,.07,1.-vU.y);}`;
 
+const REST = 12; // seconds after winter, when its pictures are given up
 const SINK = 3; // seconds from the branches to the ground
 const AGAIN = 20_000; // ms, after the pictures could not be had
 
@@ -62,6 +63,8 @@ export class Beds {
   /** the way in: from the branches to the ground */
   private sink: { from: number; to: number; t: number } | null = null;
   private dragged = false;
+  /** for how long nobody has seen it, seconds */
+  private unused = 0;
   private others = 1;
   private sharp: { s: number; art: Art | null; k: number } | null = null;
   private screen: Screen = { w: 1, h: 1 };
@@ -80,16 +83,22 @@ export class Beds {
     if (this.state !== 'unasked') return this.state;
     this.state = 'coming';
     const get = (name: string) => pictureTexture(this.gl, `beds/${name}.webp`, { alpha: true, small: true });
-    Promise.all([get('section'), get('section-snow'), get('beds'), get('beds-pen')])
+    Promise.allSettled([get('section'), get('section-snow'), get('beds'), get('beds-pen')])
+      .then((all) => {
+        const here = all.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []));
+        if (here.length === all.length) return here;
+        for (const t of here) this.gl.deleteTexture(t); // half a scene is of no use, and large
+        throw new Error('the winter scene');
+      })
       .then(
         ([scene, cap, ink, pencil]) => {
-          [this.scene, this.cap] = [scene, cap];
+          [this.scene, this.cap] = [scene!, cap!];
           const n = data.sheet;
           this.cast.forEach((sp, s) => {
             const e = OF[sp.i];
             if (!e) return;
             const [, x, y, w, h] = e;
-            const part: Part = { box: boxOf(e), ink, pencil, cut: [x / n, (y + h) / n, w / n, -h / n], gray: true };
+            const part: Part = { box: boxOf(e), ink: ink!, pencil: pencil!, cut: [x / n, (y + h) / n, w / n, -h / n], gray: true };
             this.arts.set(s, { body: part, wing: null });
           });
           this.state = 'ready';
@@ -179,6 +188,8 @@ export class Beds {
   /** `on`: the meadow is asleep. `held`: the one that is open; it has the page to itself. */
   step(dt: number, on: boolean, held: number | null, rise: number): void {
     this.shown = this.still ? Number(on) : clamp(this.shown + (on ? dt : -dt) * 0.9);
+    this.unused = on || this.shown ? 0 : this.unused + dt;
+    if (this.unused > REST && this.state === 'ready') this.forget();
     const alone = Number(held === null);
     this.others = this.still ? alone : lerp(this.others, alone, follow(4, dt));
     const { at, speed: v } = this;
@@ -218,6 +229,14 @@ export class Beds {
       },
       () => setTimeout(() => this.sharp === it && !it.art && (this.sharp = null), AGAIN),
     );
+  }
+  /** Winter is over: its pictures take 100 MB, which a phone would rather have back. */
+  private forget(): void {
+    const { body } = this.arts.values().next().value!;
+    for (const t of [this.scene, this.cap, body.ink, body.pencil]) this.gl.deleteTexture(t);
+    this.scene = this.cap = null;
+    this.arts.clear();
+    this.state = 'unasked';
   }
   private blur(): void {
     const part = this.sharp?.art?.body;

@@ -462,6 +462,10 @@ header svg {
 #back {
   margin-right: auto;
 }
+/* what stands behind an icon fades into the paper */
+header .ib:not(#sun) {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--halo) 92%, transparent) 45%, transparent);
+}
 header:has(#back[hidden]) {
   justify-content: flex-end;
 }

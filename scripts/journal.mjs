@@ -1051,7 +1051,8 @@ for (const engine of engines) {
     page.on('pageerror', (e) => errors.push(e.message));
     // WebKit now and then refuses the addresses of pictures already in memory (blob:). Exo then asks for them by their own (exo.js,
     // `texture`), and the checks still wait for the insect to come alive.
-    const isBlob = (m) => /^Cannot load blob:/.test(m.text());
+    // It also reports a picture whose page was left before it came.
+    const isBlob = (m) => /^Cannot load blob:/.test(m.text()) || /\.webp\?v=\w+ due to access control checks/.test(m.text());
     page.on('console', (m) => m.type() === 'error' && !isBlob(m) && !(['offline', 'patience', 'worker', 'first', 'drawn'].includes(name) && /Failed to load|ERR_FAILED|access control/.test(m.text())) && errors.push(m.text()));
     const began = Date.now();
     let memory = '';
