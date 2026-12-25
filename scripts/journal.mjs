@@ -981,9 +981,16 @@ const checks = {
     await page.route(/data\/species\//, (r) => r.abort());
     await pick('#w-what', '#w', 'monarch', '#cast-l');
     await until(page, 'it says the map could not load', () => /did not load/.test(document.getElementById('say').textContent));
+    await pick('#w-what', '#w', 'monarch', '#cast-l'); // too soon: this fails as well
+    await page.waitForTimeout(300);
     await page.unroute(/data\/species\//);
-    await pick('#w-what', '#w', 'monarch', '#cast-l');
-    await until(page, 'choosing it again loads it', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
+    await until(page, 'its map comes by itself once there is a connection', () => /^Out in |Arriv/.test(document.getElementById('tip').textContent));
+    await page.route(/data\/species\//, (r) => r.abort());
+    await pick('#w-what', '#w', 'luna', '#cast-l');
+    await until(page, 'it says that this one could not load', () => /did not load/.test(document.getElementById('say').textContent));
+    await page.unroute(/data\/species\//);
+    await pick('#w-what', '#w', 'luna', '#cast-l');
+    await until(page, 'choosing it again loads it', () => /\w/.test(document.getElementById('tip').textContent));
     await page.locator('#back').focus();
     await page.keyboard.press('Enter');
     await until(page, 'the keyboard goes on from the label', () => document.activeElement.id === 'w-what');
