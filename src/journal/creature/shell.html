@@ -1,9 +1,9 @@
 <style>
   :host {
     font:
-      500 23px/1 Caveat,
-      'Segoe Print',
-      cursive;
+      400 19px/1 'Instrument Serif',
+      Georgia,
+      serif;
     text-shadow:
       0 0 3px var(--halo),
       0 0 6px var(--halo),
@@ -31,7 +31,9 @@
   #c:focus:not(:focus-visible) {
     outline: 0;
   }
-  #hint,
+  #hint {
+    display: none; /* said in the caption (ui/card.ts) */
+  }
   #bar {
     position: absolute;
     left: 20px;
@@ -41,16 +43,8 @@
     opacity: 0;
     transition: opacity 0.5s;
   }
-  :host(.hush) #hint,
-  :host(:not(.up)) #hint {
-    opacity: 0;
-    transition-duration: 0.1s;
-  }
   #c.still {
     cursor: default;
-  }
-  #hint {
-    font-weight: 700;
   }
   #bar {
     /* often over a dark wing */
@@ -61,9 +55,8 @@
       0 0 7px var(--halo),
       0 0 9px var(--halo),
       0 0 14px var(--halo);
-    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
-  #hint.on,
   #bar.on {
     opacity: 1;
   }
@@ -75,29 +68,7 @@
     border-width: 0 1.6px 1.6px;
     filter: drop-shadow(0 0 2px var(--halo));
   }
-  #credit {
-    display: block;
-    margin: 4px auto 0;
-    min-height: 40px;
-    padding: 8px 10px;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 16px;
-    line-height: 1.1;
-    color: inherit;
-    text-shadow: inherit;
-    text-decoration: underline dashed 1px;
-    text-underline-offset: 4px;
-    cursor: pointer;
-    touch-action: none;
-    visibility: hidden;
-  }
-  #bar.on #credit {
-    visibility: visible;
-    pointer-events: auto;
-  }
 </style>
 <canvas id="c" role="img" tabindex="0"></canvas>
-<div id="hint" aria-live="polite"></div>
-<div id="bar"><span id="len"></span><i id="rule"></i><button id="credit"></button></div>
+<div id="hint"></div>
+<div id="bar"><span id="len"></span><i id="rule"></i></div>

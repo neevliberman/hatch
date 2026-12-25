@@ -6,6 +6,7 @@ import type { Slot } from '../rules/grid.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import type { Point } from '../rules/space.ts';
 import { S } from '../rules/zoom.ts';
+import type { Bed } from './beds.ts';
 
 export interface Quad {
   part: Part;
@@ -25,6 +26,8 @@ export class Insect {
   readonly frame: number;
   /** asleep in its winter bed */
   readonly winter: boolean;
+  /** its place in the winter scene; without one it has a picture of its own */
+  readonly bed: Bed | null;
   /** its place in the grid, and where it is on its way there */
   slot: Slot = [0, 0];
   at: [number, number] | null = null;
@@ -47,18 +50,20 @@ export class Insect {
   private readonly seed: number;
 
   /** `size`: the grid's; `most`: as wide as its column allows. */
-  constructor(s: number, sp: Species, flying: boolean, winter: boolean, size: number, tall: boolean, most = Infinity) {
+  constructor(s: number, sp: Species, flying: boolean, winter: boolean, size: number, tall: boolean, most = Infinity, bed: Bed | null = null) {
     this.s = s;
     this.sp = sp;
     this.flying = flying;
     this.seed = ((s * 0.618) % 1) * 40;
     this.winter = winter;
+    this.bed = bed;
+    if (bed) this.slot = [bed.x, bed.y];
     const kind = sp.k === 'fly' ? (tall ? 0.2 : 0.235) : sp.k === 'mantis' ? 0.176 : 0.215;
     const length = kind * (Math.min(sp.mm, 98) / BIGGEST) ** 0.27 * size;
     const long = sp.k === 'hopper' || sp.k === 'mantis' || sp.k === 'cicada';
     // an engraved body carries detail worth the room
-    this.length = winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : Math.min(length * (long ? 1.1 : 1.32), most * 1.19);
-    this.frame = winter ? 0.19 : this.length;
+    this.length = bed ? bed.scale : winter ? BED * size : sp.k === 'fly' ? Math.min(length, most) : Math.min(length * (long ? 1.1 : 1.32), most * 1.19);
+    this.frame = bed ? bed.long * 0.6 : winter ? 0.19 : this.length;
   }
 
   /** Where its portrait looks: where it settles, also while it is still flying in or waiting for its drawing. */
@@ -78,7 +83,7 @@ export class Insect {
     const near = still ? 1 : follow(4, dt);
     this.at[0] += (this.slot[0] - this.at[0]) * near;
     this.at[1] += (this.slot[1] - this.at[1]) * near;
-    if (!ready) [this.now.x, this.now.y] = this.at;
+    if (!ready) [this.now.x, this.now.y] = [this.at[0], this.at[1] - (this.bed?.hang ?? 0)];
     const arrive = ready ? dt * 1.1 : 0;
     this.life = still && ready && !this.leaving ? 1 : clamp(this.life + (this.leaving ? -dt * 1.6 : arrive), -1);
     this.flat += (Number(this.lying) - this.flat) * (still ? 1 : follow(this.lying ? 18 : 5, dt));
@@ -87,7 +92,13 @@ export class Insect {
 
   /** Its pieces, back to front. `held`: it is the one in the portrait, and keeps still for it. */
   quads(art: Art, time: number, held: boolean, still: boolean, spot: Point): Quad[] {
-    const { seed: q, sp, now } = this;
+    const { seed: q, sp, now, bed } = this;
+    if (bed) {
+      const [x, y] = this.at ?? this.slot;
+      [now.x, now.y, now.z] = [x, y - bed.hang, 0];
+      this.off.x = this.off.y = 0;
+      return [{ part: art.body, matrix: placeMatrix(spot.x + now.x * S, now.y * S, spot.z, 0, 0, 0, S * bed.scale) }];
+    }
     const t = still ? 0 : time;
     const on = still ? 0 : 1;
     const air = this.flying && !this.winter ? 1 : 0;

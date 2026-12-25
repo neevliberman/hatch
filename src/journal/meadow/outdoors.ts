@@ -1,34 +1,10 @@
-// Beyond the meadow: a far line of oaks and hedge, and what drifts in the air. One flat picture and a few hundred points.
-import { TREES_HIGH, TREES_WIDE } from '../art/flora.ts';
+// What drifts in the air over the meadow: a few hundred points.
 import { rng } from '../art/pen.ts';
-import { make } from '../art/studio.ts';
-import { bind, drawingTexture, program, type Program, unitSquare } from '../gl/gl.ts';
-import { NOISE } from '../gl/noise.ts';
-import { clamp, ease } from '../rules/maths.ts';
+import { program, type Program } from '../gl/gl.ts';
 import { type Falling, falling, leaves } from '../rules/outdoors.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
-// ---- the trees ----
-/** How far off the trees stand, and how much of the horizon they cover, metres. */
-const FAR = 26;
-const WIDE = 76;
-const TALL = 2.66;
-
-const TREES_VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;uniform vec3 uAt;uniform float uRise;out vec2 vU;
-void main(){vU=at;gl_Position=uCam*vec4(uAt+vec3((at.x-.5)*${WIDE}.,at.y*uRise*${TALL}-.02,-${FAR}.)*${S.toFixed(2)},1.);}`;
-// The leaves are one soft cloud a tree; the lower `uOut` is, the fewer places are thick enough to show.
-const TREES = `uniform sampler2D uTree;uniform float uOut,uNight,uRise,uSnow,uSeed;uniform vec3 uLeaf;in vec2 vU;${NOISE}
-void main(){
- vec4 t=texture(uTree,vec2(vU.x*${((WIDE * TREES_HIGH) / (TREES_WIDE * TALL)).toFixed(2)}+uSeed*.31,vU.y));if(t.r+t.g<.004)discard;
- float n=fbm(vU*vec2(560.,18.)),big=vn(vU*vec2(120.,3.)+uSeed);
- float leaf=uOut>0.?smoothstep(0.,.16,t.g-(1.-uOut)*(.75+.5*n)):0.,line=t.b*leaf;
- vec3 c=mix(vec3(.40,.35,.35),uLeaf*mix(vec3(1.),vec3(.78,.82,.86),big)*(.92+.2*n),leaf);
- c=mix(c,vec3(.2,.2,.24),line*.7);c=mix(c,vec3(.93,.95,.985),(1.-leaf)*uSnow*.35);
- float a=clamp(max(leaf*.38,t.r*(1.-.75*leaf)*.42)+line*.2,0.,.55)*smoothstep(0.,.05,vU.y)*uRise;
- c=mix(c,c*vec3(.20,.25,.42)+vec3(.02,.03,.07),uNight);colour=vec4(c*a,a);}`;
-
-// ---- the air ----
 const EACH = 160; // points of each kind, all of them for the fireflies: each is dark most of the time
 const KINDS: readonly (keyof Falling)[] = ['snow', 'leaves', 'floss', 'fireflies'];
 // Every point's path is worked out from the time alone. Fireflies are the Big Dipper kind: a yellow flash of half a second, drawn
@@ -55,26 +31,15 @@ void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.,a;vec3 c;
 
 export class Outdoors {
   private readonly gl: WebGL2RenderingContext;
-  private readonly noise: WebGLTexture;
   /** the visitor asked for less motion: nothing drifts */
   private readonly still: boolean;
-  private readonly trees: Program;
   private readonly air: Program;
-  private readonly square: { draw(): void };
   private readonly points: WebGLVertexArrayObject;
-  private picture: WebGLTexture | null = null;
-  private asked = false;
-  /** how far they have come up since their picture arrived, for a visitor who was there first */
-  private shown = 1;
-  private warmed = false;
 
-  constructor(gl: WebGL2RenderingContext, noise: WebGLTexture, still: boolean) {
+  constructor(gl: WebGL2RenderingContext, still: boolean) {
     this.gl = gl;
-    this.noise = noise;
     this.still = still;
-    this.trees = program(gl, TREES_VERTEX, TREES);
     this.air = program(gl, AIR_VERTEX, AIR);
-    this.square = unitSquare(gl);
     const random = rng(78);
     this.points = gl.createVertexArray();
     gl.bindVertexArray(this.points);
@@ -85,51 +50,13 @@ export class Outdoors {
     gl.bindVertexArray(null);
   }
 
-  /** Get one thing ready before anyone goes down: the shaders, then the picture. False when there is nothing left to do. */
-  warm(): boolean {
-    if (!this.warmed) {
-      this.trees.use();
-      this.air.use();
-      this.warmed = true;
-      return true;
-    }
-    this.treePicture();
-    return false;
-  }
-  private treePicture(): WebGLTexture | null {
-    if (this.asked) return this.picture;
-    this.asked = true;
-    make({ make: 'trees' }).then(
-      ([sheet]) => {
-        const { gl } = this;
-        this.picture = drawingTexture(gl, sheet!);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      },
-      () => setTimeout(() => (this.asked = false), 4000),
-    );
-    return null;
+  warm(): void {
+    this.air.use();
   }
 
-  /** The far trees: after the ground, before the plants. */
-  drawTrees(v: View): void {
-    if (v.rise <= 0) return;
-    const { gl, trees } = this;
-    const leaf = leaves(v.day);
-    const picture = this.treePicture();
-    this.shown = picture ? clamp(this.shown + (this.still ? 1 : 0.04)) : 0;
-    if (!picture) return;
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    trees.use();
-    trees.set({
-      uCam: v.camera, uAt: [v.spot.x, 0, v.spot.z], uRise: v.rise * ease(0, 1, this.shown), uNight: v.night, uSnow: v.snow, uSeed: v.seed, uOut: leaf.out, uLeaf: leaf.colour,
-      uTree: bind(gl, 1, picture), uNoise: bind(gl, 0, this.noise),
-    });
-    this.square.draw();
-  }
-
-  /** What drifts in the air: after the plants, before the insects, so that nothing covers an insect. */
-  drawAir(v: View): void {
+  /** What drifts in the air: after the plants, before the insects, so that nothing covers an insect. `aside`: how far along the view
+   *  has moved, metres. */
+  drawAir(v: View, aside: number): void {
     if (v.rise <= 0 || this.still) return;
     const much = falling(v.day, v.night);
     if (KINDS.every((k) => much[k] <= 0)) return;
@@ -138,7 +65,7 @@ export class Outdoors {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     air.use();
     air.set({
-      uCam: v.camera, uAt: [v.spot.x, 0, v.spot.z], uT: v.time, uRise: v.rise, uNight: v.night, uLeaf: leaves(v.day).colour,
+      uCam: v.camera, uAt: [v.spot.x + aside * S, 0, v.spot.z], uT: v.time, uRise: v.rise, uNight: v.night, uLeaf: leaves(v.day).colour,
       uPx: v.ratio * Math.min(1.25, v.h / 844 + 0.1), uWide: Math.max(1, (1.5 * v.w) / v.h),
     });
     gl.bindVertexArray(this.points);

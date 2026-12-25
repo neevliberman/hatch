@@ -1,10 +1,5 @@
-/* Hatch in pencil and ink. The drawing fills the screen; words sit straight on the paper, with no panels. */
-@font-face {
-  font-family: 'Caveat';
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('../fonts/caveat-latin-600-normal.woff2') format('woff2');
-}
+/* A plate and its caption. The drawing has the screen to itself; every sentence, number and button stands on the paper under it (#dock).
+   Over the drawing there are only names, each beside the thing it names, and three small icons. Nothing written moves. */
 @font-face {
   font-family: 'Instrument Serif';
   font-display: swap;
@@ -16,19 +11,18 @@
   font-display: swap;
   src: url('./fonts/InstrumentSerif-Italic.woff2') format('woff2');
 }
-/* One small set. Four sizes: the name and the date; what is being said; everything else that is read or pressed; the small print.
-   Two hands: Instrument Serif prints what is known, names, facts, places, dates and buttons. Caveat is the note in the margin, never
-   smaller than --m. One warm color, --now: this day, or something waiting for you. */
+/* One typeface, four sizes: --xl the name and the date, --l the place on a sheet and what a sheet says first, --m what is read or pressed,
+   --s the small print. One warm color, --now: this day, or something new here. */
 :root {
   color-scheme: light;
-  --xl: 30px;
-  --l: 22px;
+  --xl: 28px;
+  --l: 21px;
   --m: 19px;
   --s: 16px;
   --print: 'Instrument Serif', Georgia, serif;
-  --hand: Caveat, 'Segoe Print', cursive;
   --paper: #fbf6ea;
   --foot: #f8f2e6;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 5' preserveAspectRatio='none' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M0 2.6C60 1.900 110 3.300 170 2.900S290 1.800 350 2.400 460 3.400 520 2.700 600 2.200 640 2.600'/%3E%3C/svg%3E");
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 2C4 4.200 6 6 8.200 8c1.900-2.200 3.800-4.200 6-6.200'/%3E%3C/svg%3E");
   --t: env(safe-area-inset-top, 0px);
   --b: env(safe-area-inset-bottom, 0px);
@@ -36,7 +30,6 @@
 /* these stay on paper when the drawing turns to night */
 :root,
 #sheet-body,
-#say,
 .ring {
   --ink: #29262c;
   --soft: #4d484f;
@@ -135,7 +128,7 @@ body.close #tags {
 #cities {
   transition: opacity 0.3s;
 }
-/* where a guess came true: a ring the size of a fingertip */
+/* where a prediction came true: a ring the size of a fingertip */
 #areas,
 #rings {
   position: fixed;
@@ -172,18 +165,6 @@ body.close #tags {
   inset: 19.5px;
   border-radius: 9px;
   background: var(--now);
-}
-.ring span {
-  position: absolute;
-  left: 50%;
-  top: 33px;
-  translate: -50%;
-  white-space: nowrap;
-  font: 600 var(--m) / 1 var(--hand);
-  padding: 1px 6px 2px;
-  color: var(--now);
-  background: #fdf8ea; /* coasts and rivers run right under it */
-  border-radius: 8px 6px 9px 7px;
 }
 /* a rough area to search for an insect at risk, as wide as it really is; the map takes the taps (ui/areas.ts) */
 .area {
@@ -299,32 +280,55 @@ body.close #tags {
   font-size: var(--s);
   color: var(--soft);
 }
-.tag.first::after {
-  /* never recorded here, first here, you saw it */
-  color: var(--now);
+.tag.bed {
+  max-width: max(124px, var(--column, 118px));
+}
+.tag.waits {
+  opacity: 0;
+  visibility: hidden;
+}
+.tag.first::before {
+  /* never recorded here */
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 2px solid var(--now);
+  border-radius: 9px;
+  vertical-align: 1px;
 }
 header {
   position: fixed;
-  left: 18px;
-  right: 18px;
-  top: calc(12px + var(--t));
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  top: calc(8px + var(--t));
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  gap: 4px;
   pointer-events: none;
 }
 header > * {
   pointer-events: auto;
 }
+header svg {
+  filter: drop-shadow(0 0 3px var(--halo)) drop-shadow(0 0 6px var(--halo));
+}
+#back {
+  margin-right: auto;
+}
+header:has(#back[hidden]) {
+  justify-content: flex-end;
+}
 #title {
-  flex: 1;
-  pointer-events: none;
+  grid-area: title;
   display: grid;
   justify-items: start;
+  align-content: start;
 }
 #title button {
-  pointer-events: auto;
+  position: relative;
   text-align: left;
+  max-width: 100%;
 }
 h1 {
   margin: 0;
@@ -333,24 +337,27 @@ h1 {
 }
 #w-what {
   display: block;
-  padding: 10px 10px 3px 0;
-  margin-top: -10px;
+  padding-right: 8px;
   font-size: var(--xl);
-  line-height: 1.05;
+  line-height: 1.1;
 }
 #w-where {
-  position: relative;
-  padding: 4px 10px 9px 0;
-  font-size: var(--l);
-  line-height: 1.1;
+  padding: 3px 8px 6px 0;
+  line-height: 1.15;
+  color: var(--soft);
 }
 /* a fingertip's worth of it */
 #w-where::before {
   content: '';
   position: absolute;
-  inset: -4px 0 -7px;
+  inset: 0 0 -8px;
 }
-/* a blank on the label: what you can rewrite carries a small penciled tick */
+#w-what::before {
+  content: '';
+  position: absolute;
+  inset: -10px 0 0;
+}
+/* what can be changed carries a small tick */
 #what,
 #where {
   display: inline-block;
@@ -372,13 +379,6 @@ h1 {
 #where.long {
   white-space: normal;
 }
-#title button,
-#date,
-#tip,
-#card,
-#more-n {
-  text-shadow: var(--shine);
-}
 /* read aloud, not shown */
 .aside {
   position: absolute;
@@ -394,7 +394,6 @@ h1 {
   display: grid;
   place-items: center;
   flex: none;
-  margin-top: -6px;
 }
 .ib svg {
   width: 27px;
@@ -405,13 +404,6 @@ h1 {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#back {
-  margin-left: -12px;
-  margin-right: -6px;
-}
-#sun {
-  margin-right: -6px;
-}
 #sun canvas {
   width: 46px;
   height: 46px;
@@ -421,15 +413,24 @@ h1 {
 #b-ear[aria-pressed='true'] .mute {
   display: none;
 }
+#line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#line:not(:has(> :not([hidden]))) {
+  display: none;
+}
 #key {
+  position: relative;
   display: flex;
   gap: 14px;
   font-size: var(--s);
   white-space: nowrap;
-  padding: 3px 0 9px;
-  margin-top: -3px;
+  line-height: 1.2;
+  padding: 3px 0 5px;
   color: var(--soft);
-  text-shadow: var(--shine);
 }
 #key > span:not(.aside) {
   flex: none;
@@ -447,9 +448,14 @@ h1 {
   background: repeating-linear-gradient(125deg, #77737a 0 1px, transparent 1px 4px);
   border: 1px solid #8a868b;
 }
+#key::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
 #key .i {
   background: var(--land, #7db865);
-  box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1.5px rgb(40 34 30 / 0.42);
 }
 body.night #key .p {
   background: repeating-linear-gradient(125deg, #cfd6ea 0 1px, transparent 1px 4px);
@@ -465,13 +471,13 @@ body.one #key .i {
   box-shadow: none;
 }
 .act {
-  --fill: color-mix(in srgb, var(--ink) 9%, color-mix(in srgb, var(--halo) 88%, transparent));
+  --fill: color-mix(in srgb, var(--ink) 10%, var(--foot));
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 4px 16px 6px;
+  min-height: 38px;
+  padding: 3px 15px 5px;
   border-radius: 20px 17px 21px 18px;
   font: 400 var(--m) / 1 var(--print);
   white-space: nowrap;
@@ -491,166 +497,151 @@ body.one #key .i {
   color: var(--halo);
   background: var(--ink);
 }
+/* The caption: what and where on the left, when on the right, then one fact, then the year. Each has its own place on every screen. */
 #dock {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 34px 14px calc(8px + var(--b));
+  padding: 10px calc(16px + env(safe-area-inset-right, 0px)) calc(6px + var(--b)) calc(16px + env(safe-area-inset-left, 0px));
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 8px;
-  align-items: end;
-  pointer-events: none;
+  grid-template: 'title when' auto 'note note' auto 'year year' auto / minmax(0, 1fr) auto;
+  column-gap: 12px;
+  background: var(--foot);
+  transition: background 0.5s;
 }
-/* the foot of the drawing is left as bare paper, and the label's last line is written there */
-body:is(.low, .evening) #dock {
-  background: linear-gradient(to top, var(--foot) 0, color-mix(in srgb, var(--foot) 90%, transparent) 74%, transparent);
-}
-#play,
-#ribbon {
-  pointer-events: auto;
-}
-#tip,
-#card {
-  grid-column: 1/3;
-  justify-self: center;
-  width: min(100%, 560px);
-  text-align: center;
-  font-size: var(--l);
-  line-height: 1.15;
-  padding-bottom: 12px;
-}
-body.turn-first #c-life {
-  visibility: hidden; /* the insect asks for a turn first */
-}
-#tip,
-#c-life,
-#say {
-  font-family: var(--hand);
-  font-weight: 700;
-}
-#tip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  justify-content: center;
-  text-wrap: balance;
-}
-#tip:empty {
-  padding: 0;
-}
-:is(#tip, #card) :is(button, a) {
-  pointer-events: auto;
-}
-.picks {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  justify-content: center;
-  width: 100%;
-}
-.picks button {
-  flex: 0 1 auto;
-  max-width: 49%;
-  padding: 2px 8px 6px;
-  font: 400 var(--m) / 1.02 var(--print);
-  text-wrap: balance;
-}
-/* three of them share a phone's width, and have to stay clear of the last row's names */
-@media (max-width: 560px) {
-  .picks:has(> :nth-child(3)) {
-    gap: 2px;
-  }
-  .picks:has(> :nth-child(3)) button {
-    max-width: 34%;
-    padding-inline: 3px;
-    font-size: var(--s);
-  }
-}
-.picks small {
-  display: block;
-  font: 600 var(--m) / 1.1 var(--hand);
-  color: var(--soft);
-}
-/* The date rides on its line, above the handle: when it is and what you hold are one thing. (ui/ribbon.ts puts it there.) */
-#when {
-  grid-column: 1/3;
-  position: relative;
-  height: 42px;
-}
-#when > * {
+/* the drawing's lower edge, ruled by hand */
+#dock::before {
+  content: '';
   position: absolute;
-  bottom: 0;
-  pointer-events: auto;
-}
-#at {
   left: 0;
+  right: 0;
+  top: -3px;
+  height: 5px;
+  background: var(--ink);
+  opacity: 0.85;
+  -webkit-mask: var(--rule) 0 0 / 640px 5px;
+  mask: var(--rule) 0 0 / 640px 5px;
+}
+#when {
+  grid-area: when;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+}
+#when div {
   display: flex;
   align-items: center;
-  will-change: transform;
+  gap: 8px;
+  height: 30px;
 }
 #date {
   font-size: var(--xl);
-  line-height: 42px;
-  white-space: nowrap;
-  padding-right: 8px;
-  touch-action: none;
-  cursor: ew-resize;
-}
-#when #now {
-  left: 0;
-  bottom: 4px;
-  min-height: 34px;
-  padding: 2px 13px 4px;
-}
-#now::after {
-  inset: -5px 0;
-}
-#more {
-  right: -6px;
-  display: flex;
-  align-items: center;
-  font-size: var(--m);
-}
-#more .ib {
-  margin: 0;
-}
-#more-n {
+  line-height: 1.1;
   white-space: nowrap;
 }
 body.evening #date {
   font-size: var(--l);
 }
+#now {
+  min-height: 28px;
+  padding: 1px 12px 3px;
+  font-size: var(--s);
+}
+#now::after {
+  inset: -8px -2px;
+}
+#note {
+  grid-area: note;
+}
+#tip,
+#say,
+#card {
+  line-height: 1.22;
+}
+#tip,
+#say {
+  padding: 1px 0 5px;
+}
+#tip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+#tip .whole {
+  flex: 0 0 100%;
+}
+#tip .pick {
+  padding: 2px 0;
+  min-height: 28px;
+  line-height: 1.2;
+  text-align: left;
+}
+#tip .pick span {
+  color: var(--soft);
+}
+#tip .pick::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 2px solid var(--now);
+  border-radius: 9px;
+  vertical-align: 1px;
+}
+:is(#tip, #say):empty,
+#dock.saying :is(#tip, #line, #c-seen) {
+  display: none;
+}
+#more {
+  display: flex;
+  align-items: center;
+  margin: -8px -12px -8px auto;
+  font-size: var(--s);
+  color: var(--soft);
+}
+#more .ib {
+  width: 40px;
+  height: 40px;
+}
+#more .ib svg {
+  width: 22px;
+  height: 22px;
+}
+#more-n {
+  white-space: nowrap;
+}
 #play {
-  width: 44px;
-  height: 44px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   position: relative;
-  margin-right: -1px;
 }
 #play::before {
   content: '';
   position: absolute;
-  inset: 5px;
-  background: color-mix(in srgb, var(--ink) 9%, color-mix(in srgb, var(--halo) 88%, transparent));
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 10%, var(--foot));
   border-radius: 50% 47% 52% 48%;
 }
+#play::after {
+  content: '';
+  position: absolute;
+  inset: -7px -8px;
+}
 #play:focus-visible {
-  outline-offset: -4px;
   border-radius: 50%;
 }
 #play svg {
   position: relative;
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   fill: currentColor;
 }
-#play .b {
-  display: none;
-}
+#play .b,
 #play.on .a {
   display: none;
 }
@@ -658,67 +649,35 @@ body.evening #date {
   display: block;
 }
 #ribbon {
-  grid-column: 1/3;
-  width: 100%;
-  height: 74px;
+  grid-area: year;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  height: 66px;
   touch-action: none;
   cursor: ew-resize;
   display: block;
 }
-#say {
-  position: fixed;
-  left: 50%;
-  bottom: calc(236px + var(--b));
-  transform: translate(-50%, 8px);
-  opacity: 0;
-  transition: 0.4s;
-  pointer-events: none;
-  z-index: 2;
-  font-size: var(--l);
-  line-height: 1.15;
-  text-align: center;
-  width: max-content;
-  max-width: min(90vw, 440px);
-  padding: 9px 14px;
-  background: #fdf8ea;
-  border: 1.2px solid var(--ink);
-  border-radius: 12px 10px 13px 9px;
-  color: var(--ink);
-}
-#say.on {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-body.close #say {
-  top: calc(84px + var(--t)); /* clear of the card */
-  bottom: auto;
+#card {
+  padding-bottom: 4px;
 }
 #card p {
-  margin: 0 0 5px;
-  text-wrap: balance;
+  margin: 0 0 3px;
 }
 #card p:empty {
   display: none;
 }
-#card :is(#c-expect, #c-log),
+#card :is(#c-expect, #c-log, #c-life, .l),
 #card.pencil #c-seen {
   color: var(--soft);
 }
-#card :is(#c-expect, #c-log) {
-  font-size: var(--m);
-}
-#card .l {
-  font-size: var(--m);
+#c-latin {
   font-style: italic;
-  line-height: 1.2;
-  color: var(--soft);
 }
 .row {
   display: flex;
-  gap: 8px 10px;
-  margin-top: 8px;
+  gap: 7px 8px;
+  margin-top: 6px;
   flex-wrap: wrap;
-  justify-content: center;
 }
 #sheet {
   touch-action: pan-y;
@@ -775,9 +734,6 @@ body.close #say {
 #sheet-body b {
   font-weight: 400;
 }
-#sheet p b {
-  font-style: italic;
-}
 #sheet .x {
   position: sticky; /* there however far the sheet is scrolled */
   float: right;
@@ -823,12 +779,54 @@ body.close #say {
   color: var(--soft);
   margin-top: 2px;
 }
-#sheet :is(.how, #again) {
+#sheet .how {
   display: block;
   margin: 18px auto 0;
   min-height: 44px;
   text-decoration: underline 1px;
   text-underline-offset: 4px;
+}
+#sheet .act {
+  --foot: var(--paper);
+}
+#about dl {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 11px 12px;
+  margin: 0 0 18px;
+  line-height: 1.3;
+}
+#about dd {
+  margin: 0;
+  color: var(--soft);
+}
+#about dt i {
+  display: block;
+  width: 44px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 9px 11px 8px 12px;
+}
+#about .p {
+  background: repeating-linear-gradient(125deg, #77737a 0 1px, transparent 1px 4px);
+  border: 1px solid #8a868b;
+}
+#about .i {
+  background: var(--land, #7db865);
+  box-shadow: inset 0 0 0 1.5px rgb(40 34 30 / 0.42);
+}
+#about dt .g {
+  height: 0;
+  margin-top: 11px;
+  border-top: 3px solid #c58412;
+  border-radius: 0;
+}
+#about dt .n {
+  width: 14px;
+  height: 14px;
+  margin: 4px 0 0 2px;
+  border: 2px solid var(--now);
+  border-radius: 9px;
 }
 #cast-n {
   margin: 10px 0 0 !important;
@@ -852,7 +850,7 @@ body.close #say {
   text-align: center;
   background: #f8f2e6;
   transition: opacity 0.8s;
-  font: 600 var(--l) / 1.2 var(--hand);
+  font: 400 var(--m) / 1.2 var(--print);
 }
 #load b {
   font: 400 40px/1 var(--print);
@@ -957,70 +955,46 @@ body.close #say {
 [hidden] + #p-rare {
   display: none;
 }
-@media (max-height: 559px) {
-  #key {
-    display: none; /* "How Hatch works" is on both sheets */
+@media (max-height: 560px) {
+  :root {
+    --xl: 24px;
   }
-}
-@media (max-height: 559px) and (orientation: landscape) {
   .tag {
     font-size: var(--s);
   }
   #ribbon {
-    height: 56px;
-  }
-  #date {
-    font-size: var(--l);
+    height: 52px;
   }
   #dock {
-    padding-top: 10px;
+    padding-top: 6px;
   }
-  #tip {
-    padding-bottom: 0;
+}
+/* wide screens, and a phone held sideways: the same caption on one row (`oneRow`, rules/zoom.ts) */
+@media (min-width: 700px), (min-width: 560px) and (orientation: landscape) {
+  #dock {
+    grid-template: 'title note when' auto 'year year year' auto / minmax(170px, auto) minmax(0, 1fr) auto;
+    column-gap: clamp(16px, 3vw, 36px);
+    padding-left: calc(24px + env(safe-area-inset-left, 0px));
+    padding-right: calc(24px + env(safe-area-inset-right, 0px));
   }
-  /* beside the insect */
-  #card {
-    position: fixed;
-    right: calc(18px + env(safe-area-inset-right, 0px));
-    bottom: calc(84px + var(--b));
-    width: min(44vw, 360px);
-    max-height: calc(100% - 150px);
-    overflow: auto;
-    touch-action: pan-y;
-    padding-bottom: 4px;
-  }
-  #say {
-    bottom: calc(120px + var(--b));
-  }
-  body.close #say {
-    top: 98px;
-    left: 18px;
-    transform: none;
+  #title {
     max-width: 40vw;
   }
-}
-@media (min-width: 760px) and (orientation: landscape) {
-  .picks {
-    gap: 14px;
+  #note {
+    padding-top: 4px;
   }
-  .picks button {
-    max-width: none;
-    white-space: nowrap;
-    padding: 2px 7px;
+  #card :is(p, #c-rest:not([hidden])) {
+    display: inline;
   }
-}
-/* a phone held sideways: the note shares the date's row instead of taking height from the drawing */
-@media (min-width: 760px) and (max-height: 560px) {
-  #tip,
-  #when {
-    grid-row: 1;
+  #card p:not(:empty)::after {
+    content: ' ';
   }
-  #tip {
-    padding: 0 0 4px;
-    width: auto;
-    max-width: calc(100% - 400px);
-    z-index: 1;
-    font-size: var(--m);
+  #line {
+    justify-content: flex-start;
+    gap: 26px;
+  }
+  #more {
+    margin-left: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1064,62 +1038,27 @@ body.close #say {
     filter 0.5s,
     scale 0.7s;
 }
-#dock,
 header .ib:not(#back) {
   transition:
     opacity 0.3s,
     visibility 0.3s;
 }
-body.deep :is(#back svg, #title button) {
-  filter: drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 5px var(--halo)) drop-shadow(0 0 8px var(--halo)); /* over dark wings */
-}
 body.deep #view {
   filter: blur(9px);
   scale: 1.12;
 }
-body.deep :is(#dock, header .ib:not(#back)) {
+body.deep header .ib:not(#back) {
   opacity: 0;
   visibility: hidden;
+}
+/* its name, and what it was drawn from */
+body.deep :is(#note, #when, #ribbon) {
+  display: none;
 }
 [tabindex='-1']:focus-visible,
 #sheet-body:focus-visible,
 #sheet:focus-visible {
   outline: none;
-}
-/* going down, the words wait until the map is out from under them */
-body.low :is(#tip, #more) {
-  animation: appear 0.4s 0.3s both;
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-@media (max-height: 700px) and (orientation: portrait) {
-  /* the card and its insect share what a small phone has */
-  #tip,
-  #card {
-    font-size: var(--m);
-    padding-bottom: 6px;
-  }
-  /* the note and its button share a line: the map is right above */
-  body:not(.evening) #tip:has(> .act) {
-    flex-wrap: nowrap;
-  }
-  .picks {
-    gap: 0;
-  }
-  #card .act {
-    padding: 3px 12px 5px;
-  }
-}
-@media (max-width: 345px) {
-  #now {
-    padding: 2px 9px 4px;
-  }
-  #more .ib {
-    width: 32px;
-  }
 }
 /* high contrast: washes and masks are dropped, so buttons get an edge and the arrow its own color */
 @media (forced-colors: active) {

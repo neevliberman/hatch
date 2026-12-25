@@ -8,7 +8,7 @@ import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, settleState, slugOf, type State, toLink } from '../state.ts';
 import { makeGrid } from './grid.ts';
-import { bestDay, flies, group, isOut, lineup, odds, oneIn, shareOf } from './meadow.ts';
+import { bestDay, flies, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
 import { between, busyness, COLD, dateOf, dayFromIso, dayOf, FIRST_DAY, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
@@ -138,8 +138,6 @@ test('chances in words', () => {
   assert.equal(odds(0.97), 'almost certain');
   assert.equal(odds(0.32), 'about 3 in 10');
   assert.equal(odds(0.05), 'about 1 in 20');
-  assert.equal(oneIn(0.025), '1 in 40');
-  assert.equal(oneIn(0), '1 in 100,000');
   assert.equal(shareOf(0), 0);
   assert.ok(Math.abs(shareOf(255) - 1) < 1e-9);
 });

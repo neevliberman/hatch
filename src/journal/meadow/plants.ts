@@ -1,11 +1,11 @@
 // The meadow's plants: scenery, and kept as such. Nothing grows over an insect or its name.
 //
+// Each kind has three engraved pictures; where one cannot be had, that plant does not grow.
 // They stand in twelve drifts, each with its own year (GROWS), so a day's step changes one drift and leaves the rest standing.
-import type { Sheet } from '../art/easel.ts';
 import { GROWS, PLANT_BOX, type PlantKind, TALL } from '../art/flora.ts';
 import { rng } from '../art/pen.ts';
-import { make } from '../art/studio.ts';
-import { bind, drawingTexture, placeMatrix, program, type Program, unitSquare } from '../gl/gl.ts';
+import { bind, placeMatrix, program, type Program, unitSquare } from '../gl/gl.ts';
+import { pictureTexture } from '../gl/picture.ts';
 import type { Grid } from '../rules/grid.ts';
 import { clamp, ease, lerp } from '../rules/maths.ts';
 import type { Point } from '../rules/space.ts';
@@ -13,8 +13,12 @@ import { EYE, R_MEADOW, S, type Screen } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 import { VERTEX } from './painter.ts';
 
-const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA;in vec2 vU;
-void main(){vec4 k=texture(uInkT,vU);if(k.a<.004)discard;k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);colour=k*uA;}`;
+// grass blades stand in front of a plant's foot, so that it grows out of the meadow and not out of thin air
+const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed;in vec2 vU;
+float tuft(float x,float n){float i=floor(x*n),f=abs(fract(x*n)-.5)*2.;return (.25+.75*fract(sin(dot(vec2(i,uSeed),vec2(127.1,311.7)))*43758.5453))*max(0.,1.-f);}
+void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
+ if(vU.y<.12)k*=smoothstep(0.,.008,vU.y-.02-.085*max(max(tuft(vU.x+vU.y*.12,26.),tuft(vU.x-vU.y*.18+.37,33.)),.6*tuft(vU.x+.71,51.)));
+ colour=k*uA;}`;
 
 interface Place {
   n: number;
@@ -37,10 +41,10 @@ interface Plant extends Place {
   going: boolean;
 }
 const VARIANTS = 3;
-const AT_ONCE = 4; // drawings on order: the season may have moved on before a longer list is done
-const A_FRAME = 2;
-const WAITING = 6;
-const KEEP = 48; // drawings, over 1 MB each: a whole year in one meadow would come to 90
+const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
+const KEEP = 48; // pictures, over 1 MB each: a whole year in one meadow would come to 84
+const AGAIN = 20_000; // ms, after one could not be had
+const TALLEST = 1.05; // metres: more would hide the land; only the compass plant stands over the rest
 const SHORTER = [1.12, 1, 0.88, 0.76, 0.66, 0.56, 0.47, 0.38];
 
 /** Where each drift's plants may stand. Grass grows everywhere; flowers keep company: a drift in front, and its echo further off. The
@@ -81,15 +85,12 @@ export class Garden {
   private readonly square: { draw(): void };
   private readonly still: boolean;
   private readonly art = new Map<string, WebGLTexture>();
-  /** drawings ordered, and those that came and wait for their turn to go to the graphics card */
-  private readonly sheets = new Map<string, Sheet | 'coming'>();
-  private busy = 0;
+  private readonly coming = new Set<string>();
+  private readonly lost = new Map<string, number>();
   private plants: Plant[] = [];
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
   private leaf = -1;
-  /** put on the graphics card this frame */
-  private drew = 0;
 
   constructor(gl: WebGL2RenderingContext, still: boolean) {
     this.gl = gl;
@@ -121,7 +122,7 @@ export class Garden {
       changed = true;
       for (const p of this.plants) if (p.drift === drift) p.going = true;
       for (const o of this.places[drift]!) {
-        const height = heightFor(o.x, o.z, TALL[kind] * o.grown, grid);
+        const height = heightFor(o.x, o.z, Math.min(TALL[kind] * o.grown, kind === 'compass' ? 1.5 : TALLEST), grid);
         if (height) this.plants.push({ ...o, kind, drift, height, variant: o.n % VARIANTS, alpha: o.near ? 0.95 : lerp(0.55, 0.3, -o.z / 8), up: 0, going: false });
       }
     });
@@ -134,50 +135,37 @@ export class Garden {
       p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
-    this.drew = 0;
   }
 
-  private order(key: string, kind: PlantKind, variant: number): void {
-    this.sheets.set(key, 'coming');
-    this.busy++;
-    make({ make: 'plant', kind, seed: 31 * variant + kind.length * 7 + 1 })
-      .then(
-        ([sheet]) => {
-          this.sheets.set(key, sheet!);
-          const idle = [...this.sheets].filter(([, v]) => v !== 'coming');
-          for (const [old] of idle.slice(0, -WAITING)) this.sheets.delete(old); // out of season by now
-        },
-        () => setTimeout(() => this.sheets.delete(key), 4000), // then it is asked for again
-      )
-      .finally(() => this.busy--);
-  }
-  /** The plant's drawing; null until it is here. A few a frame go to the graphics card. */
+  /** The plant's picture; null until it is here. */
   private texture(kind: PlantKind, variant: number): WebGLTexture | null {
     const key = kind + variant;
     const have = this.art.get(key);
     if (have) return have;
-    const sheet = this.sheets.get(key);
-    if (!sheet && this.busy < AT_ONCE) this.order(key, kind, variant);
-    if (!sheet || sheet === 'coming' || this.drew >= A_FRAME) return null;
-    this.drew++;
-    this.sheets.delete(key);
-    const t = drawingTexture(this.gl, sheet);
-    this.art.set(key, t);
-    for (const [old, texture] of this.art) {
-      if (this.art.size <= KEEP) break;
-      if (old === key || this.plants.some((p) => p.kind + p.variant === old)) continue;
-      this.gl.deleteTexture(texture);
-      this.art.delete(old);
-    }
-    return t;
+    if (this.coming.size >= AT_ONCE || this.coming.has(key) || performance.now() < (this.lost.get(key) ?? 0)) return null;
+    this.coming.add(key);
+    pictureTexture(this.gl, `plants/${key}.webp`, { alpha: true, small: true })
+      .then(
+        (t) => {
+          this.art.set(key, t);
+          for (const [old, texture] of this.art) {
+            if (this.art.size <= KEEP) break;
+            if (old === key || this.plants.some((p) => p.kind + p.variant === old)) continue;
+            this.gl.deleteTexture(texture);
+            this.art.delete(old);
+          }
+        },
+        () => this.lost.set(key, performance.now() + AGAIN),
+      )
+      .finally(() => this.coming.delete(key));
+    return null;
   }
 
-  /** Get one thing ready before anyone goes down: the shader, then the day's plants. False when there is nothing left to do. */
+  /** Get one thing ready before anyone goes down: the shader, then the day's plants. False when all are here. */
   warm(day: number): boolean {
     if (this.leaf < 0 && !this.art.size) this.prog.use();
-    this.drew = 0;
     let more = false;
-    for (const kind of new Set(GROWS(day))) for (let variant = 0; variant < VARIANTS; variant++) if (!this.texture(kind, variant)) more = true;
+    for (const kind of new Set(GROWS(day))) for (let variant = 0; variant < VARIANTS; variant++) if (!this.texture(kind, variant) && !this.lost.has(kind + variant)) more = true;
     return more;
   }
 
@@ -195,7 +183,7 @@ export class Garden {
       if (!t || rise <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, 0, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - 0.75 * fade),
+        uModel: placeMatrix(spot.x + p.x * S, 0, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - 0.7 * fade), uSeed: p.n,
       });
       this.square.draw();
     }

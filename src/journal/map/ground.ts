@@ -97,7 +97,7 @@ void main(){
    k=mix(k,(dark-vec3(.02,.03,.07))/vec3(.20,.25,.42),uNight*(1.-uDive));
    c=mix(d,k,uAtlas);lamp=mix(lamp,here*(.10+.28*leafy)*land*pencil*(1.-uSnow)*(1.-uDive),uAtlas);
   }else c=d;
- }
+ }else if(uDive<1.)c=mix(c,vec3(.425,.42,.4286),uAtlas*uNight*(1.-uDive)); /* the same dark paper beyond the drawing's edge */
  if(uDive>0.){
   /* the meadow's own ground takes over close in */
   vec3 gg=mix(uPig,vec3(.62,.74,.42),.35);

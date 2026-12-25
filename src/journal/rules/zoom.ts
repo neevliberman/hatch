@@ -3,7 +3,7 @@
 //
 //   R = 30 ........ 3.4 ....... 0.335 ...... 0.06
 //   the map     tilts over    a meadow     a portrait
-import { type Point, clampToMap } from './space.ts';
+import { clampToMap, HOME, type Point } from './space.ts';
 import { clamp, easeLog, lerp } from './maths.ts';
 
 /** The meadow is drawn this many map units to the metre or so. */
@@ -18,19 +18,31 @@ const HALF = Math.tan((FOV * Math.PI) / 360);
 export interface Screen {
   w: number;
   h: number;
+  /** the phone's own margin at the foot, pixels */
+  gap?: number;
 }
-/** A phone on its side: too short for cards under the picture. */
+/** A phone on its side. */
 export const isShort = (s: Screen) => s.h < 560 && s.w > s.h;
+/** The caption fits on one row over the season line (the same as in journal.css). */
+export const oneRow = (s: Screen) => s.w >= 700 || (s.w >= 560 && s.w > s.h);
+/** How much of the screen's foot the caption takes, near enough, in pixels. The drawing is laid out for this, and does not shift when a
+ *  line more is written. */
+export const captionRoom = (s: Screen) => (oneRow(s) ? (s.h < 560 ? 116 : 136) : 190) + (s.gap ?? 0);
 
-/** The distance at which the seven states just fill the screen, clear of the header and the season ribbon. */
-export function fitDistance(s: Screen): number {
-  const chrome = isShort(s) ? 84 : s.w > s.h ? 200 : 150;
-  return Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - chrome / s.h));
-}
+/** The distance at which the seven states just fill what the caption leaves of the screen. */
+export const fitDistance = (s: Screen) => Math.max(6.35 / ((HALF * s.w) / s.h), 6.9 / HALF / (1 - (captionRoom(s) + 14) / s.h));
+/** The map's middle, at rest: above the middle of the screen, since the caption covers its foot. A tall phone has room under the map for
+ *  the insects of the season. */
+export const homeOn = (s: Screen): Point => ({
+  x: HOME.x,
+  z: HOME.z + (captionRoom(s) / 2 - 8) * unitsPerPixel(s, fitDistance(s)) + (s.h > s.w && s.h >= SMALL ? 0.6 : 0),
+});
+/** A phone lower than this, pixels, has room for two insects under the map. */
+export const SMALL = 770;
 /** How near a portrait goes: the insect (`size` metres across, as drawn) fills most of the narrower side. */
 export function portraitDistance(s: Screen, size: number): number {
-  const free = isShort(s) ? 1 : (s.h - 395) / s.h; // between the header and the card, at their tallest on a small phone
-  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, free)), 0.05, R_MEADOW * 0.72);
+  const free = (s.h - captionRoom(s) - 120) / s.h; // the card is taller than the caption alone
+  return clamp((size * S) / (HALF * Math.min((s.w / s.h) * 0.84, 0.44, Math.max(0.2, free))), 0.05, R_MEADOW * 0.72);
 }
 /** Map units covered by one pixel at the centre of the screen. */
 export const unitsPerPixel = (s: Screen, R: number) => (2 * R * HALF) / s.h;
@@ -62,18 +74,23 @@ export interface Pose {
   /** angle below the horizon, radians: a right angle over the map */
   pitch: number;
 }
-/** Where the camera stands. `portrait`: the insect being looked at, in metres from the spot. */
-export function pose(R: number, focus: Point, spot: Point | null, portrait: Portrait | null, s: Screen): Pose {
+/** Where the camera stands. `portrait`: the insect being looked at, in metres from the spot. `around`: where the visitor has looked to
+ *  in the winter scene, and how far the camera goes along with it, 0-1. */
+export function pose(R: number, focus: Point, spot: Point | null, portrait: Portrait | null, s: Screen, around: { x: number; y: number; pull: number } | null = null): Pose {
   const { tilt } = phase(R);
   const pitch = lerp(Math.PI / 2, 0.035, tilt);
   let { x, z } = focus;
   let y = EYE * S * tilt;
+  if (around) {
+    const k = around.pull * tilt * phase(R).rise;
+    x += around.x * S * k;
+    y = lerp(y, around.y * S, k);
+  }
   if (portrait && spot) {
     const k = 1 - easeLog(portrait.distance, R_MEADOW, R);
     const m = R / S;
-    const lift = m * (s.h > s.w ? (s.h < 640 ? 0.2 : 0.17) : isShort(s) ? 0.02 : 0.15); // leaves room for the card below it, or beside it
-    const aside = isShort(s) ? m * 0.36 : 0;
-    x = lerp(x, spot.x + (portrait.x + aside) * S, k);
+    const lift = m * (s.h > s.w ? (s.h < 640 ? 0.2 : 0.17) : 0.15); // leaves room for the card below it
+    x = lerp(x, spot.x + portrait.x * S, k);
     y = lerp(y, (portrait.y - lift) * S, k);
     z = lerp(z, spot.z + portrait.z * S, k);
   }

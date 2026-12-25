@@ -7,12 +7,12 @@ import { clamp, ease } from '../rules/maths.ts';
 import { xOf, zOf } from '../rules/space.ts';
 import type { View } from '../view.ts';
 
-const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform float uDay,uPx,uNight;uniform int uOnly;out vec3 vC;out float vA,vS;
+const VERTEX = `layout(location=0) in uvec4 dot_;uniform mat4 uCam;uniform vec4 uBox;uniform float uDay,uPx,uNight,uAtlas;uniform int uOnly;out vec3 vC;out float vA,vS;
 void main(){int s=int(dot_.w&255u);bool dark=dot_.w>255u;float jit=fract(float(gl_VertexID)*.618),age=uDay-float(dot_.z)-jit;bool on=age>=0.&&age<21.&&(uOnly==-1||s==uOnly||(uOnly==-2&&dark));
  if(!on){gl_Position=vec4(9.,9.,9.,1.);gl_PointSize=0.;return;}
- vC=mix(vec3(.867,.455,.200),(s&1)==1?vec3(.725,.314,.165):vec3(.914,.627,.290),mod(float(s)*.37,.5));vC=mix(vC,vec3(1.,.88,.58),uNight*.72);vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*.72;
+ vC=mix(vec3(.867,.455,.200),(s&1)==1?vec3(.725,.314,.165):vec3(.914,.627,.290),mod(float(s)*.37,.5));vC=mix(vC,vec3(1.,.88,.58),uNight*.72);vS=fract(jit*7.31+float(s)*.13);vA=(1.-smoothstep(5.,21.,age))*mix(.72,.55,uAtlas);
  vec2 p=uBox.xy+vec2(dot_.xy)/4095.*uBox.zw;gl_Position=uCam*vec4(p.x,0.,p.y,1.);
- gl_PointSize=uPx*(.65+vS*.8)*(1.+1.3*exp(-age*1.6))*(uOnly<0?1.:1.7);}`;
+ gl_PointSize=uPx*(.65+vS*.8)*(1.+1.3*exp(-age*1.6))*(uOnly<0?1.-.42*uAtlas:1.7);}`;
 const FRAGMENT = `uniform float uA;in vec3 vC;in float vA,vS;
 void main(){vec2 p=gl_PointCoord-.5;float a=atan(p.y,p.x),r=length(p)*2.*(1.+.13*sin(a*3.+vS*40.)+.07*sin(a*5.+vS*90.));if(r>1.)discard;
  float e=smoothstep(.62,.95,r),o=vA*uA*(.62+.38*e)*(1.-smoothstep(.93,1.,r));colour=vec4(vC*(1.-.24*e)*o,o);}`;
@@ -67,7 +67,8 @@ export class DotLayer {
   }
   weeks = (s: number): Uint16Array => this.byWeek[s]!;
 
-  draw(v: View): void {
+  /** `engraved`: 0 the washes, 1 the engraved map, over which the drops are smaller. */
+  draw(v: View, engraved: number): void {
     // last, once the opening has drawn the map; and gone before the snow, when the map counts who is hiding instead
     const alpha = (1 - v.dive) * ease(0.7, 1, v.drawn) * (1 - ease(336, 346, v.day));
     if (v.dive > 0.98 || alpha <= 0) return;
@@ -76,7 +77,7 @@ export class DotLayer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.prog.use();
     this.prog.set({
-      uCam: v.camera, uBox: this.box, uDay: v.day, uOnly: this.only ?? (this.dark ? -2 : -1), uNight: v.night, uA: alpha,
+      uCam: v.camera, uBox: this.box, uDay: v.day, uOnly: this.only ?? (this.dark ? -2 : -1), uNight: v.night, uAtlas: engraved, uA: alpha,
       uPx: v.ratio * clamp(3.1 * (30 / v.R) ** 0.55, 2.6, 9) * clamp(v.h / 760, 0.62, 1),
     });
     // a part is about three weeks: only those with a drop still wet

@@ -1,4 +1,4 @@
-// "Which insect?": every drawn insect, to write on the label. The ones the visitor saw come first, then those out now, then the rest.
+// Every drawn insect, to write on the label. The ones the visitor saw come first, then those out now, then the rest.
 // In ink: photographed lately (here, or anywhere in the seven states from the map), or seen by the visitor.
 import type { Species } from '../art/species.ts';
 import type { Journal } from '../data/journal.ts';
@@ -19,8 +19,8 @@ export interface Present {
   inked(s: number): boolean;
   /** winter: everyone is asleep, so nobody is more so than another */
   cold: boolean;
-  /** on a meadow with insects never recorded there: what it is called */
-  firsts: string | null;
+  /** in a meadow with insects never recorded there */
+  firsts: boolean;
   /** an insect is on the label already */
   one: boolean;
   /** circle an at-risk insect's areas on the map: its line in data/risk.ts */
@@ -43,7 +43,7 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   for (const m of kept.all) mine.set(m.i, m); // seen in two places: the later one
   const seen = cast.filter((sp) => mine.has(sp.i)).length;
   const due = new Set(kept.all.filter((m) => !m.sent).map((m) => m.i)).size;
-  say($('cast-n'), `You have seen ${seen} of ${cast.length}.${due ? ` ${due} not posted yet.` : ''}`);
+  say($('cast-n'), `You have seen ${seen} of ${cast.length}.${due ? ` ${due} not posted.` : ''}`);
   const all = cast
     .map((sp, s) => ({ sp, s, seen: mine.get(sp.i), out: now.out(s), words: `${sp.name} ${journal.species[s]!.latin}`.toLowerCase() }))
     .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || a.sp.name.localeCompare(b.sp.name));
@@ -53,23 +53,22 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
     const want = box.value.trim().toLowerCase();
     $('cast-n').hidden = !seen || want !== '';
     $('every').hidden = !now.one || want !== '';
-    $('firsts').hidden = now.firsts === null || want !== '';
-    say($('firsts-where'), `Never recorded ${now.firsts}`);
+    $('firsts').hidden = !now.firsts || want !== '';
     const risk = atRisk();
     const named = want ? risk.flatMap((o, k) => (`${o.name} ${o.latin}`.toLowerCase().includes(want) ? [{ o, k }] : [])) : [];
     $('risk').hidden = !risk.length || want !== '';
-    say($('risk-n'), `${risk.length} insects, and rough areas to search`);
+    say($('risk'), `At risk (${risk.length})`);
     $('risk-l').replaceChildren(
       ...named.map(({ o, k }) => {
         const b = make('button', o.name, 'big');
-        b.append(make('small', 'At risk: rough areas to search'));
+        b.append(make('small', 'At risk'));
         b.onclick = () => now.search(k);
         return b;
       }),
     );
     const rows = all.filter((o) => o.words.includes(want));
     show(rows);
-    if (!rows.length && !named.length) $('cast-l').append(make('li', 'Not drawn yet.', 'none'));
+    if (!rows.length && !named.length) $('cast-l').append(make('li', 'No match.', 'none'));
   };
   const show = (rows: typeof all) => {
     stop();

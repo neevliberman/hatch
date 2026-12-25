@@ -14,6 +14,10 @@ export interface Part {
   /** the same drawing in ink and colour, and in pencil */
   ink: WebGLTexture;
   pencil: WebGLTexture;
+  /** the corner of those pictures it takes up, and how far it runs from there, 0-1; without it, all of them */
+  cut?: [x: number, y: number, w: number, h: number];
+  /** the pencil is stored as gray on black: how dark the lead lies */
+  gray?: boolean;
 }
 export interface Art {
   body: Part;

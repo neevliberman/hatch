@@ -9,7 +9,6 @@ import type { Insect } from '../meadow/insect.ts';
 import type { Exo, Resting } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
-import { openProof } from '../ui/proof.ts';
 import { LOW, SIZES, SPREAD, YOUNG } from './sizes.ts';
 
 type Row = { folder: string; name: string; latin: string; atlas: number | null; credit: string; stage?: string; pass: boolean };
@@ -35,7 +34,6 @@ const BODIES = new Map<string, Body>((ready as Row[]).flatMap((r) => {
 const SHOW = 0.16; // s, each a little over #creature's in journal.css
 const HIDE = 0.24;
 const LIE = 180; // ms, for the drawing to spread its wings
-const PATIENT = 9; // s that an insect waits to be turned before the card says its own
 const AGAIN = 5; // s, before a download that failed is tried once more
 
 /** fetch: on its way. in: laid over the drawing. up: alive, the drawing hidden. down: folding flat. out: fading off the drawing. */
@@ -55,20 +53,10 @@ export interface Meadowside {
   pinchOut(share: number, x: number, y: number, done: boolean): void;
   /** the canvas under such fingers is going away, or has begun anew: they count as let go */
   letGo(): void;
+  /** `hint` has changed */
+  hint(): void;
   /** `deep` has changed */
   dived(deep: boolean): void;
-}
-
-/** A finger that lands on a button but goes on to drag or pinch means the insect under it: from then on it is the canvas's. */
-function handOver(button: HTMLElement, canvas: HTMLCanvasElement): void {
-  let from: PointerEvent | null = null;
-  button.onpointerdown = (e) => (from = e);
-  button.onpointermove = (e) => {
-    if (!from || e.pointerId !== from.pointerId || Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < 9) return;
-    from = null;
-    canvas.dispatchEvent(new PointerEvent('pointerdown', e)); // it takes hold of the finger itself
-  };
-  button.onpointerup = button.onpointercancel = () => (from = null);
 }
 
 export class Creature {
@@ -76,6 +64,8 @@ export class Creature {
   up = false;
   /** so close that it covers the meadow, which can rest */
   deep = false;
+  /** what to try with it next, for the caption; empty when there is nothing */
+  hint = '';
   private stage: Stage = 'none';
   private held: Insect | null = null;
   /** the stage of its life that has the body */
@@ -104,6 +94,10 @@ export class Creature {
   }
   has = (s: number, look: Look = 'itself') => !this.never && BODIES.has(key(s, look));
 
+  /** What the open animal was drawn from. */
+  get credit(): string {
+    return (this.held && BODIES.get(key(this.held.s, this.look))?.credit) ?? '';
+  }
   /** Whose evidence sheet belongs to it, whether or not this browser can draw its body. */
   sheetOf(s: number, look: Look): { name: string; folder: string } | null {
     const body = BODIES.get(key(s, look));
@@ -140,6 +134,11 @@ export class Creature {
     root.innerHTML = shell; // our own file, fixed at build time
     document.getElementById('tags')!.after(host); // over the meadow, under the card, the season line and the title
     this.host = host;
+    const hint = root.getElementById('hint')!;
+    new MutationObserver(() => {
+      this.hint = hint.classList.contains('on') ? (hint.textContent ?? '') : '';
+      this.side.hint();
+    }).observe(hint, { attributes: true, childList: true });
     const exo = mount({
       canvas: root.querySelector('canvas')!,
       root,
@@ -182,11 +181,14 @@ export class Creature {
   }
   private go(stage: Stage): void {
     this.stage = stage;
-    if (stage === 'none' || stage === 'down') document.body.classList.remove('turn-first');
     this.since = 0;
     this.up = stage === 'up';
     this.host?.classList.toggle('on', stage === 'in' || stage === 'up' || stage === 'down');
     this.host?.classList.toggle('up', stage === 'in' || stage === 'up'); // takes the fingers
+    if (!this.up && this.hint) {
+      this.hint = '';
+      this.side.hint();
+    }
   }
   private dive(deep: boolean): void {
     if (!deep) this.outward = false;
@@ -221,14 +223,9 @@ export class Creature {
 
   private measure(): void {
     if (this.deep || performance.now() / 1000 - this.room.measured < 0.3) return;
-    const card = document.getElementById('card')!.getBoundingClientRect(); // it has no box while it is hidden
-    if (!card.width) return;
-    const beside = card.left > innerWidth * 0.4; // on a wide, low screen
-    const top = document.getElementById('w-where')!.getBoundingClientRect().bottom;
-    const tight = !beside && card.top - top < 180; // "More" on a small phone: the insect needs the hint's line
-    const bottom = beside ? card.bottom : card.top - (tight ? 6 : 38); // its hint has a line of its own
-    this.room = { top, bottom, width: (beside ? card.left : innerWidth) - 20, measured: performance.now() / 1000 };
-    this.host!.shadowRoot!.getElementById('hint')!.style.cssText = beside ? `right:${innerWidth - card.left}px;top:${card.bottom - 22}px` : tight ? 'display:none' : `top:${card.top - 38}px`;
+    if (document.getElementById('card')!.hidden) return;
+    const top = document.getElementById('sun')!.getBoundingClientRect().top + 26;
+    this.room = { top, bottom: document.getElementById('dock')!.getBoundingClientRect().top - 10, width: innerWidth - 16, measured: performance.now() / 1000 };
   }
 
   private async bring(b: Insect, look: Look): Promise<void> {
@@ -252,12 +249,6 @@ export class Creature {
       this.failed = null;
       exo.place(this.resting(b));
       exo.draw();
-      const root = this.host!.shadowRoot!;
-      const credit = root.getElementById('credit')!;
-      credit.textContent = `Drawn from ${body.credit}`;
-      const sheet = this.sheetOf(b.s, look)!;
-      credit.onclick = () => void openProof(sheet.name, sheet.folder);
-      handOver(credit, root.querySelector('canvas')!);
       this.awake = null;
       this.go('in');
     } catch (e) {
@@ -286,13 +277,9 @@ export class Creature {
     if (!this.side.here(held)) return this.rest();
     this.measure();
     exo.place(this.resting(held));
-    // one thing asked at a time: turn it (if it is alive), then live its year (on the card), then the rest
-    const { S } = exo;
-    if (this.turned) S.done.turn = true;
-    this.turned = S.done.turn === true;
-    const ask = S.seen && !this.turned && (this.stage === 'in' || (this.stage === 'up' && this.since < PATIENT));
-    document.body.classList.toggle('turn-first', ask);
-    this.host!.classList.toggle('hush', !ask && !document.getElementById('c-life')!.hidden);
+    // once turned, no insect asks for it again
+    if (this.turned) exo.S.done.turn = true;
+    this.turned = exo.S.done.turn === true;
     if (held === want) this.say(held, (exo.S.seen = this.side.inked(held)));
     if (this.stage === 'in' && this.since > SHOW) {
       held.covered = true;

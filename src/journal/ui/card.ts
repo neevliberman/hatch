@@ -6,7 +6,7 @@ import type { Journal } from '../data/journal.ts';
 import type { Kept } from '../kept.ts';
 import { bestHere } from '../meadow/best.ts';
 import type { Scene } from '../meadow/scene.ts';
-import { odds, oneIn } from '../rules/meadow.ts';
+import { odds } from '../rules/meadow.ts';
 import { COLD, dateOf } from '../rules/season.ts';
 import { calledOn, wakes } from '../rules/winter.ts';
 import { formFor, tellsYours, yourWords } from '../rules/yours.ts';
@@ -17,12 +17,12 @@ function size(sp: Species): string {
   return `${sp.k === 'fly' ? 'wingspan' : 'length'} ${length}`;
 }
 
-/** "Photographed 3 times nearby in the last 3 weeks." and its quieter cousins. */
+/** "3 photos nearby in the last 3 weeks." */
 export function sightings(seen: Uint16Array, lately: number, day: number, year: number): string {
-  if (lately) return `Photographed ${lately === 1 ? 'once' : lately === 2 ? 'twice' : `${lately.toLocaleString('en-US')} times`} nearby in the last 3 weeks.`;
+  if (lately) return `${lately.toLocaleString('en-US')} photo${lately > 1 ? 's' : ''} nearby in the last 3 weeks.`;
   const before = seen.filter((d) => d <= day);
-  if (before.length) return `Last photographed near here ${dateOf(year, before[before.length - 1]!)}.`;
-  return seen.length ? `Not seen yet. It turned up ${dateOf(year, seen[0]!)}.` : `Nobody photographed it near here in ${year}.`;
+  if (before.length) return `Last photo nearby: ${dateOf(year, before[before.length - 1]!)}.`;
+  return seen.length ? `First photo nearby: ${dateOf(year, seen[0]!)}.` : `No photos nearby in ${year}.`;
 }
 
 export interface Words {
@@ -41,15 +41,15 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
   const chance = firsts.get(s);
   const best = bestHere(journal, cast, data, s);
   const out: Words = {
-    best: best ? `At its best here around ${dateOf(year, best)}.` : '',
-    seen: unseen ? 'Never recorded within about 5 miles.' : sightings(data.seen[s]!, scene.photosLately(s, day), day, year),
-    expect: inked ? '' : `Expected: about ${oneIn(data.share(s, day))} insect photos here.`,
-    log: unseen && !inked ? `Chance of a first here within two years: ${odds(chance!)}.` : '',
+    best: best ? `Peaks here around ${dateOf(year, best)}.` : '',
+    seen: unseen ? 'Never recorded here.' : sightings(data.seen[s]!, scene.photosLately(s, day), day, year),
+    expect: '',
+    log: unseen && !inked ? `Odds of a first record within two years: ${odds(chance!)}.` : '',
   };
   if (day >= COLD) {
     const awake = wakes(name, s, data.share, days, weeks);
     out.seen = WINTER[name]?.say ?? out.seen;
-    out.expect = awake ? `Expected out again around ${dateOf(year, awake + 365)}.` : '';
+    out.expect = awake ? `Out again around ${dateOf(year, awake + 365)}.` : '';
     out.log = '';
   }
   const { moment } = scene.life;
@@ -60,12 +60,12 @@ export function cardWords(journal: Journal, cast: readonly Species[], scene: Sce
     if (day < COLD) out.expect = '';
   }
   const hit = found.get(s);
-  if (hit && !unseen) out.log = `First recorded here ${hit.date}. Hatch had guessed ${odds(hit.chance)} within two years.`;
+  if (hit && !unseen) out.log = `First record here: ${hit.date}. Hatch had put the odds at ${odds(hit.chance)}.`;
   return out;
 }
 
-/** `more`: with everything on it. */
-export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, more: boolean): void {
+/** `more`: with everything on it. `hint`: what to try with the animal next. */
+export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, more: boolean, hint: string): void {
   if (!scene.open) return;
   const sp = cast[s]!;
   const facts = journal.species[s]!;
@@ -83,7 +83,9 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   say($('c-expect'), told && !grown ? told.expect : words.expect);
   say($('c-best'), words.best);
   say($('c-log'), told && !found.has(s) ? '' : words.log);
-  $('c-life').hidden = !hasLife(sp.name) || kept.lived || more || mine !== undefined;
+  const teach = hint ? `${hint[0]!.toUpperCase()}${hint.slice(1)}.` : hasLife(sp.name) && !kept.lived ? 'Drag the timeline to see its life cycle.' : '';
+  say($('c-life'), teach);
+  $('c-life').hidden = !teach || more || mine !== undefined;
   $('c-rest').hidden = !more;
   $('c-taxon').hidden = !more;
   $('c-proof').hidden = !more;

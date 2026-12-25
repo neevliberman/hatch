@@ -13,7 +13,10 @@ export interface Pinch {
 export interface Hands {
   touch(x: number, y: number): void;
   tap(x: number, y: number): void;
-  drag(dx: number, dy: number): void;
+  /** `dt`: seconds since the finger last moved */
+  drag(dx: number, dy: number, dt: number): void;
+  /** the finger that dragged has let go; `rested`: it had stopped before */
+  drop(rested: boolean): void;
   /** a flick to the side: 1 = on to the right */
   swipe(way: 1 | -1): void;
   pinchStart(): void;
@@ -24,6 +27,7 @@ export interface Hands {
 export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Point, on: Hands): { deaf(): void } {
   const fingers = new Map<number, { x: number; y: number; x0: number; y0: number }>();
   let moved = 0;
+  let last = 0;
   let pinching: { apart: number; under: Point } | null = null;
 
   const pair = () => {
@@ -36,6 +40,7 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     if (fingers.size === 1) {
       moved = 0;
+      last = e.timeStamp;
       on.touch(e.clientX, e.clientY);
     }
     if (fingers.size === 2) {
@@ -55,7 +60,8 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
     if (pinching && fingers.size > 1) {
       const p = pair();
       on.pinch({ ratio: pinching.apart / p.apart, under: pinching.under, x: p.x, y: p.y });
-    } else if (fingers.size === 1 && !pinching && moved > 6) on.drag(dx, dy);
+    } else if (fingers.size === 1 && !pinching && moved > 6) on.drag(dx, dy, (e.timeStamp - last) / 1000);
+    last = e.timeStamp;
   });
   const lift = (e: PointerEvent) => {
     const f = fingers.get(e.pointerId);
@@ -68,6 +74,7 @@ export function listen(view: HTMLElement, groundAt: (x: number, y: number) => Po
       }
       return;
     }
+    if (moved > 6) on.drop(e.timeStamp - last > 90);
     if (e.type === 'pointercancel') return;
     const [dx, dy] = [e.clientX - f.x0, e.clientY - f.y0];
     if (moved <= 9) on.tap(e.clientX, e.clientY);

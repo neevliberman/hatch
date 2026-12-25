@@ -1,4 +1,4 @@
-// The rough areas worth searching for one at-risk insect, circled on the map as you would on paper. The circles keep their true size.
+// The rough areas to search for one at-risk insect, circled on the map as you would on paper. The circles keep their true size.
 import type { AtRisk } from '../data/risk.ts';
 import { project } from '../gl/gl.ts';
 import { placeName, type Town, xOf, zOf } from '../rules/space.ts';

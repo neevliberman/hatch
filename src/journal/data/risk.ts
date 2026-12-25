@@ -1,4 +1,4 @@
-// At-risk insects and the rough areas worth a look (pipeline/journal/risk.py). An area is about 45 km across and that is as near as it
+// At-risk insects and the rough areas to search (pipeline/journal/risk.py). An area is about 45 km across and that is as near as it
 // gets: the file holds only its middle, to a tenth of a degree.
 import { MONTHS } from '../rules/season.ts';
 import { placeName, type Town, xOf, zOf } from '../rules/space.ts';
@@ -36,14 +36,13 @@ export function monthsOf({ months: m }: AtRisk): string {
   return m.every((k, i) => !i || k === m[i - 1]! + 1) ? `${names[0]} to ${names.at(-1)}` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** What the circles are: all of them, or number `k`. Never that it lives there. */
 export function sayAreas(o: AtRisk, towns: readonly Town[], k: number | null): string {
   const area = k === null ? undefined : o.areas[k];
-  if (!area) return `At risk. ${COUNT[o.areas.length] ?? o.areas.length} area${o.areas.length > 1 ? 's' : ''} worth a look, ${monthsOf(o)}.`;
+  if (!area) return `At risk. ${o.areas.length} area${o.areas.length > 1 ? 's' : ''} to search, ${monthsOf(o)}.`;
   const [lng, lat, year] = area;
-  const where = placeName(towns, xOf(lng), zOf(lat)).replace(/^(near|\d+ mi)/, (w) => (w === 'near' ? 'Near' : `About ${w}`));
-  return `${where}. ${year ? `Last recorded here in ${year}, but not on iNaturalist.` : 'Not on iNaturalist here yet.'}`;
+  const where = placeName(towns, xOf(lng), zOf(lat)).replace(/^near/, 'Near');
+  return `${where}. ${year ? `Last record: ${year}.` : 'No record yet.'}`;
 }
 export const HOW_SURE =
-  'Each circle is about 30 miles wide. Darker ranks higher. When tested, about 1 in 10 already had a museum or agency record. The rest are unknown, not empty.';
+  'Each circle is about 30 miles wide. Darker means more likely. In tests, about 1 in 10 circles already had a museum or agency record.';

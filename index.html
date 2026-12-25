@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="hatch-build" content="" />
     <meta name="theme-color" content="#f8f2e6" />
-    <meta name="description" content="Midwest insects as a field journal: pencil for what should be flying today, ink for what people photographed." />
+    <meta name="description" content="Midwest insects, engraved. What is expected near you today, and what people photographed." />
     <!-- Links made before this page was the home page were to the forecast map, which has moved: its addresses name a species, a year, a
          replay, a zoom or a day without a year, and this page's never do. -->
     <script>
@@ -51,24 +51,14 @@
     <main>
     <canvas id="view" role="img" aria-label="A drawn map of seven Midwest states. Tap a place to go down into its meadow, or choose one by name."></canvas>
     <div id="cities" aria-hidden="true"></div>
-    <div id="areas" role="group" aria-label="Areas worth a look"></div>
-    <div id="rings" role="group" aria-label="Guesses that came true"></div>
+    <div id="areas" role="group" aria-label="Areas to search"></div>
+    <div id="rings" role="group" aria-label="Predictions that came true"></div>
     <div id="glows" role="group" aria-label="Evenings on radar"></div>
     <div id="tags"></div>
-    <!-- The page is one label: what, where, when. The first two are up here, each with a small tick; tap one to change it. -->
     <header>
       <button class="ib" id="back" hidden aria-label="Back up">
         <svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500C8 9.500 10.500 7.500 12 4.500c1.500 3 4 5 6.500 7" /></svg>
       </button>
-      <div id="title">
-        <h1><button id="w-what"><span id="what">Every insect</span><span class="aside">. Change the insect</span></button></h1>
-        <button id="w-where"><span id="where">in the Midwest</span><span class="aside">. Change the place</span></button>
-        <button id="key">
-          <span><i class="p"></i><span id="k-expected">expected</span></span><span><i class="i"></i><span id="k-photographed">photographed</span></span
-          ><span id="k-dot"><i class="o"></i>a photo</span
-          ><span class="aside">. How to read this</span>
-        </button>
-      </div>
       <button class="ib" id="b-ear" hidden aria-label="Listen to this meadow" aria-pressed="false">
         <svg viewBox="0 0 24 24">
           <path d="M4 9.500v5.200l3.700.1 4.800 4V5.200l-4.800 4.200z" /><path class="waves" d="M15.500 9c1.500 1.700 1.500 4.300 0 6M18.300 6.500c3 3.200 3 7.800 0 11" />
@@ -77,42 +67,59 @@
       </button>
       <button class="ib" id="sun" aria-label="Turn to night"><span id="sun-drawing"></span></button>
     </header>
-    <div id="say" role="status"></div>
+    <!-- A plate and its caption: everything written stands on the paper under the drawing. What and where on the left, each with a small
+         tick because it can be changed; when on the right; then one fact with at most two buttons; then the year. -->
     <div id="dock">
-      <div id="tip" aria-live="polite"></div>
-      <section id="card" tabindex="-1" hidden>
-        <p id="c-seen"></p>
-        <p id="c-expect"></p>
-        <p id="c-life" hidden>Drag the line to live its year.</p>
-        <div id="c-rest" hidden>
-          <p id="c-best"></p>
-          <p class="l"><span id="c-latin"></span>, <span id="c-size"></span></p>
-          <p id="c-log"></p>
-        </div>
-        <div class="row">
-          <button class="act" id="c-wake" hidden>See it awake</button><button class="act main" id="c-mine">I saw one</button
-          ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post it on iNaturalist</a
-          ><button class="act" id="b-page" hidden>More firsts here</button><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
-          ><button class="act" id="c-proof" hidden>Is it accurate?</button
-          ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
-        </div>
-      </section>
+      <div id="title">
+        <h1><button id="w-what"><span id="what">All insects</span><span class="aside">. Change the insect</span></button></h1>
+        <button id="w-where"><span id="where">Midwest</span><span class="aside">. Change the place</span></button>
+      </div>
       <div id="when">
-        <div id="at">
-          <button id="play" aria-label="Play the season">
+        <span id="date"></span>
+        <div>
+          <button id="now" class="act" hidden aria-label="Back to today">Today</button
+          ><button id="play" aria-label="Play the season">
             <svg class="a" viewBox="0 0 24 24"><path d="M7 4.500c4.500 2.200 8.500 4.600 12.500 7.500-4 3-8 5.400-12.500 7.500.4-5 .4-10 0-15z" /></svg
-            ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg></button
-          ><span id="date"></span>
-        </div>
-        <button id="now" class="act" hidden aria-label="Back to today">today</button>
-        <div id="more" hidden>
-          <button class="ib" id="prev" aria-label="Back along the meadow">
-            <svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500" /></svg></button
-          ><span id="more-n"></span
-          ><button class="ib" id="next" aria-label="On along the meadow">
-            <svg viewBox="0 0 24 24"><path d="M9.500 5.500C11.500 8.500 13.500 10.500 16 12c-2.500 1.500-4.500 3.500-6.500 6.500" /></svg>
+            ><svg class="b" viewBox="0 0 24 24"><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" /></svg>
           </button>
         </div>
+      </div>
+      <div id="note">
+        <div id="say" role="status"></div>
+        <div id="line">
+          <button id="key">
+            <span><i class="p"></i><span id="k-expected">expected</span></span
+            ><span><i class="i"></i><span id="k-photographed">photographed</span></span
+            ><span id="k-dot"><i class="o"></i>photo</span
+            ><span class="aside">. How to read this</span>
+          </button>
+          <div id="more" hidden>
+            <button class="ib" id="prev" aria-label="Back along the meadow">
+              <svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500" /></svg></button
+            ><span id="more-n"></span
+            ><button class="ib" id="next" aria-label="On along the meadow">
+              <svg viewBox="0 0 24 24"><path d="M9.500 5.500C11.500 8.500 13.500 10.500 16 12c-2.500 1.500-4.500 3.500-6.500 6.500" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="tip" aria-live="polite"></div>
+        <section id="card" tabindex="-1" hidden>
+          <p id="c-seen"></p>
+          <p id="c-expect"></p>
+          <p id="c-life" hidden></p>
+          <div id="c-rest" hidden>
+            <p id="c-best"></p>
+            <p id="c-log"></p>
+            <p class="l"><span id="c-latin"></span>, <span id="c-size"></span></p>
+          </div>
+          <div class="row">
+            <button class="act" id="c-wake" hidden>See it in season</button><button class="act main" id="c-mine">I saw one</button
+            ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post on iNaturalist</a
+            ><button class="act" id="b-page" hidden>Others not seen here</button><button class="act" id="c-proof" hidden>Sources</button
+            ><a class="act" id="c-taxon" target="_blank" rel="noopener" hidden>Photos</a
+            ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
+          </div>
+        </section>
       </div>
       <canvas id="ribbon" tabindex="0" role="slider" aria-label="Day of the season" aria-valuemin="60" aria-valuemax="424"></canvas>
     </div>
@@ -123,37 +130,37 @@
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <div id="find">
-          <h2 id="find-title" tabindex="-1">Where?</h2>
-          <input id="q" type="search" placeholder="Town" aria-label="Town" autocomplete="off" />
+          <h2 id="find-title" tabindex="-1">Place</h2>
+          <input id="q" type="search" placeholder="Search towns" aria-label="Search towns" autocomplete="off" />
           <div id="find-more">
-            <button class="big" id="all">The whole Midwest</button><button class="big" id="near">Near me<small id="near-say" role="status">Stays on your phone</small></button
-            ><button class="big" id="blank">Somewhere still in pencil<small>Hardly anyone has looked</small></button
-            ><button class="big" id="hits" hidden>Where a guess came true<small>Penciled first, then photographed for the first time</small></button>
+            <button class="big" id="all">Whole Midwest</button><button class="big" id="near">Near me<small id="near-say" role="status"></small></button
+            ><button class="big" id="blank">A place with few photos</button
+            ><button class="big" id="hits" hidden>A prediction that came true</button>
           </div>
           <div id="towns"></div>
           <button class="how">How Hatch works</button>
         </div>
         <div id="cast">
-          <h2 id="cast-title" tabindex="-1">Which insect?</h2>
-          <input id="w" type="search" placeholder="Name" aria-label="Insect" autocomplete="off" />
+          <h2 id="cast-title" tabindex="-1">Insect</h2>
+          <input id="w" type="search" placeholder="Search names, or “beetle”" aria-label="Search insects" autocomplete="off" />
           <p id="cast-n" hidden></p>
-          <button class="big" id="every">Every insect</button><button class="big" id="firsts"><span id="firsts-where"></span><small>Yours could be the first</small></button
-          ><button class="big" id="risk" hidden>At risk, worth looking for<small id="risk-n"></small></button>
+          <button class="big" id="every">All insects</button><button class="big" id="firsts">Not yet seen here</button
+          ><button class="big" id="risk" hidden>At risk</button>
           <div id="risk-l"></div>
           <ul id="cast-l"></ul>
           <a class="big" id="atlas" href="forecast.html#find">Search all 1,945 insects<small>On the forecast map</small></a>
           <button class="how">How Hatch works</button>
         </div>
         <div id="page">
-          <h2 id="page-title" tabindex="-1">Not recorded here yet</h2>
+          <h2 id="page-title" tabindex="-1">Not yet seen here</h2>
           <p id="p-line"></p>
-          <h3 id="p-likely-title">Likely, and easy to find</h3>
+          <h3 id="p-likely-title">More likely</h3>
           <div id="p-likely"></div>
-          <h3 id="p-rare-title">Rare, worth a trip</h3>
+          <h3 id="p-rare-title">Less likely</h3>
           <div id="p-rare"></div>
           <p class="f">
-            Each chance is that someone records the insect here within two years, if people keep looking as they do now. It is a forecast, not proof that it
-            lives here. Records run through <span id="p-through"></span>. Insects at risk are not listed: Hatch shows only rough areas for them.
+            The odds that someone records it here within two years, based on records through <span id="p-through"></span>. At-risk insects are left out to
+            protect them.
           </p>
         </div>
         <div id="proof">
@@ -161,43 +168,38 @@
           <div id="proof-l"></div>
         </div>
         <div id="about">
-          <h2 id="about-title" tabindex="-1">Pencil is a promise. Ink is proof.</h2>
-          <p>Hatch’s Atlas learned from ten years of insect photos which species should be out, where and when. That expectation is drawn in <b>pencil</b>.</p>
-          <p>
-            When someone really photographs that insect within 25 miles, in the last three weeks, it turns to <b>ink</b> and color. The map does the same for
-            the likeliest insects at each spot, and each orange dot on it is one photo.
-          </p>
-          <p><b>“I saw one”</b> inks an insect in for you. It is kept only in this browser and tells nobody, unless you post it on
-            iNaturalist. Once others there agree on the name, a Monday update can turn it to ink for everyone.</p>
-          <p>Pencil does not mean an insect is gone. It means nobody has photographed it here lately. That makes the pencil a to-do list.</p>
-          <p>
-            <b>Guesses that came true</b> are ringed on the map. <span id="about-score"></span> Each has two years, and winter is the slowest part.
-          </p>
-          <p>
-            Open one of 16 insects and drag the season to follow one animal’s year, from egg to adult. Dates are typical for northern Illinois and
-            Wisconsin.
-          </p>
-          <p>In winter you see where each insect really spends the cold. There, ink means it was photographed nearby in <span class="year"></span>.</p>
-          <p><b>Tap the sun</b> for the night insects, and three nights when weather radar saw insects rise, most likely mayflies.</p>
-          <p>
-            <b>Never recorded here</b> marks an insect missing from a place’s whole iNaturalist record, though a model of 19,796 US species expects it to turn
-            up.
-          </p>
-          <p><b>At risk, worth looking for</b> circles areas about 30 miles wide where a rare insect might still turn up, never an exact place.</p>
-          <p>
-            Drawn so far: 148 of the Atlas’s 1,945 species, engraved from museum specimens and photos of living ones. “1 in 40 insect photos” is a share of photos, not a count of insects. The <span class="year"></span> season is replayed
-            from research-grade iNaturalist records. The orange mark on the season line is today. Plants, snow and sound are typical for the date, not
-            measured. Small insects are drawn larger than life. Sounds are made by the page from published descriptions of each call.
-          </p>
-          <p>
-            <a href="forecast.html">The forecast map</a> has this spring’s forecast and all 1,945 species.
-          </p>
-          <p>Photos: iNaturalist observers. Weather: Daymet, PRISM and Open-Meteo. Radar: NOAA NEXRAD. Rivers and lakes: Natural Earth and US Census.</p>
-          <button id="again">See the opening again</button>
+          <h2 id="about-title" tabindex="-1">How Hatch works</h2>
+          <dl>
+            <dt><i class="p"></i></dt>
+            <dd>Expected here now, based on ten years of insect photos.</dd>
+            <dt><i class="i"></i></dt>
+            <dd>Photographed within 25 miles in the last three weeks. In winter, any time in <span class="year"></span>.</dd>
+            <dt><i class="g"></i></dt>
+            <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates.</dd>
+            <dt><i class="n"></i></dt>
+            <dd>Never recorded at this place. On the map: a place where Hatch predicted an insect before anyone had photographed it. <span id="about-score"></span></dd>
+            <dt>I saw one</dt>
+            <dd>Saved in this browser only. To add it for everyone, post it on iNaturalist. Hatch picks up confirmed sightings on Mondays.</dd>
+            <dt>Sun</dt>
+            <dd>Switches to night insects, and three nights when weather radar picked up mayflies.</dd>
+            <dt>Family tree</dt>
+            <dd>Follows published studies: <a href="https://pubmed.ncbi.nlm.nih.gov/25378627/" target="_blank" rel="noopener">insect orders</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6842621/" target="_blank" rel="noopener">butterflies and moths</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2817107/" target="_blank" rel="noopener">brush-footed butterflies</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6011192/" target="_blank" rel="noopener">skippers</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7799433/" target="_blank" rel="noopener">owlet moths</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5485688/" target="_blank" rel="noopener">lady beetles</a>, and for the rest the <a href="https://tree.opentreeoflife.org/" target="_blank" rel="noopener">Open Tree of Life</a>. Where the order is not known, several branches leave from one place.</dd>
+            <dt>Limits</dt>
+            <dd>148 of 1,945 species are drawn. The map uses up to 5,000 records per species. Life-cycle dates are typical for northern Illinois and Wisconsin. Plants, snow and sound are typical for the date. Small insects are drawn larger than life. Calls are synthesized from published descriptions.</dd>
+            <dt>Forecast</dt>
+            <dd><a href="forecast.html">The forecast map</a> has the nightly spring forecast and all 1,945 species.</dd>
+            <dt>Landscape</dt>
+            <dd>An imagined oak savanna, not the view at this place. The oaks are drawn from iNaturalist photos by Connor Johanson, Eric Koberle, gj, John Boldt and Matt Tomlinson (CC BY-NC).</dd>
+            <dt>Prairie plants</dt>
+            <dd>Drawn from iNaturalist photos. <details><summary>Photographers</summary>Aidan Campos, Beth, boverser, bunnywitch8, cassi saari, Denys Davydov, Erin, François Rousseu, gg_copen, H. Wilson Montgomery, Jr., jackiemcbee, Jim W, jjhepker, Jonathan Foise, kan7an, Karla Tomsen, KC Carter, Ken Potter, madland, micahbowman, Payton Lott, Peter Jennetten, pnorton, quercusshumardii, rileywoofles, Sandy Wolkenberg (CC BY), Sparrow, Splash, srrgr16, Stephanie Lyon, tallpaultheforester, teammcd, ThePrairiePreacher, Thomas Koffel (CC BY), Thomas Shahan, Yianni Laskaris, zancat (CC BY). CC BY-NC unless noted.</details></dd>
+            <dt>Sources</dt>
+            <dd>Photos: iNaturalist. Weather: Daymet, PRISM, Open-Meteo. Radar: NOAA NEXRAD. Map: Natural Earth, US Census. Woods, fields and water: National Land Cover Database 2021 (USGS). Hills: Terrain Tiles, from USGS and NASA heights.</dd>
+          </dl>
+          <button class="act" id="again">Replay the opening</button>
         </div>
       </div>
     </dialog>
-    <div id="load" role="region" aria-label="Loading"><b>Hatch</b><span id="load-text" role="status">Sharpening pencils</span><button id="load-again" hidden>Try again</button></div>
+    <div id="load" role="region" aria-label="Loading"><b>Hatch</b><span id="load-text" role="status">Loading</span><button id="load-again" hidden>Try again</button></div>
 
     <script type="module" src="/src/journal/main.ts"></script>
   </body>

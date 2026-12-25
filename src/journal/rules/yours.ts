@@ -1,14 +1,14 @@
-// What the card says about an insect the visitor saw, and the way from there to ink for everyone.
+// What the card says about an insect the visitor saw, and how others get to see it.
 import type { Sighting } from '../kept.ts';
 import { dateOf, dayOf, inSeason } from './season.ts';
 
-/** For an insect the visitor saw: that, and how it can turn to ink for everyone. `first`: nobody had recorded it here. */
+/** For an insect the visitor saw: that, and how it gets on the map for everyone. `first`: nobody had recorded it here. */
 export function yourWords({ on, sent }: Pick<Sighting, 'on' | 'sent'>, first: boolean): { seen: string; expect: string; button: string } {
   const [year, month, date] = on.split('-').map(Number);
   return {
-    seen: `You saw it${on ? ` ${dateOf(year!, dayOf(year!, month!, date!))}` : ' here'}.${first ? ' It would be a first here.' : ''}`,
-    expect: sent ? 'Once others agree on the name, a Monday update can turn it to ink for everyone.' : 'Post your photo and it can turn to ink for everyone.',
-    button: sent ? 'Open the form again' : 'Post it on iNaturalist',
+    seen: `You saw it${on ? ` ${dateOf(year!, dayOf(year!, month!, date!))}` : ' here'}.${first ? ' That would be a first here.' : ''}`,
+    expect: sent ? 'It joins the map once others confirm it. Hatch checks on Mondays.' : 'Post a photo to add it to the map.',
+    button: sent ? 'Open the form again' : 'Post on iNaturalist',
   };
 }
 /** On the day it was seen the card says so. On other days that would hide what the insect is doing then: its life story, its winter bed. */

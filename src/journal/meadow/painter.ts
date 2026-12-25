@@ -8,13 +8,15 @@ import type { Quad } from './insect.ts';
 export const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam,uModel;uniform vec4 uBox;uniform float uSway,uT,uRise;out vec2 vU;
 void main(){vU=at;vec3 p=vec3(uBox.xy+at*uBox.zw,0.);p.y*=uRise;p.x+=uSway*sin(uT*.9+uModel[3].x*90.)*p.y*p.y;gl_Position=uCam*uModel*vec4(p,1.);}`;
 // Ink spreads over the pencil in blots, with a darker wet edge. The drawings are premultiplied.
-const INSECT = `uniform sampler2D uPencil,uInkT;uniform float uInk,uSeed,uNight,uA;in vec2 vU;${NOISE}
-void main(){vec4 k=texture(uInkT,vU),p=texture(uPencil,vU);if(k.a+p.a<.004)discard;
+const INSECT = `uniform sampler2D uPencil,uInkT;uniform float uInk,uSeed,uNight,uA,uGray;uniform vec4 uCut;in vec2 vU;${NOISE}
+void main(){vec2 q=uCut.xy+vU*uCut.zw;vec4 k=texture(uInkT,q),p=texture(uPencil,q);if(uGray>0.)p=vec4(.267,.255,.275,1.)*p.r;if(k.a+p.a<.004)discard;
  p*=min(1.35,1./max(p.a,.01)); // firm enough to read against the grass
  p.rgb=mix(p.rgb,vec3(.86,.89,.97)*p.a,uNight);
  k.rgb=mix(k.rgb,k.rgb*vec3(.80,.84,.98)+vec3(.05,.06,.09)*k.a,uNight);
  float n=fbm(vU*5.+uSeed),m=smoothstep(n-.09,n+.09,uInk*1.25-.12);
  vec4 c=mix(p,k,m);c.rgb*=1.-m*(1.-m);colour=c*uA;}`;
+
+const ALL = [0, 0, 1, 1] as const;
 
 export class Painter {
   readonly shelf: Shelf;
@@ -46,6 +48,7 @@ export class Painter {
     const { gl } = this;
     this.prog.set({ uInk: ink, uSeed: seed, uA: alpha });
     for (const { part, matrix } of quads) {
+      this.prog.set({ uCut: part.cut ?? ALL, uGray: Number(part.gray ?? false) });
       bind(gl, 1, part.ink);
       bind(gl, 2, part.pencil);
       const { x, y, w, h } = part.box;

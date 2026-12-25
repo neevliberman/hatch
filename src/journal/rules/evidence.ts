@@ -12,6 +12,11 @@ export interface Evidence {
   notes?: string[];
 }
 
+interface Shot {
+  who: string;
+  lic: string;
+  link: string;
+}
 /** What a drawing without a body in three dimensions rests on: public/journal/drawn/credits.json, by the picture's name. */
 export interface DrawnFrom {
   /** a museum specimen, a photo of a living one, or its field marks alone; the young have `photos` in its place */
@@ -25,7 +30,13 @@ export interface DrawnFrom {
   colour?: 1;
   /** the limbs drawn by eye, when not all of them: "front legs and feelers" */
   posed?: string;
-  photos?: { who: string; lic: string; link: string; of: string; kin?: 1 }[];
+  photos?: (Shot & { of: string; kin?: 1 })[];
+  /** drawn from the animal's anatomy; the photo was only to check it */
+  hand?: 1;
+  /** the animal in it is the drawing of the adult */
+  own?: 1;
+  /** the photos its place was drawn from */
+  set?: Shot[];
   /** the eggs come from written descriptions */
   words?: 1;
   /** the empty case and the new adult are two drawings */

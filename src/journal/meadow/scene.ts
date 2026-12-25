@@ -1,11 +1,11 @@
 // The meadow at one spot: who is out, where they stand, and drawing them.
-import type { Shelf } from '../art/shelf.ts';
+import type { Art, Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { project } from '../gl/gl.ts';
 import { type Grid, makeGrid } from '../rules/grid.ts';
-import { follow, lerp } from '../rules/maths.ts';
+import { ease, follow, lerp } from '../rules/maths.ts';
 import { flies, lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -13,7 +13,9 @@ import { asleep } from '../rules/winter.ts';
 import { S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
 import type { State } from '../state.ts';
 import type { View } from '../view.ts';
+import type { Beds } from './beds.ts';
 import { Insect } from './insect.ts';
+import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
@@ -48,6 +50,8 @@ export class Scene {
   private rows: { fliers: Insect[]; crawlers: Insect[] } = { fliers: [], crawlers: [] };
   /** is the meadow on screen the winter one? */
   private cold: boolean | null = null;
+  /** everyone has a place in the winter scene */
+  private inBed = false;
   /** 0-1: how far the others have faded back for the insect in the portrait */
   private apart = 0;
   private warmed = false;
@@ -55,18 +59,25 @@ export class Scene {
   private readonly painter: Painter;
   private readonly garden: Garden;
   private readonly outdoors: Outdoors;
+  readonly land: Landscape;
+  readonly beds: Beds;
+  /** a picture came, or will not: the page has to look again */
+  private readonly wake: () => void;
   private readonly shelf: Shelf;
   private readonly lately: number;
   private readonly still: boolean;
 
   constructor(
-    cast: readonly Species[], draws: { painter: Painter; garden: Garden; outdoors: Outdoors }, lately: number, still: boolean,
-    yours: (s: number, spot: Point) => boolean,
+    cast: readonly Species[], draws: { painter: Painter; garden: Garden; outdoors: Outdoors; land: Landscape; beds: Beds }, lately: number, still: boolean,
+    yours: (s: number, spot: Point) => boolean, wake: () => void,
   ) {
     this.cast = cast;
     this.painter = draws.painter;
     this.garden = draws.garden;
     this.outdoors = draws.outdoors;
+    this.land = draws.land;
+    this.beds = draws.beds;
+    this.wake = wake;
     this.shelf = draws.painter.shelf;
     this.lately = lately;
     this.still = still;
@@ -74,27 +85,29 @@ export class Scene {
     this.life = new LifeStory(this.shelf, still);
   }
 
-  enter(spot: Point, data: Meadow, screen: Screen, top: number, gap: number): void {
+  enter(spot: Point, data: Meadow, screen: Screen, top: number): void {
     this.leave();
     const found = new Map(data.found.map((f) => [f.s, f]));
     const guesses = [...data.likely, ...data.rare, ...data.found].filter((o) => o.s >= 0);
     this.open = { spot, data, firsts: new Map(guesses.map((o) => [o.s, o.chance])), found };
-    this.resize(screen, top, gap);
+    this.resize(screen, top);
   }
   leave(): void {
     this.open = null;
     this.here = [];
     this.leaves = 1;
     this.empty();
+    this.beds.leave();
   }
-  resize(screen: Screen, top: number, gap: number): void {
-    this.grid = makeGrid(screen, top, gap);
+  resize(screen: Screen, top: number): void {
+    this.grid = makeGrid(screen, top);
     this.empty();
   }
   private empty(): void {
     this.insects = [];
     this.rows = { fliers: [], crawlers: [] };
     this.cold = null;
+    this.inBed = false;
     this.garden.clear();
   }
 
@@ -117,17 +130,13 @@ export class Scene {
     return this.photosLately(s, day) > 0;
   }
 
-  /** Insects worth looking for here on this day: an easy one, a harder one, and one nobody has ever recorded here. */
-  picks(day: number): { why: string; s: number }[] {
-    const { open, here } = this;
-    if (!open) return [];
-    const now = (s: number) => open.data.share(s, day);
-    const best = (list: number[], worth: (s: number) => number) => list.filter((s) => !this.isYours(s)).reduce((a, s) => (a < 0 || worth(s) > worth(a) ? s : a), -1);
-    return [
-      { why: 'Easy to find', s: best(here.filter((s) => this.inked(s, day)), now) },
-      { why: 'Harder', s: best(here.filter((s) => !this.inked(s, day) && !this.unseen(s, day)), now) },
-      { why: 'A first here', s: best(here.filter((s) => this.unseen(s, day)), (s) => (open.firsts.get(s)! * now(s)) / open.data.peak[s]!) },
-    ].filter((o) => o.s >= 0);
+  /** The insect most worth looking for here on this day: the likeliest that nobody has ever recorded here. */
+  pick(day: number): number | null {
+    const { open } = this;
+    if (!open) return null;
+    const worth = (s: number) => (open.firsts.get(s)! * open.data.share(s, day)) / open.data.peak[s]!;
+    const missing = this.here.filter((s) => this.unseen(s, day) && !this.isYours(s));
+    return missing.reduce<number | null>((a, s) => (a === null || worth(s) > worth(a) ? s : a), null);
   }
 
   /** Everyone here on the day, in the order they line up. */
@@ -156,6 +165,15 @@ export class Scene {
   gather(state: State, busy: number, screen: Screen, way = 0): number {
     const { open, grid } = this;
     if (!open || !grid) return 0;
+    if (state.day >= COLD) {
+      const scene = this.beds.ready(this.wake);
+      if (scene === 'ready') return this.bedtime(state, screen);
+      if (scene === 'coming') {
+        this.here = [];
+        this.leaves = 1;
+        return 0;
+      }
+    }
     const { fliers, crawlers } = this.lineup(state, busy);
     this.here = [...fliers, ...crawlers];
     this.leaves = Math.max(1, Math.ceil(fliers.length / grid.room.fliers), Math.ceil(crawlers.length / grid.room.crawlers));
@@ -163,7 +181,8 @@ export class Scene {
     const first = !this.insects.length;
     const cold = state.day >= COLD;
     const held = this.find(state.insect);
-    const turned = this.cold !== null && this.cold !== cold;
+    const turned = (this.cold !== null && this.cold !== cold) || this.inBed;
+    this.inBed = false;
     if (turned) {
       // everyone goes to bed, or gets up; the insect in the portrait goes on through it, in the same place
       for (const b of this.insects) b.leaving = true;
@@ -220,6 +239,46 @@ export class Scene {
     return leaf;
   }
 
+  /** Winter, in the scene of beds.ts: everyone who sleeps here has a place in it, and keeps it. */
+  private bedtime(state: State, screen: Screen): number {
+    this.garden.tend(state.day, this.open!.spot, 0, this.grid!, screen);
+    if (this.inBed) return 0;
+    const { fliers, crawlers } = this.lineup(state, 0);
+    const line: number[] = [];
+    for (let k = 0; k < Math.max(fliers.length, crawlers.length); k++) line.push(...fliers.slice(k, k + 1), ...crawlers.slice(k, k + 1));
+    const held = this.find(state.insect);
+    if (state.insect !== null && !line.includes(state.insect) && WINTER[this.cast[state.insect]!.name]?.as !== 'away') line.unshift(state.insect);
+    for (const s of this.open!.found.keys()) if (line.includes(s)) line.unshift(...line.splice(line.indexOf(s), 1));
+    const first = !this.insects.length;
+    for (const b of this.insects) b.leaving = true;
+    if (held) this.insects.splice(this.insects.indexOf(held), 1);
+    this.rows = { fliers: [], crawlers: [] };
+    this.cold = this.inBed = true;
+    this.leaves = 1;
+    const places = this.beds.settle(line);
+    this.here = [...places.keys()];
+    for (const [s, bed] of places) {
+      const b = new Insect(s, this.cast[s]!, false, true, 1, screen.h > screen.w, Infinity, bed);
+      if (first) {
+        b.life = 1; // the scene brings them with it
+        b.ink = Number(this.inked(s, state.day));
+      }
+      if (s === held?.s) {
+        // its bed and its body differ in size, so the camera moves with it: it goes on through the turn of the season
+        b.at = held.at && [...held.at];
+        b.life = 1;
+        b.ink = held.ink;
+      }
+      this.insects.push(b);
+    }
+    const open = state.insect === null ? undefined : places.get(state.insect);
+    if (open) this.beds.jump(open.x, open.y);
+    else this.beds.enter();
+    return 0;
+  }
+  /** Its drawing, once it is here. `fine`: for the portrait. */
+  private artOf = (b: Insect, fine = false): Art | null => (b.bed ? this.beds.art(b.s) : this.shelf.get(b.s, b.look, fine));
+
   /** Everyone leaves. */
   dismiss(): void {
     for (const b of this.insects) b.leaving = true;
@@ -232,21 +291,28 @@ export class Scene {
 
   find = (s: number | null) => (s === null ? undefined : this.insects.find((b) => b.s === s && !b.leaving));
 
-  step(dt: number, day: number, held: number | null): void {
+  step(dt: number, v: View, held: number | null): void {
+    const { day } = v;
     this.hush -= dt;
+    this.beds.step(dt, this.open !== null && this.inBed, held, v.rise);
+    this.land.step(dt, v, this.open !== null && v.rise > 0, Math.max(this.apart, this.beds.pull));
     const alone = Number(held !== null);
     this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
     // the one in the portrait is drawn before the others are even asked for
     const first = this.find(held);
-    const rest = !first || first.life > 0 || this.shelf.get(first.s, first.look) !== null;
-    if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || (rest && this.shelf.get(b.s, b.look) !== null), this.still);
+    const rest = !first || first.life > 0 || this.artOf(first) !== null;
+    if (this.hush <= 0) for (const b of this.insects) b.step(dt, this.inked(b.s, day), b.life > 0 || (rest && this.artOf(b) !== null), this.still);
     this.insects = this.insects.filter((b) => !(b.leaving && b.life <= 0));
     this.life.step(dt, this.find(held) ?? null, day);
     this.garden.step(dt);
   }
 
   /** Is this species' drawing still wanted? */
-  needs = (s: number) => this.insects.some((b) => b.s === s);
+  needs = (s: number) => this.insects.some((b) => b.s === s && !b.bed);
+  /** the winter scene is up, to be moved about */
+  get wintry(): boolean {
+    return this.inBed;
+  }
 
   /** The insect at a point on the screen: its whole place in the grid counts, name included, so a fingertip needs no aim. */
   under(x: number, y: number, v: View): Insect | null {
@@ -260,8 +326,8 @@ export class Scene {
       const p = this.onScreen(b.now.x, b.now.y, b.now.z, v);
       const [dx, dy] = [x - p.x, y - p.y];
       const d = Math.hypot(dx, dy);
-      const inPlace = Math.abs(dx) < (grid.wide / 2) * metre && dy > -0.2 * metre && dy < grid.name * metre;
-      if ((inPlace || d < 40) && d < nearest) {
+      const inPlace = !b.bed && Math.abs(dx) < (grid.wide / 2) * metre && dy > -0.2 * metre && dy < grid.name * metre;
+      if ((inPlace || d < (b.bed ? 54 : 40)) && d < nearest) {
         nearest = d;
         best = b;
       }
@@ -277,28 +343,40 @@ export class Scene {
   warm(day: number): boolean {
     if (!this.warmed) {
       this.painter.warm();
+      this.outdoors.warm();
+      this.land.warm();
       this.warmed = true;
       return true;
     }
-    return this.outdoors.warm() || this.garden.warm(day);
+    return this.garden.warm(day);
   }
 
   /** `held`: the insect in the portrait; the rest fade away. */
   draw(v: View, held: number | null): void {
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
-    this.outdoors.drawTrees(v);
+    const aside = this.beds.pull * this.beds.at.x;
+    this.land.draw(v, aside);
+    this.beds.draw(v);
     this.garden.draw(v, open.spot, this.apart);
-    this.outdoors.drawAir(v);
+    this.outdoors.drawAir(v, aside);
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;
       if (!mine && b.life <= 0) continue; // `step` asks for its drawing
-      const art = this.shelf.get(b.s, b.look, mine && this.flat(b));
-      const alpha = b.opacity(v.time, v.night > 0.5) * v.rise * (mine ? this.life.itself : 1 - this.apart);
+      const art = this.artOf(b, mine && this.flat(b));
+      let alpha = b.opacity(v.time, v.night > 0.5) * (b.bed ? this.beds.opacity(v.rise) : v.rise) * (mine ? this.life.itself : 1 - this.apart);
+      if (b.bed && !mine) {
+        const p = this.onScreen(b.now.x, b.now.y, 0, v);
+        if (p.x < -80 || p.x > v.w + 80 || p.y < -80) alpha = 0;
+        else alpha *= 1 - ease(v.foot - 8, v.foot + 26, p.y); // gone before it meets the caption
+      }
       if (!art || alpha <= 0) continue;
       const quads = b.quads(art, v.time, mine, this.still, open.spot); // this moves it, too
-      if (!b.covered) painter.draw(quads, b.ink, b.noise, alpha);
+      if (b.covered) continue;
+      painter.draw(quads, b.ink, b.noise, alpha);
+      const sharp = b.bed && this.beds.over(b.s);
+      if (sharp) painter.draw([{ part: sharp.art.body, matrix: quads[0]!.matrix }], b.ink, b.noise, alpha * sharp.k);
     }
     this.life.draw(painter, open.spot, v.rise);
   }
