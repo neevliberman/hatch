@@ -3,7 +3,9 @@
 //
 // The camera's distance is not here: it is on its way to whatever `level` says, and only the drawing loop cares.
 import { EVENINGS } from './data/evenings.ts';
-import { clampDay, dayFromIso, isoOf } from './rules/season.ts';
+import { clamp } from './rules/maths.ts';
+import { darkness, DAWN, NEXT_DAWN, sunHeight } from './rules/hour.ts';
+import { clampDay, COLD, dayFromIso, isoOf } from './rules/season.ts';
 import { latOf, lngOf, type Point, xOf, zOf } from './rules/space.ts';
 import type { Level } from './rules/zoom.ts';
 
@@ -17,6 +19,8 @@ export interface State {
   /** the insect the map follows, or null for all */
   follow: number | null;
   night: boolean;
+  /** the hour in the meadow, 4 to 28 (rules/hour.ts), or null: simply day, or night */
+  hour: number | null;
   /** which screenful of the meadow */
   leaf: number;
   /** the radar evening open on the night map (data/evenings.ts), or null */
@@ -33,7 +37,7 @@ export interface State {
   mates: boolean;
 }
 /** Nothing on the label but the place and the day. */
-export const PLAIN = { insect: null, follow: null, night: false, evening: null, risk: null, guide: null, waiting: false, tree: null, mates: false } as const satisfies Partial<State>;
+export const PLAIN = { insect: null, follow: null, night: false, hour: null, evening: null, risk: null, guide: null, waiting: false, tree: null, mates: false } as const satisfies Partial<State>;
 
 export const levelOf = (s: State): Level => (s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map');
 
@@ -49,6 +53,11 @@ export interface Store {
 export function settleState(s: State): State {
   const out = { ...s, day: clampDay(s.day) };
   if (out.tree !== null) out.insect = null;
+  if (!out.spot || out.day >= COLD) out.hour = null; // asleep, they keep no hours
+  if (out.spot && out.hour !== null) {
+    out.hour = clamp(out.hour, DAWN, NEXT_DAWN);
+    out.night = darkness(sunHeight(out.hour, out.day, out.spot)) > 0.5;
+  }
   if (out.spot) return { ...out, follow: null, evening: null, risk: null, guide: null, waiting: false, mates: out.mates && out.insect !== null };
   const free = out.follow === null && (!out.night || out.guide !== null); // the guide can be seen at night
   const risk = free ? out.risk : null;
@@ -72,7 +81,7 @@ export function makeStore(first: State): Store {
     get: () => now,
     watch: (fn) => void listeners.push(fn),
     set(change) {
-      const next = settleState({ ...now, ...change });
+      const next = settleState({ ...now, ...('night' in change ? { hour: null } : {}), ...change }); // plain day or night lets go of the hour
       if ((Object.keys(next) as (keyof State)[]).every((k) => Object.is(next[k], now[k]))) return;
       const was = now;
       now = next;
@@ -93,7 +102,8 @@ export function toLink(s: State, year: number, slugs: readonly string[]): string
   const q = new URLSearchParams();
   if (s.spot) q.set('at', `${latOf(s.spot.z).toFixed(2)},${lngOf(s.spot.x).toFixed(2)}`);
   q.set('date', isoOf(year, s.day));
-  if (s.night) q.set('night', '1');
+  if (s.hour !== null) q.set('hour', s.hour.toFixed(1));
+  else if (s.night) q.set('night', '1');
   if (s.insect !== null) q.set('insect', slugs[s.insect]!);
   if (s.follow !== null) q.set('follow', slugs[s.follow]!);
   if (s.evening !== null) q.set('evening', s.evening);
@@ -110,6 +120,7 @@ export function fromLink(search: string, slugs: readonly string[]): Partial<Stat
   const day = dayFromIso(q.get('date') ?? '');
   if (day !== null) out.day = day;
   if (q.get('night') === '1') out.night = true;
+  if (/^\d{1,2}(\.\d)?$/.test(q.get('hour') ?? '')) out.hour = Number(q.get('hour'));
   const named = (key: string) => slugs.indexOf(q.get(key) ?? '');
   if (named('insect') >= 0) out.insect = named('insect');
   if (named('follow') >= 0) out.follow = named('follow');

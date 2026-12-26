@@ -36,6 +36,8 @@ interface Contents {
   /** `home` is the page's guess: the visitor has not chosen a place */
   guess?: 1;
   lived?: 1;
+  /** the visitor has moved the sun over a meadow */
+  sunned?: 1;
   /** the last visit, milliseconds; missing until the opening has played once */
   last?: number;
 }
@@ -70,6 +72,7 @@ function understand(text: string | null): Contents {
   if (isPlace(home[0], home[1])) out.home = [coarse(home[0] as number), coarse(home[1] as number)];
   if (raw.guess && out.home) out.guess = 1;
   if (raw.lived) out.lived = 1;
+  if (raw.sunned) out.sunned = 1;
   const wait = Array.isArray(raw.wait) ? (raw.wait as unknown[]).filter((i): i is number => Number.isInteger(i)) : [];
   if (wait.length) out.wait = [...new Set(wait)];
   const looked = (Array.isArray(raw.looked) ? (raw.looked as unknown[]) : []).flatMap((l): Search[] => {
@@ -205,6 +208,14 @@ export class Kept {
   set lived(yes: boolean) {
     if (yes === this.lived) return; // set on every step of the season
     this.change((c) => ({ ...c, lived: yes ? 1 : undefined }));
+  }
+
+  /** Has the visitor moved the sun over a meadow? */
+  get sunned(): boolean {
+    return this.now.sunned === 1;
+  }
+  set sunned(yes: boolean) {
+    if (yes !== this.sunned) this.change((c) => ({ ...c, sunned: yes ? 1 : undefined }));
   }
 
   /** Called after every change, here or in another tab. */

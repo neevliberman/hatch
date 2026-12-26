@@ -1,13 +1,16 @@
 // The meadow at one spot: who is out, where they stand, and drawing them.
 import { reachOf } from '../art/pictures.ts';
+import hours from '../art/hours.json' with { type: 'json' };
 import type { Art, Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
+import type { Air } from '../data/weather.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
+import { awake, darkness, evenHour, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -35,6 +38,7 @@ export interface Open {
   /** those that have been, since */
   found: ReadonlyMap<number, CameTrue>;
 }
+const HOURS = hours as Record<number, string>;
 /** A guess that came true stands in front for this many days around the photo. */
 const NEWS = 12;
 /** No insect is drawn wider than this, metres. */
@@ -165,6 +169,28 @@ export class Scene {
     return missing.reduce<number | null>((a, s) => (a === null || worth(s) > worth(a) ? s : a), null);
   }
 
+  /** the weather of the hour, once it is known */
+  private air: Air | null = null;
+  /** How awake each species is at an hour, from when it is photographed (art/hours.json). A moth that people find asleep by day waits for dusk. */
+  private awakeAt(hour: number, day: number): (s: number) => number {
+    const { spot } = this.open!;
+    const even = evenHour(hour, day, spot);
+    const high = sunHeight(hour, day, spot);
+    const [dark, warm] = [darkness(high), ease(-3, 14, high)];
+    // Rain keeps wings folded, and so does the cold: most butterflies cannot fly under some 55 °F, bumble bees can at 45 (estimates)
+    const { warm: heat, rain } = this.air ?? { warm: 75, rain: 0 };
+    const dry = 1 - ease(0.1, 1, rain);
+    const wings = (sp: Species) => dry * (/Bumble/.test(sp.name) ? ease(40, 50, heat) : ease(48, 62, heat)) * (sp.n ? 1 : warm);
+    return (s) => {
+      const sp = this.cast[s]!;
+      const line = HOURS[sp.i];
+      const flying = isAloft(sp) ? wings(sp) : 1;
+      if (!line) return (sp.n ? dark : 1 - dark) * flying;
+      // what flies by day needs the sun on its wings first; what is found asleep on a wall by day flies after dusk
+      return awake(line, even) * (sp.n ? ease(0.25, 0.6, dark) : 1) * flying;
+    };
+  }
+
   /** Everyone here on the day, in the order they line up. */
   private lineup(state: State, busy: number): { fliers: number[]; crawlers: number[] } {
     const { data, firsts, found } = this.open!;
@@ -175,7 +201,7 @@ export class Scene {
       line = { fliers: high, crawlers: low };
     } else {
       const outlook = this.cast.map((_, s) => ({ s, now: data.share(s, state.day), peak: data.peak[s]! }));
-      line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room });
+      line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room, ...(state.hour === null ? {} : { awake: this.awakeAt(state.hour, state.day) }) });
     }
     for (const [s, f] of found) {
       if (state.day < COLD ? Math.abs(state.day - f.day) >= NEWS : WINTER[this.cast[s]!.name]?.as === 'away') continue;
@@ -188,7 +214,8 @@ export class Scene {
 
   /** Bring the meadow in line with the page: the right insects for the day, hour and screenful. `way`: walking right (1) or left (-1).
    *  Returns the leaf really shown. */
-  gather(state: State, busy: number, screen: Screen, way = 0): number {
+  gather(state: State, busy: number, screen: Screen, way = 0, air: Air | null = null): number {
+    this.air = air;
     const { open, stage } = this;
     if (!open || !stage) return 0;
     if (state.day >= COLD) {
