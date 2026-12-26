@@ -7,6 +7,9 @@ type Vary<T> = (u: number, v: number) => T;
 export interface Skin {
   /** how many of the burin's lines lie across it */
   pens?: number;
+  /** where those lines run, when not along it: their number at each place */
+  run?: Vary<number>;
+  out?: Vary<number>;
   col: Vary<Colour>;
   /** 0 open to the sky, 1 buried among the others */
   deep?: Vary<number>;
@@ -34,7 +37,7 @@ export class Mesh {
   readonly triangles: number[] = [];
 
   /** `at`: a place for every u (along it) and v (across it), 0-1. */
-  sheet(at: Vary<V3>, nu: number, nv: number, { pens = 8, col, deep = () => 0, thin = 0 }: Skin, closed = false): this {
+  sheet(at: Vary<V3>, nu: number, nv: number, { pens = 8, run, out, col, deep = () => 0, thin = 0 }: Skin, closed = false): this {
     const first = this.corners.length / CORNER;
     const normal = (u: number, v: number): V3 => {
       const [v0, v1] = closed ? [v - NUDGE, v + NUDGE] : [Math.max(0, v - NUDGE), Math.min(1, v + NUDGE)];
@@ -45,7 +48,7 @@ export class Mesh {
         const [u, v] = [a / nu, b / nv];
         let n = normal(u, v);
         if (Math.hypot(...n) < 1e-12) n = normal(clamp(u, 0.02, 0.98), v); // where it comes to a point
-        this.corners.push(...at(u, v), ...norm(n), v * pens, u, ...col(u, v), deep(u, v), thin);
+        this.corners.push(...at(u, v), ...norm(n), run ? run(u, v) : v * pens, out ? out(u, v) : u, ...col(u, v), deep(u, v), thin);
       }
     for (let a = 0; a < nu; a++)
       for (let b = 0; b < nv; b++) {
@@ -86,8 +89,20 @@ export function put(p: V3, up: V3, spin: number, size: number, light = 1, deep =
   const x = add(mul(x0, Math.cos(spin)), mul(cross(x0, y), Math.sin(spin)));
   return [...mul(x, size), ...mul(y, size), ...mul(cross(x, y), size), ...p, light, deep];
 }
+export interface Part {
+  mesh: Mesh;
+  at: Placed[];
+  /** too fine for an ink edge */
+  fine?: boolean;
+  /** its stem down off the page, which a whole plant does without (scripts/plants/) */
+  foot?: boolean;
+  /** a leaf, and the colour of its veins: its lines count them, and u runs out along them */
+  leaf?: Colour;
+}
 export interface Bloom {
-  parts: { mesh: Mesh; at: Placed[] }[];
+  parts: Part[];
+  /** as wide as its flat picture is drawn */
+  wide: number;
   /** what its shadow falls within */
   middle: V3;
   reach: number;
