@@ -301,7 +301,7 @@ export function violet(): Bloom {
   const heart = (u: number, v: number): V3 => {
     const g = lerp(-3.02, 3.02, v); // round from one lobe to the other
     const s = Math.abs(g) / 3.02;
-    const far = (15.5 + 13 * (1 - ease(0, 0.5, s)) ** 1.6 - 9 * ease(0.84, 1, s) ** 2) * (1 + 0.022 * Math.cos(v * 34 * TAU));
+    const far = (14.5 + 17 * (1 - ease(0, 0.55, s)) ** 1.7 + 4 * hump(ease(0.5, 1, s)) - 13 * ease(0.76, 1, s) ** 1.5) * (1 + 0.022 * Math.cos(v * 34 * TAU));
     const r = far * u;
     return [r * Math.cos(g), 0.16 * Math.abs(r * Math.sin(g)) - 0.006 * r * r + 0.5 * u * Math.sin(g * 3), r * Math.sin(g)];
   };
@@ -353,5 +353,5 @@ export function pods(): Bloom {
   }
   wood.tube((u) => add(axis(0), [27 * u * u, -9 * Math.sin(u * 3.1), -15 * u]), (u) => 2 + 0.6 * (1 - u), 16, 10, { pens: 18, col: () => hex('#a08e70') });
   const foot = new Mesh().tube((u) => add(axis(0), [28, 190 - 380 * u, -17]), () => 2.4, 20, 12, { pens: 26, col: (u) => mix(hex('#b3a182'), hex('#94825f'), u) });
-  return { parts: [{ mesh: pod, at: [STILL] }, { mesh: flat, at: seeds }, { mesh: silk, at: [STILL], fine: true }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 62, wide: 40, seat: add(axis(0.5), [0, 0, girth(0.5)]), ball: 0.2 };
+  return { parts: [{ mesh: pod, at: [STILL] }, { mesh: flat, at: seeds }, { mesh: silk, at: [STILL], fine: true }, { mesh: wood, at: [STILL], foot: true }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 62, wide: 40, seat: add(axis(0.5), [0, 0, girth(0.5)]), ball: 0.2 };
 }

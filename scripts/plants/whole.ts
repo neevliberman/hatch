@@ -59,11 +59,11 @@ class Plant {
     this.r = chance(seed);
   }
   /** From the ground to `top`, leaning over a little. */
-  stem(foot: V3, top: V3, thick: number, col: readonly [string, string] = STEM, bow = 3): Line {
+  stem(foot: V3, top: V3, thick: number, col: readonly [string, string] = STEM, bow = 3, taper = 0.35): Line {
     const mid: V3 = [lerp(foot[0], top[0], 0.35) + bow * (this.r() - 0.5), lerp(foot[1], top[1], 0.55), lerp(foot[2], top[2], 0.5)];
     const line: Line = (u) => mix(mix(foot, mid, u), mix(mid, top, u), u);
     const [a, b] = col.map(hex) as [V3, V3];
-    this.wood.tube(line, (u) => thick * (1 - 0.35 * u), 30, 10, { pens: 9, col: (u) => mix(b, a, u), deep: (u) => 0.35 * (1 - ease(0, 0.12, u)) });
+    this.wood.tube(line, (u) => thick * (1 - taper * u), 30, 10, { pens: 9, col: (u) => mix(b, a, u), deep: (u) => 0.35 * (1 - ease(0, 0.12, u)) });
     return line;
   }
   flowers(kind: Built, at: readonly { p: V3; size: number; turn?: number; nod?: number; light?: number; axis?: V3 }[]): void {
@@ -191,12 +191,14 @@ const MAKE: Record<string, (v: number) => Whole> = {
     const lobed = new Mesh();
     const spine: Line = (u) => [22 * u * (0.55 + 0.45 * u), 47 * u - 8 * u * u, 0];
     lobed.tube(spine, (u) => 0.55 * (1 - 0.75 * u), 20, 6, { pens: 5, col: () => hex('#b4c48a') });
+    // and the green that joins them along it
+    lobed.sheet((u, w) => add(spine(lerp(0.16, 1, u)), [0.9 * (w * 2 - 1) * 2.1 * hump(0.06 + 0.86 * u) ** 0.6, -0.45 * (w * 2 - 1) * 2.1 * hump(0.06 + 0.86 * u) ** 0.6, 0.1 - 0.5 * (w * 2 - 1) ** 2]), 24, 6, { pens: 10, thin: 0.45, col: () => hex('#76964f') });
     for (let k = 0; k < 13; k++) {
       const u = lerp(0.24, 1, k / 12);
       const n = lobed.corners.length;
       const s = k % 2 ? 1 : -1;
       const l = 14.5 * hump(0.16 + 0.76 * u) ** 0.7;
-      lobed.sheet((q, w) => { const e = w * 2 - 1; const a = 1.02 - 0.15 * u + (k === 12 ? 0 : s * (0.9 - 0.25 * q)); const b = 1 * hump(0.12 + 0.86 * q) ** 0.7; return [Math.cos(a) * l * q - Math.sin(a) * e * b, Math.sin(a) * l * q + Math.cos(a) * e * b, 0.5 * e * e + 1.6 * q * q]; }, 10, 4, { pens: 6, thin: 0.45, col: (q) => mix(hex('#6f8f4a'), hex('#7f9f58'), q) });
+      lobed.sheet((q, w) => { const e = w * 2 - 1; const a = 1.02 - 0.15 * u + (k === 12 ? 0 : s * (0.9 - 0.25 * q)); const b = 1.25 * hump(0.3 + 0.68 * q) ** 0.7; return [Math.cos(a) * l * q - Math.sin(a) * e * b, Math.sin(a) * l * q + Math.cos(a) * e * b, 0.5 * e * e + 1.6 * q * q]; }, 10, 4, { pens: 6, thin: 0.45, col: (q) => mix(hex('#6f8f4a'), hex('#7f9f58'), q) });
       shift(lobed, n, spine(u));
     }
     const at: Placed[] = Array.from({ length: 5 }, (_, k) => { const a = k * 1.3 + 0.5 * v; return face([1.5 * Math.cos(a), -2, 1.5 * Math.sin(a)], [0, 1, 0], [Math.cos(a), 0, Math.sin(a) * 0.55], 0.85 + 0.3 * p.r(), 0.9 + 0.2 * p.r()); });
@@ -279,7 +281,7 @@ const MAKE: Record<string, (v: number) => Whole> = {
     const at: { p: V3; a: number; size: number; flat: V3 }[] = [];
     for (let k = 0; k < 7; k++) { // a wheel of leaflets on a long stalk
       const a = k * 2.05 + v;
-      const c: V3 = [23 * Math.cos(a), 20 + 23 * ((k * 0.618) % 1), 11 * Math.sin(a) + 3];
+      const c: V3 = [23 * Math.cos(a), 11 + 17 * ((k * 0.618) % 1), 11 * Math.sin(a) + 3];
       p.stem([0, 0, 0], c, 0.42, undefined, 5);
       for (let j = 0; j < 9; j++) at.push({ p: c, a: (j * 6.283) / 9 + k, flat: norm([0.5 * Math.cos(a), 0.8, 0.75]), size: 0.85 + 0.2 * p.r() });
     }
@@ -297,9 +299,9 @@ const MAKE: Record<string, (v: number) => Whole> = {
   },
   shootingstar(v) {
     const p = new Plant(1300 + v);
-    const tops: V3[] = v === 1 ? [[-8, 84, 0], [12, 70, 4]] : v === 0 ? [[1, 84, 0]] : [[9, 84, 0], [-11, 72, 4], [-1, 58, 9]];
+    const tops: V3[] = v === 1 ? [[-8, 84, 0], [12, 70, 4]] : v === 0 ? [[-3, 84, 0], [14, 63, 6]] : [[9, 84, 0], [-11, 72, 4], [-1, 58, 9]];
     for (const t of tops) p.stem([t[0] * 0.15, -2, 0], t, 0.72, ['#a08a68', '#9a7466'], 3);
-    p.flowers('shootingstar', tops.map((t, k) => ({ p: t, size: 0.34, turn: k * 1.4 })));
+    p.flowers('shootingstar', tops.map((t, k) => ({ p: t, size: 0.4, turn: k * 1.4 })));
     p.leaves({ long: 34, half: (u) => 5.2 * hump(0.05 + 0.9 * u ** 1.35) ** 0.7, from: 1.05, to: 0.45, veins: 8, show: 0.7, col: ['#8aa963', '#789a52'] }, Array.from({ length: 10 }, (_, k) => ({ p: [Math.cos(k * 2.4), -2, Math.sin(k * 2.4)] as V3, a: k * GOLDEN + 0.4, size: 0.8 + 0.3 * p.r() })));
     p.grass(6, 13, 34);
     return p.whole();
@@ -333,12 +335,12 @@ const MAKE: Record<string, (v: number) => Whole> = {
   pods(v) {
     const p = new Plant(1600 + v);
     const dry = ['#b3a07c', '#94815e'] as const;
-    const line = p.stem([0, -2, 0], [3 - 3 * v, 84, 0], 1.25, dry, 4);
+    const line = p.stem([0, -2, 0], [3 - 3 * v, 64, 0], 1.25, dry, 4, 0.45);
     const at: { p: V3; size: number; turn: number }[] = [];
-    for (const [k, h] of (v === 1 ? [0.97, 0.62, 0.7] : [0.96, 0.66]).entries()) {
+    for (const [k, h] of (v === 1 ? [1, 0.7, 0.42] : [1, 0.62]).entries()) {
       const s = (k + v) % 2 ? 1 : -1;
-      const c = add(line(h), [s * 10, 2, 4]);
-      p.stem(line(h - 0.04), sub(c, [0, 13.5, 0]), 0.75, dry, 0);
+      const c = add(line(h), [s * 9, 16, 4]);
+      p.stem(line(h - 0.01), sub(c, [0, 12.5, 0]), 0.7, dry, 0, 0);
       at.push({ p: c, size: 0.31, turn: s * 0.5 });
     }
     p.flowers('pods', at);
@@ -349,8 +351,9 @@ const MAKE: Record<string, (v: number) => Whole> = {
   cherry(v) {
     const p = new Plant(1700 + v);
     const bark = ['#8a6f5a', '#7a6250'] as const;
-    const line = p.stem([0, -2, 0], [2 - 2 * v, 88, 0], 1.3, bark, 7);
-    const at = p.along(line, 0.45, 0.99, 6, false, () => 0.95, v);
+    const line = p.stem([0, -2, 0], [2 - 2 * v, 86, 0], 1.3, bark, 7, 0.8);
+    const at = [...p.along(line, 0.45, 0.96, 6, false, () => 0.95, v), { p: line(1), a: 0.5 + v * 1.9, size: 0.9, light: 1.08, flat: norm([0.25 * (v - 1), 0.35, 1]) }];
+    at[at.length - 1]!.a = v === 1 ? -1.9 : v ? -1.3 : -1.6;
     for (let k = 0; k < 5; k++) {
       const s = (k + v) % 2 ? 1 : -1;
       const twig = p.stem(line(0.24 + 0.13 * k), [s * (23 - 2.2 * k), 48 + 9 * k, 7 * (k % 3) - 6], 0.62, bark, 4);
