@@ -24,7 +24,7 @@ void main(){
  float dark=clamp(1.05-light,0.,1.);
  vec3 c=vC*mix(vec3(.74,.67,.76),vec3(1.05,1.03,.98),smoothstep(.15,1.,light));c=mix(c,vC*vC*.8,.35*deep);
  float wob=(soft(vP.xy*.9+vP.z)-.5)*.5;
- float a=line(vPen.x+wob*.35,clamp(.02+.56*pow(dark,1.5),0.,.7)),b=line(vPen.y*14.+vPen.x*.8+wob,clamp((dark-.62)*1.1,0.,.45));
+ float a=line(vPen.x+wob*.35,clamp(.075+.56*pow(dark,1.5),0.,.7)),b=line(vPen.y*14.+vPen.x*.8+wob,clamp((dark-.62)*1.1,0.,.45));
  float ink=max(1.-(1.-a*.80)*(1.-b*.62),pow(1.-max(dot(N,E),0.),3.)*.35);
  c=mix(c,mix(INK,vC*.42,.55),ink*.86)+vec3(.10,.098,.09)*pow(max(dot(N,normalize(uLight+E)),0.),24.)*sun;
  colour=vec4(c,1.);}`;
@@ -54,23 +54,27 @@ const rows = ([x, y, z, w]: Turn): [V3, V3, V3] => [
   [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
 ];
 
+/** What draws them all. */
+export const pens = (gl: WebGL2RenderingContext) => ({ shade: program(gl, SHADOW, 'void main(){colour=vec4(1.);}'), pen: program(gl, VERTEX, FRAGMENT) });
+
 export class Ink {
   private readonly gl: WebGL2RenderingContext;
   readonly bloom: Bloom;
-  private readonly parts: { array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; corners: number; many: number }[];
+  private readonly parts: { array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; corners: number; many: number; fine: boolean }[];
   private readonly shade: Program;
   private readonly pen: Program;
   private readonly map: WebGLTexture;
   private readonly sun: WebGLFramebuffer;
   private canvas: { w: number; h: number; frame: WebGLFramebuffer; out: WebGLFramebuffer; colour: WebGLRenderbuffer; depth: WebGLRenderbuffer; picture: WebGLTexture } | null = null;
   private last = '';
+  private lit = '';
 
-  constructor(gl: WebGL2RenderingContext, bloom: Bloom) {
+  constructor(gl: WebGL2RenderingContext, bloom: Bloom, { shade, pen } = pens(gl)) {
     this.gl = gl;
     this.bloom = bloom;
-    this.shade = program(gl, SHADOW, 'void main(){colour=vec4(1.);}');
-    this.pen = program(gl, VERTEX, FRAGMENT);
-    this.parts = bloom.parts.filter((p) => p.at.length).map(({ mesh, at }) => {
+    this.shade = shade;
+    this.pen = pen;
+    this.parts = bloom.parts.filter((p) => p.at.length).map(({ mesh, at, fine = false }) => {
       const array = gl.createVertexArray()!;
       gl.bindVertexArray(array);
       const fill = (to: number, data: BufferSource) => {
@@ -94,7 +98,7 @@ export class Ink {
       row(5, [3, 3, 3, 3, 2], 14, 1);
       buffers.push(fill(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.triangles)));
       gl.bindVertexArray(null);
-      return { array, buffers, corners: mesh.triangles.length, many: at.length };
+      return { array, buffers, corners: mesh.triangles.length, many: at.length, fine };
     });
     this.map = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.map);
@@ -107,9 +111,10 @@ export class Ink {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  private show(): void {
+  private show(edges = false): void {
     const { gl } = this;
     for (const p of this.parts) {
+      if (edges && p.fine) continue;
       gl.bindVertexArray(p.array);
       gl.drawElementsInstanced(gl.TRIANGLES, p.corners, gl.UNSIGNED_INT, 0, p.many);
     }
@@ -158,12 +163,16 @@ export class Ink {
     const uSun = new Float32Array([X[0] / r, Y[0] / r, -L[0] / r / 2, 0, X[1] / r, Y[1] / r, -L[1] / r / 2, 0, X[2] / r, Y[2] / r, -L[2] / r / 2, 0, -dot(X, middle) / r, -dot(Y, middle) / r, dot(L, middle) / r / 2, 1]);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sun);
-    gl.viewport(0, 0, MAP, MAP);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    this.shade.use();
-    this.shade.set({ uSun });
-    this.show();
+    const from = L.map((t) => t.toFixed(4)).join();
+    if (from !== this.lit) { // its shadow falls elsewhere
+      this.lit = from;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.sun);
+      gl.viewport(0, 0, MAP, MAP);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      this.shade.use();
+      this.shade.set({ uSun });
+      this.show();
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, room.frame);
     gl.viewport(0, 0, w, h);
@@ -179,7 +188,7 @@ export class Ink {
       ...column([R[0][0], R[1][0], R[2][0]], 0), ...column([R[0][1], R[1][1], R[2][1]], 0), ...column([R[0][2], R[1][2], R[2][2]], 0), ...column([at[0], at[1], at[2] - EYE], 1),
     ]);
     const eye = own([0, 0, EYE]);
-    const shadow = own([0, 0, 3]);
+    const shadow = own([0, 0, 2 + over * 0.2]);
     this.pen.use();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.map);
@@ -187,7 +196,7 @@ export class Ink {
       uCam, uSun, uLight: L, uEye: [eye[0] + seat[0], eye[1] + seat[1], eye[2] + seat[2]], uBall: ball, uSize: [w, h], uMap: 0, uTexel: 1 / MAP,
       uOver: [seat[0] + shadow[0], seat[1] + shadow[1], seat[2] + shadow[2], over / 2 || 0.001], uEdge: Math.max(0.8, w / 900),
     });
-    this.show();
+    this.show(true);
     this.pen.set({ uEdge: 0 });
     this.show();
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, room.frame);

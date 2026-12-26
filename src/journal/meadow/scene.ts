@@ -460,6 +460,7 @@ export class Scene {
       this.painter.warm();
       this.outdoors.warm();
       this.land.warm(day);
+      this.perch.warm();
       this.warmed = true;
       return true;
     }

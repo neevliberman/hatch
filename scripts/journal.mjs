@@ -1023,6 +1023,7 @@ const checks = {
       return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hourly: { time, temperature_2m: all(75), precipitation: rain, cloud_cover: all(20), wind_speed_10m: all(5) } } });
     });
     await settled(page, 'meadow');
+    await until(page, 'the sun has come to its arc', () => document.body.classList.contains('dial') && document.getElementById('sun').getAnimations().length === 0);
     if (asked) throw new Error('the weather was asked for before anyone chose an hour');
     const clock = () => page.locator('#clock').innerText();
     const to = async (x) => {

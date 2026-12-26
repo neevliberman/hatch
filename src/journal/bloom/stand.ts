@@ -4,9 +4,11 @@ import { bind, program, type Program, project, unitSquare } from '../gl/gl.ts';
 import { clamp, ease } from '../rules/maths.ts';
 import { S, unitsPerPixel } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
-import { Ink, type Turn } from './ink.ts';
+import { Ink, pens, type Turn } from './ink.ts';
 import { BLOOMS, type Built } from './kinds.ts';
 import type { V3 } from './mesh.ts';
+
+export type { Built };
 
 const VERTEX = `layout(location=0) in vec2 at;uniform vec4 uBox;out vec2 vU;void main(){vU=at;gl_Position=vec4(uBox.xy+at*uBox.zw,0.,1.);}`;
 const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;in vec2 vU;
@@ -21,21 +23,35 @@ export interface Standing {
   /** how wide it is drawn, in lengths of the meadow's drawings */
   width: number;
   turn: Turn;
+  /** leaning on the page, radians */
+  lean: number;
   /** the insect's own size, the same way, once it has a body to cast a shadow */
   over: number;
   alpha: number;
 }
 
+/** Leaned first, then turned with its insect. */
+function tipped([x, y, z, w]: Turn, lean: number): Turn {
+  const [s, c] = [Math.sin(lean / 2), Math.cos(lean / 2)];
+  return [x * c + y * s, y * c - x * s, z * c + w * s, w * c - z * s];
+}
+
 export class Stand {
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
+  private readonly pens: ReturnType<typeof pens>;
   private readonly square: { draw(): void };
   private readonly inks = new Map<Built, Ink>();
+
+  has(kind: string): kind is Built {
+    return kind in BLOOMS;
+  }
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
+    this.pens = pens(gl);
   }
 
   draw(v: View, s: Standing): void {
@@ -43,12 +59,12 @@ export class Stand {
     let ink = this.inks.get(s.kind);
     if (!ink) {
       for (const old of this.inks.values()) old.clear(); // one picture at a time
-      this.inks.set(s.kind, (ink = new Ink(gl, BLOOMS[s.kind]())));
+      this.inks.set(s.kind, (ink = new Ink(gl, BLOOMS[s.kind](), this.pens)));
     }
     const metre = S / unitsPerPixel(v, v.R); // CSS pixels
     const p = project(v.camera as Mat4, ...(s.at as [number, number, number]), v.w, v.h);
     const { reach, seat } = ink.bloom;
-    const scale = (s.width * metre) / (2 * reach);
+    const scale = (s.width * metre) / ink.bloom.wide;
     // as much of the page as it can reach, down to the caption
     const wide = (reach * 1.25 + Math.hypot(...seat)) * scale;
     const [x0, x1] = [Math.max(0, Math.floor(p.x - wide)), Math.min(v.w, Math.ceil(p.x + wide))];
@@ -58,7 +74,7 @@ export class Stand {
     // the low sun of an hour comes from its own side
     const low = v.gold;
     const light: V3 = [-0.45 + low * (0.45 + 0.95 * v.side), 0.72 - 0.42 * low, 0.55];
-    const picture = ink.draw({ w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k), x: (p.x - x0) * k, y: (p.y - y0) * k, scale: scale * k, turn: s.turn, light, over: (s.over * metre) / scale });
+    const picture = ink.draw({ w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k), x: (p.x - x0) * k, y: (p.y - y0) * k, scale: scale * k, turn: tipped(s.turn, s.lean), light, over: (s.over * metre) / scale });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     prog.use();

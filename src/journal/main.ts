@@ -1525,8 +1525,11 @@ async function start(): Promise<void> {
     if (scene.open) scene.resize(screen, icons());
     changed = true;
   };
+  /** A canvas that changes size is black until it is drawn again. */
+  let wiped = false;
   /** As many dots as `ratio` says. */
   const sharpen = () => {
+    wiped = true;
     canvas.width = Math.round(screen.w * ratio);
     canvas.height = Math.round(screen.h * ratio);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1739,15 +1742,16 @@ async function start(): Promise<void> {
     requestAnimationFrame(tick);
     const passed = (ms - last) / 1000 || 0;
     // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it
-    if (creature.deep) {
+    if (creature.deep && !wiped) {
       last = ms;
       creature.step(passed, embodied(), scene.life.look ?? 'itself');
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && !creature.turning && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !creature.turning && !wiped && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
+    wiped = false;
     frame(Math.min(real, Math.max(0.05, usual)), real);
     usual = lerp(usual, real, 0.2);
     last = ms;
