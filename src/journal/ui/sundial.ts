@@ -75,7 +75,7 @@ export class Sundial {
     const [x0, x1] = this.ends();
     return x0 + ((x1 - x0) * (hour - DAWN)) / LONG;
   }
-  private dip = () => Math.min(26, innerWidth * 0.025);
+  private dip = () => (innerWidth < 700 ? 13 : 26);
   private y = (hour: number) => this.dip() * (1 - Math.sin((Math.PI * (hour - DAWN)) / LONG));
 
   show(now: Shown): void {
@@ -83,6 +83,7 @@ export class Sundial {
     const { button, clock, arc } = this;
     const { on, hour } = now;
     document.body.classList.toggle('dial', on);
+    button.classList.toggle('veiled', on && !now.night && /rain|cloudy/.test(now.air));
     clock.hidden = !on || (hour === null && !now.fresh);
     const home = button.offsetLeft + (button.offsetParent as HTMLElement).offsetLeft + button.offsetWidth / 2;
     const [x, y] = [this.x(this.hour), this.y(this.hour)];
@@ -92,12 +93,20 @@ export class Sundial {
     say(clock.lastElementChild as HTMLElement, hour === null ? '' : now.air);
     const right = x < innerWidth / 2;
     clock.classList.toggle('left', !right);
+    const w = clock.hidden ? 0 : clock.offsetWidth + 9;
+    const free = right ? [x - HALF - 4, x + HALF + w] : [x - HALF - w, x + HALF + 4]; // nothing runs through the sun or the words
     clock.style.transform = `translate(${(right ? x + HALF + 5 : x - HALF - 5).toFixed(1)}px, ${y.toFixed(1)}px)`;
     const [x0, x1] = this.ends();
-    const w = x1 - x0;
-    const d = Array.from({ length: 25 }, (_, k) => `${k ? 'L' : 'M'}${((k / 24) * w).toFixed(1)} ${(this.dip() * (1 - Math.sin((Math.PI * k) / 24)) + 1).toFixed(1)}`).join('');
+    let d = '';
+    for (let to = x0, pen = 'M'; to <= x1; to += 3) {
+      if (to > free[0]! && to < free[1]!) pen = 'M';
+      else {
+        d += `${pen}${(to - x0).toFixed(1)} ${(this.dip() * (1 - Math.sin((Math.PI * (to - x0)) / (x1 - x0))) + 1).toFixed(1)}`;
+        pen = 'L';
+      }
+    }
     arc.style.left = `${x0}px`;
-    arc.setAttribute('width', String(w));
+    arc.setAttribute('width', String(x1 - x0));
     arc.firstElementChild!.setAttribute('d', d);
   }
 }

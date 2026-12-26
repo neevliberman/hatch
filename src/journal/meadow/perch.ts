@@ -174,7 +174,7 @@ export class Perch {
       const put = (box: number[], ends: number[], picture: WebGLTexture) => {
         prog.set({
           uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
-          uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
+          uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: l.rest === 'goldenrod' ? 0.26 : mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
         });
         this.square.draw();
       };

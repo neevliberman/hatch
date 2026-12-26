@@ -216,6 +216,7 @@ export class Scene {
    *  Returns the leaf really shown. */
   gather(state: State, busy: number, screen: Screen, way = 0, air: Air | null = null): number {
     this.air = air;
+    this.garden.fading = state.hour !== null;
     const { open, stage } = this;
     if (!open || !stage) return 0;
     if (state.day >= COLD) {

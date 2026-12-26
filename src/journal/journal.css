@@ -1414,3 +1414,11 @@ body.deep :is(#note, #when, #ribbon) {
     transition: none;
   }
 }
+/* behind cloud it is a pale disk */
+#sun canvas {
+  transition: opacity 0.6s, filter 0.6s;
+}
+#sun.veiled canvas {
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}

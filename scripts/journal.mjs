@@ -1011,6 +1011,48 @@ const checks = {
     if (!(await page.locator('#find').isVisible()) || !/Duluth/.test(await page.locator('#where').textContent())) throw new Error('a late answer took the visitor away');
   }],
   // the night side of the map, and an evening when radar saw mayflies: the same label, line and arrow
+  hours: ['all', PHONE, '?at=43.07,-89.40&date=2026-07-14', async (page) => {
+    let asked = 0;
+    // a dry month but for the fourteenth from noon to six: 17 to 23 o'clock in Greenwich
+    await page.route('**/v1/archive*', (route) => {
+      asked++;
+      if (!/latitude=43&longitude=-89.5/.test(route.request().url())) throw new Error('the weather is asked for a place that is not rounded');
+      const time = Array.from({ length: 31 * 24 }, (_, k) => Date.UTC(2026, 6, 1, k) / 1000);
+      const all = (v) => time.map(() => v);
+      const rain = time.map((t) => (t >= Date.UTC(2026, 6, 14, 17) / 1000 && t <= Date.UTC(2026, 6, 14, 23) / 1000 ? 4 : 0));
+      return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hourly: { time, temperature_2m: all(75), precipitation: rain, cloud_cover: all(20), wind_speed_10m: all(5) } } });
+    });
+    await settled(page, 'meadow');
+    if (asked) throw new Error('the weather was asked for before anyone chose an hour');
+    const clock = () => page.locator('#clock').innerText();
+    const to = async (x) => {
+      const [sx, sy] = await middle(page, '#sun');
+      await page.mouse.move(sx, sy);
+      await page.mouse.down();
+      for (let k = 1; k <= 5; k++) await page.mouse.move(sx + ((x - sx) * k) / 5, sy);
+      await page.mouse.up();
+    };
+    await to(110); // a quarter past eight
+    await until(page, 'the hour stands beside the sun', () => /^8:\d0 am\n75°F$/.test(document.getElementById('clock').innerText) && /hour=8/.test(location.search));
+    await until(page, 'butterflies are about', () => window.journal.scene.here.length > 20);
+    const morning = await page.evaluate(() => window.journal.scene.here.length);
+    await to(170);
+    await until(page, 'it rains in the afternoon', () => /pm\n75°F, heavy rain$/.test(document.getElementById('clock').innerText));
+    await until(page, 'and most of them sit it out', (n) => window.journal.scene.here.length < n / 1.5, morning);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${out}/hours.png` });
+    await to(250);
+    await until(page, 'past the evening it is night', () => document.getElementById('what').textContent === 'Night insects' && document.body.classList.contains('night') && /hour=2/.test(location.search));
+    await page.reload();
+    await settled(page, 'meadow');
+    await until(page, 'a link keeps the hour', () => /pm/.test(document.getElementById('clock')?.innerText ?? ''));
+    await page.locator('#sun').click();
+    await until(page, 'a tap brings back the plain day', () => !window.journal.store.get().night && window.journal.store.get().hour === null);
+    await page.locator('#sun').focus();
+    await page.keyboard.press('ArrowRight');
+    await until(page, 'the arrow keys move the sun, not the season', () => window.journal.store.get().hour === 13.5 && Math.round(window.journal.store.get().day) === 195);
+    return `${morning} out in the morning; ${await clock()}`.replace('\n', ', ');
+  }],
   night: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
     await page.locator('#sun').click();
