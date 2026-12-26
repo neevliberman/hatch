@@ -32,6 +32,8 @@ export interface Sleeper {
   long: number;
   /** on a twig or a blade, with air behind it */
   open: boolean;
+  /** 0-1: still in pencil, so what lies behind it is paler */
+  pencil?: number;
 }
 const groundOf = (s: Sleeper): Ground => (s.open && s.kind !== 'twig' ? 'stems' : GROUND[s.kind]);
 interface Layer {
@@ -101,7 +103,7 @@ export class Around {
     for (const { of, texture, k } of this.layers) {
       if (!texture || !k) continue;
       prog.set({
-        uCam: v.camera, uAt: [v.spot.x + of.x * S, of.y * S, v.spot.z], uLong: of.long * S, uFrom: [of.x * 1.7, of.y * 2.3], uVeil: VEIL[groundOf(of)],
+        uCam: v.camera, uAt: [v.spot.x + of.x * S, of.y * S, v.spot.z], uLong: of.long * S, uFrom: [of.x * 1.7, of.y * 2.3], uVeil: VEIL[groundOf(of)] + 0.24 * (of.pencil ?? 0),
         uA: ease(0, 1, k) * alpha, uNight: v.night, uG: bind(gl, 0, texture),
       });
       this.square.draw();

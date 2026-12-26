@@ -1,5 +1,6 @@
 // Who is out at one spot on one day, and in what order they line up.
 import type { Species } from '../art/species.ts';
+import { isAloft } from './home.ts';
 
 /** A stored chance back to a share of insect photos; 0 means under 1 in 100,000. */
 export const shareOf = (q: number) => (q < 1 ? 0 : 10 ** ((q / 255) * 5 - 5));
@@ -59,7 +60,7 @@ export function lineup(l: Lineup): { fliers: number[]; crawlers: number[] } {
     .sort((a, b) => b.worth - a.worth);
 
   const line = (flying: boolean, per: number): number[] => {
-    const left = out.filter((o) => flies(l.cast[o.s]!) === flying);
+    const left = out.filter((o) => isAloft(l.cast[o.s]!) === flying);
     const total = Math.ceil(left.length * l.busy ** 1.5);
     const row: number[] = [];
     while (per > 0 && row.length < total) {

@@ -34,6 +34,8 @@ export class Insect {
   readonly bed: Bed | null;
   /** its seat in the meadow */
   seat: Seat | null = null;
+  /** which way it points there: as its flower leans, or up or down along a trunk or a stalk */
+  head: 'lean' | 'up' | 'down' = 'lean';
   /** the middle of its place, and where it is on its way there */
   slot: Slot = [0, 0];
   at: [number, number] | null = null;
@@ -82,6 +84,11 @@ export class Insect {
   /** Where its portrait looks: where it settles, also while it is still flying in or waiting for its drawing. */
   get aim(): { x: number; y: number; z: number } {
     return { x: this.now.x - this.off.x, y: this.now.y - this.off.y, z: this.now.z };
+  }
+  /** Its turn there, radians. */
+  private get stance(): number {
+    const lean = this.seat!.lean;
+    return this.head === 'lean' ? lean : (this.head === 'down' ? Math.PI : 0) + lean * 0.25;
   }
   get noise(): number {
     return this.seed;
@@ -152,7 +159,7 @@ export class Insect {
 
     if (sits && !this.winter && (!held || upright < 1)) {
       // settled: it leans a little, and hardly stirs
-      roll = (this.seat!.lean + on * 0.02 * Math.sin(t * 0.5 + q)) * (1 - upright);
+      roll = (this.stance + on * 0.02 * Math.sin(t * 0.5 + q)) * (1 - upright);
       bob = 0;
       if (sp.k === 'fly') open = 0.3 + on * 0.16 * Math.sin(t * 0.9 + q);
     }

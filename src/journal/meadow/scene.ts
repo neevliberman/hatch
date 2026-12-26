@@ -6,7 +6,8 @@ import { WINTER } from '../art/winter.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
-import { flies, lineup } from '../rules/meadow.ts';
+import { GRASSES, headDown, homeOf, isAloft } from '../rules/home.ts';
+import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
 import { makeStage, seat as seatsFor, type Stage } from '../rules/stage.ts';
@@ -14,13 +15,14 @@ import { asleep } from '../rules/winter.ts';
 import { S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
 import type { State } from '../state.ts';
 import type { View } from '../view.ts';
+import type { Sleeper } from './around.ts';
 import type { Beds } from './beds.ts';
 import { Insect } from './insect.ts';
 import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
-import { type Perch, rests } from './perch.ts';
+import { onOf, type Perch, rests } from './perch.ts';
 import { type Garden, VARIANTS } from './plants.ts';
 
 export interface Open {
@@ -74,6 +76,8 @@ export class Scene {
   private readonly garden: Garden;
   private readonly outdoors: Outdoors;
   private readonly perch: Perch;
+  /** the bark or soil under the one that is open */
+  private lies: { s: number; on: Sleeper } | null = null;
   readonly land: Landscape;
   readonly beds: Beds;
   /** a picture came, or will not: the page has to look again */
@@ -173,7 +177,7 @@ export class Scene {
     }
     for (const [s, f] of found) {
       if (state.day < COLD ? Math.abs(state.day - f.day) >= NEWS : WINTER[this.cast[s]!.name]?.as === 'away') continue;
-      const row = line.fliers.includes(s) || (!line.crawlers.includes(s) && flies(this.cast[s]!)) ? line.fliers : line.crawlers;
+      const row = line.fliers.includes(s) || (!line.crawlers.includes(s) && isAloft(this.cast[s]!)) ? line.fliers : line.crawlers;
       if (row.includes(s)) row.splice(row.indexOf(s), 1);
       row.unshift(s);
     }
@@ -212,7 +216,7 @@ export class Scene {
     this.cold = cold;
     const bed = (s: number) => (cold || (open.found.has(s) && state.day > 320)) && WINTER[this.cast[s]!.name]?.as !== 'away';
     // its row in winter is where it sleeps, which says nothing about whether it flies
-    const heldFlies = held && !(turned && !cold) ? held.flying : state.insect !== null && flies(this.cast[state.insect]!);
+    const heldFlies = held && !(turned && !cold) ? held.flying : state.insect !== null && isAloft(this.cast[state.insect]!);
 
     for (const [key, line, per] of [['fliers', fliers, stage.room.fliers], ['crawlers', crawlers, stage.room.crawlers]] as const) {
       const flying = key === 'fliers';
@@ -256,7 +260,7 @@ export class Scene {
     const all = [...this.rows.fliers, ...this.rows.crawlers];
     const free = stage.seats.filter((o) => !all.some((b) => b.seat === o));
     const fresh = all.filter((b) => !b.seat);
-    seatsFor(fresh.map((b) => b.sp), free, fresh.map((b) => b.flying)).forEach((o, k) => {
+    seatsFor(fresh.map((b) => b.sp), free, fresh.map((b) => b.flying), state.day).forEach((o, k) => {
       fresh[k]!.seat = o ?? null;
     });
     this.garden.tend(state.day, open.spot, leaf, stage, screen);
@@ -264,6 +268,8 @@ export class Scene {
     for (const b of all) {
       if (!b.seat) continue;
       const [x, y] = stage.slot(b.seat);
+      const under = this.garden.under(b.seat);
+      b.head = under === 'snag' ? (headDown(b.sp) ? 'down' : 'up') : under && (under === 'stalks' || GRASSES.includes(under)) ? 'up' : 'lean';
       const edge = Math.max(0, screen.w / 2 / stage.px - reachOf(b.sp.i).wide * b.length - 0.03); // both its wings on the page
       b.slot = [b.seat.on === 'air' ? clamp(x, -edge, edge) : x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
     }
@@ -316,7 +322,7 @@ export class Scene {
   private visit({ insect: s }: State, screen: Screen): void {
     for (const b of this.insects) if (b.absent && b.s !== s) b.leaving = true;
     if (s === null || this.find(s)) return;
-    const b = new Insect(s, this.cast[s]!, flies(this.cast[s]!), false, this.stage!.size, screen.h > screen.w, WIDE * this.stage!.size);
+    const b = new Insect(s, this.cast[s]!, isAloft(this.cast[s]!), false, this.stage!.size, screen.h > screen.w, WIDE * this.stage!.size);
     b.absent = true;
     b.slot = [this.beds.at.x, 1.1];
     this.insects.push(b);
@@ -346,7 +352,8 @@ export class Scene {
   step(dt: number, v: View, held: number | null): void {
     const { day } = v;
     this.hush -= dt;
-    this.beds.step(dt, this.open !== null && this.inBed, held, v.rise, held === null ? null : this.life.asleep);
+    this.beds.step(dt, this.open !== null && this.inBed, held, v.rise, held === null ? null : (this.life.asleep ?? this.ground(held, day)));
+    this.perch.step(dt);
     this.land.step(dt, v, this.open !== null && v.rise > 0, Math.max(this.apart, this.beds.pull));
     const alone = Number(held !== null);
     this.apart = this.still || Math.abs(alone - this.apart) < 0.01 ? alone : lerp(this.apart, alone, follow(6, dt));
@@ -359,6 +366,18 @@ export class Scene {
     const then = this.heading ?? day;
     this.life.step(dt, one, then, one !== null && this.inked(one.s, then));
     this.garden.step(dt);
+  }
+
+  /** The bark or the soil it lives on, to go behind it once it has the page to itself. */
+  private ground(held: number, day: number): Sleeper | null {
+    const b = this.find(held);
+    if (!b || this.inBed || !rests(b) || this.life.itself < 0.5) return null;
+    const { at } = homeOf(b.sp, day, 0, onOf(b));
+    if (at !== 'bark' && at !== 'log' && at !== 'ground') return null;
+    const kind = at === 'ground' ? 'soil' : 'bark';
+    if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, x: 0, y: 0, long: 0, open: false } };
+    const { x, y } = b.aim;
+    return Object.assign(this.lies.on, { pencil: 1 - b.ink, x, y: y + (b.low + b.high) / 2, long: Math.max(b.high - b.low, 2 * reachOf(b.sp.i).wide * b.length) });
   }
 
   /** Is this species' drawing still wanted? */
@@ -418,12 +437,12 @@ export class Scene {
     if (inside) this.outdoors.drawAir(v, aside);
     this.beds.draw(v);
     if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
-    this.beds.around.draw(v, ease(0.15, 0.8, v.rise));
+    this.beds.around.draw(v, ease(0.15, 0.8, v.rise) * (1 - company));
     if (!inside) this.outdoors.drawAir(v, aside);
     if (held !== null) this.alone = held;
     const one = this.apart > 0 ? this.insects.find((b) => b.s === this.alone && !b.leaving) : undefined;
-    const leaf = one && rests(one) && this.flat(one) && !this.inBed ? this.apart * v.rise * this.life.itself * (1 - company) * one.opacity : 0;
-    const onLeaf = leaf > 0 && this.perch.draw(v, one!, leaf);
+    const leaf = one && rests(one) && !this.inBed ? this.apart * v.rise * this.life.itself * (1 - company) * one.opacity : 0;
+    const onLeaf = leaf > 0 && (this.ground(one!.s, v.day) ? this.beds.around.covers() : this.perch.draw(v, one!, leaf, one!.seat ? this.garden.under(one!.seat) : null));
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;

@@ -7,7 +7,9 @@ import { EVENINGS } from '../data/evenings.ts';
 import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
-import { bestDay, flies, group, isOut, lineup, odds, shareOf } from './meadow.ts';
+import { TALL } from '../art/flora.ts';
+import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
+import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
 import { between, busyness, COLD, dateOf, dayFromIso, dayOf, FIRST_DAY, isoOf, LAST_DAY, pigment, todayIs } from './season.ts';
 import { HOME, landing, latOf, lngOf, placeName, xOf, zOf } from './space.ts';
@@ -118,12 +120,37 @@ test('everyone gets a seat, and the one that suits', () => {
   const { seats, room } = makeStage({ w: 395, h: 745 }, 18);
   const named = (n: string) => CAST.find((o) => o.name === n)!;
   const got = seat(['Common Eastern Bumble Bee', 'Blue Dasher', 'Monarch', 'Red Milkweed Beetle'].map(named), seats);
-  assert.deepEqual(got.map((o) => o?.on), ['tall', 'air', 'air', 'low']);
-  const all = seat(CAST.filter((o) => flies(o)).slice(0, room.fliers + 2), seats);
+  assert.deepEqual(got.map((o) => o?.on), ['tall', 'tall', 'air', 'low'], 'a Blue Dasher on a stalk');
+  const all = seat(CAST.filter((o) => isAloft(o)).slice(0, room.fliers + 2), seats);
   assert.equal(new Set(all.filter(Boolean)).size, room.fliers, 'one each, and those left over get none');
   assert.equal(plantFor(196, 0, 3, 'low', named('Red Milkweed Beetle')).kind, 'milkweed');
-  assert.equal(plantFor(200, 0, 3, 'low', CAST.find((o) => o.k === 'hopper')!).kind, 'grass');
+  assert.equal(plantFor(200, 0, 3, 'low', named('Green-striped Grasshopper')).kind, 'grass');
   for (let day = 60; day <= 337; day += 7) for (const on of ['tall', 'low'] as const) assert.ok(plantFor(day, 1, 2, on, null).kind);
+});
+
+test('each insect rests where its kind does', () => {
+  const named = (n: string) => CAST.find((o) => o.name === n)!;
+  const at = (n: string, day: number) => homeOf(named(n), day);
+  assert.deepEqual(at('Locust Borer', 250), { at: 'flower', plant: 'goldenrod' });
+  assert.deepEqual(at('Two-spotted Bumble Bee', 195), { at: 'flower', plant: 'bergamot' });
+  assert.deepEqual(at('Red Milkweed Beetle', 180), { at: 'milkleaf', plant: 'milkweed' });
+  assert.deepEqual(homeOf(named('Six-spotted Tiger Beetle'), 140, 0, 'low'), { at: 'ground', plant: 'earth' });
+  assert.equal(at('Six-spotted Tiger Beetle', 140).plant, 'snag', 'no soil up in the air');
+  assert.notEqual(at('Eastern Pondhawk', 200).at, 'ground');
+  assert.deepEqual(homeOf(named('Swamp Milkweed Leaf Beetle'), 135, 0, 'low'), { at: 'milkleaf', plant: 'stalks' });
+  for (const sp of CAST) for (let day = 60; day <= 337; day += 7) assert.ok(TALL[homeOf(sp, day).plant] >= 0.6, `${sp.name}, day ${day}: up among the tall ones, clear of the names in front`);
+  assert.equal(at('White-spotted Sawyer', 190).at, 'bark');
+  assert.equal(at('Halloween Pennant', 190).at, 'stem');
+  assert.equal(at('Monarch', 270).at, 'flower');
+  assert.notEqual(at('Green Stink Bug', 80).at, 'treeleaf', 'nothing is in leaf in March');
+  assert.ok(headDown(named('Hackberry Emperor')) && !headDown(named('Luna Moth')));
+  assert.ok(isGrounded(named('Common Whitetail')) && !isAloft(named('Common Whitetail')));
+  const flowers = new Set(CAST.flatMap((sp) => Array.from({ length: 52 }, (_, w) => homeOf(sp, 60 + w * 7)).filter((h) => h.at === 'flower').map((h) => h.plant)));
+  assert.ok(flowers.size > 9, 'and they do not all share one flower');
+  for (const sp of CAST) for (let day = 60; day <= 337; day += 11) for (let n = 0; n < 4; n++) for (const on of ['tall', 'low'] as const) {
+    const home = homeOf(sp, day, n, on);
+    assert.deepEqual(homeOf(sp, day, n + 1, on, home.plant).plant, home.plant, `${sp.name}, day ${day}: what stands there will do`);
+  }
 });
 
 test('who is out: nobody missing, nobody twice, firsts first', () => {
@@ -135,8 +162,8 @@ test('who is out: nobody missing, nobody twice, firsts first', () => {
   assert.equal(new Set(here).size, here.length);
   const due = outlook.filter((o) => o.now > 0.12 * o.peak && !CAST[o.s]!.n);
   assert.deepEqual([...here].sort((a, b) => a - b), due.map((o) => o.s).sort((a, b) => a - b));
-  assert.ok(all.fliers.every((s) => flies(CAST[s]!)) && !all.crawlers.some((s) => flies(CAST[s]!)));
-  for (const [s] of firsts) if (due.some((o) => o.s === s) && flies(CAST[s]!)) assert.ok(all.fliers.indexOf(s) < 2);
+  assert.ok(all.fliers.every((s) => isAloft(CAST[s]!)) && !all.crawlers.some((s) => isAloft(CAST[s]!)));
+  for (const [s] of firsts) if (due.some((o) => o.s === s) && isAloft(CAST[s]!)) assert.ok(all.fliers.indexOf(s) < 2);
   assert.ok(run(0.3).fliers.length < all.fliers.length, 'fewer in a quiet week');
   assert.ok(run(1, true).fliers.every((s) => CAST[s]!.n));
   assert.ok(new Set(all.fliers.slice(0, 6).map((s) => group(CAST[s]!))).size > 2, 'the first screen is a mix');
