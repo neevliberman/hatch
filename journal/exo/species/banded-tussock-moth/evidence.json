@@ -1,0 +1,187 @@
+{
+ "specimen": {
+  "credit": "Luther Entomological Research Collection, LCDI-LERC-10445, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/3097761339",
+  "date": "2018-06-24",
+  "place": "Hickory Ridge Woods, Iowa"
+ },
+ "sex": "sexes look alike",
+ "sexFrom": "Source: male and female identically coloured and patterned.",
+ "form": "Usual form",
+ "living": [
+  "https://www.inaturalist.org/observations/172034857",
+  "https://www.inaturalist.org/observations/300978738",
+  "https://www.inaturalist.org/observations/338487789",
+  "https://www.inaturalist.org/observations/380933069",
+  "https://www.inaturalist.org/observations/299101988",
+  "https://www.inaturalist.org/observations/56184416",
+  "https://www.inaturalist.org/observations/188006362",
+  "https://www.inaturalist.org/observations/375475663",
+  "https://www.inaturalist.org/observations/315362312",
+  "https://www.inaturalist.org/observations/192110773",
+  "https://www.inaturalist.org/observations/261013503",
+  "https://www.inaturalist.org/observations/259486194",
+  "https://www.inaturalist.org/observations/199564788",
+  "https://www.inaturalist.org/observations/220384341",
+  "https://www.inaturalist.org/observations/381111726",
+  "https://www.inaturalist.org/observations/29854414",
+  "https://www.inaturalist.org/observations/290582568",
+  "https://www.inaturalist.org/observations/294735047",
+  "https://www.inaturalist.org/observations/186865278",
+  "https://www.inaturalist.org/observations/376028923",
+  "https://www.inaturalist.org/observations/172034857",
+  "https://www.inaturalist.org/observations/124862765",
+  "https://www.inaturalist.org/observations/300978738",
+  "https://www.inaturalist.org/observations/126038371",
+  "https://www.inaturalist.org/observations/28769601",
+  "https://www.inaturalist.org/observations/13882921",
+  "https://www.inaturalist.org/observations/13685260"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "about 19 thousandths of a millimetre across in the fall webworm"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes behind the lenses, in the fall webworm"
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales about 0.044 mm wide in two tiger moths",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/ctenucha/ctenucha-virginica/",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/pyrrharctia/pyrrharctia-isabella/"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "species",
+   "fact": "9.2 mm long, with a forewing of 24.6 mm"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "species",
+   "fact": "visits flowers"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "46 to 57 beats a second in four tiger moths; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "d17e33e70f9bab22"
+}

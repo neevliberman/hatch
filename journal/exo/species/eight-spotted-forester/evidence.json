@@ -1,0 +1,223 @@
+{
+ "specimen": {
+  "credit": "Luther Entomological Research Collection, LCDI-LERC-13070, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/4988029302",
+  "date": "2012-07-01",
+  "place": "Iowa"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank. Moths marked male on iNaturalist (m4, m5) and a5 have a row of white spots down the abdomen; the specimen has at most traces. No source found that ties this to sex.",
+ "form": "Usual form",
+ "living": [
+  "https://www.inaturalist.org/observations/380885984",
+  "https://www.inaturalist.org/observations/374288016",
+  "https://www.inaturalist.org/observations/123909841",
+  "https://www.inaturalist.org/observations/27730166",
+  "https://www.inaturalist.org/observations/381486996",
+  "https://www.inaturalist.org/observations/123774427",
+  "https://www.inaturalist.org/observations/149960092",
+  "https://www.inaturalist.org/observations/273542932",
+  "https://www.inaturalist.org/observations/377446993",
+  "https://www.inaturalist.org/observations/379681527",
+  "https://www.inaturalist.org/observations/288875130",
+  "https://www.inaturalist.org/observations/63512408",
+  "https://www.inaturalist.org/observations/379789549",
+  "https://www.inaturalist.org/observations/81802002",
+  "https://www.inaturalist.org/observations/213860932",
+  "https://www.inaturalist.org/observations/365882949",
+  "https://www.inaturalist.org/observations/374640276",
+  "https://www.inaturalist.org/observations/203817140",
+  "https://www.inaturalist.org/observations/281007254",
+  "https://www.inaturalist.org/observations/329524409",
+  "https://www.inaturalist.org/observations/29542709",
+  "https://www.inaturalist.org/observations/210327583",
+  "https://www.inaturalist.org/observations/308090105",
+  "https://www.inaturalist.org/observations/371227632",
+  "https://www.inaturalist.org/observations/175300780",
+  "https://www.inaturalist.org/observations/30141323",
+  "https://www.inaturalist.org/observations/44612365"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "antenna shape",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://www.inaturalist.org/observations/123909841",
+    "https://www.inaturalist.org/observations/44612365"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ],
+   "level": "family",
+   "fact": "about 75 beyond the base: 74 in males and 77 in females of an armyworm"
+  },
+  {
+   "what": "antenna surface",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.bulletinofinsectology.org/pdfarticles/vol67-2014-063-071zheng.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.bulletinofinsectology.org/pdfarticles/vol67-2014-063-071zheng.pdf",
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-erebinae/tribe-catocalini/catocala/catocala-relicta/"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "18 to 22 thousandths of a millimetre across, in the bogong moth"
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1007/BF00233623",
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://www.inaturalist.org/observations/81802002"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "a mirror of fine air tubes at the back of the eye, in the bogong moth"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ],
+   "alive": "present, one pair of simple eyes"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "orange tufts",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "0.29 of the forewing in a close relative, the wood-nymph Eudryas"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ],
+   "alive": "forester drinks nectar by day; an underwing (C. unijuga) taken feeding at milkweed"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ],
+   "level": "family",
+   "fact": "42 to 58 beats a second in seven owlet moths; shown about four times slower"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "471a0ee36cdce379"
+}

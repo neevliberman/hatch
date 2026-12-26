@@ -1,0 +1,207 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124012, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142346339",
+  "date": "2002-08-03",
+  "place": "Lake Forest, Lake Forest Open Lands, Shaw Prairie, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record indeterminate; no source found for a wing mark that separates the sexes.",
+ "form": "Northern orange form",
+ "living": [
+  "https://www.inaturalist.org/observations/217581134",
+  "https://www.inaturalist.org/observations/227918787",
+  "https://www.inaturalist.org/observations/64710763",
+  "https://www.inaturalist.org/observations/54163732",
+  "https://www.inaturalist.org/observations/54169702",
+  "https://www.inaturalist.org/observations/882828",
+  "https://www.inaturalist.org/observations/88839861",
+  "https://www.inaturalist.org/observations/313740841",
+  "https://www.inaturalist.org/observations/3745145",
+  "https://www.inaturalist.org/observations/412335912",
+  "https://www.inaturalist.org/observations/64710800",
+  "https://www.inaturalist.org/observations/138405972",
+  "https://www.inaturalist.org/observations/239687798",
+  "https://www.inaturalist.org/observations/126724509",
+  "https://www.inaturalist.org/observations/307129142",
+  "https://www.inaturalist.org/observations/89076114",
+  "https://www.inaturalist.org/observations/223251429",
+  "https://www.inaturalist.org/observations/39787503",
+  "https://www.inaturalist.org/observations/15873743",
+  "https://www.inaturalist.org/observations/112300827",
+  "https://www.inaturalist.org/observations/33112232",
+  "https://www.inaturalist.org/observations/316348437",
+  "https://www.inaturalist.org/observations/29868758",
+  "https://www.inaturalist.org/observations/4600866",
+  "https://www.inaturalist.org/observations/60136493",
+  "https://www.inaturalist.org/observations/165443912",
+  "https://www.inaturalist.org/observations/134090708"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "sourced",
+   "links": [
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.inaturalist.org/observations/15873743"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "tongue shape",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ],
+   "alive": "sap and fruit feeders have a shorter tongue with a brush of sensilla at the tip"
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "cc9caddae6b76a7b"
+}

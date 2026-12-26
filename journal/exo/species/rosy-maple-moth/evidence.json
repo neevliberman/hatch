@@ -1,0 +1,161 @@
+{
+ "specimen": {
+  "credit": "Arizona State University Hasbrouck Insect Collection, ASUHIC0093181, CC0",
+  "record": "https://www.gbif.org/occurrence/1503412011",
+  "date": "2014-06-26",
+  "place": "1004 Wagon road, Warrensville, North Carolina"
+ },
+ "sex": "male",
+ "sexFrom": "Record blank. Museum and drawn antennae are comb-like; source says males have two-sided combs and females simple antennae.",
+ "form": "Pink-and-cream form",
+ "living": [
+  "https://www.inaturalist.org/observations/10605800",
+  "https://www.inaturalist.org/observations/10605831",
+  "https://www.inaturalist.org/observations/10605925",
+  "https://www.inaturalist.org/observations/358640962",
+  "https://www.inaturalist.org/observations/358815248",
+  "https://www.inaturalist.org/observations/3812622",
+  "https://www.inaturalist.org/observations/10605582",
+  "https://www.inaturalist.org/observations/10605842",
+  "https://www.inaturalist.org/observations/292783753",
+  "https://www.inaturalist.org/observations/306613076",
+  "https://www.inaturalist.org/observations/353497",
+  "https://www.inaturalist.org/observations/402597435",
+  "https://www.inaturalist.org/observations/49527858",
+  "https://www.inaturalist.org/observations/297128623",
+  "https://www.inaturalist.org/observations/14551696",
+  "https://www.inaturalist.org/observations/127887404",
+  "https://www.inaturalist.org/observations/1766573",
+  "https://www.inaturalist.org/observations/70531594",
+  "https://www.inaturalist.org/observations/10605800",
+  "https://www.inaturalist.org/observations/10605784",
+  "https://www.inaturalist.org/observations/10605831",
+  "https://www.inaturalist.org/observations/334377233",
+  "https://www.inaturalist.org/observations/10605925",
+  "https://www.inaturalist.org/observations/287451458",
+  "https://www.inaturalist.org/observations/14450666",
+  "https://www.inaturalist.org/observations/358640962",
+  "https://www.inaturalist.org/observations/229945905"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm",
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://www.zobodat.at/pdf/Galathea_12_Supp_0027-0051.pdf"
+   ]
+  },
+  {
+   "what": "antenna comb",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1002/ece3.81",
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ],
+   "level": "family",
+   "fact": "0.23 to 0.37 of the forewing in the silk moths measured"
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf",
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "8abb7f638a1cb2be"
+}

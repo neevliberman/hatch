@@ -1,0 +1,204 @@
+{
+ "specimen": {
+  "credit": "Florida Museum of Natural History, UF Leps 161484, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/5822267487",
+  "date": "2023-03-27",
+  "place": "Florida, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "sex not clear, darker brown form with grey outer patch; simple feelers fit",
+ "living": [
+  "https://www.inaturalist.org/observations/133065197",
+  "https://www.inaturalist.org/observations/183939275",
+  "https://www.inaturalist.org/observations/184554319",
+  "https://www.inaturalist.org/observations/191361205",
+  "https://www.inaturalist.org/observations/194737428",
+  "https://www.inaturalist.org/observations/204082723",
+  "https://www.inaturalist.org/observations/225474577",
+  "https://www.inaturalist.org/observations/301440877",
+  "https://www.inaturalist.org/observations/302024345",
+  "https://www.inaturalist.org/observations/317109491",
+  "https://www.inaturalist.org/observations/320569901",
+  "https://www.inaturalist.org/observations/33550609",
+  "https://www.inaturalist.org/observations/37328702",
+  "https://www.inaturalist.org/observations/390447652",
+  "https://www.inaturalist.org/observations/390447661",
+  "https://www.inaturalist.org/observations/397761812",
+  "https://www.inaturalist.org/observations/398891859",
+  "https://www.inaturalist.org/observations/39911153",
+  "https://www.inaturalist.org/observations/401403851",
+  "https://www.inaturalist.org/observations/55729120",
+  "https://www.inaturalist.org/observations/59845825",
+  "https://www.inaturalist.org/observations/68579252",
+  "https://www.inaturalist.org/observations/91347947",
+  "https://www.inaturalist.org/observations/99818667"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/5822267487"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://archive.bulletinofinsectology.org/pdfarticles/vol67-2014-063-071zheng.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215"
+   ]
+  },
+  {
+   "what": "antenna surface",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "0.30 and 0.39 of the forewing in two others of its family",
+   "links": [
+    "https://doi.org/10.1002/ece3.81"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://www.eje.cz/pdfs/eje/2007/02/15.pdf"
+   ],
+   "level": "family",
+   "fact": "18 to 20 thousandths of a millimetre in another of its family, the vapourer"
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1007/BF00233623",
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://www.inaturalist.org/observations/81802002"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.eje.cz/pdfs/eje/2007/02/15.pdf",
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes, in the male vapourer and the fall webworm"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ],
+   "alive": "present, one pair of simple eyes"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "melanin, the commonest pigment in moths, behind most browns and blacks",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7026391/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "a comb on the front shin, one pair of spurs on the middle shin and two on the hind",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "0.48 of the forewing in another of its family, Panopoda"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ],
+   "alive": "forester drinks nectar by day; an underwing (C. unijuga) taken feeding at milkweed"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10072941"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings folded back over the hindwings and abdomen",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "forewing tip is blunter than in living moths, where it is a neat point",
+  "long snout is present but a little short from above",
+  "dark smudges at the hindwing bases below are not real marks"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "a89d2960b4d7b441"
+}

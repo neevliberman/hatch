@@ -1,0 +1,154 @@
+{
+ "specimen": {
+  "credit": "Field Museum of Natural History, FMNHINS 0004 429 613, CC BY-NC 4.0",
+  "record": "https://www.gbif.org/occurrence/3436435738",
+  "date": "",
+  "place": ""
+ },
+ "sex": "male",
+ "sexFrom": "The specimen seen from below is recorded as male; the one from above has no sex recorded.",
+ "form": "adult male",
+ "living": [
+  "https://www.inaturalist.org/observations/125255944",
+  "https://www.inaturalist.org/observations/128394875",
+  "https://www.inaturalist.org/observations/128975124",
+  "https://www.inaturalist.org/observations/129371441",
+  "https://www.inaturalist.org/observations/16108509",
+  "https://www.inaturalist.org/observations/173306022",
+  "https://www.inaturalist.org/observations/175754854",
+  "https://www.inaturalist.org/observations/222384925",
+  "https://www.inaturalist.org/observations/223626535",
+  "https://www.inaturalist.org/observations/231513868",
+  "https://www.inaturalist.org/observations/238244178",
+  "https://www.inaturalist.org/observations/245131040",
+  "https://www.inaturalist.org/observations/26899878",
+  "https://www.inaturalist.org/observations/288055347",
+  "https://www.inaturalist.org/observations/304267809",
+  "https://www.inaturalist.org/observations/372494528",
+  "https://www.inaturalist.org/observations/391192872",
+  "https://www.inaturalist.org/observations/392364842",
+  "https://www.inaturalist.org/observations/85516479",
+  "https://www.inaturalist.org/observations/86351847",
+  "https://www.inaturalist.org/observations/86445295",
+  "https://www.inaturalist.org/observations/86833059"
+ ],
+ "parts": [
+  {
+   "what": "outline and proportions",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "height from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "pattern of the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/3436435738"
+   ]
+  },
+  {
+   "what": "colours of a living beetle",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/125255944",
+    "https://www.inaturalist.org/observations/128394875",
+    "https://www.inaturalist.org/observations/128975124",
+    "https://www.inaturalist.org/observations/129371441",
+    "https://www.inaturalist.org/observations/16108509"
+   ]
+  },
+  {
+   "what": "lantern",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/5888963437"
+   ]
+  },
+  {
+   "what": "length of feelers and legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "angle of the raised wing cases",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "lens pattern of the eyes",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up",
+   "basis": "simplified"
+  },
+  {
+   "what": "flight wing colour, brown thorax and pale-sided rear plates under the wing cases",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/222384925",
+    "https://www.inaturalist.org/observations/383717480",
+    "https://www.inaturalist.org/observations/123987455"
+   ]
+  },
+  {
+   "what": "seven plates on the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://archive.org/download/biostor-3145/biostor-3145.pdf"
+   ]
+  },
+  {
+   "what": "exact wing veins, down and leg hairs",
+   "basis": "estimated"
+  },
+  {
+   "what": "feelers from the face under the shield, tan leg bases, pink front of the chest, two lantern plates (male)",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/225424993",
+    "https://www.inaturalist.org/observations/47959852"
+   ]
+  },
+  {
+   "what": "outline of the shield, drawn as a smooth half round",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/47959852",
+    "https://www.inaturalist.org/observations/225424993"
+   ]
+  },
+  {
+   "what": "jaws and palps",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Fitted by a script to museum photos: one beetle body, stretched to this species.",
+  "Pale line down the seam, pale outer edge and the black spot on the collar redrawn from living beetles: the specimen has a pin through one wing case and a gap at the seam. Lantern drawn as a male's, two full segments.",
+  "Lantern position and colour good for a male; its plate lines do not match its edges (should be two full segments plus small tip pieces).",
+  "Pale border drawn on both edges of each wing case and round the shield, after living beetles."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "2dce4ebbd0cd5499"
+}

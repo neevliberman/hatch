@@ -1,0 +1,175 @@
+{
+ "specimen": {
+  "credit": "© President and Fellows of Harvard College, MCZ Ent 622325, CC BY-NC-SA",
+  "record": "https://www.gbif.org/occurrence/863604848",
+  "date": "2006-06-27",
+  "place": "Massachusetts, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "male",
+ "living": [
+  "https://www.inaturalist.org/observations/102976119",
+  "https://www.inaturalist.org/observations/104441045",
+  "https://www.inaturalist.org/observations/10588336",
+  "https://www.inaturalist.org/observations/10588342",
+  "https://www.inaturalist.org/observations/118788937",
+  "https://www.inaturalist.org/observations/130819277",
+  "https://www.inaturalist.org/observations/13132544",
+  "https://www.inaturalist.org/observations/16591746",
+  "https://www.inaturalist.org/observations/166060286",
+  "https://www.inaturalist.org/observations/166957581",
+  "https://www.inaturalist.org/observations/169393290",
+  "https://www.inaturalist.org/observations/170630220",
+  "https://www.inaturalist.org/observations/171609489",
+  "https://www.inaturalist.org/observations/217217163",
+  "https://www.inaturalist.org/observations/228075248",
+  "https://www.inaturalist.org/observations/228804827",
+  "https://www.inaturalist.org/observations/284963627",
+  "https://www.inaturalist.org/observations/28530398",
+  "https://www.inaturalist.org/observations/28626820",
+  "https://www.inaturalist.org/observations/28727549",
+  "https://www.inaturalist.org/observations/297263957",
+  "https://www.inaturalist.org/observations/298342482",
+  "https://www.inaturalist.org/observations/363957003",
+  "https://www.inaturalist.org/observations/375303305",
+  "https://www.inaturalist.org/observations/382073479",
+  "https://www.inaturalist.org/observations/384137079",
+  "https://www.inaturalist.org/observations/7227951"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/863604848"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "at least partly hairy",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "48 to 56 in males of a pine moth of its family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11432060/"
+   ]
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "feathered in males",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ]
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ],
+   "level": "family",
+   "fact": "the adult has no tongue, so it cannot feed"
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the male's front shin and one pair of spurs on the middle and hind shins"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/lasiocam.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "fact": "about 56 beats a second; shown four times slower",
+   "links": [
+    "https://archive.sebs.rutgers.edu/wp-content/uploads/101-Casey-Hegel-and-Buser-1981.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "estimated"
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Parts of the wings that were rubbed, torn or under the legs are redrawn after the living photos.",
+  "Ground colour is at the light orange-tan end; most living moths shown are a deeper reddish brown",
+  "Belly hindwing lacks the vague pale median band seen on the specimen",
+  "Thorax pile looks short and smooth from above; living moths are shaggier",
+  "Abdomen is a rather plain blunt cylinder"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "49cce1bb829968a9"
+}

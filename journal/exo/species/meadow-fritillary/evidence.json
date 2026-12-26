@@ -1,0 +1,201 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124025, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390295",
+  "date": "1991-06-17",
+  "place": "Apple River Canyon, nr, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record says indeterminate; no source found for a wing mark that settles it.",
+ "form": "One form, summer",
+ "living": [
+  "https://www.inaturalist.org/observations/176154048",
+  "https://www.inaturalist.org/observations/133797811",
+  "https://www.inaturalist.org/observations/126419474",
+  "https://www.inaturalist.org/observations/88035417",
+  "https://www.inaturalist.org/observations/43131479",
+  "https://www.inaturalist.org/observations/4018433",
+  "https://www.inaturalist.org/observations/91442701",
+  "https://www.inaturalist.org/observations/58149324",
+  "https://www.inaturalist.org/observations/50056609",
+  "https://www.inaturalist.org/observations/349024054",
+  "https://www.inaturalist.org/observations/86465716",
+  "https://www.inaturalist.org/observations/183092188",
+  "https://www.inaturalist.org/observations/75420980",
+  "https://www.inaturalist.org/observations/172391491",
+  "https://www.inaturalist.org/observations/62195009",
+  "https://www.inaturalist.org/observations/134507446",
+  "https://www.inaturalist.org/observations/81638492",
+  "https://www.inaturalist.org/observations/59355368",
+  "https://www.inaturalist.org/observations/69650555",
+  "https://www.inaturalist.org/observations/240575674",
+  "https://www.inaturalist.org/observations/277182895",
+  "https://www.inaturalist.org/observations/400034",
+  "https://www.inaturalist.org/observations/240574262",
+  "https://www.inaturalist.org/observations/116003040",
+  "https://www.inaturalist.org/observations/351806919",
+  "https://www.inaturalist.org/observations/386439531",
+  "https://www.inaturalist.org/observations/134516999"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "sourced",
+   "links": [
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm",
+    "https://www.delta-intkey.com/britin/pap/www/boloria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/issoria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "d060165fd93c337c"
+}

@@ -1,0 +1,145 @@
+{
+ "specimen": {
+  "credit": "© President and Fellows of Harvard College, 25609, CC BY-NC-SA 3.0",
+  "record": "https://www.gbif.org/occurrence/1037149113",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "adult, six-spotted form",
+ "living": [
+  "https://www.inaturalist.org/observations/109999865",
+  "https://www.inaturalist.org/observations/116231345",
+  "https://www.inaturalist.org/observations/119123049",
+  "https://www.inaturalist.org/observations/13209130",
+  "https://www.inaturalist.org/observations/157744348",
+  "https://www.inaturalist.org/observations/171374211",
+  "https://www.inaturalist.org/observations/173475564",
+  "https://www.inaturalist.org/observations/259459718",
+  "https://www.inaturalist.org/observations/32582854",
+  "https://www.inaturalist.org/observations/349434355",
+  "https://www.inaturalist.org/observations/350608118",
+  "https://www.inaturalist.org/observations/361827726",
+  "https://www.inaturalist.org/observations/362159253",
+  "https://www.inaturalist.org/observations/43748511",
+  "https://www.inaturalist.org/observations/48272665",
+  "https://www.inaturalist.org/observations/74425525",
+  "https://www.inaturalist.org/observations/74798766",
+  "https://www.inaturalist.org/observations/75604711",
+  "https://www.inaturalist.org/observations/76319600",
+  "https://www.inaturalist.org/observations/82684467",
+  "https://www.inaturalist.org/observations/83846171",
+  "https://www.inaturalist.org/observations/84798691",
+  "https://www.inaturalist.org/observations/85289538",
+  "https://www.inaturalist.org/observations/86341764",
+  "https://www.inaturalist.org/observations/86668225"
+ ],
+ "parts": [
+  {
+   "what": "outline and proportions",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "height from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "pattern of the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1037149113"
+   ]
+  },
+  {
+   "what": "colours of a living beetle",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/109999865",
+    "https://www.inaturalist.org/observations/116231345",
+    "https://www.inaturalist.org/observations/119123049",
+    "https://www.inaturalist.org/observations/13209130",
+    "https://www.inaturalist.org/observations/157744348"
+   ]
+  },
+  {
+   "what": "length of feelers and legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "angle of the raised wing cases",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "lens pattern of the eyes",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up",
+   "basis": "simplified"
+  },
+  {
+   "what": "white bristles on the thighs, two slim spurs, long legs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/76959588",
+    "https://www.inaturalist.org/observations/38451943"
+   ]
+  },
+  {
+   "what": "colour of the back under the wing cases",
+   "basis": "estimated",
+   "links": [
+    "https://www.inaturalist.org/observations/128456330"
+   ]
+  },
+  {
+   "what": "flight wing: general plan of the group, veins not traced",
+   "basis": "estimated"
+  },
+  {
+   "what": "long crossed jaws with three teeth, white at the outer base; broad pale lip",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3286260",
+    "https://www.inaturalist.org/observations/32582854",
+    "https://www.inaturalist.org/observations/313538209"
+   ]
+  },
+  {
+   "what": "palps and leg sockets",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Fitted by a script to museum photos: one beetle body, stretched to this species.",
+  "The museum specimen has turned purple. Its green is taken from living beetles, its spots from the specimen; the small pair at the tip is redrawn. Hairs left out.",
+  "Spots are well placed: front pair about 51% and second pair about 81% of wing-case length (specimen 51%, 82%). The tip pair is a small oval at about 92%; the specimen has a longer edge crescent, but small spots occur in living beetles.",
+  "In the face view the jaws and upper lip merge into a cream duck-bill shape; real jaws are sickle-shaped, pale only at the outer base, with dark toothed tips.",
+  "Front of the wing cases slopes more at the shoulders than in the specimen, and the crown bulges where it should be flat or slightly hollow between the eyes.",
+  "White marks moved out to the edge of the wing cases and the tip mark drawn as a crescent, after a living beetle."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "a06e03854bfe36c0"
+}

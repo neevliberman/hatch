@@ -1,0 +1,227 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124019, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142364279",
+  "date": "1997-07-01",
+  "place": "Palos Park Forest Preserve, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "no source found for an outside field mark; record says indeterminate",
+ "form": "Summer (wet-season) form, tan hindwing beneath",
+ "living": [
+  "https://www.inaturalist.org/observations/320854606",
+  "https://www.inaturalist.org/observations/379463346",
+  "https://www.inaturalist.org/observations/397326298",
+  "https://www.inaturalist.org/observations/346729432",
+  "https://www.inaturalist.org/observations/46334021",
+  "https://www.inaturalist.org/observations/246086767",
+  "https://www.inaturalist.org/observations/51629290",
+  "https://www.inaturalist.org/observations/186186599",
+  "https://www.inaturalist.org/observations/309495212",
+  "https://www.inaturalist.org/observations/55420750",
+  "https://www.inaturalist.org/observations/385679669",
+  "https://www.inaturalist.org/observations/54097329",
+  "https://www.inaturalist.org/observations/239652432",
+  "https://www.inaturalist.org/observations/62538539",
+  "https://www.inaturalist.org/observations/24435631",
+  "https://www.inaturalist.org/observations/242926162",
+  "https://www.inaturalist.org/observations/139703359",
+  "https://www.inaturalist.org/observations/136219144",
+  "https://www.inaturalist.org/observations/33672173",
+  "https://www.inaturalist.org/observations/242009917",
+  "https://www.inaturalist.org/observations/292234735",
+  "https://www.inaturalist.org/observations/29810706",
+  "https://www.inaturalist.org/observations/17164720",
+  "https://www.inaturalist.org/observations/160325273",
+  "https://www.inaturalist.org/observations/246664910",
+  "https://www.inaturalist.org/observations/133120734",
+  "https://www.inaturalist.org/observations/318057754"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "sourced",
+   "links": [
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.inaturalist.org/observations/62441366"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/62441366",
+    "https://www.inaturalist.org/observations/366461870",
+    "https://www.inaturalist.org/observations/13984534"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing colour",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1242/jeb.098673",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7138606/"
+   ],
+   "alive": "orange, red, brown and black are pigment; blue scales are a thin film in the scale's lower layer"
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "estimated",
+   "links": [
+    "https://www.inaturalist.org/observations/62441366",
+    "https://www.inaturalist.org/observations/366461870"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "b999db4032e50620"
+}

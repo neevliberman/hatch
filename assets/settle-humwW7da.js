@@ -1,0 +1,59 @@
+// How each insect sits on a plant, a trunk or the ground: which way up, how its wings are held, what its feet hold.
+// exo.perch({ on, dir, wide, asleep }) loads this file and flies the insect there; what it stands on is drawn by the page.
+//   on     flower, leaf, underside, stem, bark, ground. Left out: where this kind most often sits
+//   dir    which way the stem, midrib or trunk points on the page, degrees clockwise from straight up
+//   wide   half the thickness of a stem, px     asleep: as it spends the night
+// The numbers come from photos of living insects and the pages named here; README.md, "Resting", says which is which.
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) }, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), D = Math.PI / 180;
+
+// Wings. flap [low, high] in radians (0 level, 1.5 shut over the back, below 0 a roof); sweep [forewing, hindwing] towards the tail; under: how much lower the hindwing lies
+const WINGS = {
+  shut: { flap: [1.40, 1.46], sweep: [-.50, .10] },               // over the back, forewings drawn down behind the hindwings
+  sun: { flap: [.16, .62], sweep: [-.12, .02] },                  // opened to the sun, slowly raised and lowered
+  open: { flap: [.02, .16], sweep: [-.20, -.04] },                // held out level
+  feed: { flap: [.55, 1.42], sweep: [-.30, .06] },                // on a flower they open and close
+  half: { flap: [.70, .95], sweep: [-.25, .04] },
+  jet: { flap: [.88, 1.02], sweep: [-.45, -.05], under: .72 },    // the grass skippers: forewings half raised, hindwings flat
+  delta: { flap: [-.10, -.06], sweep: [-1.52, -1.15], fan: .5 },              // a flat triangle, forewings over the hindwings
+  wide: { flap: [-.06, -.02], sweep: [-1.16, -.66], fan: .14 },            // the same, spread wider
+  bird: { flap: [.10, .24], sweep: [-.95, -.55] },                // the foresters: drawn back, a little apart
+};
+// back: this much further towards the tail. own: numbers of this one's own, over the family's. side: how far it is shown from the side
+// head: 'up', 'down' or 'any' on a trunk or stem. rear: how far the front is raised, degrees. day: wings by surface, or one for all
+const KIND = {
+  milkweed: { on: 'flower', wings: 'shut', flower: 'feed', leaf: 'sun' }, swallowtail: { on: 'flower', wings: 'open', flower: 'half', rear: 10 },
+  brushfoot: { on: 'leaf', wings: 'sun', flower: 'feed' }, white: { on: 'flower', wings: 'shut' }, gossamer: { on: 'leaf', wings: 'shut' }, satyr: { on: 'leaf', wings: 'shut' }, skipper: { on: 'leaf', wings: 'jet', flower: 'shut', rear: 12 },
+  silkmoth: { on: 'bark' }, sphinx: { on: 'bark' }, tiger: { on: 'leaf' }, noctuid: { on: 'bark' }, geometer: { on: 'leaf' }, tussock: { on: 'bark' },
+  bumblebee: { on: 'flower' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
+  caterpillar: { on: 'leaf' }, grasshopper: { on: 'stem' }, ant: { on: 'bark', roams: 14 },
+};
+const ONE = {
+  'mourning-cloak': { on: 'bark', wings: 'open' }, 'compton-tortoiseshell': { on: 'bark', wings: 'open' }, buckeye: { on: 'ground', wings: 'open' }, 'red-spotted-purple': { on: 'leaf', wings: 'sun' }, 'red-admiral': { on: 'bark' },
+  'eastern-comma': { on: 'bark', wings: 'shut' }, 'question-mark': { on: 'bark', wings: 'shut' }, 'milberts-tortoiseshell': { on: 'leaf', wings: 'sun', own: { sweep: [-.42, -.2] } },
+  'hackberry-emperor': { on: 'bark', head: 'down', wings: 'shut' }, 'northern-pearly-eye': { on: 'bark', head: 'down' },       // Missouri Department of Conservation field guide, both
+  'silver-spotted-skipper': { wings: 'shut' }, 'juvenals-duskywing': { on: 'ground', wings: 'open', flower: 'open' },
+  'white-underwing': { head: 'up', wings: 'delta', back: .34 },                                        // 11 of 11 head up, unlike most underwings: Sargent & Keiper 1969
+  'phigalia-titea': { on: 'bark', wings: 'wide' }, 'epimecis-hortaria': { on: 'bark' }, 'haematopis-grataria': { wings: 'wide' }, 'hypena-scabra': { on: 'leaf', wings: 'delta' }, 'acronicta-americana': { wings: 'delta', back: .14 },
+  'eight-spotted-forester': { on: 'leaf', wings: 'bird' }, 'psychomorpha-epimenis': { on: 'leaf', wings: 'bird' }, 'atteva-aurea': { on: 'flower', rear: 16 },
+  // hawk moths hold their wings out in a wide triangle, the belly bare between them; some moths fold a steep roof, shown a little from the side
+  'eumorpha-pandorus': { own: { flap: [-.10, -.06], sweep: [-1.22, -1.0], fan: .15, lift: .3 } }, 'darapsa-myron': { own: { flap: [-.10, -.06], sweep: [-1.24, -.85], fan: .3, lift: .3 } },
+  'amphion-floridensis': { on: 'leaf', own: { flap: [-.08, -.04], sweep: [-.72, -.80], fan: .1, lift: .3 } }, 'snowberry-clearwing': { on: 'leaf', own: { flap: [.02, .06], sweep: [-1.30, -1.25], fan: .3, lift: .3 } },
+  'automeris-io': { own: { flap: [-.26, -.2], sweep: [-1.62, -1.05], fan: .95, lift: 4.2 } }, 'noctua-pronuba': { on: 'ground', own: { flap: [-.26, -.24], sweep: [-1.90, -1.80], fan: .95 } },
+  'nadata-gibbosa': { side: .6, own: { flap: [-1.0, -.96], sweep: [-1.80, -1.5] } }, 'anagrapha-falcifera': { on: 'leaf', side: .6, own: { flap: [-.98, -.94], sweep: [-1.84, -1.5] } }, 'malacosoma-americana': { side: .5, own: { flap: [-.98, -.94], sweep: [-1.5, -1.2] } },
+  'schinia-arcigera': { on: 'flower', own: { flap: [-.42, -.38], sweep: [-1.58, -1.4], fan: .9, lift: 3.4 } }, 'helicoverpa-zea': { on: 'leaf' }, 'mythimna-unipuncta': { on: 'leaf' },
+  'pterophylla-camellifolia': { on: 'leaf' }, 'dissosteira-carolina': { on: 'ground' }, 'chortophaga-viridifasciata': { on: 'ground' }, 'woolly-bear-caterpillar': { on: 'ground' }, 'black-swallowtail-caterpillar': { on: 'stem' },
+};
+const UPRIGHT = { shut: 1, feed: 1, half: 1, jet: 1 };
+
+/** @returns q: how it stands, n: the way its perch faces, axis: the way the stem runs, r: half its thickness (0: a flat place), rest: its wings, sip, roams */
+export function settle({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
+  const k = { head: 'up', rear: 0, ...KIND[fam.name], ...ONE[name] }, where = on || k.on, lies = where === 'stem' || where === 'bark', walks = fam.plan === 'jumper' || fam.plan === 'walker' || fam.plan === 'crawler';
+  const day = KIND[fam.name]?.wings, wings = !day && !k.wings ? '' : asleep && day ? 'shut' : k[where] || k.wings, turn = (dir + (k.head === 'down' && lies ? 180 : 0)) * D, axis = [Math.sin(turn), Math.cos(turn), 0], side = [-axis[1], axis[0], 0];
+  // which way the perch faces. Wings shut over the back would be a thin line seen from above, so those kinds are shown from the side
+  const flat = !UPRIGHT[wings], from = (s, u, z) => norm([0, 1, 2].map(i => side[i] * s + [0, u, 0][i] + [0, 0, z][i]));
+  let n = where === 'stem' ? from(1, 0, .28) : where === 'underside' ? flat ? [0, 0, 1] : norm([-.35, -.85, .4]) : flat ? from(k.side || .12, .10, 1) : lies ? from(1, 0, .42) : norm([-.30, .80, .52]);
+  if (walks && (where !== 'stem' || fam.plan === 'crawler')) n = [0, 0, 1];
+  let head = lies || flat || walks ? axis : norm([-.86, .28, .42]); head = norm(head.map((x, i) => x - n[i] * dot(head, n)));
+  const a = (asleep ? 0 : k.rear) * D, c = Math.cos(a), s = Math.sin(a), h = head.map((x, i) => x * c + n[i] * s), b = n.map((x, i) => x * c - head[i] * s);
+  const w = WINGS[wings]; return { on: where, q: pose(h, b), n, axis, r: where === 'stem' ? wide : 0, rest: wings ? { ...fam.rest, fan: 0, ...w, sweep: [w.sweep[0] - (k.back || 0), w.sweep[1]], ...k.own } : fam.rest && { ...fam.rest, show: undefined, ...k.own }, sip: where === 'flower' && !asleep, roams: where === 'stem' ? 0 : k.roams || 0 };
+}

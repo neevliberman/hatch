@@ -1,0 +1,182 @@
+{
+ "specimen": {
+  "credit": "Entomological Collection, ETH Zürich, AZ12-1114, CC BY",
+  "record": "https://www.gbif.org/occurrence/5761622044",
+  "date": "1996-06-01/1996-06-30",
+  "place": "Upton, New York"
+ },
+ "sex": "male",
+ "sexFrom": "Record says male; very large feathered antennae agree.",
+ "form": "Yellow-brown form",
+ "living": [
+  "https://www.inaturalist.org/observations/288763566",
+  "https://www.inaturalist.org/observations/303785157",
+  "https://www.inaturalist.org/observations/46996044",
+  "https://www.inaturalist.org/observations/302837962",
+  "https://www.inaturalist.org/observations/172794757",
+  "https://www.inaturalist.org/observations/365803142",
+  "https://www.inaturalist.org/observations/377149368",
+  "https://www.inaturalist.org/observations/385684066",
+  "https://www.inaturalist.org/observations/106889743",
+  "https://www.inaturalist.org/observations/189009658",
+  "https://www.inaturalist.org/observations/166182307",
+  "https://www.inaturalist.org/observations/219018043",
+  "https://www.inaturalist.org/observations/303706047",
+  "https://www.inaturalist.org/observations/234206895",
+  "https://www.inaturalist.org/observations/238460353",
+  "https://www.inaturalist.org/observations/222259337",
+  "https://www.inaturalist.org/observations/215769138",
+  "https://www.inaturalist.org/observations/221352783",
+  "https://www.inaturalist.org/observations/57525880",
+  "https://www.inaturalist.org/observations/154555227",
+  "https://www.inaturalist.org/observations/119310723",
+  "https://www.inaturalist.org/observations/189009658",
+  "https://www.inaturalist.org/observations/278196016",
+  "https://www.inaturalist.org/observations/288763566",
+  "https://www.inaturalist.org/observations/303785157",
+  "https://www.inaturalist.org/observations/281853472",
+  "https://www.inaturalist.org/observations/46996044"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/BF00214381"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm",
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://www.zobodat.at/pdf/Galathea_12_Supp_0027-0051.pdf"
+   ]
+  },
+  {
+   "what": "antenna comb",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1002/ece3.81",
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ],
+   "level": "family",
+   "fact": "0.23 to 0.37 of the forewing in the silk moths measured"
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf",
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12381587"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  }
+ ],
+ "notes": [
+  "body too yellow-gold, brighter than the wings (thorax and abdomen from above)",
+  "eyespot and band are plum brown; the blue is weak grey-lilac (hindwing upperside)",
+  "too orange and smeary; central patch is rust orange and lines are blurred (wing undersides)",
+  "legs read as thin twisted cords lost in the fur (chest from below and face)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "ebcdede32aa4e5ed"
+}

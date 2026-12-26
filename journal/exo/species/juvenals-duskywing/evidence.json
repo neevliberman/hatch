@@ -1,0 +1,216 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124060, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142364271",
+  "date": "1994-05-10",
+  "place": "Palos Park Forest Preserve, Illinois"
+ },
+ "sex": "unknown",
+ "sexFrom": "weak pattern suggests a male, but the costal fold and white hairs that decide it cannot be seen for certain",
+ "form": "Single spring brood",
+ "living": [
+  "https://www.inaturalist.org/observations/394737592",
+  "https://www.inaturalist.org/observations/282627261",
+  "https://www.inaturalist.org/observations/361730192",
+  "https://www.inaturalist.org/observations/271100227",
+  "https://www.inaturalist.org/observations/372387493",
+  "https://www.inaturalist.org/observations/375398878",
+  "https://www.inaturalist.org/observations/367259118",
+  "https://www.inaturalist.org/observations/371663764",
+  "https://www.inaturalist.org/observations/348643247",
+  "https://www.inaturalist.org/observations/351146665",
+  "https://www.inaturalist.org/observations/141471636",
+  "https://www.inaturalist.org/observations/6167025",
+  "https://www.inaturalist.org/observations/279030035",
+  "https://www.inaturalist.org/observations/356164277",
+  "https://www.inaturalist.org/observations/14083476",
+  "https://www.inaturalist.org/observations/283139989",
+  "https://www.inaturalist.org/observations/351735764",
+  "https://www.inaturalist.org/observations/370737930",
+  "https://www.inaturalist.org/observations/47064995",
+  "https://www.inaturalist.org/observations/163535492",
+  "https://www.inaturalist.org/observations/165227669",
+  "https://www.inaturalist.org/observations/83706987",
+  "https://www.inaturalist.org/observations/351146665",
+  "https://www.inaturalist.org/observations/156491453",
+  "https://www.inaturalist.org/observations/163325574",
+  "https://www.inaturalist.org/observations/328425803",
+  "https://www.inaturalist.org/observations/76444555"
+ ],
+ "parts": [
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10985371"
+   ]
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye optics",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://link.springer.com/article/10.1007/s00359-025-01751-8",
+    "https://openresearch-repository.anu.edu.au/items/caf63330-6738-4319-85b8-a9086a275ca6"
+   ],
+   "alive": "skipper eyes pool light across many lenses (superposition), giving a glowing patch instead"
+  },
+  {
+   "what": "eye size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13043916"
+   ]
+  },
+  {
+   "what": "eye surface",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "bare, without hairs",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/hesperid.htm"
+   ]
+  },
+  {
+   "what": "eye colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/288156142"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "estimated"
+  },
+  {
+   "what": "scale tip",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8813864"
+   ],
+   "alive": "blunt or rounded, some paddle-like"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "club",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/skippers",
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1998/1998-52(3)277-Macneill.pdf"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "rising and pointed",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/hesperid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4412924"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/56992880",
+    "https://www.inaturalist.org/observations/288156142"
+   ]
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html"
+   ]
+  },
+  {
+   "what": "comb on the front leg",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://groups.csail.mit.edu/mac/projects/psyche/96/96-209.html",
+    "https://publications.iowa.gov/49931/1/hesperioidea_america_north_of_mexico_1921_OCR_.pdf"
+   ]
+  },
+  {
+   "what": "spurs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://images.peabody.yale.edu/lepsoc/jls/1990s/1997/1997-51(4)316-Austin.pdf",
+    "https://publications.iowa.gov/49931/1/hesperioidea_america_north_of_mexico_1921_OCR_.pdf"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "none: lost in the common ancestor of silk moths, hawkmoths, skippers and butterflies",
+   "links": [
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/138/1/271/2639188/jexbio_138_1_271.pdf"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/skippers",
+    "https://www.inaturalist.org/observations/245148804",
+    "https://www.inaturalist.org/observations/125541106"
+   ]
+  },
+  {
+   "what": "size of the finest parts",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "22f0982bca101dcd"
+}

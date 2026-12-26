@@ -1,0 +1,164 @@
+{
+ "specimen": {
+  "credit": "C.P. Gillette Museum of Arthropod Diversity, CSU_ENT0058834, CC0",
+  "record": "https://www.gbif.org/occurrence/2432238155",
+  "date": "1991-09-10",
+  "place": "Naples,Collier Seminole State Park, Florida"
+ },
+ "sex": "male",
+ "sexFrom": "Record blank. Purple patch under the ninth abdominal segment is visible in the museum belly photo, and antennae are comb-like at the base and simple at the tip; both are male marks in the source.",
+ "form": "Heavily marked southern male, outer hindwing suffused with rust",
+ "living": [
+  "https://www.inaturalist.org/observations/21297992",
+  "https://www.inaturalist.org/observations/10604248",
+  "https://www.inaturalist.org/observations/87726577",
+  "https://www.inaturalist.org/observations/383644627",
+  "https://www.inaturalist.org/observations/54254037",
+  "https://www.inaturalist.org/observations/381014659",
+  "https://www.inaturalist.org/observations/31188777",
+  "https://www.inaturalist.org/observations/286141424",
+  "https://www.inaturalist.org/observations/384754829",
+  "https://www.inaturalist.org/observations/386407946",
+  "https://www.inaturalist.org/observations/201576882",
+  "https://www.inaturalist.org/observations/130042208",
+  "https://www.inaturalist.org/observations/55444606",
+  "https://www.inaturalist.org/observations/300660893",
+  "https://www.inaturalist.org/observations/385364714",
+  "https://www.inaturalist.org/observations/21297997",
+  "https://www.inaturalist.org/observations/283617109",
+  "https://www.inaturalist.org/observations/87858311",
+  "https://www.inaturalist.org/observations/230997484",
+  "https://www.inaturalist.org/observations/379392485",
+  "https://www.inaturalist.org/observations/10603944",
+  "https://www.inaturalist.org/observations/169942773",
+  "https://www.inaturalist.org/observations/173921263",
+  "https://www.inaturalist.org/observations/175746075",
+  "https://www.inaturalist.org/observations/128188952",
+  "https://www.inaturalist.org/observations/386407946",
+  "https://www.inaturalist.org/observations/52493734"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2026/06/superposition.pdf"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm",
+    "https://www.inaturalist.org/observations/255234335",
+    "https://www.inaturalist.org/observations/241974310"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated",
+   "links": [
+    "https://www.zobodat.at/pdf/Galathea_12_Supp_0027-0051.pdf"
+   ]
+  },
+  {
+   "what": "antenna comb",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "tongue",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN945/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://edis.ifas.ufl.edu/publication/IN1051/pdf",
+    "https://en.wikipedia.org/wiki/Dryocampa_rubicunda",
+    "https://animaldiversity.org/accounts/Hyalophora_cecropia/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "links": [
+    "https://sponberg.gatech.edu/wp-content/uploads/2024/12/rspb20240317_si_001.pdf"
+   ],
+   "level": "family",
+   "fact": "15 beats a second in the regal moth, a near relative; shown three times slower"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/saturnii.htm"
+   ]
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "e75f87d780726f6d"
+}

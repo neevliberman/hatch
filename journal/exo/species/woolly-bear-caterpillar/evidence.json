@@ -1,0 +1,96 @@
+{
+ "specimen": {
+  "credit": "Drawn from photos of living caterpillars: Patrick Coin, iNaturalist 188811075, CC BY-NC",
+  "record": "https://www.inaturalist.org/observations/188811075",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Not told apart in caterpillars.",
+ "form": "caterpillar, full grown, autumn",
+ "living": [
+  "https://www.inaturalist.org/observations/188811075",
+  "https://www.inaturalist.org/observations/190009648",
+  "https://www.inaturalist.org/observations/403977515",
+  "https://www.inaturalist.org/observations/104954837",
+  "https://www.inaturalist.org/observations/255782415"
+ ],
+ "parts": [
+  {
+   "what": "rusty middle, black ends",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://content.ces.ncsu.edu/publication/banded-woollybear",
+    "https://www.inaturalist.org/observations/188811075",
+    "https://www.inaturalist.org/observations/190009648"
+   ]
+  },
+  {
+   "what": "rusty band and age",
+   "fact": "widest in full-grown caterpillars.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://content.ces.ncsu.edu/publication/banded-woollybear"
+   ]
+  },
+  {
+   "what": "length",
+   "fact": "about 38 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://arthropod.uark.edu/?p=27725"
+   ]
+  },
+  {
+   "what": "stiff, barbed hairs in tufts round each segment",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://arthropod.uark.edu/?p=27725"
+   ]
+  },
+  {
+   "what": "doubling up at times when disturbed",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://arthropod.uark.edu/?p=27725"
+   ]
+  },
+  {
+   "what": "order in which the feet step",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://doi.org/10.1242/jeb.025783"
+   ]
+  },
+  {
+   "what": "number of hairs and of tufts on a segment",
+   "basis": "estimated"
+  },
+  {
+   "what": "climbing over a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: faster than a real one when called",
+   "basis": "estimated"
+  },
+  {
+   "what": "barbs of the hairs",
+   "basis": "simplified"
+  },
+  {
+   "what": "mouthparts",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "a6b78fa9ba93fbbb"
+}

@@ -1,0 +1,115 @@
+{
+ "specimen": {
+  "credit": "Drawn from a photo of a living caterpillar: Christine Young, iNaturalist 68558388, CC BY",
+  "record": "https://www.inaturalist.org/observations/68558388",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Not told apart in caterpillars.",
+ "form": "caterpillar, last stage before the chrysalis",
+ "living": [
+  "https://www.inaturalist.org/observations/68558388",
+  "https://www.inaturalist.org/observations/347568625",
+  "https://www.inaturalist.org/observations/4467927",
+  "https://www.inaturalist.org/observations/136908978",
+  "https://www.inaturalist.org/observations/25202716",
+  "https://www.inaturalist.org/observations/44877739"
+ ],
+ "parts": [
+  {
+   "what": "stripes of the body",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/68558388"
+   ]
+  },
+  {
+   "what": "colours",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/68558388",
+    "https://www.inaturalist.org/observations/347568625",
+    "https://www.inaturalist.org/observations/4467927",
+    "https://www.inaturalist.org/observations/136908978",
+    "https://www.inaturalist.org/observations/25202716",
+    "https://www.inaturalist.org/observations/44877739"
+   ]
+  },
+  {
+   "what": "size of body, head and filaments",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://iris.fws.gov/APPS/ServCat/DownloadFile/154233"
+   ]
+  },
+  {
+   "what": "stripes of the head",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/4467927",
+    "https://www.inaturalist.org/observations/68558388"
+   ]
+  },
+  {
+   "what": "order in which the feet step",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://doi.org/10.1242/jeb.025783"
+   ]
+  },
+  {
+   "what": "letting go and dropping when disturbed",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://doi.org/10.1007/s00442-025-05837-7"
+   ]
+  },
+  {
+   "what": "curling up after the fall",
+   "basis": "estimated"
+  },
+  {
+   "what": "climbing over a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: about four times the pace of a real one when called",
+   "basis": "estimated"
+  },
+  {
+   "what": "tail and collar bands seen from above, painted by eye from photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "mouthparts",
+   "basis": "simplified"
+  },
+  {
+   "what": "hind feet: a little longer than in life",
+   "basis": "simplified"
+  },
+  {
+   "what": "breathing holes: easier to see than in life",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up: pleats and grain, judged from photos",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Stripes vary: caterpillars that grow in cool weather have wider black bands. This one is a middling animal.",
+  "The bands of the front body are a little more broken up than in most living ones.",
+  "The photo days shown are for monarchs of any age."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "0408949b6bfe4081"
+}

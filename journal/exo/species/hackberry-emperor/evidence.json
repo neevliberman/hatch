@@ -1,0 +1,213 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124022, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390336",
+  "date": "1991-06-11",
+  "place": "Mississippi Palisades State Park, Illinois"
+ },
+ "sex": "male",
+ "sexFrom": "The museum record says male.",
+ "form": "Male, June, a pale individual",
+ "living": [
+  "https://www.inaturalist.org/observations/395904193",
+  "https://www.inaturalist.org/observations/329285937",
+  "https://www.inaturalist.org/observations/261990121",
+  "https://www.inaturalist.org/observations/329530050",
+  "https://www.inaturalist.org/observations/329932227",
+  "https://www.inaturalist.org/observations/330657877",
+  "https://www.inaturalist.org/observations/83200805",
+  "https://www.inaturalist.org/observations/237684965",
+  "https://www.inaturalist.org/observations/328439932",
+  "https://www.inaturalist.org/observations/173776842",
+  "https://www.inaturalist.org/observations/178273467",
+  "https://www.inaturalist.org/observations/50946128",
+  "https://www.inaturalist.org/observations/383632505",
+  "https://www.inaturalist.org/observations/329647325",
+  "https://www.inaturalist.org/observations/231816309",
+  "https://www.inaturalist.org/observations/329131448",
+  "https://www.inaturalist.org/observations/402440564",
+  "https://www.inaturalist.org/observations/56588047",
+  "https://www.inaturalist.org/observations/306701465",
+  "https://www.inaturalist.org/observations/222727256",
+  "https://www.inaturalist.org/observations/33773129",
+  "https://www.inaturalist.org/observations/297139074",
+  "https://www.inaturalist.org/observations/239491673",
+  "https://www.inaturalist.org/observations/176263975",
+  "https://www.inaturalist.org/observations/287652470",
+  "https://www.inaturalist.org/observations/182137822",
+  "https://www.inaturalist.org/observations/31745628"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "sourced",
+   "links": [
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm",
+    "https://www.delta-intkey.com/britin/pap/www/boloria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/issoria.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "tongue shape",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ],
+   "alive": "sap and fruit feeders have a shorter tongue with a brush of sensilla at the tip"
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [
+  "Ground too cream and marbled, spot row less bold (outer half of upper hindwing)",
+  "Belly end is yellow (abdomen underside)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "ab061e0082ec0cf1"
+}

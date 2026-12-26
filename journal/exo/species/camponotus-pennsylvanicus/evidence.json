@@ -1,0 +1,133 @@
+{
+ "specimen": {
+  "credit": "Modelled on photos of a living worker: Thomas Shahan, iNaturalist 127455943, CC BY-NC",
+  "record": "https://www.inaturalist.org/observations/127455943",
+  "date": "",
+  "place": ""
+ },
+ "sex": "female",
+ "sexFrom": "Workers are all female; no wings and no wing scars.",
+ "form": "worker",
+ "living": [
+  "https://www.inaturalist.org/observations/127455943",
+  "https://www.inaturalist.org/observations/149521545",
+  "https://www.inaturalist.org/observations/189476782",
+  "https://www.inaturalist.org/observations/298270113",
+  "https://www.inaturalist.org/observations/256412002"
+ ],
+ "parts": [
+  {
+   "what": "outline from the side and above",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/127455943"
+   ]
+  },
+  {
+   "what": "length",
+   "fact": "workers about 5 to 13 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mem.org.msstate.edu/Researchtaxapages/Formicidaepages/genericpages/Camponotus_pennsylvanicus.html"
+   ]
+  },
+  {
+   "what": "feelers",
+   "fact": "12 joints, no club.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mem.org.msstate.edu/Researchtaxapages/Formicidaepages/genericpages/Camponotus_pennsylvanicus.html"
+   ]
+  },
+  {
+   "what": "jaws",
+   "fact": "five teeth.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://antwiki.org/wiki/Camponotus_pennsylvanicus"
+   ]
+  },
+  {
+   "what": "one upright waist scale, higher than long",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mem.org.msstate.edu/Researchtaxapages/Formicidaepages/genericpages/Camponotus_pennsylvanicus.html"
+   ]
+  },
+  {
+   "what": "dense pale hairs on the tail end",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://antwiki.org/wiki/Camponotus_pennsylvanicus",
+    "https://www.inaturalist.org/observations/127455943"
+   ]
+  },
+  {
+   "what": "black all over",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://antwiki.org/wiki/Camponotus_pennsylvanicus",
+    "https://www.inaturalist.org/observations/149521545",
+    "https://www.inaturalist.org/observations/189476782"
+   ]
+  },
+  {
+   "what": "six legs in two tripods, at a wide range of speeds",
+   "fact": "front and hind foot of one side step with the middle foot of the other.",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1242/jeb.192.1.95"
+   ]
+  },
+  {
+   "what": "speed: slower than a real one",
+   "basis": "estimated"
+  },
+  {
+   "what": "sweep of the feelers, climb and fall",
+   "basis": "estimated"
+  },
+  {
+   "what": "lengths of the leg joints, measured on photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "number of lenses in the eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "net-like skin close up",
+   "basis": "estimated"
+  },
+  {
+   "what": "hairs, foot joints and claws: number and size",
+   "basis": "estimated"
+  },
+  {
+   "what": "where the feet go on a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "sting-less tail opening and mouthparts below the jaws",
+   "basis": "simplified"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [
+  "Workers come in several sizes; a middle-sized one is drawn."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "6c7eb3bd6f533242"
+}

@@ -1,0 +1,142 @@
+{
+ "specimen": {
+  "credit": "Drawn from a photo of a living katydid: Kirill Levchenko, iNaturalist 232057432, CC0",
+  "record": "https://www.inaturalist.org/observations/232057432",
+  "date": "",
+  "place": ""
+ },
+ "sex": "female",
+ "sexFrom": "Marked female in the record; egg-laying blade at the tail.",
+ "form": "adult, green form",
+ "living": [
+  "https://www.inaturalist.org/observations/232057432",
+  "https://www.inaturalist.org/observations/373369269",
+  "https://www.inaturalist.org/observations/291591922",
+  "https://www.inaturalist.org/observations/49406414",
+  "https://www.inaturalist.org/observations/8437084"
+ ],
+ "parts": [
+  {
+   "what": "outline and veins of the wing",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/232057432"
+   ]
+  },
+  {
+   "what": "lower part of the wing where the leg hides it in the photo: the veins above it drawn out downward",
+   "basis": "estimated"
+  },
+  {
+   "what": "veins of the wings seen from above",
+   "basis": "estimated"
+  },
+  {
+   "what": "length",
+   "fact": "33 to 50 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://orthsoc.org/sina/s131a.htm",
+    "https://dnr.illinois.gov/education/wildaboutpages/wildaboutinvertebrates/wildaboutinsectskatydids/wakdcommontruekatydid.html"
+   ]
+  },
+  {
+   "what": "two grooves across the back shield",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://orthsoc.org/sina/s131a.htm"
+   ]
+  },
+  {
+   "what": "wings bulge into two shallow cups that close round the body",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://orthsoc.org/sina/s131a.htm"
+   ]
+  },
+  {
+   "what": "feelers longer and stiffer than in other katydids",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://orthsoc.org/sina/s131a.htm"
+   ]
+  },
+  {
+   "what": "egg-laying blade shaped like a curved knife",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://arthropod.uark.edu/?p=27402",
+    "https://www.inaturalist.org/observations/291591922"
+   ]
+  },
+  {
+   "what": "leaps when frightened; the wings only break the fall",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/common-true-katydid"
+   ]
+  },
+  {
+   "what": "colours",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/232057432",
+    "https://www.inaturalist.org/observations/373369269"
+   ]
+  },
+  {
+   "what": "number of joints in the feelers",
+   "basis": "estimated"
+  },
+  {
+   "what": "grooves and joints of the feet",
+   "basis": "estimated"
+  },
+  {
+   "what": "crouch before the leap and the glide after it",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: slowed down so that the leap can be seen",
+   "basis": "estimated"
+  },
+  {
+   "what": "where the feet go on a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "lengths of thigh and shin, measured on photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "wings stay folded in a short hop",
+   "basis": "simplified"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up: pits, short hairs and speckles, judged from photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "upper lip and jaws: drawn as lines",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [
+  "The song is not drawn: males sing by rubbing the front wings together; females rasp when handled."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "7bf011acad3b6b21"
+}

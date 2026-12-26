@@ -1,0 +1,170 @@
+{
+ "specimen": {
+  "credit": "NMSU, NMSU NMSU NMSUACP0066850, CC0",
+  "record": "https://www.gbif.org/occurrence/1933480561",
+  "date": "2008-09-04",
+  "place": "New Mexico, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "male (feathered antennae), yellow form with pink bands",
+ "living": [
+  "https://www.inaturalist.org/observations/108553696",
+  "https://www.inaturalist.org/observations/128730427",
+  "https://www.inaturalist.org/observations/129819339",
+  "https://www.inaturalist.org/observations/130993545",
+  "https://www.inaturalist.org/observations/135861475",
+  "https://www.inaturalist.org/observations/139005712",
+  "https://www.inaturalist.org/observations/14566214",
+  "https://www.inaturalist.org/observations/16641355",
+  "https://www.inaturalist.org/observations/169873405",
+  "https://www.inaturalist.org/observations/176891815",
+  "https://www.inaturalist.org/observations/182418606",
+  "https://www.inaturalist.org/observations/240177834",
+  "https://www.inaturalist.org/observations/246063493",
+  "https://www.inaturalist.org/observations/298302904",
+  "https://www.inaturalist.org/observations/303309933",
+  "https://www.inaturalist.org/observations/307446185",
+  "https://www.inaturalist.org/observations/313732312",
+  "https://www.inaturalist.org/observations/314015871",
+  "https://www.inaturalist.org/observations/391567417",
+  "https://www.inaturalist.org/observations/396002748",
+  "https://www.inaturalist.org/observations/398340212",
+  "https://www.inaturalist.org/observations/400219449",
+  "https://www.inaturalist.org/observations/405339133",
+  "https://www.inaturalist.org/observations/8575724"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1933480561"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "about 20 thousandths of a millimetre, worked out from the lens count and eye size of the winter moth"
+  },
+  {
+   "what": "eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://www.zobodat.at/pdf/Entomologie-heute_20_0193-0208.pdf"
+   ],
+   "level": "family",
+   "fact": "the eyes of the winter moth shine back in lamplight"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.35 of the forewing, the average of four geometer moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ],
+   "level": "family",
+   "fact": "none"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "26 beats a second in the one geometer measured; shown about three times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings mostly spread flat",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/geometri.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "Body colours and markings read by eye from the living photos listed here, because a pinned body fades, turns greasy or loses its hair.",
+  "Parts of the wings that were rubbed, torn or under the legs are redrawn after the living photos.",
+  "Forewing tip slightly blunter than in life",
+  "Pink border is a flat even band that stops abruptly at the inner corner of the forewing",
+  "Main pink forewing band fades before the inner margin; in life it runs on to meet the hindwing band",
+  "Antennae brown and rather long; feathering is right for a male"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "29a00c23ba871c2b"
+}

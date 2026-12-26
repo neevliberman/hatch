@@ -1,0 +1,210 @@
+{
+ "specimen": {
+  "credit": "Western Washington University, WWU WWUC WWUC-0000002788, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/2234689816",
+  "date": "1989-03-29",
+  "place": "Washington, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "female-like (simple feelers), spring adult, grey-brown form",
+ "living": [
+  "https://www.inaturalist.org/observations/150243306",
+  "https://www.inaturalist.org/observations/152181427",
+  "https://www.inaturalist.org/observations/152186556",
+  "https://www.inaturalist.org/observations/152188276",
+  "https://www.inaturalist.org/observations/154389690",
+  "https://www.inaturalist.org/observations/202468709",
+  "https://www.inaturalist.org/observations/22829371",
+  "https://www.inaturalist.org/observations/265963118",
+  "https://www.inaturalist.org/observations/265963120",
+  "https://www.inaturalist.org/observations/265966527",
+  "https://www.inaturalist.org/observations/265966528",
+  "https://www.inaturalist.org/observations/267888181",
+  "https://www.inaturalist.org/observations/272122555",
+  "https://www.inaturalist.org/observations/272131306",
+  "https://www.inaturalist.org/observations/277066612",
+  "https://www.inaturalist.org/observations/279965888",
+  "https://www.inaturalist.org/observations/362439561",
+  "https://www.inaturalist.org/observations/362519834",
+  "https://www.inaturalist.org/observations/362519892",
+  "https://www.inaturalist.org/observations/59006404",
+  "https://www.inaturalist.org/observations/71997627",
+  "https://www.inaturalist.org/observations/73260653",
+  "https://www.inaturalist.org/observations/76058528"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/2234689816"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ],
+   "level": "family",
+   "fact": "about 75 beyond the base: 74 in males and 77 in females of an armyworm"
+  },
+  {
+   "what": "antenna surface",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "scales in two rows over the top of each joint, sensing hairs beneath",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4672215/"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "a third to four fifths of the forewing in the males measured",
+   "links": [
+    "https://doi.org/10.1002/ece3.81"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "18 to 22 thousandths of a millimetre across, in the bogong moth"
+  },
+  {
+   "what": "lens number",
+   "basis": "estimated",
+   "links": [
+    "https://doi.org/10.1007/BF00233623",
+    "https://link.springer.com/article/10.1007/s00359-025-01786-x"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm",
+    "https://www.inaturalist.org/observations/81802002"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1007/s00359-025-01786-x"
+   ],
+   "level": "family",
+   "fact": "a mirror of fine air tubes at the back of the eye, in the bogong moth"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ],
+   "alive": "present, one pair of simple eyes"
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "what makes the colour",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "melanin, the commonest pigment in moths, behind most browns and blacks",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7026391/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "a comb on the front shin, one pair of spurs on the middle shin and two on the hind",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.1098/rsfs.2023.0051"
+   ],
+   "level": "family",
+   "fact": "about 0.4 of the forewing, the average of seven owlet moths"
+  },
+  {
+   "what": "how it feeds",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://mdc.mo.gov/discover-nature/field-guide/eight-spotted-forester",
+    "https://bcrc.bio.umass.edu/kunkel/Moths/sargent/lon_ii.html"
+   ],
+   "alive": "forester drinks nectar by day; an underwing (C. unijuga) taken feeding at milkweed"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ],
+   "level": "family",
+   "fact": "42 to 58 beats a second in seven owlet moths; shown about four times slower"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings folded back over the hindwings and abdomen",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/noctuid.htm"
+   ]
+  },
+  {
+   "what": "leg length",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos.",
+  "hindwing front edge dips slightly, leaving a thin gap behind the forewing",
+  "below: dark streak inside the hindwing spot is cut short",
+  "spots, pale outer line and colours are right"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "89106000b7456ac6"
+}

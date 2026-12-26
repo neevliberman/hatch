@@ -1,0 +1,222 @@
+{
+ "specimen": {
+  "credit": "Field Museum 124028, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1142390285",
+  "date": "1996-07-25",
+  "place": "Winnipeg, Manitoba"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record has no sex; no source found for a wing mark that settles it.",
+ "form": "Fresh summer adult, 25 July. From Winnipeg, but the species ranges across North America",
+ "living": [
+  "https://www.inaturalist.org/observations/290925525",
+  "https://www.inaturalist.org/observations/230211649",
+  "https://www.inaturalist.org/observations/302327063",
+  "https://www.inaturalist.org/observations/231354062",
+  "https://www.inaturalist.org/observations/182648570",
+  "https://www.inaturalist.org/observations/261591295",
+  "https://www.inaturalist.org/observations/316663990",
+  "https://www.inaturalist.org/observations/230042497",
+  "https://www.inaturalist.org/observations/372375766",
+  "https://www.inaturalist.org/observations/35183404",
+  "https://www.inaturalist.org/observations/77781629",
+  "https://www.inaturalist.org/observations/28572489",
+  "https://www.inaturalist.org/observations/4925443",
+  "https://www.inaturalist.org/observations/229186656",
+  "https://www.inaturalist.org/observations/167163998",
+  "https://www.inaturalist.org/observations/86368208",
+  "https://www.inaturalist.org/observations/70707644",
+  "https://www.inaturalist.org/observations/100851199",
+  "https://www.inaturalist.org/observations/27177406",
+  "https://www.inaturalist.org/observations/346200135",
+  "https://www.inaturalist.org/observations/302785495",
+  "https://www.inaturalist.org/observations/110895860",
+  "https://www.inaturalist.org/observations/46369492",
+  "https://www.inaturalist.org/observations/188461989",
+  "https://www.inaturalist.org/observations/206792385",
+  "https://www.inaturalist.org/observations/348752007",
+  "https://www.inaturalist.org/observations/34715611"
+ ],
+ "parts": [
+  {
+   "what": "eye lens width",
+   "basis": "sourced",
+   "links": [
+    "https://archive.org/details/biostor-243401"
+   ],
+   "level": "family",
+   "fact": "21 to 28 thousandths of a millimetre across, depending on the part of the eye, in four longwings"
+  },
+  {
+   "what": "eye lens number",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye hairs",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/cynthia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/aglais.htm",
+    "https://www.delta-intkey.com/britin/pap/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "wing scale size",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing scale size across the wing",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://u-ryukyu.repo.nii.ac.jp/record/2008463/files/rikoken318text.pdf"
+   ],
+   "alive": "scales get smaller from the wing base to the edge"
+  },
+  {
+   "what": "wing scale tip and laying",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.22146/jtbb.23948"
+   ]
+  },
+  {
+   "what": "wing colour",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1242/jeb.098673",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7138606/"
+   ],
+   "alive": "orange, red, brown and black are pigment; blue scales are a thin film in the scale's lower layer"
+  },
+  {
+   "what": "antenna grooves",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna scales",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://archive.org/download/biostor-275469/biostor-275469.pdf"
+   ]
+  },
+  {
+   "what": "antenna length",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/polygoni.htm",
+    "https://www.delta-intkey.com/britin/pap/www/junonia.htm",
+    "https://www.delta-intkey.com/britin/pap/www/argynnis.htm"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "36 to 41 beyond the base, in the monarch and two relatives",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10889466/"
+   ]
+  },
+  {
+   "what": "antenna club",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm",
+    "https://www.delta-intkey.com/britin/pap/www/ladoga.htm",
+    "https://www.delta-intkey.com/britin/pap/www/apatura.htm"
+   ]
+  },
+  {
+   "what": "palps",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://www.delta-intkey.com/britin/pap/www/vanessa.htm"
+   ]
+  },
+  {
+   "what": "tongue length and feeding",
+   "basis": "estimated",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ]
+  },
+  {
+   "what": "tongue shape",
+   "basis": "simplified",
+   "level": "genus",
+   "links": [
+    "https://www.cambridge.org/core/journals/journal-of-zoology/article/proboscis-morphology-and-food-preferences-in-nymphalid-butterflies-lepidoptera-nymphalidae/4CAEAACEB373D71431867C634F10B7BC"
+   ],
+   "alive": "sap and fruit feeders have a shorter tongue with a brush of sensilla at the tip"
+  },
+  {
+   "what": "walking legs",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ]
+  },
+  {
+   "what": "front legs",
+   "basis": "simplified",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm"
+   ],
+   "alive": "male: brush-like, two foot joints. Female: 4 foot joints with only short bristles"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "none",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/nymphali.htm",
+    "https://archive.org/details/biostor-243665"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://cob.silverchair.com/jeb/article-pdf/150/1/37/2640156/jexbio_150_1_37.pdf"
+   ]
+  }
+ ],
+ "notes": [
+  "Continuous orange rim outside the pale border (underside outer edge, all wings)"
+ ],
+ "checked": "2026-12-23",
+ "pass": true,
+ "drawing": "962fe4e9b5f48a83"
+}

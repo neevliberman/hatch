@@ -1,0 +1,206 @@
+{
+ "specimen": {
+  "credit": "Western Washington University Insect Collection, WWUC-0000002547, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/2234687897",
+  "date": "2009-07-19",
+  "place": "Van Zandt Dike, Washington"
+ },
+ "sex": "male",
+ "sexFrom": "Record blank. Hindwing is pale cream; source says hindwings are orange in females. Likely, not certain.",
+ "form": "Pale-hindwinged moth from Washington State",
+ "living": [
+  "https://www.inaturalist.org/observations/219065850",
+  "https://www.inaturalist.org/observations/83493957",
+  "https://www.inaturalist.org/observations/42860897",
+  "https://www.inaturalist.org/observations/410830901",
+  "https://www.inaturalist.org/observations/15202507",
+  "https://www.inaturalist.org/observations/41589006",
+  "https://www.inaturalist.org/observations/290053359",
+  "https://www.inaturalist.org/observations/76749798",
+  "https://www.inaturalist.org/observations/84119553",
+  "https://www.inaturalist.org/observations/287286205",
+  "https://www.inaturalist.org/observations/377339820",
+  "https://www.inaturalist.org/observations/334287621",
+  "https://www.inaturalist.org/observations/303679070",
+  "https://www.inaturalist.org/observations/48844465",
+  "https://www.inaturalist.org/observations/220579189",
+  "https://www.inaturalist.org/observations/216268096",
+  "https://www.inaturalist.org/observations/365185707",
+  "https://www.inaturalist.org/observations/130439986",
+  "https://www.inaturalist.org/observations/58682072",
+  "https://www.inaturalist.org/observations/366260147",
+  "https://www.inaturalist.org/observations/220591184",
+  "https://www.inaturalist.org/observations/122560656",
+  "https://www.inaturalist.org/observations/91643878",
+  "https://www.inaturalist.org/observations/132546278",
+  "https://www.inaturalist.org/observations/371039088",
+  "https://www.inaturalist.org/observations/128299703",
+  "https://www.inaturalist.org/observations/287286205"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://edis.ifas.ufl.edu/publication/IN737/pdf",
+    "https://www.inaturalist.org/observations/255234335"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "about 19 thousandths of a millimetre across in the fall webworm"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes behind the lenses, in the fall webworm"
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales about 0.044 mm wide in two tiger moths",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
+  },
+  {
+   "what": "orange front thighs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/334287621",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/366260147"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/ctenucha/ctenucha-virginica/",
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/pyrrharctia/pyrrharctia-isabella/"
+   ]
+  },
+  {
+   "what": "antenna colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://pnwmoths-alt.biol.wwu.edu/browse/family-erebidae/subfamily-arctiinae/tribe-arctiini/pyrrharctia/pyrrharctia-isabella/"
+   ]
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "46 to 57 beats a second in four tiger moths; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [
+  "hindwing very pale cream orange (hindwing upperside)"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "1b542b41b6461f73"
+}

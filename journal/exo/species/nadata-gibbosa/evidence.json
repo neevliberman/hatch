@@ -1,0 +1,157 @@
+{
+ "specimen": {
+  "credit": "Florida Museum of Natural History, UF Leps 160143, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/5822267284",
+  "date": "2022-02-18",
+  "place": "Florida, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "male (combed feelers), orange-brown form",
+ "living": [
+  "https://www.inaturalist.org/observations/114896370",
+  "https://www.inaturalist.org/observations/124843840",
+  "https://www.inaturalist.org/observations/127507532",
+  "https://www.inaturalist.org/observations/131366673",
+  "https://www.inaturalist.org/observations/154876597",
+  "https://www.inaturalist.org/observations/156618802",
+  "https://www.inaturalist.org/observations/167645351",
+  "https://www.inaturalist.org/observations/173229705",
+  "https://www.inaturalist.org/observations/214520722",
+  "https://www.inaturalist.org/observations/216220184",
+  "https://www.inaturalist.org/observations/223266289",
+  "https://www.inaturalist.org/observations/224624014",
+  "https://www.inaturalist.org/observations/224627946",
+  "https://www.inaturalist.org/observations/238863540",
+  "https://www.inaturalist.org/observations/279800755",
+  "https://www.inaturalist.org/observations/292381592",
+  "https://www.inaturalist.org/observations/294373282",
+  "https://www.inaturalist.org/observations/298972955",
+  "https://www.inaturalist.org/observations/30139735",
+  "https://www.inaturalist.org/observations/306299720",
+  "https://www.inaturalist.org/observations/309390943",
+  "https://www.inaturalist.org/observations/349573720",
+  "https://www.inaturalist.org/observations/389797550",
+  "https://www.inaturalist.org/observations/390886958",
+  "https://www.inaturalist.org/observations/400407608",
+  "https://www.inaturalist.org/observations/413901719",
+  "https://www.inaturalist.org/observations/93456299"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/5822267284"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12653371"
+   ]
+  },
+  {
+   "what": "eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow",
+   "basis": "estimated",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579779"
+   ]
+  },
+  {
+   "what": "wing scales",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/notodont.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the male's front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/notodont.htm"
+   ],
+   "level": "family",
+   "fact": "none, or rarely a trace"
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "wings folded back over the hindwings and abdomen",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/notodont.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Feelers folded or lost on this specimen: their feathering is drawn from what males of the family have.",
+  "two white spots, two cross lines and toothed forewing edge are right",
+  "the tall pointed fur crest on the thorax, a hallmark of this moth, is not shown; worth adding",
+  "cross lines show only as pale; most living moths have a dark rusty line edged with pale",
+  "thorax and face are duller and more olive-grey than the yellow-orange to pinkish tan of living moths"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "f6094198f9ced6c0"
+}

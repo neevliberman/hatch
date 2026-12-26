@@ -1,0 +1,141 @@
+{
+ "specimen": {
+  "credit": "University of Kansas Biodiversity Institute, 1653034, CC BY 4.0",
+  "record": "https://www.gbif.org/occurrence/6214811312",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "adult",
+ "living": [
+  "https://www.inaturalist.org/observations/108096327",
+  "https://www.inaturalist.org/observations/108943726",
+  "https://www.inaturalist.org/observations/116469340",
+  "https://www.inaturalist.org/observations/120952952",
+  "https://www.inaturalist.org/observations/123553245",
+  "https://www.inaturalist.org/observations/128032052",
+  "https://www.inaturalist.org/observations/132804042",
+  "https://www.inaturalist.org/observations/134822242",
+  "https://www.inaturalist.org/observations/171442761",
+  "https://www.inaturalist.org/observations/19325035",
+  "https://www.inaturalist.org/observations/193722693",
+  "https://www.inaturalist.org/observations/202447821",
+  "https://www.inaturalist.org/observations/210108172",
+  "https://www.inaturalist.org/observations/242882967",
+  "https://www.inaturalist.org/observations/305238582",
+  "https://www.inaturalist.org/observations/320523578",
+  "https://www.inaturalist.org/observations/320753597",
+  "https://www.inaturalist.org/observations/340765392",
+  "https://www.inaturalist.org/observations/347301429",
+  "https://www.inaturalist.org/observations/353427134",
+  "https://www.inaturalist.org/observations/364181252",
+  "https://www.inaturalist.org/observations/370709295",
+  "https://www.inaturalist.org/observations/41900585",
+  "https://www.inaturalist.org/observations/72370855",
+  "https://www.inaturalist.org/observations/73045513",
+  "https://www.inaturalist.org/observations/83331473",
+  "https://www.inaturalist.org/observations/92349713"
+ ],
+ "parts": [
+  {
+   "what": "outline and proportions",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/6214811312"
+   ]
+  },
+  {
+   "what": "height from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/6214811312"
+   ]
+  },
+  {
+   "what": "pattern of the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/6214811312"
+   ]
+  },
+  {
+   "what": "colours of a living beetle",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/108096327",
+    "https://www.inaturalist.org/observations/108943726",
+    "https://www.inaturalist.org/observations/116469340",
+    "https://www.inaturalist.org/observations/120952952",
+    "https://www.inaturalist.org/observations/123553245"
+   ]
+  },
+  {
+   "what": "length of feelers and legs",
+   "basis": "estimated"
+  },
+  {
+   "what": "angle of the raised wing cases",
+   "basis": "estimated"
+  },
+  {
+   "what": "wingbeat",
+   "basis": "estimated"
+  },
+  {
+   "what": "lens pattern of the eyes",
+   "basis": "simplified"
+  },
+  {
+   "what": "flight wing: outline and main veins, traced from a living beetle in flight",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/212700015"
+   ]
+  },
+  {
+   "what": "the back under the wing cases: orange margins, two orange plates with black bars",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/212700015",
+    "https://www.inaturalist.org/observations/373306032"
+   ]
+  },
+  {
+   "what": "number of plates, size of the pits, down and leg hairs",
+   "basis": "estimated"
+  },
+  {
+   "what": "jaws, lip, palps with a broad end joint, leg sockets",
+   "basis": "estimated"
+  },
+  {
+   "what": "one pale plate on each flank",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.coleoptera.org.uk/node/14152",
+    "https://www.inaturalist.org/observations/131657166"
+   ]
+  }
+ ],
+ "notes": [
+  "Fitted by a script to museum photos: one beetle body, stretched to this species.",
+  "Shell colour levelled and the seven spots, the white collar corners and the white marks by the front spot redrawn at the places measured on the specimen and on living beetles: the wing cases of this specimen stand open and its outer spots lie out of sight.",
+  "Shared scutellar spot, white patches beside it, white front corners of collar and two pale head spots all present and right.",
+  "Colour slightly pale orange-red; living is a deeper glossy red to orange-red.",
+  "Side view: faint ghost smudges below the hind and side spots; remove.",
+  "Mouth is a plain rectangular plate; white patches beside the scutellar spot slightly small.",
+  "Shared spot behind the shield drawn on both wing cases, so it shows when they open.",
+  "The hind edge of the flight wing is estimated."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "5d3c0b4c837beab1"
+}

@@ -1,0 +1,193 @@
+{
+ "specimen": {
+  "credit": "Entomology Collection at the Natural History Museum of Utah (UMNH-UMNH), UMNH ENT UMNH.ent.0017775, CC BY-NC",
+  "record": "https://www.gbif.org/occurrence/1801441294",
+  "date": "1920-09-06",
+  "place": "Missouri, US"
+ },
+ "sex": "unknown",
+ "sexFrom": "Record blank.",
+ "form": "female-type (simple antennae)",
+ "living": [
+  "https://www.inaturalist.org/observations/112910507",
+  "https://www.inaturalist.org/observations/140884723",
+  "https://www.inaturalist.org/observations/18111895",
+  "https://www.inaturalist.org/observations/18594747",
+  "https://www.inaturalist.org/observations/194546777",
+  "https://www.inaturalist.org/observations/229605958",
+  "https://www.inaturalist.org/observations/235183393",
+  "https://www.inaturalist.org/observations/303806817",
+  "https://www.inaturalist.org/observations/304662216",
+  "https://www.inaturalist.org/observations/305717212",
+  "https://www.inaturalist.org/observations/306596775",
+  "https://www.inaturalist.org/observations/314651896",
+  "https://www.inaturalist.org/observations/319905090",
+  "https://www.inaturalist.org/observations/330252054",
+  "https://www.inaturalist.org/observations/37387323",
+  "https://www.inaturalist.org/observations/37387324",
+  "https://www.inaturalist.org/observations/378199531",
+  "https://www.inaturalist.org/observations/384463852",
+  "https://www.inaturalist.org/observations/387562235",
+  "https://www.inaturalist.org/observations/388282533",
+  "https://www.inaturalist.org/observations/409382263",
+  "https://www.inaturalist.org/observations/418845685",
+  "https://www.inaturalist.org/observations/4406593",
+  "https://www.inaturalist.org/observations/58457404",
+  "https://www.inaturalist.org/observations/60655530",
+  "https://www.inaturalist.org/observations/86981471",
+  "https://www.inaturalist.org/observations/93633024"
+ ],
+ "parts": [
+  {
+   "what": "scale colour",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1801441294"
+   ]
+  },
+  {
+   "what": "lens width",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "about 19 thousandths of a millimetre across in the fall webworm"
+  },
+  {
+   "what": "eye",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm",
+    "https://www.inaturalist.org/observations/42860897",
+    "https://www.inaturalist.org/observations/183460723"
+   ]
+  },
+  {
+   "what": "eye glow",
+   "basis": "sourced",
+   "links": [
+    "https://doi.org/10.11707/j.1001-7488.20130412"
+   ],
+   "level": "family",
+   "fact": "a mirror of air tubes behind the lenses, in the fall webworm"
+  },
+  {
+   "what": "wing scales",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "cover scales about 0.044 mm wide in two tiger moths",
+   "links": [
+    "https://doi.org/10.1371/journal.pone.0027190"
+   ]
+  },
+  {
+   "what": "antenna joints",
+   "basis": "estimated"
+  },
+  {
+   "what": "antenna form",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.gbif.org/occurrence/1801441294"
+   ]
+  },
+  {
+   "what": "antenna colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue length",
+   "basis": "estimated",
+   "links": [
+    "https://minds.wisc.edu/bitstreams/57cc4bab-0847-457c-869e-93d97e87823c/download",
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "how it feeds",
+   "basis": "estimated",
+   "links": [
+    "https://en.wikipedia.org/wiki/Ctenucha_virginica",
+    "https://en.wikipedia.org/wiki/Halysidota_tessellaris",
+    "https://uwm.edu/field-station/bug-of-the-week/giant-leopard-moth/"
+   ]
+  },
+  {
+   "what": "legs",
+   "basis": "sourced",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ],
+   "level": "family",
+   "fact": "a comb on the front shin and one pair of spurs on the middle shin"
+  },
+  {
+   "what": "simple eyes",
+   "basis": "estimated",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "claws",
+   "basis": "sourced",
+   "level": "order",
+   "fact": "one pair of undivided claws on each walking foot",
+   "links": [
+    "https://genent.cals.ncsu.edu/kwik-key-lepidoptera04",
+    "https://genent.cals.ncsu.edu/bug-bytes/thorax/legs/"
+   ]
+  },
+  {
+   "what": "wingbeat",
+   "basis": "sourced",
+   "level": "family",
+   "fact": "46 to 57 beats a second in four tiger moths; shown about four times slower",
+   "links": [
+    "https://www.nature.com/articles/s41598-018-23825-1"
+   ]
+  },
+  {
+   "what": "resting pose",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://www.delta-intkey.com/britin/lep/www/arctiide.htm"
+   ]
+  },
+  {
+   "what": "leg length and hind spurs",
+   "basis": "estimated"
+  },
+  {
+   "what": "eye glow colour",
+   "basis": "estimated"
+  },
+  {
+   "what": "wing scale spacing",
+   "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
+  }
+ ],
+ "notes": [
+  "Drawn by a script from two museum photos. Colours moved towards those of living moths.",
+  "Thin orange-yellow edge along the forewing costa, visible on specimen and several living moths, is lost",
+  "Orange in side view spreads a little too far round the cheeks and under the head; the living head is black with orange behind it",
+  "Forewing slightly pale, with specimen scuffs copied",
+  "Abdomen slimmer than in life; blue colour is right"
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "ac6002f6ca60c343"
+}

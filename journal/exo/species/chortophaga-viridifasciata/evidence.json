@@ -1,0 +1,140 @@
+{
+ "specimen": {
+  "credit": "Drawn from a photo of a living grasshopper: Adrian Johnson, iNaturalist 51662048, CC BY-NC",
+  "record": "https://www.inaturalist.org/observations/51662048",
+  "date": "",
+  "place": ""
+ },
+ "sex": "female",
+ "sexFrom": "Estimated from the green colour.",
+ "form": "adult, green form",
+ "living": [
+  "https://www.inaturalist.org/observations/51662048",
+  "https://www.inaturalist.org/observations/201491131",
+  "https://www.inaturalist.org/observations/236957508",
+  "https://www.inaturalist.org/observations/2731089",
+  "https://www.inaturalist.org/observations/218165318"
+ ],
+ "parts": [
+  {
+   "what": "outline and markings of the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/51662048"
+   ]
+  },
+  {
+   "what": "colour forms",
+   "fact": "females are often green, males often brown.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://animaldiversity.org/accounts/Chortophaga_viridifasciata"
+   ]
+  },
+  {
+   "what": "length",
+   "fact": "females 28 to 38 mm, males 23 to 30 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://animaldiversity.org/accounts/Chortophaga_viridifasciata"
+   ]
+  },
+  {
+   "what": "ridge along the whole back shield, pointed behind",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.uwyo.edu/entomology/grasshoppers/colorado/fact-sheets/chortophaga-viridifasciata.html",
+    "https://www.inaturalist.org/observations/236957508"
+   ]
+  },
+  {
+   "what": "feelers short and flattened",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.uwyo.edu/entomology/grasshoppers/colorado/fact-sheets/chortophaga-viridifasciata.html"
+   ]
+  },
+  {
+   "what": "back from above",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/236957508"
+   ]
+  },
+  {
+   "what": "lower part of the wing where the leg hides it in the photo: and the hind third: plain brown with long veins",
+   "basis": "estimated"
+  },
+  {
+   "what": "green of the side evened out to match the back",
+   "basis": "estimated"
+  },
+  {
+   "what": "how far the green stripe on the wing reaches",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/51662048",
+    "https://www.inaturalist.org/observations/201491131"
+   ]
+  },
+  {
+   "what": "number of joints in the feelers",
+   "basis": "estimated"
+  },
+  {
+   "what": "plates of the belly side: shapes borrowed from the differential grasshopper, recoloured from photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "take-off: a push with both hind legs",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://doi.org/10.1007/s00360-023-01524-2"
+   ]
+  },
+  {
+   "what": "crouch before the leap and the glide after it",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: slowed down so that the leap can be seen",
+   "basis": "estimated"
+  },
+  {
+   "what": "where the feet go on a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "lengths of thigh and shin, measured on photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "wings stay folded in a short hop",
+   "basis": "simplified"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up: pits, short hairs and speckles, judged from photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "upper lip and jaws: drawn as lines",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "6dda6a6c6ea70d1e"
+}
