@@ -104,6 +104,7 @@ Flower heads of the meadow plants:
 | coneflower1 | no rights reserved | CC0 | 14294439 |
 | coneflower2 | no rights reserved | CC0 | 299203115 |
 | coneflower3 | Splash | CC BY-NC | 379879434 |
+| bergamotP (close-up) | catlover151403 | CC BY-NC | 173626172 |
 | bergamot0 | madland | CC BY-NC | 227167540 |
 | bergamot2 | micahbowman | CC BY-NC | 52113336 |
 | susan0 | Karla Tomsen | CC BY-NC | 122362465 |
