@@ -4,7 +4,7 @@ import { chance, each, face, GOLDEN, hump, ray, shift } from '../../src/journal/
 import { BLOOMS, type Built } from '../../src/journal/bloom/kinds.ts';
 import { add, type Bloom, CORNER, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
 import { clamp, ease, lerp } from '../../src/journal/rules/maths.ts';
-import { log, trunk, type TreeKind } from './trunks.ts';
+import { earth, log, trunk, type TreeKind } from './trunks.ts';
 
 type Line = (u: number) => V3;
 export type Whole = Bloom & { top: V3 };
@@ -407,6 +407,7 @@ const MAKE: Record<string, (v: number) => Whole> = {
   },
   ...Object.fromEntries((['snag', 'birch', 'hackberry', 'pine', 'boxelder', 'locust'] as const satisfies readonly TreeKind[]).map((k) => [k, (v: number) => standing(trunk(k, v))])),
   log: (v) => standing(log(v)),
+  earth: (v) => standing(earth(v)),
 };
 export const KINDS = Object.keys(MAKE);
 export const whole = (kind: string, variant: number): Whole => MAKE[kind]!(variant);

@@ -154,7 +154,7 @@ export class Garden {
     if (changed) this.order();
   }
   private order(): void {
-    const depth = (p: Plant) => (p.seat ? (p.seat.on === 'tall' ? 1 : 2) : Math.min(0, Math.round(p.z * 4)));
+    const depth = (p: Plant) => (p.kind === 'earth' ? 0.5 : p.seat ? (p.seat.on === 'tall' ? 1 : 2) : Math.min(0, Math.round(p.z * 4)));
     this.plants.sort((a, b) => depth(a) - depth(b) || a.n - b.n);
   }
 

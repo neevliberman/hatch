@@ -22,7 +22,7 @@ for p in sorted(glob.glob(sys.argv[1] + '/plants/*.webp')):
     # on a trunk its name stands over the broken top; bare ground is sat in the middle of
     if name[:-1] in TRUNKS: top = round(top + 0.18 * h)
     if name[:-1] == 'log': top += 3
-    if name[:-1] == 'earth': top = round((top + foot) / 2) - 1
+    if name[:-1] == 'earth': top = foot - 11
     x = mid / best if best else w / 2; x = w / 2 if name[:-1] in (*TRUNKS, 'log', 'earth') else x; side = on[top + (foot - top) // 5: top + (foot - top) * 3 // 5]  # and how far it spreads under that, to one side
     out[name] = [round(x / w, 3), round((top + 2) / h, 3), round(foot / h, 3), round(max(abs(np.nonzero(side)[1] - x)) / w, 2)]
 print(json.dumps(out, separators=(',', ':')))
