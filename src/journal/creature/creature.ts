@@ -239,7 +239,7 @@ export class Creature {
     const said = JSON.stringify(site);
     if (said === this.sits) return;
     this.sits = said;
-    this.exo!.perch(site).catch(() => {}); // without it the insect hovers, as it did
+    this.exo!.perch(site).catch(() => setTimeout(() => said === this.sits && (this.sits = ''), AGAIN * 1000)); // meanwhile it hovers
   }
 
   private measure(): void {

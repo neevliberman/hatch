@@ -113,9 +113,10 @@ export class Perch {
   /** The same, for the body it has in 3D. `metre`: pixels. */
   siteOf(b: Insect, day: number, stands: PlantKind | null, metre: number): Site | null {
     const rest = restOf(b.sp, day, onOf(b), stands);
-    if (!rest) return null;
+    if (!rest || !this.get(rest)) return null; // not before there is something to sit on
     const { tilt = 0, tall } = SHAPES[rest] ?? { tall: 1 };
     const dir = Math.round((-tilt * (b.s % 2 ? 1 : -1) * 180) / Math.PI);
+    if (rest === 'stalk') return { on: 'stem', dir };
     if (rest.startsWith('stem')) return { on: 'stem', dir, wide: Math.round((((2.3 * (b.high - b.low)) / tall) * STEM * metre) / 2) };
     return { on: rest.startsWith('milkleaf') || rest === 'cherry' ? 'leaf' : 'flower', dir };
   }
