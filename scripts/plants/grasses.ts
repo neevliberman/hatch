@@ -22,7 +22,7 @@ interface Tuft {
   dead?: number;
 }
 /** Blades from one foot, the outer ones lying lower; each folded along its middle, and twisted a little. */
-function tuft(r: () => number, { many, long, foot, col, up = [1.5, 0.75], arch = 1, wide = 0.75, dead = 0.1 }: Tuft, m = new Mesh()): Mesh {
+export function tuft(r: () => number, { many, long, foot, col, up = [1.5, 0.75], arch = 1, wide = 0.75, dead = 0.1 }: Tuft, m = new Mesh()): Mesh {
   const [a, b] = col.map(hex) as [V3, V3];
   const [c, d] = HAY.map(hex) as [V3, V3];
   for (let k = 0; k < many; k++) {
@@ -42,7 +42,7 @@ function tuft(r: () => number, { many, long, foot, col, up = [1.5, 0.75], arch =
   return m;
 }
 /** A stem of grass, with its joints. */
-function culm(m: Mesh, foot: V3, top: V3, thick: number, [low, high]: Two, bow = 0, joints = 3): Line {
+export function culm(m: Mesh, foot: V3, top: V3, thick: number, [low, high]: Two, bow = 0, joints = 3): Line {
   const mid = add(mix(foot, top, 0.55), [bow, 0, 0]);
   const line: Line = (u) => mix(mix(foot, mid, u), mix(mid, top, u), u);
   const [a, b] = [hex(low), hex(high)];
@@ -51,14 +51,14 @@ function culm(m: Mesh, foot: V3, top: V3, thick: number, [low, high]: Two, bow =
   return line;
 }
 /** One husk, a unit long, its tip along y. */
-const husk = ([low, high]: Two, wide = 0.2, awn = 0): Mesh => {
+export const husk = ([low, high]: Two, wide = 0.2, awn = 0): Mesh => {
   const [a, b] = [hex(low), hex(high)];
   const m = new Mesh().tube((u) => [0.06 * Math.sin(u * 3), u, 0], (u) => wide * hump(0.05 + 0.93 * u ** 0.75) ** 0.8, 9, 8, { pens: 5, col: (u) => mix(a, b, u), deep: (u) => 0.45 * (1 - ease(0, 0.4, u)) });
   if (awn) m.tube((u) => [0.12 * u * u, 0.9 + u * awn, 0.05 * u], () => 0.022, 6, 4, { pens: 1, col: () => b });
   return m;
 };
 /** Along a line, round about it, each leaning `open` away from it. */
-function along(line: Line, from: number, to: number, many: number, open: number, size: (h: number) => number, off: (h: number) => number, r: () => number): Placed[] {
+export function along(line: Line, from: number, to: number, many: number, open: number, size: (h: number) => number, off: (h: number) => number, r: () => number): Placed[] {
   return Array.from({ length: many }, (_, k) => {
     const h = k / Math.max(1, many - 1);
     const u = lerp(from, to, h);
@@ -70,7 +70,7 @@ function along(line: Line, from: number, to: number, many: number, open: number,
   });
 }
 /** Where the stems of a clump end: fanned out, the middle ones highest. */
-const fan = (r: () => number, many: number, wide: number, low: number, high: number): V3[] =>
+export const fan = (r: () => number, many: number, wide: number, low: number, high: number): V3[] =>
   Array.from({ length: many }, (_, k) => {
     const q = many > 1 ? (k / (many - 1)) * 2 - 1 : 0;
     return [q * wide + 3 * (r() - 0.5), lerp(high, low, Math.abs(q) ** 1.4 * 0.7 + 0.3 * r()), 14 * (r() - 0.5)];

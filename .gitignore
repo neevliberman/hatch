@@ -5,3 +5,4 @@ dist-single
 screenshots
 __pycache__/
 .claude/
+dist-prairie/

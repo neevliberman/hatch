@@ -1,0 +1,42 @@
+<!doctype html>
+<body style="margin: 0; background: #f6f0e2"></body>
+<script type="module">
+  // plants, roots and soil of the prairie as pictures with nothing behind them, for draw.mjs
+  import { Desk, Ink } from '/src/journal/bloom/ink.ts';
+  import { bind, program, unitSquare } from '/src/journal/gl/gl.ts';
+  import { MAKE } from './plants.ts';
+  import { roots, soil } from './soil.ts';
+  import { YOUNG } from './young.ts';
+  const c = document.createElement('canvas');
+  document.body.append(c);
+  const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true });
+  const show = program(gl, 'layout(location=0) in vec2 at;out vec2 vU;void main(){vU=at;gl_Position=vec4(at*2.-1.,0.,1.);}', 'uniform sampler2D uG;in vec2 vU;void main(){colour=texture(uG,vU);}');
+  const square = unitSquare(gl);
+  const desk = new Desk(gl);
+  // `box`: left, bottom, right, top in the drawing's own units; `scale`: pixels a unit
+  const take = (thing, [l, b, r, t], scale, look = {}) => {
+    const [w, h] = [Math.round((r - l) * scale), Math.round((t - b) * scale)];
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ink = new Ink(gl, thing, desk);
+    const picture = ink.draw({ w, h, x: (thing.seat[0] - l) * scale, y: (t - thing.seat[1]) * scale, scale, turn: [0, 0, 0, 1], light: [-0.45, 0.72, 0.55], over: 0, ...look });
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    show.use();
+    show.set({ uG: bind(gl, 0, picture) });
+    square.draw();
+    ink.drop();
+    return c.toDataURL('image/png');
+  };
+  window.kinds = Object.keys(MAKE);
+  // drawn at twice the size it is kept at
+  window.plant = (kind, v, state, scale) => take(MAKE[kind](v, state), [-50, 0, 50, 112], scale);
+  // where its flowers are, for those that visit them
+  window.heads = (kind, v) => (MAKE[kind](v, 'bloom').heads ?? []).map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  window.roots = (kind, scale) => take(roots(kind), [-40, -46, 40, 1], scale, { eye: 4000, light: [-0.5, 0.45, 0.75] });
+  window.soil = (k, scale) => take(soil(k), [0, -46, 120, 0.8], scale, { light: [-0.55, 0.6, 0.6], eye: 4000 });
+  window.kindsOfYoung = Object.keys(YOUNG);
+  window.young = (kind, scale) => { const b = YOUNG[kind](); return take(b, [b.seat[0] - 65, -4, b.seat[0] + 75, 112], scale, { eye: 900 }); };
+  window.ready = true;
+</script>
