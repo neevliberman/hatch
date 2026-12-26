@@ -9,6 +9,7 @@ import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
 import { TALL } from '../art/flora.ts';
 import hours from '../art/hours.json' with { type: 'json' };
+import { canFly } from './flight.ts';
 import { awake, clockAt, darkness, DROWSY, evenHour, isMorning, sunHeight, sunTimes } from './hour.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
@@ -329,4 +330,14 @@ test('each insect keeps its own hours, and an hour belongs to a summer meadow', 
   const store = makeStore(at({ hour: 23 }));
   store.set({ night: false });
   assert.equal(store.get().hour, null, 'plain day lets go of the hour');
+});
+
+test('cold, cloud and rain ground each kind in its own way', () => {
+  const kind = (name: string) => CAST.find((s) => s.name === name)!;
+  const [monarch, bumble] = [kind('Monarch'), CAST.find((s) => /Bumble/.test(s.name))!];
+  const air = (warm: number, more = {}) => ({ warm, rain: 0, cloud: 0, wind: 5, ...more });
+  assert.ok(canFly(monarch, air(56)) === 1 && canFly(monarch, air(44)) === 0);
+  assert.ok(canFly(monarch, air(56, { cloud: 1 })) < 0.3, 'without sun it needs ten degrees more');
+  assert.equal(canFly(bumble, air(47, { cloud: 1 })), 1, 'a bumble bee warms itself');
+  for (const sp of [monarch, bumble]) assert.equal(canFly(sp, air(80, { rain: 2 })), 0);
 });

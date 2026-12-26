@@ -10,6 +10,7 @@ import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
+import { canFly } from '../rules/flight.ts';
 import { awake, darkness, evenHour, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
@@ -177,10 +178,7 @@ export class Scene {
     const even = evenHour(hour, day, spot);
     const high = sunHeight(hour, day, spot);
     const [dark, warm] = [darkness(high), ease(-3, 14, high)];
-    // Rain keeps wings folded, and so does the cold: most butterflies cannot fly under some 55 °F, bumble bees can at 45 (estimates)
-    const { warm: heat, rain } = this.air ?? { warm: 75, rain: 0 };
-    const dry = 1 - ease(0.1, 1, rain);
-    const wings = (sp: Species) => dry * (/Bumble/.test(sp.name) ? ease(40, 50, heat) : ease(48, 62, heat)) * (sp.n ? 1 : warm);
+    const wings = (sp: Species) => (this.air ? canFly(sp, this.air) : 1) * (sp.n ? 1 : warm);
     return (s) => {
       const sp = this.cast[s]!;
       const line = HOURS[sp.i];
