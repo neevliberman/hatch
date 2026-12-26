@@ -81,6 +81,7 @@ const chunkOf = (id: string): string | undefined => {
   // The two drawings that cover everything, each opened by a tap.
   if (id.endsWith('/src/journal/ui/tree.ts') || id.includes('/src/journal/kin/')) return 'journal-tree';
   if (id.endsWith('/src/journal/ui/guide.ts')) return 'journal-guide';
+  if (id.includes('/src/journal/bloom/')) return 'journal-bloom'; // plants with a body, under an open insect
   // Sounds, once asked for (ui/ear.ts).
   if (/\/src\/journal\/sound\/(chorus|voices|hear|mixer|forge)/.test(id)) return 'journal-sound';
   if (id.includes('/src/journal/')) return 'journal';

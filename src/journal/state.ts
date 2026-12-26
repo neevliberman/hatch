@@ -120,7 +120,7 @@ export function fromLink(search: string, slugs: readonly string[]): Partial<Stat
   const day = dayFromIso(q.get('date') ?? '');
   if (day !== null) out.day = day;
   if (q.get('night') === '1') out.night = true;
-  if (/^\d{1,2}(\.\d)?$/.test(q.get('hour') ?? '')) out.hour = Number(q.get('hour'));
+  if (/^\d{1,2}(\.\d)?$/.test(q.get('hour') ?? '')) out.hour = (Number(q.get('hour')) + (Number(q.get('hour')) < DAWN ? 24 : 0)); // 1 is one in the morning, at the end of the day's row
   const named = (key: string) => slugs.indexOf(q.get(key) ?? '');
   if (named('insect') >= 0) out.insect = named('insect');
   if (named('follow') >= 0) out.follow = named('follow');

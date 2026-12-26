@@ -51,6 +51,8 @@ export interface Exo {
     readonly o: number[];
     readonly goal: { z: number } | null;
     spin: number[];
+    /** how far it has been turned from the way it rests: a quaternion */
+    readonly q: readonly [number, number, number, number];
     /** what it has asked for, and got: a turn, a finger held still, a closer look */
     readonly done: { turn?: boolean };
   };

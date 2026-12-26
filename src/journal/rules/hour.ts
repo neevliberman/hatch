@@ -8,12 +8,22 @@ export const [DAWN, NEXT_DAWN] = [4, 28];
 export const [NOONISH, MIDNIGHTISH] = [13, 23];
 
 const RAD = Math.PI / 180;
-/** The clock's hours ahead of Greenwich: Michigan, Indiana and Ohio keep Eastern time, the rest Central; summer time from the second week of
- *  March to the start of November. */
-export function zone(day: number, { x, z }: Point): number {
-  const eastern = lngOf(x) > (latOf(z) > 42.4 ? -86.8 : -87.53);
-  return (eastern ? -5 : -6) + (day >= 67 && day < 305 ? 1 : 0);
+/** Michigan, Indiana and Ohio keep Eastern time, but for the corners of Indiana by Chicago and Evansville and Michigan's edge along Wisconsin. */
+function isEastern(lat: number, lng: number): boolean {
+  if (lat > 45.3) return lng > -87.1 || (lat > 46.3 && lng > -89.3);
+  if (lat > 41.77) return lng > -87.1; // across Lake Michigan
+  return lng > (lat > 40.74 || lat < 38.5 ? -86.5 : -87.53);
 }
+/** Summer time runs from the second Sunday of March to the first of November; day 60 is March 1. */
+export function summerTime(year: number): [from: number, to: number] {
+  const sunday = (month: number, date: number) => date + ((7 - new Date(Date.UTC(year, month, date)).getUTCDay()) % 7);
+  return [59 + sunday(2, 8), 304 + sunday(10, 1)];
+}
+let summer = summerTime(2026);
+/** The year on the page. */
+export const keepYear = (year: number): void => void (summer = summerTime(year));
+/** The clock's hours ahead of Greenwich. */
+export const zone = (day: number, { x, z }: Point): number => (isEastern(latOf(z), lngOf(x)) ? -5 : -6) + (day >= summer[0] && day < summer[1] ? 1 : 0);
 /** Hours between the sun and the clock. */
 function shift(day: number, spot: Point): number {
   const b = (2 * Math.PI * (day - 81)) / 364;

@@ -51,7 +51,7 @@ import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
 import { matesOf, matesTitle } from './rules/mates.ts';
-import { darkness, isMorning, sunHeight } from './rules/hour.ts';
+import { darkness, isMorning, keepYear, sunHeight } from './rules/hour.ts';
 import { clamp, ease, follow, lerp } from './rules/maths.ts';
 import { bestDay, isOut } from './rules/meadow.ts';
 import { leanIn, news, type Plan, runOn, stay, townOf } from './rules/opening.ts';
@@ -117,6 +117,7 @@ async function start(): Promise<void> {
     Promise.race([document.fonts.load("16px 'Instrument Serif'"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}),
   ]);
   const { meta } = journal;
+  keepYear(meta.year);
 
   // ---- the page's one state ----
   const linked = fromLink(location.search, slugs);
@@ -228,6 +229,7 @@ async function start(): Promise<void> {
   let night = 0;
   let [gold, mist, rain, cloud] = [0, 0, 0, 0]; // the light and the weather of the hour (view.ts)
   let airNow: () => Air | null = () => null;
+  let showHour = (): void => {};
   let running = false; // the evening on the label runs by itself
   let aim: Point | null = null; // where the map is moving to, for that evening
   let following = 0;
@@ -346,6 +348,7 @@ async function start(): Promise<void> {
       focus = home;
     }
     store.set({ day: today, night: false });
+    showHour(); // the sun can be dragged now
     changed = true;
     save();
   }
@@ -905,11 +908,11 @@ async function start(): Promise<void> {
   const showSun = () => {
     const s = store.get();
     const phase = s.night ? moonPhase(meta.year, s.day) : null;
-    const key = phase === null ? 'sun' : `moon ${Math.round(phase * 28)}`;
+    const key = `${phase === null ? 'sun' : `moon ${Math.round(phase * 28)}`} ${s.spot && s.insect === null && s.day < COLD ? 'moves' : ''}`;
     if (key === sunShown) return;
     sunShown = key;
     $('sun-drawing').replaceChildren(drawSun(phase));
-    $('sun').setAttribute('aria-label', s.night ? 'Bring back the day' : 'Turn to night');
+    $('sun').setAttribute('aria-label', `${s.night ? 'Bring back the day' : 'Turn to night'}${s.spot && s.insect === null && s.day < COLD ? '. The left and right arrow keys move it by half an hour.' : ''}`);
   };
   /** "in 13 weeks", counted from the day shown, or "around Mar 21" once it is close. */
   const soon = (day: number) => {
@@ -1353,7 +1356,7 @@ async function start(): Promise<void> {
     const { spot, day, hour } = store.get();
     return spot && hour !== null ? weather.at(spot, day, hour) : null;
   };
-  const showHour = () => {
+  showHour = () => {
     const { spot, day, tree: branch, mates, hour, night: dark } = store.get();
     const air = airNow();
     sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && !mates && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned });
@@ -1715,7 +1718,7 @@ async function start(): Promise<void> {
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
     else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect, ease(0, 1, mates.near));
+    scene.draw(v, s.insect, ease(0, 1, mates.near), creature.turn);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };
@@ -1743,7 +1746,7 @@ async function start(): Promise<void> {
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !creature.turning && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
     frame(Math.min(real, Math.max(0.05, usual)), real);

@@ -26,7 +26,7 @@ const KIND = {
   milkweed: { on: 'flower', wings: 'shut', flower: 'feed', leaf: 'sun' }, swallowtail: { on: 'flower', wings: 'open', flower: 'half', rear: 10 },
   brushfoot: { on: 'leaf', wings: 'sun', flower: 'feed' }, white: { on: 'flower', wings: 'shut' }, gossamer: { on: 'leaf', wings: 'shut' }, satyr: { on: 'leaf', wings: 'shut' }, skipper: { on: 'leaf', wings: 'jet', flower: 'shut', rear: 12 },
   silkmoth: { on: 'bark' }, sphinx: { on: 'bark' }, tiger: { on: 'leaf' }, noctuid: { on: 'bark' }, geometer: { on: 'leaf' }, tussock: { on: 'bark' },
-  bumblebee: { on: 'flower' }, paperwasp: { on: 'leaf' }, yellowjacket: { on: 'leaf' }, baldfaced: { on: 'leaf' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
+  bumblebee: { on: 'flower' }, paperwasp: { on: 'leaf' }, yellowjacket: { on: 'leaf' }, baldfaced: { on: 'leaf' }, cicadakiller: { on: 'leaf' }, goldendigger: { on: 'flower' }, scoliid: { on: 'flower' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
   caterpillar: { on: 'leaf' }, grasshopper: { on: 'stem' }, ant: { on: 'bark', roams: 14 },
 };
 const ONE = {

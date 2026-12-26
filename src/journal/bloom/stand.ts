@@ -1,0 +1,73 @@
+// Lays a plant that has a body under the open insect. Loaded, and built, when the first one is wanted; until then its flat picture stands in.
+import type { Mat4 } from '../gl/gl.ts';
+import { bind, program, type Program, project, unitSquare } from '../gl/gl.ts';
+import { clamp, ease } from '../rules/maths.ts';
+import { S, unitsPerPixel } from '../rules/zoom.ts';
+import type { View } from '../view.ts';
+import { Ink, type Turn } from './ink.ts';
+import { BLOOMS, type Built } from './kinds.ts';
+import type { V3 } from './mesh.ts';
+
+const VERTEX = `layout(location=0) in vec2 at;uniform vec4 uBox;out vec2 vU;void main(){vU=at;gl_Position=vec4(uBox.xy+at*uBox.zw,0.,1.);}`;
+const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;in vec2 vU;
+void main(){vec4 c=texture(uG,vU);if(c.a<.004)discard;c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight)); // a breath of paper
+ c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;}`;
+const VEIL = 0.06;
+
+export interface Standing {
+  kind: Built;
+  /** where its insect stands, in the meadow */
+  at: V3;
+  /** how wide it is drawn, in lengths of the meadow's drawings */
+  width: number;
+  turn: Turn;
+  /** the insect's own size, the same way, once it has a body to cast a shadow */
+  over: number;
+  alpha: number;
+}
+
+export class Stand {
+  private readonly gl: WebGL2RenderingContext;
+  private readonly prog: Program;
+  private readonly square: { draw(): void };
+  private readonly inks = new Map<Built, Ink>();
+
+  constructor(gl: WebGL2RenderingContext) {
+    this.gl = gl;
+    this.prog = program(gl, VERTEX, FRAGMENT);
+    this.square = unitSquare(gl);
+  }
+
+  draw(v: View, s: Standing): void {
+    const { gl, prog } = this;
+    let ink = this.inks.get(s.kind);
+    if (!ink) {
+      for (const old of this.inks.values()) old.clear(); // one picture at a time
+      this.inks.set(s.kind, (ink = new Ink(gl, BLOOMS[s.kind]())));
+    }
+    const metre = S / unitsPerPixel(v, v.R); // CSS pixels
+    const p = project(v.camera as Mat4, ...(s.at as [number, number, number]), v.w, v.h);
+    const { reach, seat } = ink.bloom;
+    const scale = (s.width * metre) / (2 * reach);
+    // as much of the page as it can reach, down to the caption
+    const wide = (reach * 1.25 + Math.hypot(...seat)) * scale;
+    const [x0, x1] = [Math.max(0, Math.floor(p.x - wide)), Math.min(v.w, Math.ceil(p.x + wide))];
+    const [y0, y1] = [Math.max(0, Math.floor(p.y - wide)), Math.min(v.h, Math.ceil(v.foot + 4))];
+    if (x1 - x0 < 8 || y1 - y0 < 8) return;
+    const k = Math.min(v.ratio, 2);
+    // the low sun of an hour comes from its own side
+    const low = v.gold;
+    const light: V3 = [-0.45 + low * (0.45 + 0.95 * v.side), 0.72 - 0.42 * low, 0.55];
+    const picture = ink.draw({ w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k), x: (p.x - x0) * k, y: (p.y - y0) * k, scale: scale * k, turn: s.turn, light, over: (s.over * metre) / scale });
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    prog.use();
+    prog.set({ uBox: [(2 * x0) / v.w - 1, 1 - (2 * y1) / v.h, (2 * (x1 - x0)) / v.w, (2 * (y1 - y0)) / v.h], uA: ease(0, 1, clamp(s.alpha)), uNight: v.night, uVeil: VEIL, uG: bind(gl, 0, picture) });
+    this.square.draw();
+  }
+
+  /** Nothing has been drawn for a while. */
+  rest(): void {
+    for (const ink of this.inks.values()) ink.clear();
+  }
+}

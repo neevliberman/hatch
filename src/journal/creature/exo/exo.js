@@ -401,7 +401,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   function frame(now) {
     if (!live) return; requestAnimationFrame(frame); if (!art || document.hidden) { last = now; return }
     const dt = last ? (now - last) / 1000 : .016; last = now;
-    if (dt < .2) { slow += dt; if (++count === 45) { if (slow / 45 > .021 && res > .5) { res *= .85; resize() } slow = count = 0 } }   // a phone that can't keep up gets fewer pixels, not fewer frames
+    if (dt < .2) { slow += dt; if (++count === 45) { if (slow / 45 > .021 && res > .5) { res *= .85; const at = [fit, cx, cy]; resize(); [fit, cx, cy] = at } slow = count = 0 } }   // a phone that can't keep up gets fewer pixels, not fewer frames, and the animal stays where it was put
     step(dt); draw();
   }
   on(canvas, 'webglcontextlost', e => e.preventDefault()); on(canvas, 'webglcontextrestored', () => { art = P_ = null; made = ''; if (live) load(species) });

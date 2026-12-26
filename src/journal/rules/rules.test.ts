@@ -10,7 +10,7 @@ import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, t
 import { TALL } from '../art/flora.ts';
 import hours from '../art/hours.json' with { type: 'json' };
 import { doing, lean } from './doing.ts';
-import { awake, clockAt, darkness, DROWSY, evenHour, flashing, isMorning, sunHeight, sunTimes } from './hour.ts';
+import { awake, clockAt, darkness, DROWSY, evenHour, flashing, isMorning, summerTime, sunHeight, sunTimes, zone } from './hour.ts';
 import { canFly } from './flight.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
@@ -353,4 +353,12 @@ test('cold, cloud and rain ground each kind in its own way', () => {
   assert.ok(canFly(monarch, air(56, { cloud: 1 })) < 0.3, 'without sun it needs ten degrees more');
   assert.equal(canFly(bumble, air(47, { cloud: 1 })), 1, 'a bumble bee warms itself');
   for (const sp of [monarch, bumble]) assert.equal(canFly(sp, air(80, { rain: 2 })), 0);
+});
+
+test('the clock on the wall, by place and year', () => {
+  const at = (lat: number, lng: number) => zone(190, { x: xOf(lng), z: zOf(lat) });
+  assert.deepEqual([at(41.6, -87.35), at(41.9, -87.7), at(38, -87.5), at(44.8, -87.4), at(45.8, -88)], [-5, -5, -5, -5, -5], 'Gary, Chicago, Evansville, Door County, Iron Mountain');
+  assert.deepEqual([at(39.8, -86.2), at(41.7, -86.25), at(43, -86.2), at(46.5, -87.4), at(47.1, -88.6), at(40, -83)], [-4, -4, -4, -4, -4, -4], 'Indianapolis, South Bend, Muskegon, Marquette, Houghton, Columbus');
+  assert.deepEqual([summerTime(2026), summerTime(2027)], [[67, 305], [73, 311]]);
+  assert.equal(fromLink('?at=41.9,-88&date=2026-07-04&hour=1', []).hour, 25);
 });
