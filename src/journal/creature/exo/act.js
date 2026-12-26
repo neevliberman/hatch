@@ -17,14 +17,14 @@ const FAMILY = {
   // night fliers that rely on not being seen launch themselves in nearly every trial, then freeze somewhere else (measured in relatives)
   noctuid: { touch: 'flee' }, sphinx: { touch: 'flee' },
   milkweed: { touch: 'flee' }, swallowtail: { touch: 'flee' }, brushfoot: { touch: 'flee' }, white: { touch: 'flee' }, satyr: { touch: 'flee' }, gossamer: { touch: 'flee' }, skipper: { touch: 'flee' },
-  tiger: { touch: 'often' },      // most touches get no answer at all
+  bumblebee: { touch: 'salute' }, tiger: { touch: 'often' },      // most touches get no answer at all
 };
 const ONE = {
   'automeris-io': { touch: 'eyes', settles: 'rock' }, 'polyphemus-moth': { touch: 'eyes' }, 'white-underwing': { touch: 'bands' },
   'milberts-tortoiseshell': { touch: 'flick' }, 'black-swallowtail': { touch: 'jerk' }, 'eastern-comma': { touch: 'freeze' }, 'question-mark': { touch: 'freeze' }, 'nadata-gibbosa': { touch: 'flee' },
   'gray-hairstreak': { idle: 'rub' }, 'eastern-tailed-blue': { idle: 'rub' }, 'spring-azure': { idle: 'rub' }, 'summer-azure': { idle: 'rub' }, 'pipevine-swallowtail': { sips: 'quiver' }, 'spicebush-swallowtail': { sips: 'quiver' },
   'woolly-bear-caterpillar': { touch: 'curl' }, 'monarch-caterpillar': { touch: 'nod' }, 'black-swallowtail-caterpillar': { touch: 'horns' },
-  'coccinella-septempunctata': { touch: 'bleed' }, 'alaus-oculatus': { touch: 'tuck' }, 'common-eastern-bumble-bee': { touch: 'salute' },
+  'coccinella-septempunctata': { touch: 'bleed' }, 'alaus-oculatus': { touch: 'tuck' },
   'melanoplus-differentialis': { touch: 'hop' }, 'melanoplus-bivittatus': { touch: 'hop' }, 'pterophylla-camellifolia': { touch: 'hop' },
   'photinus-pyralis': { flash: 'flash' },
 };

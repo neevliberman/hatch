@@ -134,7 +134,7 @@ function fur(F, g, tint, spare) {
   for (const c of C.head) patch(false, F.head.at, 2.6, c.n, () => {
     const y = lerp(c.y[0], c.y[1], R(1)), a = (R(2) < .5 ? -1 : 1) * lerp(c.a[0], c.a[1], R(3)), p = g.headAt(y, a), e = [Math.abs(p[0]) - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]].map((x, i) => x / (eye.r[i] + .02)); if (dot(e, e) < 1) return null;
     const q = g.headAt(y, a + .02), s = g.headAt(y - .02, a); let n = unit3(cross(add(q, p, -1), add(s, p, -1))); if (dot(n, [p[0], p[1] * .5, p[2]]) < 0) n = n.map(x => -x);
-    const rgb = Math.abs(p[0]) < c.pale * (.7 + .5 * R(4)) && y > .9 ? colour(0, 0, .1) : R(15) < (c.mix || 0) ? colour(0, 0, .1).map((x, i) => x * [.72, .66, .70][i]) : colour(0, .6, .9), j = [R(5) - .5, R(6) - .5, R(7) - .5].map(x => x * .6), v = .85 + .25 * R(9);
+    const rgb = Math.abs(p[0]) < c.pale * (c.soft ? .15 + 1.25 * R(4) : .7 + .5 * R(4)) && y > .9 && !(c.soft && R(16) < .3) ? colour(0, 0, .1) : R(15) < (c.mix || 0) ? colour(0, 0, .1).map((x, i) => x * [.72, .66, .70][i]) : colour(0, .6, .9), j = [R(5) - .5, R(6) - .5, R(7) - .5].map(x => x * .6), v = .85 + .25 * R(9);
     return { root: p, bone: HEADB, dir: add(add(n, c.lean), j), len: c.len * (.65 + .55 * R(8)), rgb: rgb.map(x => x * v), w: c.w, curl: [j[0] * .4, .12, .10], kind: 2 };
   });
   // legs: rows of [leg, part, count, where along, angles round it, length, lean toward the foot, thickness, kind, warm]
@@ -300,7 +300,7 @@ void main(){
   float ple=vn(vec2(vP.x*.55+vP.y*1.6,vP.y*3.4))-.5,cr=(vn(vec2(vP.x*2.1-vP.y*3.8,vP.y*8.5+vP.x*2.2))-.5)*out_; vec3 T=normalize(vT),B=cross(N,T); vec3 M=normalize(N+B*(ple*.55+cr*.45)+T*cr*.2);
   vec3 H=normalize(uSun+V); float hi=pow(max(dot(M,H),0.),46.),soft=pow(max(dot(M,H),0.),9.),graze=pow(1.-max(dot(N,V),0.),2.);
   float thick=.42+.5*vn(vP*vec2(.7,1.3))+.35*(1.-m.r)+.2*graze; vec3 film=.5+.5*cos(6.2832*(thick*vec3(1.55,1.9,2.35)+vec3(.0,.33,.62)));   // a clear skin half a micron thick splits light, as oil does
-  vec3 smoke=mix(vec3(.55,.49,.43),vec3(.46,.40,.36),out_); float a=uSmoke*(.55+.55*out_+.45*smoothstep(.35,.0,m.g)+.25*(1.-smoothstep(0.,.35,m.r)));
+  vec3 smoke=mix(vec3(.55,.49,.43),vec3(.46,.40,.36),out_)*mix(1.,.42,smoothstep(.45,1.15,uSmoke)); float a=uSmoke*(.55+.55*out_+.45*smoothstep(.35,.0,m.g)+.25*(1.-smoothstep(0.,.35,m.r)));
   vec3 c=mix(smoke,film*vec3(.75,.72,.80)+.12,.16*soft+.04); a=a+.10*soft*.5;
   float wob=(vn(vP*vec2(.7,2.))-.5)*.3,tone=.10+.20*out_*(.5+vn(vP*1.3))+.15*graze; float R=rule(vP.y+vP.x*.16+wob,vP.x,length(vec2(dFdx(vP.y+vP.x*.16),dFdy(vP.y+vP.x*.16))),tone*(1.-hi),uPx*3.3,float(uK)); float far=1.-smoothstep(60.,150.,mm);
   R*=smoothstep(0.,.06,uDraw*1.5-vP.x/11.-h1(floor(vP.y*3.))*.4); c=mix(c,mix(cLead,cInk,ink),R*far*.9); a=max(a*ink,R*far*mix(.5,.62,ink));
@@ -322,7 +322,15 @@ void main(){ float x=vS.x/vS.w,a=clamp(vS.w-abs(vS.x)+.5,0.,1.); if(uShadow>.5){
   a*=mix(.42+.5*tooth,mix(.72,.98,vK),ink)*step(vS.y,clamp(uDraw*1.7-h1(vS.z)*.7,0.,1.)+.001); if(a<.02) discard; o=vec4(mix(cLead,c,ink),a); }`;
 
 // ---------------------------------------------------------------- putting it together
-export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
+// What sets a species apart from its family's sheet (geo.own): face, how long it is below the eyes; tail, its abdomen's width and length; long, its hair; smoke, its wings; mix, pale hairs in the face
+const particular = (F, o) => {
+  if (!o) return F; const f = o.face || 1, [w, l] = o.tail || [1, 1], y = v => v < 0 ? v * f : v, z0 = F.abdomen[0][0], z = v => z0 + (v - z0) * l, hair = o.long || 1;
+  return { ...F, abdomen: F.abdomen.map(r => [z(r[0]), r[1] * w, r[2] * w, r[3]]), tergites: F.tergites.map(z), wing: { ...F.wing, smoke: o.smoke ?? F.wing.smoke },
+    head: { ...F.head, rows: F.head.rows.map(r => [y(r[0]), ...r.slice(1)]) }, jaw: { ...F.jaw, from: [F.jaw.from[0], y(F.jaw.from[1]), F.jaw.from[2]], by: [F.jaw.by[0], F.jaw.by[1] * f, F.jaw.by[2]], to: [F.jaw.to[0], F.jaw.to[1] * f, F.jaw.to[2]] }, tongue: { ...F.tongue, at: [F.tongue.at[0], F.tongue.at[1] * f, F.tongue.at[2]] },
+    coat: { ...F.coat, trunk: F.coat.trunk.map(c => ({ ...c, len: c.len * hair, z: c.on === 'abdomen' ? c.z.map(z) : c.z })), head: F.coat.head.map(c => ({ ...c, y: c.y.map(y), len: c.len * (.5 + .5 * hair), soft: 1, mix: o.mix != null && c.mix ? c.mix * o.mix : c.mix })) } };
+};
+export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
+  const F = particular(fam, geo.own);
   // hair colours are looked up here, not on the graphics card, so the map is read back as plain numbers
   const im = new Image(); im.src = file('tint.webp'); await im.decode(); const cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
   const tint = { w: im.width, d: cx.getImageData(0, 0, im.width, im.height).data };
