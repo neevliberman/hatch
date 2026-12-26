@@ -285,7 +285,7 @@ void main(){
 
 const hairVS = HEAD + CAMERA + POSE + PAGE + `
 layout(location=0) in vec4 aR; layout(location=1) in vec4 aD; layout(location=2) in vec4 aC; layout(location=3) in vec4 aB;
-uniform vec2 uRes; uniform float uPx,uParts; /* how many straight pieces a hair is drawn in */ out vec4 vS; out vec3 vC; out vec3 vL; flat out vec4 vI;   // vS: across (px), along 0..1, true radius (px), radius drawn (px)
+uniform vec2 uRes; uniform float uPx,uFine,uParts; /* how many straight pieces a hair is drawn in */ out vec4 vS; out vec3 vC; out vec3 vL; out float vA; flat out vec4 vI;   // vS: across (px), along 0..1, true radius (px), radius drawn (px)
 uniform vec3 uSun;
 void main(){
   vec2 aQ=vec2(float(gl_VertexID&1)*2.-1.,float(gl_VertexID>>1)/uParts); float u=aQ.y,L=aD.w; vec3 p0=aR.xyz+(aD.xyz*u+aB.xyz*u*u)*L,p1=aR.xyz+(aD.xyz*(u+.04)+aB.xyz*(u+.04)*(u+.04))*L;
@@ -295,13 +295,13 @@ void main(){
   vec4 ca=uVP*A,cb=uVP*B; vec2 t=(cb.xy/cb.w-ca.xy/ca.w)*uRes; float l=length(t); t=l>1e-5?t/l:vec2(0.,1.);
   float mm=uVP[1][1]*uRes.y*.5/ca.w,kind=floor(aB.w),seed=fract(aB.w),rad=aC.w*.5*mm*(1.-.72*u*u),thin=.52*uPx*(1.-.45*u);
   float barb=(kind>1.5?.050:kind>.5?.017:0.)*smoothstep(130.,260.,mm/uPx),r=max(rad,thin),pad=max(r,rad+barb*mm*1.05)+1.;   // branches only exist once you are near enough to see them
-  ca.xy+=vec2(-t.y,t.x)*aQ.x*pad/(uRes*.5)*ca.w; vS=vec4(aQ.x*pad,u,rad,r); vC=aC.rgb;
+  ca.xy+=vec2(-t.y,t.x)*aQ.x*pad/(uRes*.5)*ca.w; vS=vec4(aQ.x*pad,u,rad,r); vC=aC.rgb; vA=mix(1.,sqrt(rad/r),uFine);
   vec3 T=normalize(B.xyz-A.xyz); vL=vec3(dot(out_,uSun),1.-pow(dot(T,normalize(uSun+vec3(0.,0.,1.))),2.),mm); vI=vec4(seed,kind,L,barb); gl_Position=ca;
 }`;
 const hairFS = HEAD + KIT + `uniform float uPx;` + CAST + `
-in vec4 vS; in vec3 vC,vL; flat in vec4 vI; out vec4 o; uniform vec3 cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark;
+in vec4 vS; in vec3 vC,vL; in float vA; flat in vec4 vI; out vec4 o; uniform vec3 cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark;
 void main(){
-  float seed=vI.x,u=vS.y,x=abs(vS.x),a=clamp(vS.w-x+.5,0.,1.)*min(1.,vS.w*2.); if(uShadow>.5){ if(a<.4||seed>.9) discard; o=vec4(shadow(uDark*.75),1.); return; }
+  float seed=vI.x,u=vS.y,x=abs(vS.x),a=clamp(vS.w-x+.5,0.,1.)*min(1.,vS.w*2.)*vA; if(uShadow>.5){ if(a<.4||seed>.9) discard; o=vec4(shadow(uDark*.75),1.); return; }
   float ink=smoothstep(seed*.45,seed*.45+.35,uInk),pale=smoothstep(.22,.45,dot(vC,vec3(.3,.59,.11))),mm=vL.z,px=vS.z/uPx,s=u*vI.z;
   float light=clamp(vL.x*.62+.46,0.,1.),gl=pow(clamp(vL.y,0.,1.),9.);
   float wing=0.; if(vI.w>0.){                              // side branches, leaving at a slant toward the tip
@@ -352,11 +352,11 @@ void main(){
   a*=smoothstep(.004,.018,edge); o=vec4(c,a);
 }`;
 const veinVS = HEAD + CAMERA + WINGS + PAGE + `
-layout(location=0) in vec4 aP; layout(location=1) in vec4 aS; layout(location=2) in float aK; uniform float uPx,uLift; uniform vec2 uRes; out vec4 vS; out float vK; out vec3 vN;
-void main(){ float mm=uVP[1][1]*uRes.y*.5,h=max(aS.y,.42*uPx/mm)+.8/mm; vec3 a=wing(aP.xy),q=wing(aP.xy+aP.zw*aS.x*h); vN=mat3(uM)*(normalize(q-a)*vec3(uSide,1.,1.))*aS.x; vec4 w=world(q); if(uShadow>.5) w=drop(w); vS=vec4(aS.x*h*mm,aS.z,aS.w,max(aS.y*mm,.42*uPx)); vK=aK; gl_Position=uVP*w; gl_Position.z-=.00006*gl_Position.w; }`;
+layout(location=0) in vec4 aP; layout(location=1) in vec4 aS; layout(location=2) in float aK; uniform float uPx,uLift,uFine; uniform vec2 uRes; out vec4 vS; out float vK,vA; out vec3 vN;
+void main(){ float mm=uVP[1][1]*uRes.y*.5,h=max(aS.y,.42*uPx/mm)+.8/mm; vec3 a=wing(aP.xy),q=wing(aP.xy+aP.zw*aS.x*h); vN=mat3(uM)*(normalize(q-a)*vec3(uSide,1.,1.))*aS.x; vec4 w=world(q); if(uShadow>.5) w=drop(w); vS=vec4(aS.x*h*mm,aS.z,aS.w,max(aS.y*mm,.42*uPx)); vK=aK; vA=aS.y<.004?mix(1.,min(aS.y*mm/(.42*uPx),1.),uFine):1.; gl_Position=uVP*w; gl_Position.z-=.00006*gl_Position.w; }`;
 const veinFS = HEAD + KIT + `uniform float uPx;` + CAST + `
-in vec4 vS; in float vK; in vec3 vN; out vec4 o; uniform vec3 cInk,cLead,uSun,uVein; uniform float uInk,uDraw,uShadow,uDark;
-void main(){ float x=vS.x/vS.w,a=clamp(vS.w-abs(vS.x)+.5,0.,1.); if(uShadow>.5){ if(a<.5) discard; o=vec4(shadow(uDark),1.); return; }
+in vec4 vS; in float vK,vA; in vec3 vN; out vec4 o; uniform vec3 cInk,cLead,uSun,uVein; uniform float uInk,uDraw,uShadow,uDark;
+void main(){ float x=vS.x/vS.w,a=clamp(vS.w-abs(vS.x)+.5,0.,1.)*vA; if(uShadow>.5){ if(a<.5) discard; o=vec4(shadow(uDark),1.); return; }
   float ink=smoothstep(0.,.35,uInk*1.35-vS.y*.4),tooth=vn(gl_FragCoord.xy/uPx*1.3),big=smoothstep(2.5,6.,vS.w/uPx),z=sqrt(max(1.-x*x,0.)); vec3 N=normalize(vN*x+vec3(0.,0.,z+.05)); float lit=max(dot(N,uSun),0.),sp=pow(max(dot(N,normalize(uSun+vec3(0.,0.,1.))),0.),24.);
   vec3 c=mix(mix(cInk,vec3(.30,.20,.14),.25+.45*(1.-vK)),uVein,step(.01,uVein.x)*.75),d=mix(vec3(.09,.06,.05),vec3(.42,.28,.19),lit*.8)+sp*.5; d=mix(d,uVein*(.45+.8*lit)+sp*.4,step(.01,uVein.x)*.8); d=mix(d,cInk*.8,smoothstep(.72,.96,abs(x))); d*=.88+.24*vn(vec2(vS.y*80.,x*2.+vS.z)); d=mix(d,vec3(.06,.04,.035),.7*rule(gl_FragCoord.x*.8+gl_FragCoord.y*.6+x*vS.w*.3,0.,1.,clamp(.8-lit,0.,.75),uPx*2.8,3.)); c=mix(c,d,big);
   a*=mix(.42+.5*tooth,mix(.72,.98,vK),ink)*step(vS.y,clamp(uDraw*1.7-h1(vS.z)*.7,0.,1.)+.001); if(a<.02) discard; o=vec4(mix(cLead,c,ink),a); }`;
@@ -451,7 +451,7 @@ export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
   }
 
   function paint({ all, use, S, px, zoom, size: [w, h], dark, spot, over }) {
-    const sides = [[1, 0], [-1, 1]], common = { uBelly: V.belly, uPat: 0, uSmoke: W.smoke, uGlaze: Q?.glaze || 0, uShell: Q?.hue || [0, 0, 0], uFelt: F.felt || [.72, .62, .37], uTone: W.tone || [1, 1, 1], uBlue: W.blue || 0, uFilm: W.film || 0, uDusk: W.dusk || [0, 0, 0, 0], uDyeT: F.dye?.back || F.dye?.c || [0, 0, 0], uLens: F.lens || .025, uGold: F.gold || 0, uDyeF: F.dye?.face || F.dye?.a || [0, 0, 0], uDyeN: F.dye?.nape || F.dye?.a || [0, 0, 0], uDyeS: F.dye?.stripe || F.dye?.a || [0, 0, 0], uVein: W.vein || [0, 0, 0], uSkin: 2, uGrow: F.grow || 1, uDyeE: F.dye?.eye || [0, 0, 0], uSpan: F.dye ? [F.thorax[0][0], F.thorax[F.thorax.length - 1][0], F.abdomen[0][0], F.abdomen[F.abdomen.length - 1][0]] : [0, 0, 0, 0], uDyeA: F.dye?.a || [0, 0, 0], uDyeB: F.dye?.b || [0, 0, 0], uDyeC: F.dye?.c || [0, 0, 0] };
+    const sides = [[1, 0], [-1, 1]], common = { uBelly: V.belly, uPat: 0, uSmoke: W.smoke, uFine: F.fine || 0, uGlaze: Q?.glaze || 0, uShell: Q?.hue || [0, 0, 0], uFelt: F.felt || [.72, .62, .37], uTone: W.tone || [1, 1, 1], uBlue: W.blue || 0, uFilm: W.film || 0, uDusk: W.dusk || [0, 0, 0, 0], uDyeT: F.dye?.back || F.dye?.c || [0, 0, 0], uLens: F.lens || .025, uGold: F.gold || 0, uDyeF: F.dye?.face || F.dye?.a || [0, 0, 0], uDyeN: F.dye?.nape || F.dye?.a || [0, 0, 0], uDyeS: F.dye?.stripe || F.dye?.a || [0, 0, 0], uVein: W.vein || [0, 0, 0], uSkin: 2, uGrow: F.grow || 1, uDyeE: F.dye?.eye || [0, 0, 0], uSpan: F.dye ? [F.thorax[0][0], F.thorax[F.thorax.length - 1][0], F.abdomen[0][0], F.abdomen[F.abdomen.length - 1][0]] : [0, 0, 0, 0], uDyeA: F.dye?.a || [0, 0, 0], uDyeB: F.dye?.b || [0, 0, 0], uDyeC: F.dye?.c || [0, 0, 0] };
     const limbs = p => sides.forEach(([m, i]) => { set(p, { uSide: m, uBone: bones[i] }); show(side) });
     // Hair: as many strands as the picture can hold. Far off fewer are drawn, close up all of them, but only the parts of the coat in view.
     const share = clamp(.40 + zoom / px / 60), pieces = zoom / px < 40 ? 4 : 8, seen = (g, m) => { const c = spot([g.center[0] * m, g.center[1], g.center[2]]), r = g.radius * zoom / px; return c[0] > -r && c[1] > -r && c[0] < w / px + r && c[1] < h / px + r };
