@@ -44,13 +44,17 @@ test('every drawing has a picture, and every picture says what it was drawn from
   const from = (await json('../../../public/journal/drawn/credits.json')) as Record<string, DrawnFrom>;
   const files = new Set(await readdir(new URL('../../../public/journal/drawn/', import.meta.url)));
   const solid = new Set(((await json('../creature/exo/index.json')) as { atlas: number | null }[]).map((a) => String(a.atlas)));
+  const rare = new Set(((await json('../../../public/journal/data/rare.json')) as { species: { name: string }[] }).species.map((r) => r.name));
+  const atRisk = new Set(CAST.filter((c) => rare.has(c.name)).map((c) => String(c.i)));
+  assert.ok(atRisk.size > 0);
   for (const { i, name } of CAST) assert.ok(String(i) in cuts && String(i) in small, name);
   for (const id of Object.keys(cuts)) {
     assert.ok(files.has(`${id}.webp`), id);
     const d = from[id];
     assert.ok(d, `${id} has no credit`);
     if (!solid.has(id)) assert.ok(d.photos?.length || d.words || d.adult || d.own || d.credit || d.from_ === 'marks' || d.seen?.length, `${id} does not say what it was drawn from`);
-    for (const p of [...(d.photos ?? []), ...(d.seen ?? [])]) assert.match(p.link, /^https:\/\//);
+    // The page of a photo leads to where the insect was seen: never for one at risk.
+    for (const p of [...(d.photos ?? []), ...(d.seen ?? [])]) assert.match(p.link, atRisk.has(id.split('-')[0]!) ? /^$/ : /^https:\/\//, id);
   }
   assert.equal(byline({ who: '(c) Ann Lee, some rights reserved (CC BY)', lic: 'CC BY' }), 'Ann Lee, CC BY');
 });

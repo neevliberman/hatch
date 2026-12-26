@@ -5,13 +5,18 @@ from PIL import Image
 R,src,EXO,*only=sys.argv[1:]; D=R+'/public/journal/drawn/'; pj=R+'/src/journal/art/pictures.json'; P=json.load(open(pj)); C=P['cuts']; CR=json.load(open(D+'credits.json')); OLD='/tmp/lv/old/'; O=json.load(open(OLD+'pictures.json'))['cuts']; G=4; SEEN=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/swarm-photos.json'))
 line=lambda o: '{\n'+',\n'.join(f'"{k}":{json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for k,v in o.items())+'\n}'
 def rd(i,n): a=cv2.imread(f'{src}/{i}-{n}.png',-1); return np.dstack([a[...,2::-1],a[...,3]]).astype(np.float32)
+def clean(ink,pen):   # no loose specks around the picture, no pinholes in it
+    a=ink[...,3]; n,lab,st,_=cv2.connectedComponentsWithStats((a>8).astype(np.uint8),connectivity=8); big=st[1:,4].max(); keep=np.r_[False,st[1:,4]>max(60,big*.004)][lab]; ink=ink*keep[...,None]; pen=pen*keep[...,None]
+    n,lab,st,_=cv2.connectedComponentsWithStats((ink[...,3]<200).astype(np.uint8),connectivity=4); hole=np.r_[False,st[1:,4]<90][lab]&(cv2.blur(keep.astype(np.float32),(15,15))>.9)
+    if hole.any(): m=cv2.dilate(hole.astype(np.uint8),np.ones((3,3),np.uint8)); ink[...,:3]=cv2.inpaint(ink[...,:3].clip(0,255).astype(np.uint8),m,3,cv2.INPAINT_TELEA); ink[...,3]=np.where(hole,255 if ink[...,3].max()>250 else ink[...,3].max(),ink[...,3])
+    return ink,pen
 out=[]
 for f in sorted(glob.glob(src+'/*.json')):
     k=json.load(open(f)); i=str(k['atlas']); 
     if i=='1' or only and i not in only: continue
     cells=[]
     for part in ('body','wing'):
-        ink,pen=rd(i,'ink-'+part),rd(i,'pen-'+part); mid=ink.shape[1]//2
+        ink,pen=clean(rd(i,'ink-'+part),rd(i,'pen-'+part)); mid=ink.shape[1]//2
         if part=='wing': ink[:,:mid]=0; pen[:,:mid]=0
         a=ink[...,3]>8; ys=np.nonzero(a.sum(1)>1)[0]; xs=np.nonzero(a.sum(0)>1)[0]; x0,x1,y0,y1=max(0,xs[0]-2),xs[-1]+3,max(0,ys[0]-2),ys[-1]+3; lum=pen[...,:3]@np.array([.3,.59,.11],np.float32); lum=lum*pen[...,3]/255 if 0 else lum
         al=np.clip((241-lum)/(241-67),0,1)*pen[...,3]; cells.append([ink[y0:y1,x0:x1],al[y0:y1,x0:x1],[x0-mid,mid-y1,x1-x0,y1-y0]])

@@ -53,7 +53,8 @@ async function show<T>(name: string, file: string, tell: (found: T, part: Part) 
   box.replaceChildren(...write((part) => tell(found, part)));
 }
 
-const bylines = (shots: { who: string; lic: string; link: string }[]) => shots.flatMap((p, k) => [k ? '; ' : '', link(byline(p), p.link)]);
+/** No link: the photo is of an at-risk insect, and its page would lead to where it was seen. */
+const bylines = (shots: { who: string; lic: string; link: string }[]) => shots.flatMap((p, k) => [k ? '; ' : '', p.link ? link(byline(p), p.link) : byline(p)]);
 
 /** An insect without a body in three dimensions, or one of its young: what its picture was drawn from. */
 export const openDrawn = (name: string, picture: string, young: boolean): Promise<void> =>
