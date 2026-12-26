@@ -81,20 +81,33 @@ ice = np.dstack([ice[..., :3], ice[..., 3:] / 255])
 ice[..., :3] *= ice[..., 3:]
 save(over(ice * (x > 3.03)[None, :, None], fallen), 'section-snow', small, 66)
 
-# two that came with a piece of twig cut square: the Tent Moth's eggs sit round the branch itself, the Viceroy's twig ends as a broken one does
-of = json.load(open('src/journal/meadow/beds.json'))['of']
+# Their own bits of twig, cut square, go where the scene has a branch or a stem for them: what is left of each is the sleeper, and what holds it.
+STEMS = {'6': (48, 188), '13': (84, 186), '31': (50, 183), '45': (84, 194), '65': (84, 184), '88': (84, 189), '109': (55, 185)}  # rows its stem is behind
+sheets = json.load(open('src/journal/meadow/beds.json'))['of']
+
+
+def kept(who, x, y, w, h, stem):
+    """1 where the picture stays, in pixels of the sheet"""
+    if who in STEMS:
+        a, b = STEMS[who]
+        return 1 - (x > stem * w - 9) * ((y < a + 1.6 * (x - stem * w)) | (y > b))
+    if who == '118':  # the Tent Moth's eggs sit round the branch itself
+        return np.clip(58 - np.hypot((x - 106) * .98, (y - 45) * 1.35) + .5, 0, 1)
+    if who == '39':  # the mantis's case, without the leaves it was photographed with
+        return np.clip((1.02 - (np.abs((x - 88) / 90) ** 2.2 + np.abs((y - 121) / 97) ** 2.2) ** (1 / 2.2)) * 60, 0, 1)
+    if who == '36':  # broken off below, and from under the branch above
+        low = h - 3 - 13 * np.clip(np.abs(x - 76) / 9, 0, 1.3) ** 1.4 - 2.5 * np.sin(x * 1.9)
+        return np.clip(low - y, 0, 1) * np.clip(y - 12 - 7 * np.clip(np.abs(x - 7) / 6, 0, 1.3) ** 2, 0, 1)
+    return np.clip(204 - 2 * np.sin(x * 1.7) - y, 0, 1) * np.clip(y - 20 - 4 * np.sin(x * .9), 0, 1)  # 201, the Cecropia's cocoon
+
+
 for name, per in (('beds', 1), ('beds-pen', 2)):
-    sheet = Image.open(f'{old}/{name}.webp')
-    a = np.asarray(sheet).astype(np.float32)
-    for who in ('118', '36'):
-        _, left, top_, w, h = (int(v) if isinstance(v, (int, float)) else v for v in of[who][:5])
-        s = np.s_[top_ // per:(top_ + h) // per, left // per:(left + w) // per]
+    a = np.asarray(Image.open(f'{old}/{name}.webp')).astype(np.float32)
+    for who in (*STEMS, '118', '39', '36', '201'):
+        _, left, high, w, h, *_ = sheets[who]
+        s = np.s_[high // per:(high + h) // per, left // per:(left + w) // per]
         yy, xx = np.mgrid[0:a[s].shape[0], 0:a[s].shape[1]] * float(per) + per / 2
-        if who == '118':
-            keep = np.clip(58 - np.hypot((xx - 106) * .98, (yy - 45) * 1.35) + .5, 0, 1)
-        else:
-            keep = np.clip((h - 3 - 13 * np.clip(np.abs(xx - 76) / 9, 0, 1.3) ** 1.4 - 2.5 * np.sin(xx * 1.9) - yy) / per + .5, 0, 1)
-            keep *= np.clip((yy - 3 - 7 * np.clip(np.abs(xx - 5) / 6, 0, 1.3) ** 2) / per + .5, 0, 1)
+        keep = kept(who, xx, yy, w, h, sheets[who][10] if len(sheets[who]) > 10 else .5)
         if a.shape[2] == 4:
             a[s][..., 3] *= keep
         else:
