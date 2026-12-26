@@ -4,7 +4,7 @@ import sys,os; sys.path[:0]=['/tmp/fl','/tmp/burin']
 from plants import *
 import mats
 from PIL import Image
-FLOWERS=dict(alexanders='alexanders0',aster='aster3',bergamot='bergamot2',blazingstar='blazingstar1',compass='compass1',coneflower='coneflower3',goldenrod='goldenrod0',lupine='lupine0',milkweed='milkweed0',phlox='phlox1',pods='pods1',shootingstar='shootingstar0',spiderwort='spiderwort1',susan='susan0',violet='violet1')
+FLOWERS=dict(alexanders='alexanders0',aster='aster3',bergamot='bergamot2',blazingstar='blazingstarN',compass='compass1',coneflower='coneflower3',goldenrod='goldenrodN',lupine='lupine0',milkweed='milkweed0',phlox='phlox1',pods='pods1',shootingstar='shootingstar0',spiderwort='spiderwort1',susan='susan0',violet='violet1')
 def save(a,to,q=80): Image.fromarray(a.clip(0,255).astype(np.uint8)).save(to,quality=q,method=6,alpha_quality=80)
 def flat(b):
     a=b[...,3:]; return np.dstack([b[...,:3]/np.maximum(a,1/255),a*255])

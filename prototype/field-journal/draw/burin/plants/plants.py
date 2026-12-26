@@ -169,7 +169,7 @@ def goldenrod(p,v):
     for i,(x,h) in enumerate([(-.15,.54),(.13,.62)] if v!=1 else [(.0,.62)]):
         c=p.stem([(x*.3,0),(x*.7,h*.5),(x,h)],.016,.012,(150,150,88))
         for t in np.linspace(.10,.98,17): X,Y=at(c,t); s=1 if int(t*100)%2 else -1; s=p.pick((1,-1)); p.leaf(X,Y,(22+20*t if s>0 else 158-20*t)+p.j(8),.20*(1-.3*t),.029*(1-.3*t),bend=-s*p.u(.2,.7),col=(1.,1.,.95) if t>.2 else (1.3,1.05,.8))
-        flower(p,c,clean('goldenrod%d'%((i+v)%3)),.42,'stem',col=(1.12,1.05,.75))
+        flower(p,c,clean('goldenrodN'),.46 if i==0 else .38,(.557,.885),flip=bool((i+v)%2),rot=p.j(6),col=(1.10,1.08,.95))
 @plant
 def aster(p,v):
     feet(p)

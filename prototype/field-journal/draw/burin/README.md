@@ -117,6 +117,8 @@ Flower heads of the meadow plants:
 | goldenrod0 | gg_copen | CC BY-NC | 319089051 |
 | goldenrod1 | gg_copen | CC BY-NC | 406740413 |
 | goldenrod2 | ThePrairiePreacher | CC BY-NC | 16123025 |
+| goldenrodN | josh_rossell | CC BY-NC | 184934556 |
+| blazingstarN | aarongunnar | CC BY | 14877764 |
 | aster2 | no rights reserved | CC0 | 95338911 |
 | bigbluestem0 | Beth | CC BY-NC | 310910873 |
 | bigbluestem2 | Aidan Campos | CC BY-NC | 57392434 |
