@@ -122,28 +122,30 @@ for (const [phone, engine, pw0, ph0, dpr] of phones) {
       const cdp = await ctx.newCDPSession(page);
       const x = Math.round(width / 2);
       // The card may still be growing as the tapped spot fills it: once it rests, the finger goes down on a line of text and not on
-      // whatever has moved there meanwhile (the season chart keeps a finger to itself).
+      // whatever has moved there meanwhile (the season chart keeps a finger to itself). The tap on the map also scrolls the sheet to
+      // that card, so it goes back to its top, and is drawn there, before a line is picked.
       const y = await page.evaluate(async ([x, mid]) => {
         const d = document.querySelector('#drawer');
         for (let same = 0, was = ''; same < 4; ) {
           await new Promise((r) => setTimeout(r, 100));
-          const now = `${d.getBoundingClientRect().top} ${d.scrollHeight}`;
+          const now = `${d.getBoundingClientRect().top} ${d.scrollHeight} ${d.scrollTop}`;
           same = now === was ? same + 1 : 0;
           was = now;
         }
+        d.scrollTo({ top: 0, behavior: 'instant' });
+        for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
         for (let off = 0; off < 160; off += 4)
           for (const y of [mid + off, mid - off]) if (document.elementFromPoint(x, y)?.closest('#drawer p')) return y;
         return mid;
       }, [x, Math.round(box.y + box.height * 0.6)]);
       const touch = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy, id: 1 }] });
       const full = await page.locator('#drawer.full').count();
-      // What the sheet saw of the finger, for the failure message: this check has failed on CI and never on a desk.
+      // What the page saw of the finger and where it landed, for the failure message: this check has failed on CI and never on a desk.
       await page.evaluate(() => {
         const d = document.querySelector('#drawer');
-        d.scrollTop = 0;
         const t0 = performance.now(), saw = (window.__swipe = []);
         for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'scroll'])
-          d.addEventListener(type, () => saw.push(`${type.replace('touch', '')}@${Math.round(performance.now() - t0)}:${Math.round(d.scrollTop)}`), { passive: true });
+          addEventListener(type, (e) => saw.push(`${type.replace('touch', '')}@${Math.round(performance.now() - t0)}:${Math.round(d.scrollTop)}>${e.target.id || e.target.className || e.target.tagName || 'page'}`), { passive: true, capture: true });
       });
       await touch('touchStart', y);
       for (const j of [0, 1, 2, 1]) await touch('touchMove', y + j);
