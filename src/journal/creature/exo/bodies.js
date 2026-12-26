@@ -80,3 +80,74 @@ export const carpenterbee = {
     legs: hair.legs.filter(r => r[0] < 2 || r[1] !== 2 && r[1] !== 3).map(r => r.map((x, i) => i === 5 ? x * .8 : x)).concat([[2, 2, 2600, [.03, .98], [0, 360], .62, .7, .019, 0, 0, .1], [2, 3, 1900, [.02, .98], [0, 360], .55, .8, .018, 0, .05, .1]]),
   },
 };
+
+// Paper wasps (Polistes), female. Painted: the markings are a picture (paint.webp, made by bake/paint.mjs), and limbs take their colours from `dye`:
+// a, b, c are three colours; a limb's number is 2 for all c, 3 for all a, 4 for all b, and mixes in between.
+const go = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+const limb = (q, root, L, w, more) => ({ ...q, basket: false, root, parts: [[L[0], [[0, .34 * w, .34 * w], [.6, .3 * w, .3 * w], [1, .15 * w, .15 * w]]], [L[1], [[0, .14 * w, .14 * w], [.3, .30 * w, .28 * w], [.7, .26 * w, .24 * w], [1, .16 * w, .16 * w]]], [L[2], [[0, .13 * w, .12 * w], [.3, .18 * w, .16 * w], [.85, .25 * w, .2 * w], [1, .18 * w, .15 * w]]], [L[3], [[0, .11 * w, .1 * w], [.2, .14 * w, .12 * w], [.85, .15 * w, .12 * w], [1, .1 * w, .09 * w]]], [L[4], []]], ...more });
+export const paperwasp = {
+  ...bumblebee, ground: -4.7, wide: 1.45, foot: [.3, .22, .16, .32],
+  thorax: [[2.75, .01, .01, .3], [2.7, .55, .5, .3], [2.4, 1.18, .92, .3], [1.9, 1.52, 1.34, .24], [1.1, 1.74, 1.74, .14], [.2, 1.72, 1.90, 0], [-.7, 1.55, 1.92, -.15], [-1.5, 1.36, 1.84, -.35], [-2.2, 1.14, 1.55, -.62], [-2.7, .86, 1.12, -.86], [-3.05, .5, .62, -1.0], [-3.2, .16, .2, -1.05], [-3.25, .01, .01, -1.05]],
+  creases: [[-.5, .035, .07, 0], [-1.25, .05, .07, 0], [-1.7, .06, .08, -.1]],
+  abdomen: [[-3.0, .01, .01, -1.05], [-3.05, .2, .2, -1.05], [-3.3, .26, .27, -1.05], [-3.6, .72, .68, -1.02], [-4.1, 1.18, 1.1, -.98], [-4.6, 1.5, 1.38, -.98], [-5.3, 1.74, 1.58, -1.02], [-6.2, 1.82, 1.64, -1.12], [-7.2, 1.78, 1.58, -1.28], [-8.5, 1.55, 1.36, -1.52], [-9.7, 1.12, 1.0, -1.78], [-10.4, .72, .66, -1.95], [-10.9, .32, .3, -2.08], [-11.1, .01, .01, -2.12]],
+  tergites: [-3.0, -4.23, -7.14, -8.86, -10.1, -10.7, -11.1],
+  shell: { hue: [0, 0, 0], glaze: .5 },
+  head: { ...bumblebee.head, at: [0, .05, 3.35], long: 1, lip: null, clypeus: .13, nod: { plate: -.12, fly: .12, stand: .16 },
+    rows: [[-1.42, .02, .1, 0], [-1.36, .42, .42, .2], [-1.12, 1.02, .6, .5], [-.7, 1.42, .72, .75], [-.2, 1.62, .78, .88], [.4, 1.70, .78, .95], [.9, 1.66, .7, .95], [1.25, 1.42, .54, .85], [1.47, .95, .3, .6], [1.55, .02, .02, .1]],
+    eye: { at: [1.22, .14, .20], r: [.50, 1.18, .72], tilt: -.14, notch: [.34, .24, .55] }, ocelli: [[0, 1.14, .56, .11], [-.25, 1.33, .38, .11], [.25, 1.33, .38, .11]] },
+  antenna: { at: [.40, .36, .74], scape: 1.45, width: .27, droop: .7, rings: [.16, .82, .46, .40, .36, .33, .31, .30, .29, .29, .40], scapeDir: [.62, .55, .6], plate: [.62, .1, .75], whip: [.55, -.12, .85] },
+  jaw: { from: [.98, -1.02, .18], by: [.86, -1.62, .56], to: [.02, -1.66, .5], comb: 1.6, teeth: .10, blunt: .42, fat: 1.25, warm: 0 },
+  tongue: { at: [0, -1.12, .10], pad: 1, sheath: .6, glossa: .62, out: .45, rest: [0, -1, -.22], sip: [0, -1, .15] },
+  tegula: [1.55, .92, .62, 1.05],
+  legs: [
+    limb(bumblebee.legs[0], [.5, -1.15, 1.6], [1.1, 2.3, 1.95, 1.05, 1.3], .95, { grip: [[1.5, -5.0, 2.0], [.1, -.8, .5]] }),
+    limb(bumblebee.legs[1], [.7, -1.75, -.1], [1.2, 3.0, 2.75, 1.6, 1.9], 1, { spurs: [[.12, -.1, .52], [-.12, -.1, .42]], grip: [[2.8, -5.1, .1], [.25, -.95, -.05]] }),
+    limb(bumblebee.legs[2], [.6, -1.85, -1.7], [1.5, 3.4, 3.5, 2.4, 2.7], 1.05, { spurs: [[.12, -.1, .62], [-.14, -.1, .5]], grip: [[2.4, -5.9, -3.2], [-.1, -.95, .15]] }),
+  ],
+  wing: { ...bumblebee.wing, hinge: [1.62, .80, .40], hindRoot: [-.05, -.12, -.75], hooked: [-.14, -.66, .045], hooks: 20, smoke: .62, tone: [1.5, .97, .40], vein: [.60, .28, .06], sweep: 2.0, pleat: [-.155, -.20],
+    folded: [[.27, .13, -.95], [.72, -.64, .12]], foldedHind: [[.34, .10, -.93], [.80, -.56, .16]] },
+  dye: { a: [1, .80, .15], b: [.98, .50, .09], c: [.085, .075, .085], leg: [() => 2, v => 2 + .99 * go(.60, .74, v), v => 3.2 + .15 * v, 3.45, 3.65], scape: (v, u) => 2 + .99 * go(-.35, .05, Math.cos(2 * Math.PI * u)) * go(1, .9, v), whip: v => v < .035 ? 2.2 : 3.99, lid: 3.25, eye: [.24, .165, .14] },
+  coat: {
+    trunk: [{ on: 'thorax', n: 2600, z: [2.5, -3.0], to: .95, len: .15, lean: .25, w: .007 }, { on: 'abdomen', n: 1200, z: [-3.4, -11.0], len: .10, lean: 1.2, w: .006 }],
+    head: [{ n: 700, y: [.6, 1.5], a: [0, 3.14], len: .18, lean: [0, .5, .3], w: .007, pale: 0 }, { n: 300, y: [-1.35, -.5], a: [0, 1.2], len: .14, lean: [0, -.4, .3], w: .007, pale: 0 }],
+    legs: [0, 1, 2].flatMap(k => [[k, 2, 260, [.05, .97], [0, 360], .10, 1.1, .007, 0, .8], [k, 3, 200, [.03, .97], [0, 360], .09, 1.2, .008, 0, .9], [k, 4, 120, [0, .85], [120, 240], .10, 1.0, .009, 0, .9]]), limb: [.62, .40, .14],
+  },
+};
+
+// Yellowjackets (Vespula), worker. Measured on an eastern yellowjacket with a millimetre rule: shorter and stouter than a paper wasp, its abdomen cut off square in front, long hairs standing on head and back.
+export const yellowjacket = {
+  ...paperwasp, ground: -3.7, wide: 1.35, foot: [.285, .215, .165, .335],
+  thorax: [[2.15, .01, .01, .35], [2.1, .5, .45, .33], [1.9, .92, .8, .28], [1.5, 1.24, 1.16, .16], [.9, 1.42, 1.44, .02], [.2, 1.45, 1.54, -.10], [-.5, 1.33, 1.52, -.18], [-1.1, 1.15, 1.36, -.32], [-1.6, .92, 1.1, -.48], [-1.95, .55, .7, -.62], [-2.1, .2, .26, -.68], [-2.15, .01, .01, -.68]],
+  creases: [[-.18, .035, .06, 0], [-.76, .05, .06, -.05], [-1.22, .06, .07, -.12]],
+  abdomen: [[-1.95, .01, .01, -.68], [-1.98, .20, .20, -.68], [-2.06, .28, .28, -.68], [-2.12, .85, .8, -.62], [-2.26, 1.32, 1.18, -.58], [-2.7, 1.64, 1.44, -.56], [-3.6, 1.82, 1.58, -.62], [-4.5, 1.84, 1.56, -.76], [-5.5, 1.64, 1.38, -.98], [-6.3, 1.26, 1.06, -1.18], [-6.95, .84, .72, -1.36], [-7.4, .42, .38, -1.48], [-7.6, .01, .01, -1.54]],
+  tergites: [-1.95, -4.15, -5.75, -6.52, -7.02, -7.3, -7.6],
+  head: { ...paperwasp.head, at: [0, .05, 2.72], nod: { plate: -.12, fly: .12, stand: .16 },
+    rows: [[-1.28, .02, .1, 0], [-1.22, .36, .42, .2], [-1.02, .92, .6, .45], [-.7, 1.3, .72, .7], [-.2, 1.5, .78, .8], [.4, 1.54, .78, .85], [.8, 1.44, .68, .82], [1.05, 1.16, .5, .7], [1.2, .7, .26, .45], [1.25, .02, .02, .1]],
+    eye: { at: [1.16, .0, .20], r: [.46, 1.02, .68], tilt: -.16, notch: [.42, .24, .6] }, ocelli: [[0, 1.0, .53, .10], [-.23, 1.13, .36, .10], [.23, 1.13, .36, .10]] },
+  antenna: { ...paperwasp.antenna, at: [.52, .40, .74], scape: 1.12, width: .33, rings: [.14, .42, .36, .34, .33, .32, .31, .30, .29, .29, .38] },
+  jaw: { ...paperwasp.jaw, from: [.88, -.96, .20], by: [.80, -1.45, .52], to: [.03, -1.66, .46], fat: 1.5 },
+  tongue: { ...paperwasp.tongue, at: [0, -1.05, .10], pad: .9, sheath: .55, glossa: .56 },
+  tegula: [1.28, .72, .62, .95],
+  legs: [
+    limb(bumblebee.legs[0], [.45, -1.0, 1.15], [.9, 1.75, 1.45, .8, 1.0], .85, { grip: [[1.3, -3.7, 1.5], [.1, -.8, .5]] }),
+    limb(bumblebee.legs[1], [.6, -1.45, -.1], [1.0, 2.1, 1.9, 1.15, 1.35], .88, { spurs: [[.10, -.1, .42], [-.10, -.1, .34]], grip: [[2.2, -3.8, .1], [.25, -.95, -.05]] }),
+    limb(bumblebee.legs[2], [.5, -1.45, -1.2], [1.2, 2.4, 2.5, 1.6, 1.8], .92, { spurs: [[.10, -.1, .52], [-.12, -.1, .42]], grip: [[2.0, -4.4, -2.5], [-.1, -.95, .15]] }),
+  ],
+  wing: { ...paperwasp.wing, hinge: [1.35, .62, .35], hindRoot: [-.04, -.10, -.72], hooked: [0, -.72, 0], smoke: .44, tone: [1.15, .95, .70], vein: [.34, .19, .08], pleat: [-.15, -.36], folded: [[.27, .15, -.95], [.74, -.60, .11]], foldedHind: [[.33, .11, -.94], [.80, -.54, .14]] },
+  dye: { a: [1, .81, .17], b: [.96, .56, .15], c: [.075, .065, .07], leg: [2, [[0, 2], [.32, 2], [.55, 3]], [[0, 3], [1, 3.2]], 3.35, 3.6], scape: 2, whip: () => 2.1, lid: 3, jaw: 3, eye: [.22, .165, .15] },
+  coat: {
+    trunk: [{ on: 'thorax', n: 2000, z: [1.95, -1.85], to: .95, len: .50, lean: .25, w: .009 }, { on: 'abdomen', n: 1300, z: [-2.4, -7.4], len: .26, lean: 1.0, w: .007 }],
+    head: [{ n: 620, y: [.35, 1.2], a: [0, 3.14], len: .46, lean: [0, .5, .3], w: .009, pale: 0 }, { n: 360, y: [-1.15, .3], a: [0, 1.2], len: .18, lean: [0, -.4, .3], w: .007, pale: 0 }],
+    legs: paperwasp.coat.legs, limb: [.62, .44, .18],
+  },
+};
+
+// A larger relative with the same build: every length of a sheet, times k.
+const grown = (b, k) => { const g = x => typeof x === 'number' ? x * k : x.map(g), at = (o, ...keys) => ({ ...o, ...Object.fromEntries(keys.map(q => [q, g(o[q])])) }), tuft = c => ({ ...c, len: c.len * k, w: c.w * (1 + k) / 2, ...(c.z && { z: g(c.z) }), ...(c.y && { y: g(c.y) }) });
+  return { ...b, grow: k, ground: b.ground * k, wide: b.wide * k, thorax: g(b.thorax), abdomen: g(b.abdomen), tergites: g(b.tergites), creases: b.creases.map(([a, d, w, c]) => [a * k, d, w * k, c * k]), tegula: g(b.tegula),
+    head: { ...at(b.head, 'at', 'rows', 'ocelli'), clypeus: b.head.clypeus * k, eye: at(b.head.eye, 'at', 'r') }, antenna: at(b.antenna, 'at', 'scape', 'width', 'rings'), jaw: { ...at(b.jaw, 'from', 'by', 'to'), fat: (b.jaw.fat || 1) * k }, tongue: at(b.tongue, 'at', 'sheath', 'glossa'),
+    legs: b.legs.map(l => ({ ...l, root: g(l.root), parts: l.parts.map(([L, r]) => [L * k, r.map(([v, a, c]) => [v, a * k, c * k])]), ...(l.spurs && { spurs: g(l.spurs) }), grip: [g(l.grip[0]), l.grip[1]] })),
+    wing: { ...at(b.wing, 'hinge', 'hindRoot', 'hooked'), pleat: [b.wing.pleat[0] * k, b.wing.pleat[1]] }, coat: { ...b.coat, trunk: b.coat.trunk.map(tuft), head: b.coat.head.map(tuft) } };
+};
+// The eye stops well short of the jaw: that gap tells the aerial yellowjackets (Dolichovespula) from the others.
+export const baldfaced = grown({ ...yellowjacket, head: { ...yellowjacket.head, eye: { ...yellowjacket.head.eye, at: [1.16, .10, .20], r: [.46, .90, .68] } }, tergites: [-1.95, -3.75, -4.85, -5.62, -6.35, -6.95, -7.6] }, 1.3);

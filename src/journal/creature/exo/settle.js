@@ -26,7 +26,7 @@ const KIND = {
   milkweed: { on: 'flower', wings: 'shut', flower: 'feed', leaf: 'sun' }, swallowtail: { on: 'flower', wings: 'open', flower: 'half', rear: 10 },
   brushfoot: { on: 'leaf', wings: 'sun', flower: 'feed' }, white: { on: 'flower', wings: 'shut' }, gossamer: { on: 'leaf', wings: 'shut' }, satyr: { on: 'leaf', wings: 'shut' }, skipper: { on: 'leaf', wings: 'jet', flower: 'shut', rear: 12 },
   silkmoth: { on: 'bark' }, sphinx: { on: 'bark' }, tiger: { on: 'leaf' }, noctuid: { on: 'bark' }, geometer: { on: 'leaf' }, tussock: { on: 'bark' },
-  bumblebee: { on: 'flower' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
+  bumblebee: { on: 'flower' }, paperwasp: { on: 'leaf' }, yellowjacket: { on: 'leaf' }, baldfaced: { on: 'leaf' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
   caterpillar: { on: 'leaf' }, grasshopper: { on: 'stem' }, ant: { on: 'bark', roams: 14 },
 };
 const ONE = {
@@ -50,8 +50,8 @@ const UPRIGHT = { shut: 1, feed: 1, half: 1, jet: 1 };
 
 /** @returns q: how it stands, n: the way its perch faces, axis: the way the stem runs, r: half its thickness (0: a flat place), rest: its wings, sip, roams */
 function stand({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
-  const k = { head: 'up', rear: 0, ...KIND[fam.kin || fam.name], ...ONE[name] }, where = on || k.on, lies = where === 'stem' || where === 'bark', walks = fam.plan === 'jumper' || fam.plan === 'walker' || fam.plan === 'crawler';
-  const day = KIND[fam.kin || fam.name]?.wings, wings = !day && !k.wings ? '' : asleep && day ? 'shut' : k[where] || k.wings, turn = (dir + (k.head === 'down' && lies ? 180 : 0)) * D, axis = [Math.sin(turn), Math.cos(turn), 0], side = [-axis[1], axis[0], 0];
+  const k = { head: 'up', rear: 0, ...(KIND[fam.name] || KIND[fam.kin]), ...ONE[name] }, where = on || k.on, lies = where === 'stem' || where === 'bark', walks = fam.plan === 'jumper' || fam.plan === 'walker' || fam.plan === 'crawler';
+  const day = (KIND[fam.name] || KIND[fam.kin])?.wings, wings = !day && !k.wings ? '' : asleep && day ? 'shut' : k[where] || k.wings, turn = (dir + (k.head === 'down' && lies ? 180 : 0)) * D, axis = [Math.sin(turn), Math.cos(turn), 0], side = [-axis[1], axis[0], 0];
   // which way the perch faces. Wings shut over the back would be a thin line seen from above, so those kinds are shown from the side
   const flat = !UPRIGHT[wings], from = (s, u, z) => norm([0, 1, 2].map(i => side[i] * s + [0, u, 0][i] + [0, 0, z][i]));
   let n = where === 'stem' ? from(1, 0, .28) : where === 'underside' ? flat ? [0, 0, 1] : norm([-.35, -.85, .4]) : flat ? from(k.side || .12, .10, 1) : lies ? from(1, 0, .42) : norm([-.30, .80, k.level ?? .52]);

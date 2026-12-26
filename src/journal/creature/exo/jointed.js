@@ -51,57 +51,65 @@ const TAU = 2 * Math.PI, pw = (x, p) => Math.sign(x) * Math.abs(x) ** p;
 // Distance outside the clypeus, the shield between the feelers and the lip: narrow above, wide below, corners rounded. The shader has the same line.
 const shieldEdge = (x, y) => { const a = (Math.abs(x) - .60 + .36 * (y + 1.05)) * .94, b = Math.abs(y + 1.06) - .52, k = .22, p = Math.max(a + k, 0), q = Math.max(b + k, 0); return Math.min(Math.max(a, b) + k, 0) + Math.hypot(p, q) - k };
 
+// A wasp's is longer, with straight sides that run to a blunt point
+const longShield = (x, y) => Math.max(Math.abs(x) - .80 + .80 * Math.max(0, -(y + .62)) + .30 * Math.max(0, y + .30), Math.abs(y + .62) - .74);
+
 export function shapes(F) {
   const headRow = rings(F.head.rows.map(([y, ...q]) => [-y, ...q])), thoraxAt = rings(F.thorax), abdomenAt = rings(F.abdomen), H = F.head, T = F.tergites;
   const round = (at, z, a) => { const [w, h, y] = at(z); return [Math.sin(a) * w, y + Math.cos(a) * h, z] };                    // a: from the middle of the back, round to the right
-  const thorax = (z, a) => round(thoraxAt, z, a);
+  // creases: furrows between the plates of the back: [where, how deep, how wide, how much further back they run at the sides]
+  const thorax = (z, a) => { const p = round(thoraxAt, z, a), up = ease(-.1, .5, Math.cos(a)); let k = 1; for (const [at, deep, wide, bow] of F.creases || []) k -= deep * up * Math.exp(-(((z - at + bow * Math.sin(a) ** 2) / wide) ** 2)); const y0 = thoraxAt(z)[2]; return [p[0] * k, y0 + (p[1] - y0) * k, z] }, G = F.grow || 1, edge = H.long ? (x, y) => longShield(x / G, y / G) * G : shieldEdge, [px, py] = F.antenna.at;
   const plate = z => { let k = 0; while (k < T.length - 2 && z < T[k + 1]) k++; return [k, clamp((T[k] - z) / (T[k] - T[k + 1]))] };   // which abdominal plate, and how far along it
   const abdomen = (z, a) => { const [k, t] = plate(z), [w, h, y] = abdomenAt(z), s = 1 + .022 * t ** 3 - .02 * (1 - t) ** 6 * (k > 0); return [Math.sin(a) * w * s, y + Math.cos(a) * h * s, z] };   // each plate's hind edge overlaps the next
   // the head in its own frame: x across, y up toward the crown, z out of the face. Rows of H.rows: [y, half width, depth in front, depth behind]
   const headAt = (y, a) => { const [w, f, b] = headRow(-y), s = Math.sin(a), c = Math.cos(a), x = w * pw(s, .95); if (c <= 0) return [x, y, b * pw(c, .85)];
     // front: the shield (clypeus) swells below the feelers, each feeler sits in a pit, and the brow is a shade hollow
-    const shield = H.clypeus * ease(.10, -.30, shieldEdge(x, y)), pit = .10 * Math.exp(-(((Math.abs(x) - .46) / .16) ** 2) - ((y + .2) / .17) ** 2), brow = .05 * Math.exp(-((x / .4) ** 2) - ((y - .55) / .4) ** 2); return [x, y, f * pw(c, .8) + shield * Math.min(1, c * 3) - pit - brow + (H.ridge || 0) * Math.exp(-((x / .09) ** 2)) * ease(-.35, -.15, y) * ease(.75, .3, y)] };
-  const egg = (o, r, tip) => (t, a) => { const p = [Math.cos(t) * r[0], Math.sin(t) * Math.cos(a) * r[1], Math.sin(t) * Math.sin(a) * r[2]], c = Math.cos(tip), s = Math.sin(tip); return [o[0] + p[0] * c - p[1] * s, o[1] + p[0] * s + p[1] * c, o[2] + p[2]] };
-  return { thorax, thoraxAt, abdomen, abdomenAt, plate, headAt, egg };
+    const shield = H.clypeus * ease(.10, -.30, edge(x, y)), pit = .10 * Math.exp(-(((Math.abs(x) - (H.long ? px : .46)) / .16) ** 2) - ((y - (H.long ? py : -.2)) / .17) ** 2), brow = .05 * Math.exp(-((x / .4) ** 2) - ((y - .55) / .4) ** 2); return [x, y, f * pw(c, .8) + shield * Math.min(1, c * 3) - pit - brow + (H.ridge || 0) * Math.exp(-((x / .09) ** 2)) * ease(-.35, -.15, y) * ease(.75, .3, y)] };
+  // notch: a wasp's eye is a kidney, bitten into beside the feeler: [how far up, how wide, how deep]
+  const egg = (o, r, tip, notch) => (t, a) => { const q = notch ? 1 - notch[2] * ease(.1, .8, Math.sin(t) * Math.sin(a)) * Math.exp(-(((Math.sin(t) * Math.cos(a) - notch[0]) / notch[1]) ** 2)) : 1, p = [Math.cos(t) * r[0], Math.sin(t) * Math.cos(a) * r[1], Math.sin(t) * Math.sin(a) * r[2] * q], c = Math.cos(tip), s = Math.sin(tip); return [o[0] + p[0] * c - p[1] * s, o[1] + p[0] * s + p[1] * c, o[2] + p[2]] };
+  return { thorax, thoraxAt, abdomen, abdomenAt, plate, headAt, egg, edge };
 }
 
 function build(F, geo, under) {
   const g = shapes(F), body = new Mesh(), side = new Mesh(), H = F.head;
   const z = (T, v) => lerp(T[0][0], T[T.length - 1][0], v), slow = v => .5 - .5 * Math.cos(Math.PI * v);   // finer rows at the ends, where shapes round off
   for (const [T, f, at, bone, kind, n] of [[F.thorax, g.thorax, g.thoraxAt, THORAX, SCUTUM, 70], [F.abdomen, g.abdomen, g.abdomenAt, ABDOMEN, TERGITE, 190]])
-    body.sheet((u, v) => f(z(T, slow(v)), u * TAU), 72, n, bone, kind, (u, v, p) => { const [w, h] = at(p[2]); return [(u - .5) * TAU * (w + h) / 2, p[2], under(bone, (T[0][0] - p[2]) / (T[0][0] - T[T.length - 1][0]), Math.abs(u - .5) * 2, p), kind === TERGITE ? g.plate(p[2])[0] + Math.min(.999, g.plate(p[2])[1]) : 0] });
+    body.sheet((u, v) => f(z(T, slow(v)), u * TAU), 72, n, bone, kind, (u, v, p) => { const [w, h] = at(p[2]); return [(u - .5) * TAU * (w + h) / 2, p[2], under(bone, (T[0][0] - p[2]) / (T[0][0] - T[T.length - 1][0]), F.dye ? 1 - Math.abs(u - .5) * 2 : Math.abs(u - .5) * 2, p), kind === TERGITE ? g.plate(p[2])[0] + Math.min(.999, g.plate(p[2])[1]) : 0] });
   const top = H.rows[H.rows.length - 1][0], low = H.rows[0][0];
   body.sheet((u, v) => g.headAt(lerp(top, low, slow(v)), u * TAU), 112, 90, HEADB, FACE, (u, v, p) => [(u - .5) * TAU * 1.4, p[1], 0, 0]);
   // upper lip, hanging under the shield
-  body.sheet((u, v) => { const a = u * TAU, h = Math.sqrt(clamp(1 - (2 * v - 1) ** 8)); return [Math.sin(a) * .42 * h * (1 - .25 * v), lerp(-1.62, -2.0, v), H.lip + Math.cos(a) * .09 * h - .10 * v] }, 32, 16, HEADB, CUTICLE, (u, v) => [(u - .5) * 1.4, v * .4, .12, 0]);
+  if (H.lip != null) body.sheet((u, v) => { const a = u * TAU, h = Math.sqrt(clamp(1 - (2 * v - 1) ** 8)); return [Math.sin(a) * .42 * h * (1 - .25 * v), lerp(-1.62, -2.0, v), H.lip + Math.cos(a) * .09 * h - .10 * v] }, 32, 16, HEADB, CUTICLE, (u, v) => [(u - .5) * 1.4, v * .4, .12, 0]);
   for (const s of [-1, 1]) {
     // A lens sheet: every point carries its walking distance from the middle of the eye, so the six-sided lenses keep one size on a long eye
-    const f = g.egg(H.eye.at, H.eye.r, H.eye.tilt); const N = 40, reach = [];
+    const f = g.egg(H.eye.at, H.eye.r, H.eye.tilt, H.eye.notch); const N = 40, reach = [];
     body.sheet((u, v) => { const p = f(v * 2.0, u * TAU); return [p[0] * s, p[1], p[2]] }, 64, N, HEADB, EYE, (u, v) => { let d = 0, a = f(0, u * TAU); for (let k = 1; k <= 24; k++) { const b = f(v * 2.0 * k / 24, u * TAU); d += Math.hypot(...add(b, a, -1)); a = b } const q = [H.eye.r[2] * Math.sin(u * TAU), H.eye.r[1] * Math.cos(u * TAU)], l = Math.hypot(...q); return [d * q[0] / l, d * q[1] / l, 0, v] });
   }
   for (const [x, y, zz, r] of H.ocelli) body.sheet((u, v) => { const t = v * 1.9; return [x + r * Math.sin(t) * Math.sin(u * TAU), y + r * (Math.sin(t) * Math.cos(u * TAU) * .9 + Math.cos(t) * .62), zz + r * (Math.cos(t) * .78 - Math.sin(t) * Math.cos(u * TAU) * .5)] }, 24, 12, HEADB, OCELLUS, (u, v) => [v * r * 1.9, u, 0, v]);
   // a limb part along +z: rows [how far along 0..1, half width, half thickness]
-  const rod = (rows, L, bone, kind, warm = 0, nu = 18, nv = 26, more) => side.sheet((u, v) => { const [w, t, bend = 0] = table(rows, v), a = u * TAU; const c = Math.cos(a); return [Math.sin(a) * w + bend, kind === BASKET && c > 0 ? t * c ** .35 * (.75 - .35 * c) : c * t, v * L] }, nu, nv, bone, kind, (u, v) => { const [w, t] = table(rows, v); return [kind === BASKET ? Math.sin(u * TAU) * w : (u - .5) * TAU * (w + t) / 2, v * L, typeof warm === 'function' ? warm(v) : warm, more ? more(v, u) : 0] });
+  const rod = (rows, L, bone, kind, warm = 0, nu = 18, nv = 26, more) => side.sheet((u, v) => { const [w, t, bend = 0] = table(rows, v), a = u * TAU; const c = Math.cos(a); return [Math.sin(a) * w + bend, kind === BASKET && c > 0 ? t * c ** .35 * (.75 - .35 * c) : c * t, v * L] }, nu, nv, bone, kind, (u, v) => { const [w, t] = table(rows, v); return [kind === BASKET ? Math.sin(u * TAU) * w : (u - .5) * TAU * (w + t) / 2, v * L, typeof warm === 'function' ? warm(v, u) : warm, more ? more(v, u) : 0] });
   F.legs.forEach((leg, k) => leg.parts.forEach(([L, rows], j) => {
     const basket = leg.basket && j === 2;
-    if (j < 4) { rod(rows, L, LEG + 5 * k + j, basket ? BASKET : CUTICLE, j === 3 ? .22 : .06, 20, 30, basket ? (v, u) => Math.cos(u * TAU) : 0); return }
+    if (j < 4) { rod(rows, L, LEG + 5 * k + j, basket ? BASKET : CUTICLE, F.dye ? (!k && F.dye.fore || F.dye.leg)[j] : j === 3 ? .22 : .06, 20, 30, basket ? (v, u) => Math.cos(u * TAU) : 0); return }
     // the foot: four short segments, a pad, and two claws, each split in two
-    let at = 0; F.foot.forEach((f, i) => { const a = at, b = at += f; side.sheet((u, v) => { const w = .085 * lerp(.55, 1, Math.sin(Math.PI * Math.min(1, v * .62 + .06))) * (i === 3 ? .85 * Math.sqrt(clamp((1 - v) / .12, .02)) : v > .97 ? .7 : 1), t = u * TAU; return [Math.sin(t) * w * 1.1, Math.cos(t) * w * .85, lerp(a, b, v) * L] }, 14, 12, LEG + 5 * k + 4, CUTICLE, (u, v) => [(u - .5) * .5, lerp(a, b, v) * L, .75, 0]) });
+    let at = 0; F.foot.forEach((f, i) => { const a = at, b = at += f; side.sheet((u, v) => { const w = .085 * lerp(.55, 1, Math.sin(Math.PI * Math.min(1, v * .62 + .06))) * (i === 3 ? .85 * Math.sqrt(clamp((1 - v) / .12, .02)) : v > .97 ? .7 : 1), t = u * TAU; return [Math.sin(t) * w * 1.1 * (F.wide || 1), Math.cos(t) * w * .85 * (F.wide || 1), lerp(a, b, v) * L] }, 14, 12, LEG + 5 * k + 4, CUTICLE, (u, v) => [(u - .5) * .5, lerp(a, b, v) * L, F.dye ? (!k && F.dye.fore || F.dye.leg)[4] : .75, 0]) });
     for (const s of [-1, 1]) for (const [len, w, out] of [[.31, .046, .15], [.18, .036, .06]]) side.sheet((u, v) => { const r = w * (1 - v) ** .7 + .001, t = u * TAU, q = v * 1.45; return [s * (.03 + out * Math.sin(q)) + Math.sin(t) * r, -len * .55 * (1 - Math.cos(q)) + Math.cos(t) * r, L - .07 + len * .8 * Math.sin(q)] }, 8, 14, LEG + 5 * k + 4, CUTICLE, (u, v) => [u * .1, v * len, .55 - .5 * v, 2]);
     side.sheet((u, v) => { const t = v * Math.PI, a = u * TAU; return [Math.sin(t) * Math.sin(a) * .06, .02 + Math.sin(t) * Math.cos(a) * .035, L + .05 - Math.cos(t) * .09] }, 10, 8, LEG + 5 * k + 4, CUTICLE, () => [0, 0, .4, 2]);
   }));
-  F.legs.forEach((leg, k) => { for (const [x, y, len] of leg.spurs || []) side.sheet((u, v) => { const r = .032 * (1 - v) + .002, t = u * TAU, L = leg.parts[2][0]; return [x * (1 + v * .5) + Math.sin(t) * r, y * (1 + v) + Math.cos(t) * r, L - .06 + len * v] }, 8, 10, LEG + 5 * k + 2, CUTICLE, (u, v) => [u * .1, v * len, .8, 0]) });
+  F.legs.forEach((leg, k) => { for (const [x, y, len] of leg.spurs || []) side.sheet((u, v) => { const r = .032 * (F.wide || 1) * (1 - v) + .002, t = u * TAU, L = leg.parts[2][0]; return [x * (1 + v * (F.wide ? 1.4 : .5)) + Math.sin(t) * r, y * (1 + v) + Math.cos(t) * r, L - .06 + len * v] }, 8, 10, LEG + 5 * k + 2, CUTICLE, (u, v) => [u * .1, v * len, F.dye ? F.dye.leg[4] : .8, 0]) });
   // feeler: a long first joint, then the pedicel and the ten rings of a female's whip
   const A = F.antenna, joints = [0]; A.rings.forEach(x => joints.push(joints[joints.length - 1] + x)); const LL = joints[joints.length - 1];
-  rod([[0, .075, .075], [.05, .10, .10], [.1, .062, .062], [.2, .075, .075], [.9, .088, .088], [.97, .08, .08], [1, .03, .03]], A.scape, SCAPE, CUTICLE, .04, 16, 30);
-  side.sheet((u, v) => { const s = v * LL; let k = 0; while (k < joints.length - 2 && s > joints[k + 1]) k++; const q = (s - joints[k]) / (joints[k + 1] - joints[k]), end = LL - s, r = A.width / 2 * (k === 0 ? .82 : lerp(.86, 1, Math.min(1, k / 4))) * (1 - .10 * Math.abs(2 * q - 1) ** 9) * Math.sqrt(clamp(1 - (1 - Math.min(1, end / .1)) ** 2, .0004, 1)), a = u * TAU; return [Math.sin(a) * r, Math.cos(a) * r - A.droop * v * v, s] }, 16, 132, LASH, FEELER, (u, v) => { const s = v * LL; let k = 0; while (k < joints.length - 2 && s > joints[k + 1]) k++; return [(u - .5) * TAU * A.width / 2, s, .1, k + Math.min(.999, (s - joints[k]) / (joints[k + 1] - joints[k]))] });
+  rod([[0, .075, .075], [.05, .10, .10], [.1, .062, .062], [.2, .075, .075], [.9, .088, .088], [.97, .08, .08], [1, .03, .03]], A.scape, SCAPE, CUTICLE, F.dye ? F.dye.scape : .04, 16, 30);
+  side.sheet((u, v) => { const s = v * LL; let k = 0; while (k < joints.length - 2 && s > joints[k + 1]) k++; const q = (s - joints[k]) / (joints[k + 1] - joints[k]), end = LL - s, r = A.width / 2 * (k === 0 ? .82 : lerp(.86, 1, Math.min(1, k / 4))) * (1 - .10 * Math.abs(2 * q - 1) ** 9) * Math.sqrt(clamp(1 - (1 - Math.min(1, end / .1)) ** 2, .0004, 1)), a = u * TAU; return [Math.sin(a) * r, Math.cos(a) * r - A.droop * v * v, s] }, 16, 132, LASH, FEELER, (u, v) => { const s = v * LL; let k = 0; while (k < joints.length - 2 && s > joints[k + 1]) k++; return [(u - .5) * TAU * A.width / 2, s, F.dye ? F.dye.whip(v) : .1, k + Math.min(.999, (s - joints[k]) / (joints[k + 1] - joints[k]))] });
   // jaw: a curved shell that widens into a spoon
-  const J = F.jaw; side.sheet((u, v) => { v *= 1 - (J.teeth || 0) * ease(.8, 1, v) * Math.exp(-((Math.sin(u * TAU) / .42) ** 2)); const c = [0, 1, 2].map(i => (1 - v) ** 2 * J.from[i] + 2 * v * (1 - v) * J.by[i] + v * v * J.to[i]), a = u * TAU, w = lerp(.24, .30, ease(.3, .9, v)) * Math.sqrt(clamp((1 - v) / .1)), t = lerp(.17, .05, v) * Math.sqrt(clamp((1 - v) / .05)); return [c[0] + Math.sin(a) * w * .25, c[1] + Math.sin(a) * w * lerp(.6, .95, v), c[2] + Math.cos(a) * t + Math.sin(a) * w * lerp(.55, .1, v)] }, 24, 30, JAW, MANDIBLE, (u, v) => [(u - .5) * 1.3, v * 1.5, .04 + (J.warm ?? .42) * ease(.6, 1, v), v]);
+  const J = F.jaw; side.sheet((u, v) => { v *= 1 - (J.teeth || 0) * ease(.8, 1, v) * (J.comb ? Math.cos(Math.sin(u * TAU) * J.comb * Math.PI) ** 6 : Math.exp(-((Math.sin(u * TAU) / .42) ** 2))); const fat = J.fat || 1, c = [0, 1, 2].map(i => (1 - v) ** 2 * J.from[i] + 2 * v * (1 - v) * J.by[i] + v * v * J.to[i]), a = u * TAU, w = fat * lerp(.24, .30, ease(.3, .9, v)) * Math.sqrt(clamp((1 - v) / (J.blunt ? .04 : .1))), t = lerp(.17, .05, v) * Math.sqrt(clamp((1 - v) / .05)); return [c[0] + Math.sin(a) * w * .25, c[1] + Math.sin(a) * w * lerp(.6, .95, v), c[2] + Math.cos(a) * t + Math.sin(a) * w * lerp(.55, J.blunt || .1, v)] }, 24, 30, JAW, MANDIBLE, (u, v) => [(u - .5) * 1.3, v * 1.5, F.dye?.jaw ? lerp(F.dye.jaw, 2.1, ease(.72, .95, v)) : .04 + (J.warm ?? .42) * ease(.6, 1, v), v]);
   // tongue: two blades (galeae) that wrap a hairy, ringed glossa
-  const G = F.tongue; side.sheet((u, v) => { const a = u * TAU, w = lerp(.24, .035, v ** 1.3) * Math.min(1, .5 + v * 8), t = lerp(.12, .02, v); return [.035 + Math.max(0, w * (Math.sin(a) * .5 + .42)), Math.cos(a) * t + .05 * Math.sin(a), v * G.sheath] }, 16, 44, TONGUE, HOSE, (u, v) => [(u - .5) * .6, v * G.sheath, .8, 0]);
-  body.sheet((u, v) => { const a = u * TAU, r = lerp(.095, .055, v) * Math.sqrt(clamp((1 - v) / .03)); return [Math.sin(a) * r, Math.cos(a) * r, v * G.glossa] }, 14, 60, GLOSSA, HOSE, (u, v) => [(u - .5) * .4, v * G.glossa, .95, 1]);
+  const G = F.tongue; if (G.pad) {      // a wasp's: a short broad lip, split at the end, between two pairs of jointed palps
+    const k = G.pad; side.sheet((u, v) => { const a = u * TAU, w = k * lerp(.09, .17, ease(0, .7, v)) * Math.sqrt(clamp((1 - v) / .2)), x = k * .10 * ease(.2, 1, v); return [Math.max(0, x + Math.sin(a) * w), Math.cos(a) * k * .045, v * G.glossa] }, 14, 16, GLOSSA, HOSE, (u, v) => [(u - .5) * .4, v * G.glossa, .85, 1]);
+    for (const [x, y, len, n] of [[.27, .05, .80, 6], [.15, -.05, .58, 4]]) side.sheet((u, v) => { const a = u * TAU, r = k * .030 * (.62 + .38 * Math.sin(Math.PI * ((v * n) % 1))) * Math.sqrt(clamp((1 - v) / .04, .02)); return [k * (x + .12 * Math.sin(v * 2.4)) + Math.sin(a) * r, k * (y - .10 * v * v) + Math.cos(a) * r, v * len * k] }, 8, 8 * n, TONGUE, HOSE, (u, v) => [u * .15, v * len, .8, 0]);
+  } else { side.sheet((u, v) => { const a = u * TAU, w = lerp(.24, .035, v ** 1.3) * Math.min(1, .5 + v * 8), t = lerp(.12, .02, v); return [.035 + Math.max(0, w * (Math.sin(a) * .5 + .42)), Math.cos(a) * t + .05 * Math.sin(a), v * G.sheath] }, 16, 44, TONGUE, HOSE, (u, v) => [(u - .5) * .6, v * G.sheath, .8, 0]);
+  body.sheet((u, v) => { const a = u * TAU, r = lerp(.095, .055, v) * Math.sqrt(clamp((1 - v) / .03)); return [Math.sin(a) * r, Math.cos(a) * r, v * G.glossa] }, 14, 60, GLOSSA, HOSE, (u, v) => [(u - .5) * .4, v * G.glossa, .95, 1]); }
   // tegula: the shiny lid over each wing root
-  const E = F.tegula, e = E[3] || 1; side.sheet((u, v) => { const t = v * Math.PI / 1.7, a = u * TAU; return [E[0] + e * (.16 * Math.sin(t) * Math.sin(a) + .20 * Math.cos(t)), E[1] + e * (.20 * Math.cos(t) - .20 * Math.sin(t) * Math.sin(a)), E[2] + e * .42 * Math.sin(t) * Math.cos(a)] }, 28, 14, THORAX, BASKET, (u, v) => [u, v, .12, 1]);
+  const E = F.tegula, e = E[3] || 1; side.sheet((u, v) => { const t = v * Math.PI / 1.7, a = u * TAU; return [E[0] + e * (.16 * Math.sin(t) * Math.sin(a) + .20 * Math.cos(t)), E[1] + e * (.20 * Math.cos(t) - .20 * Math.sin(t) * Math.sin(a)), E[2] + e * .42 * Math.sin(t) * Math.cos(a)] }, 28, 14, THORAX, BASKET, (u, v) => [u, v, F.dye ? F.dye.lid : .12, 1]);
   return { g, body, side, joints, LL };
 }
 
@@ -133,7 +141,7 @@ function fur(F, g, tint, spare) {
   // head: long on the crown and cheeks, shorter and thinner on the face, none on the eyes
   const rows = F.head.rows, eye = F.head.eye;
   for (const c of C.head) if (c.eyes) patch(true, F.head.at, 2.6, c.n, () => {      // a short hair between the lenses, here and there: honey bees
-    const f = g.egg(eye.at, eye.r, eye.tilt), t = Math.acos(1 - 1.3 * R(1)), a = R(2) * TAU, p = f(t, a), n = unit3(p.map((x, i) => (x - eye.at[i]) / eye.r[i] ** 2));
+    const f = g.egg(eye.at, eye.r, eye.tilt, eye.notch), t = Math.acos(1 - 1.3 * R(1)), a = R(2) * TAU, p = f(t, a), n = unit3(p.map((x, i) => (x - eye.at[i]) / eye.r[i] ** 2));
     return { root: p, bone: HEADB, dir: add(n, [R(3) - .5, R(4) - .5, R(5) - .5], .3), len: c.len * (.7 + .5 * R(6)), rgb: [.62, .52, .38], w: c.w, curl: [0, .05, 0], kind: 0 };
   }); else patch(false, F.head.at, 2.6, c.n, () => {
     const y = clamp(lerp(c.y[0], c.y[1], R(1)) + (R(20) - .5) * (c.fade || 0), -1.8, 1.84), a = (R(2) < .5 ? -1 : 1) * lerp(c.a[0], c.a[1], R(3)), p = g.headAt(y, a), e = [Math.abs(p[0]) - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]].map((x, i) => x / (eye.r[i] + .02)); if (dot(e, e) < 1) return null;
@@ -184,7 +192,7 @@ layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2)
 out vec3 vN,vW,vL; out vec4 vU; flat out int vK;
 void main(){ vec3 a=skin(aP.xyz,aP.w),b=skin(aP.xyz+aN.xyz*.05,aP.w); vec4 w=world(a); vN=mat3(uM)*(normalize(b-a)*vec3(uSide,1.,1.)); if(uShadow>.5) w=drop(w); vW=w.xyz; vL=aP.xyz; vU=aU; vK=int(aN.w+.5); gl_Position=uVP*w; }`;
 const bodyFS = HEAD + KIT + `uniform float uPx;` + CAST + `
-in vec3 vN,vW,vL; in vec4 vU; flat in int vK; out vec4 o; uniform vec3 uEye,uSun,cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark,uGlaze; uniform vec3 uShell,uFelt;
+in vec3 vN,vW,vL; in vec4 vU; flat in int vK; out vec4 o; uniform vec3 uEye,uSun,cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark,uGlaze; uniform vec3 uShell,uFelt,uDyeA,uDyeB,uDyeC; uniform vec4 uSpan; uniform float uGrow; uniform vec3 uDyeE; uniform sampler2D uSkin;      // uSpan: a painted animal, and where its thorax and abdomen begin and end
 // Small round cells scattered on a grid of size d: x how far from the middle, y a random number for the cell.
 vec2 dots(vec2 p,float d){ p/=d; vec2 i=floor(p); float best=9.,id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 c=i+vec2(x,y),q=c+.5+(vec2(h2(c),h2(c+7.3))-.5)*.75-p; float r=length(q); if(r<best){best=r;id=h2(c+3.1);} } return vec2(best*d,id); }
 // Fine net of cell borders, the print of the cells that laid the cuticle down
@@ -193,11 +201,12 @@ void main(){
   if(uShadow>.5){ o=vec4(shadow(uDark*.9),1.); return; }
   vec3 N=normalize(vN),V=normalize(uEye-vW); if(dot(N,V)<0.) N=-N; vec3 L=uSun,Hh=normalize(L+V);
   float ink=smoothstep(0.,.25,uInk),fur=vK==${SCUTUM}||vK==${TERGITE}?max(vU.z,0.):0.,warm=vK==${SCUTUM}||vK==${TERGITE}?0.:vU.z,amber=vK==${TERGITE}?max(-vU.z,0.):0.,face=max(dot(N,V),0.);
+  bool dyed=uSpan.x!=0.; vec3 shell=uShell; float how=0.,seam=0.,white=0.; if(dyed){ fur=0.; amber=0.; if(vU.z>1.5&&vK!=${SCUTUM}&&vK!=${TERGITE}){ warm=0.; float q=vU.z-2.; shell=q<1.?mix(uDyeC,uDyeA,q):mix(uDyeA,uDyeB,min(q-1.,1.)); how=1.; } }
   vec2 du=vec2(length(vec2(dFdx(vU.x),dFdy(vU.x))),length(vec2(dFdx(vU.y),dFdy(vU.y)))); if(du.x>.2) du.x=du.y;   // the seam
   float mm=1./max(length(vec3(length(dFdx(vL)),length(dFdy(vL)),0.))*.7071,1e-7)/uPx;                                // screen px per mm
   float rough=1.; vec3 base=mix(vec3(.085,.075,.088),vec3(.42,.215,.10),warm); float gloss=60.,shine=.9,lines=1.;
   float jet=step(.9,uGlaze); vec3 extra=vec3(0.); float line=0.; vec2 uv=vU.xy;
-  if(vK==${EYE}){ base=vec3(.055,.045,.05); gloss=90.; shine=1.; lines=.55; }
+  if(vK==${EYE}){ base=vec3(.055,.045,.05); if(dyed){ shell=uDyeE; how=1.; } gloss=90.; shine=1.; lines=.55; }
   else if(vK==${SCUTUM}){ gloss=20.; shine=.45; }
   else if(vK==${OCELLUS}){ base=vec3(.10,.07,.06); gloss=160.; shine=1.3; lines=.3; line=smoothstep(.8,.93,vU.w); base*=1.-.6*jet; }
   else if(vK==${BASKET}){ gloss=22.; shine=.75; if(vU.w<.99){   // the pollen basket is hollow: tilt the light across it as a shallow trough would
@@ -208,6 +217,10 @@ void main(){
   else if(vK==${FACE}){ vec2 q=vec2(abs(vL.x),vL.y); vec2 ed=vec2((q.x-.60+.36*(q.y+1.05))*.94,abs(q.y+1.06)-.52)+.22; float sh=min(max(ed.x,ed.y),0.)+length(max(ed,0.))-.22,front=step(0.,vL.z); shine=.65; gloss=mix(24.,55.,smoothstep(.02,-.05,sh)*front);
     line=max(smoothstep(.022,.006,abs(sh))*.85,max(smoothstep(.014,.004,q.x)*smoothstep(-.35,-.2,q.y)*smoothstep(1.2,1.1,q.y)*.7,smoothstep(.028,.008,abs(length(q-vec2(.46,-.2))-.125))*.9))*front; }   // the seam round the shield, the line down the brow, the rims of the feelers' sockets
   else if(vK==${TERGITE}){ float t=fract(vU.w); gloss=mix(20.,70.,uGlaze); shine=.34+uGlaze*.7; base=mix(base,uShell*.62,amber); line=smoothstep(.985,1.,t)*.7+smoothstep(.02,.0,t)*.6; base=mix(base,vec3(.20,.13,.10),smoothstep(.93,.985,t)*.6); }
+  if(dyed&&(vK==${SCUTUM}||vK==${TERGITE}||vK==${FACE})){      // its markings: three tiles, head, thorax, abdomen. Red and green: how much of each colour; blue: the seams between plates
+    vec2 q=vK==${FACE}?vec2(abs(vL.x)/4.8/uGrow+(vL.z<0.?.5:0.),(1.9-vL.y/uGrow)/3.8):vK==${SCUTUM}?vec2(vU.z,(uSpan.x-vL.z)/(uSpan.x-uSpan.y)):vec2(vU.z,(uSpan.z-vL.z)/(uSpan.z-uSpan.w)); float k=vK==${FACE}?0.:vK==${SCUTUM}?1.:2.,e=clamp(90./(mm*uPx),.04,2.);
+    vec3 t=textureLod(uSkin,vec2((k+clamp(q.x,.002,.998))/3.,clamp(q.y,.002,.998)),clamp(log2(90./(mm*uPx)),0.,3.)).rgb; vec2 a=smoothstep(.5-.25*e,.5+.25*e,t.rg); shell=mix(mix(uDyeC,uDyeA,a.x),uDyeB,a.y); how=1.; line=vK==${TERGITE}?line*.6:0.; seam=t.b; line=max(line,seam*.9); shine=max(shine,.55); gloss=max(gloss,34.); }
+  if(how>0.){ base=mix(base,shell*(.80+.18*smoothstep(.2,.5,dot(shell,vec3(.33)))+.16*smoothstep(.7,.95,dot(shell,vec3(.33)))),how); if(vK==${FEELER}) line*=.7; float light=dot(shell,vec3(.3,.59,.11)); white=how*smoothstep(.55,.8,shell.b); amber=vK==${EYE}?.6:how*smoothstep(.12,.45,light); }
   shine*=1.-fur;
   // up close: what the surface is made of
   float lens=0.;
@@ -217,7 +230,7 @@ void main(){
       vec2 g=uv/D,S=vec2(1.,1.7320508),a=mod(g,S)-S*.5,b=mod(g-S*.5,S)-S*.5,q=dot(a,a)<dot(b,b)?a:b,id=floor((g-q)*4.+.5),h=abs(q); float e=.5-max(h.x*.5+h.y*.8660254,h.x),rnd=h2(id*.37+3.);
       mat2 J=mat2(dFdx(uv),dFdy(uv)); vec2 s2=inverse(J)*q*D; vec3 t=vec3(s2,0.); t.z=-dot(N.xy,t.xy)/max(N.z,.15); t/=max(length(t),1e-6);
       vec3 M=normalize(N+t*length(q)*1.25); float hi=pow(max(dot(M,Hh),0.),110.),soft=max(dot(M,L),0.),sky=pow(1.-max(dot(M,V),0.),2.);
-      vec3 c=mix(vec3(.05,.04,.05),vec3(.27,.20,.19),soft*.8)*(.85+.3*rnd)+sky*vec3(.16,.19,.25)*.8; c+=hi*vec3(1.,.98,.94)*1.1+smoothstep(.17,.09,length(q-vec2(-.12,.17)))*soft*.10;
+      vec3 c=mix(vec3(.05,.04,.05),dyed?uDyeE*1.7+.04:vec3(.27,.20,.19),soft*.8)*(.85+.3*rnd)+sky*vec3(.16,.19,.25)*.8; c+=hi*vec3(1.,.98,.94)*1.1+smoothstep(.17,.09,length(q-vec2(-.12,.17)))*soft*.10;
       float ow=max(.9/fp,.04); c=mix(c,vec3(.025,.02,.028),1.-smoothstep(ow*.5,ow*1.6,e)); float hat=rule(q.x*.7+q.y*.7,q.x,1./fp/uPx,clamp(.6-soft,0.,.6),uPx*2.4,rnd*9.)*smoothstep(14.,30.,fp); extra=mix(c,vec3(.02),hat*.8);
     }
   } else if(vK!=${OCELLUS}&&vK!=${HOSE}&&vK!=${MANDIBLE}){
@@ -232,18 +245,18 @@ void main(){
   }
   float lit=dot(N,L),sp=pow(max(dot(N,Hh),0.),gloss)*shine,wide=pow(max(dot(N,Hh),0.),7.),rim=pow(1.-face,3.);
   // From afar: engraved. White paper is the shine, lines close up into black away from it.
-  float tone=clamp(.95-1.05*sp-.26*wide-.16*max(lit,0.)-.25*rim*max(N.y,0.)+line*.6+(vK==${EYE}?.10:0.),0.,.985)*mix(1.,.72,warm)*mix(1.,.62,amber);
+  float tone=clamp(.95-1.05*sp-.26*wide-.16*max(lit,0.)-.25*rim*max(N.y,0.)+line*.6+(vK==${EYE}?.10:0.),0.,.985)*mix(1.,.72,warm)*mix(1.,.62-.3*white,amber);
   tone*=mix(.62,1.,ink); float wob=(vn(uv*vec2(1.6,5.))-.5)*.12;
   float A=rule(uv.y+wob,uv.x*3.,du.y,tone*lines+(1.-lines)*tone*.9,uPx*2.1,2.),B=rule(uv.x+wob*.5,uv.y*3.,du.x,clamp(.78-lit*.95,0.,.85)*ink,uPx*2.5,8.);
   float S=max(A,B)*step(h1(floor(uv.y*6.)+float(vK))*.4,uDraw),tooth=vn(gl_FragCoord.xy/uPx*1.3);
-  vec3 grey=mix(vec3(.37,.34,.38),vec3(.72,.42,.22),warm*.9),col; grey=mix(grey,uShell,amber); col=mix(cPaper,mix(grey,vec3(.93,.94,.98),clamp(sp*.9+rim*.18,0.,1.)),ink);
+  vec3 grey=mix(vec3(.37,.34,.38),vec3(.72,.42,.22),warm*.9),col; grey=mix(grey,shell,amber); col=mix(cPaper,mix(grey,vec3(.93,.94,.98),clamp(sp*.9+rim*.18,0.,1.)),ink);
   col=mix(col,mix(cLead,mix(cInk*.72,base*.55,max(warm*.7,amber*.9)),ink),S*mix(.45+.4*tooth,.97,ink));
   col=mix(col,vec3(1.),smoothstep(.55,.8,sp)*ink);
   // Up close the lines give way to the real surface, still inked at its edges
   float near=vK==${EYE}?lens:smoothstep(34.,120.,mm);
   if(near>0.){
     vec3 c=vK==${EYE}?extra:base*(.45+.95*max(lit,0.))+wide*vec3(.13,.135,.16)+sp*vec3(.95,.96,1.)*.62+rim*vec3(.13,.14,.18)*.7+extra;
-    if(vK!=${EYE}){ c=mix(c,vec3(.03,.024,.032),line); float R=rule(uv.y+.3*uv.x,uv.x,length(vec2(dFdx(uv.y+.3*uv.x),dFdy(uv.y+.3*uv.x))),clamp(.62-lit*1.3-wide*.4,0.,.72),uPx*2.8,4.); c=mix(c,vec3(.03,.025,.032),R*.75); }
+    if(vK!=${EYE}){ c=mix(c,vec3(.03,.024,.032),line); float R=rule(uv.y+.3*uv.x,uv.x,length(vec2(dFdx(uv.y+.3*uv.x),dFdy(uv.y+.3*uv.x))),clamp(.62-lit*1.3-wide*.4,0.,.72),uPx*2.8,4.); c=mix(c,vec3(.03,.025,.032),R*.75*(1.-.7*white)); }
     if(vK==${OCELLUS}){ c=mix(vec3(.06,.045,.045),vec3(.42,.27,.17),pow(face,4.)*.38*(1.-.8*jet))+sp*1.1+rim*vec3(.4,.42,.5)*.5; c=mix(c,vec3(.03),line); }
     float g=dot(c,vec3(.33)); c=mix(mix(cPaper,cLead,clamp(1.05-g*2.,0.,1.)*.75+.08),c,ink); col=mix(col,c,near);
   }
@@ -288,14 +301,14 @@ void main(){
 }`;
 
 const WINGS = `
-uniform mat4 uWingM; uniform vec4 uFlex; // uFlex: bend along the span, twist toward the tip, camber, length of the wing
-vec3 wing(vec2 q){ float s=clamp(q.x/uFlex.w,0.,1.),a=uFlex.y*s*s,y=uFlex.x*s*s*uFlex.w+uFlex.z*sin(min(s*1.4,1.)*3.1416)*(1.+q.y*.4)+.035*sin(q.y*5.+s*3.)*smoothstep(.1,.5,s),z=q.y; return (uWingM*vec4(q.x,y*cos(a)+z*sin(a),z*cos(a)-y*sin(a),1.)).xyz; }
+uniform mat4 uWingM; uniform vec3 uPleat; uniform vec4 uFlex; // uPleat: how far the hind half is folded under the front half, and the line of the fold: where it starts, how it slopes. uFlex: bend along the span, twist toward the tip, camber, length of the wing
+vec3 wing(vec2 q){ float s=clamp(q.x/uFlex.w,0.,1.),a=uFlex.y*s*s,y=uFlex.x*s*s*uFlex.w+uFlex.z*sin(min(s*1.4,1.)*3.1416)*(1.+q.y*.4)+.035*sin(q.y*5.+s*3.)*smoothstep(.1,.5,s),z=q.y; float f=uPleat.y+uPleat.z*q.x-z; if(uPleat.x>.001&&f>0.){ float h=3.05*uPleat.x*(1.-smoothstep(.70,.97,s)); z+=f-f*cos(h); y-=f*sin(h)+.02*uPleat.x; } return (uWingM*vec4(q.x,y*cos(a)+z*sin(a),z*cos(a)-y*sin(a),1.)).xyz; }
 `;
 const wingVS = HEAD + CAMERA + WINGS + PAGE + `
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aUV; out vec2 vP,vUV; out vec3 vN,vW,vT;
 void main(){ vec3 a=wing(aP),b=wing(aP+vec2(.1,0.)),c=wing(aP+vec2(0.,.1)); vec3 s=vec3(uSide,1.,1.); mat3 R=mat3(uM); vN=R*(normalize(cross(c-a,b-a))*s); vT=R*(normalize(b-a)*s); vec4 w=world(a); if(uShadow>.5) w=drop(w); vW=w.xyz; vP=aP; vUV=aUV; gl_Position=uVP*w; }`;
 const wingFS = HEAD + KIT + `uniform float uPx;` + CAST + `
-in vec2 vP,vUV; in vec3 vN,vW,vT; out vec4 o; uniform sampler2D uPat; uniform int uK; uniform vec3 uEye,uSun,cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark,uSmoke;
+in vec2 vP,vUV; in vec3 vN,vW,vT; out vec4 o; uniform sampler2D uPat; uniform int uK; uniform vec3 uEye,uSun,cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark,uSmoke; uniform vec3 uTone;
 void main(){
   vec2 tx=vec2(textureSize(uPat,0))*vec2(.5,1.),gx=fwidth(vUV)*tx; vec3 m=textureLod(uPat,vec2((clamp(vUV.x,.004,.996)+float(uK))*.5,clamp(vUV.y,.003,.997)),clamp(log2(max(gx.x,gx.y)),0.,1.)).rgb;   /* never so coarse that one wing's tile bleeds into the other's */ float edge=m.g*.8; if(edge<.006) discard;
   if(uShadow>.5){ o=vec4(mix(vec3(1.),shadow(uDark*.62),.8),1.); return; }
@@ -305,11 +318,11 @@ void main(){
   float ple=vn(vec2(vP.x*.55+vP.y*1.6,vP.y*3.4))-.5,cr=(vn(vec2(vP.x*2.1-vP.y*3.8,vP.y*8.5+vP.x*2.2))-.5)*out_; vec3 T=normalize(vT),B=cross(N,T); vec3 M=normalize(N+B*(ple*.55+cr*.45)+T*cr*.2);
   vec3 H=normalize(uSun+V); float hi=pow(max(dot(M,H),0.),46.),soft=pow(max(dot(M,H),0.),9.),graze=pow(1.-max(dot(N,V),0.),2.);
   float thick=.42+.5*vn(vP*vec2(.7,1.3))+.35*(1.-m.r)+.2*graze; vec3 film=.5+.5*cos(6.2832*(thick*vec3(1.55,1.9,2.35)+vec3(.0,.33,.62)));   // a clear skin half a micron thick splits light, as oil does
-  vec3 smoke=mix(vec3(.55,.49,.43),vec3(.46,.40,.36),out_)*mix(1.,.42,smoothstep(.45,1.15,uSmoke)); float deep=smoothstep(.7,.95,uSmoke); smoke*=mix(vec3(1.),vec3(1.10,.95,.90),deep); film=mix(film,vec3(.52,.46,.50),.6*deep); float a=uSmoke*(.55+.55*out_+.45*smoothstep(.35,.0,m.g)+.25*(1.-smoothstep(0.,.35,m.r)));
+  vec3 smoke=mix(vec3(.55,.49,.43),vec3(.46,.40,.36),out_)*mix(1.,.42,smoothstep(.45,1.15,uSmoke)); float deep=smoothstep(.7,.95,uSmoke); smoke*=uTone; smoke*=mix(vec3(1.),vec3(1.10,.95,.90),deep); film=mix(film,vec3(.52,.46,.50),.6*deep); float a=uSmoke*(.55+.55*out_+.45*smoothstep(.35,.0,m.g)+.25*(1.-smoothstep(0.,.35,m.r)));
   vec3 c=mix(smoke,film*vec3(.75,.72,.80)+.12,.16*soft+.04); a=a+.10*soft*.5;
   float wob=(vn(vP*vec2(.7,2.))-.5)*.3,tone=.10+.20*out_*(.5+vn(vP*1.3))+.15*graze; float R=rule(vP.y+vP.x*.16+wob,vP.x,length(vec2(dFdx(vP.y+vP.x*.16),dFdy(vP.y+vP.x*.16))),tone*(1.-hi),uPx*3.3,float(uK)); float far=1.-smoothstep(60.,150.,mm);
   R*=smoothstep(0.,.06,uDraw*1.5-vP.x/11.-h1(floor(vP.y*3.))*.4); c=mix(c,mix(cLead,cInk,ink),R*far*.9); a=max(a*ink,R*far*mix(.5,.62,ink));
-  float flash=smoothstep(.42,.75,hi)*ink*(1.-.55*out_); flash*=1.-.7*deep; c=mix(c,mix(vec3(1.,.995,.985),vec3(.80,.74,.74),deep),flash); a=max(a,flash*.80);
+  float flash=smoothstep(.42,.75,hi)*ink*(1.-.55*out_); flash*=(1.-.7*deep)*(1.-.75*step(1.05,uTone.r)); c=mix(c,mix(vec3(1.,.995,.985),vec3(.80,.74,.74),deep),flash); a=max(a,flash*.80);
   float on=smoothstep(26.,80.,mm); if(on>0.){                                  // up close: a bristle on every bump, fine hairs inboard
     float d=mix(.050,.080,out_); vec2 q=vP/d,i=floor(q),f=q-i-.5-(vec2(h2(i),h2(i+4.4))-.5)*.62; vec2 dir=normalize(vec2(1.,-.28+.3*(h2(i+2.)-.5))); float s=dot(f,dir)*d,x=abs(dot(f,vec2(-dir.y,dir.x)))*d,l=mix(.034,.024,out_); 
     float hair=clamp((max(.0021*(1.-s/l),0.)*mm*uPx-x*mm*uPx)+.5,0.,1.)*step(0.,s)*step(s,l),base=smoothstep(.0062+1./mm,.0062,length(f)*d)*out_,ring=smoothstep(1.2/mm,.2/mm,abs(length(f)*d-.0062))*out_; float k=max(max(hair,base*.55),ring*.9)*on*ink; c=mix(c,vec3(.17,.12,.10),k*.9); a=max(a,k*.85);
@@ -320,28 +333,33 @@ const veinVS = HEAD + CAMERA + WINGS + PAGE + `
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aS; layout(location=2) in float aK; uniform float uPx,uLift; uniform vec2 uRes; out vec4 vS; out float vK; out vec3 vN;
 void main(){ float mm=uVP[1][1]*uRes.y*.5,h=max(aS.y,.42*uPx/mm)+.8/mm; vec3 a=wing(aP.xy),q=wing(aP.xy+aP.zw*aS.x*h); vN=mat3(uM)*(normalize(q-a)*vec3(uSide,1.,1.))*aS.x; vec4 w=world(q); if(uShadow>.5) w=drop(w); vS=vec4(aS.x*h*mm,aS.z,aS.w,max(aS.y*mm,.42*uPx)); vK=aK; gl_Position=uVP*w; gl_Position.z-=.00006*gl_Position.w; }`;
 const veinFS = HEAD + KIT + `uniform float uPx;` + CAST + `
-in vec4 vS; in float vK; in vec3 vN; out vec4 o; uniform vec3 cInk,cLead,uSun; uniform float uInk,uDraw,uShadow,uDark;
+in vec4 vS; in float vK; in vec3 vN; out vec4 o; uniform vec3 cInk,cLead,uSun,uVein; uniform float uInk,uDraw,uShadow,uDark;
 void main(){ float x=vS.x/vS.w,a=clamp(vS.w-abs(vS.x)+.5,0.,1.); if(uShadow>.5){ if(a<.5) discard; o=vec4(shadow(uDark),1.); return; }
   float ink=smoothstep(0.,.35,uInk*1.35-vS.y*.4),tooth=vn(gl_FragCoord.xy/uPx*1.3),big=smoothstep(2.5,6.,vS.w/uPx),z=sqrt(max(1.-x*x,0.)); vec3 N=normalize(vN*x+vec3(0.,0.,z+.05)); float lit=max(dot(N,uSun),0.),sp=pow(max(dot(N,normalize(uSun+vec3(0.,0.,1.))),0.),24.);
-  vec3 c=mix(cInk,vec3(.30,.20,.14),.25+.45*(1.-vK)),d=mix(vec3(.09,.06,.05),vec3(.42,.28,.19),lit*.8)+sp*.5; d=mix(d,cInk*.8,smoothstep(.72,.96,abs(x))); d*=.88+.24*vn(vec2(vS.y*80.,x*2.+vS.z)); d=mix(d,vec3(.06,.04,.035),.7*rule(gl_FragCoord.x*.8+gl_FragCoord.y*.6+x*vS.w*.3,0.,1.,clamp(.8-lit,0.,.75),uPx*2.8,3.)); c=mix(c,d,big);
+  vec3 c=mix(mix(cInk,vec3(.30,.20,.14),.25+.45*(1.-vK)),uVein,step(.01,uVein.x)*.75),d=mix(vec3(.09,.06,.05),vec3(.42,.28,.19),lit*.8)+sp*.5; d=mix(d,uVein*(.45+.8*lit)+sp*.4,step(.01,uVein.x)*.8); d=mix(d,cInk*.8,smoothstep(.72,.96,abs(x))); d*=.88+.24*vn(vec2(vS.y*80.,x*2.+vS.z)); d=mix(d,vec3(.06,.04,.035),.7*rule(gl_FragCoord.x*.8+gl_FragCoord.y*.6+x*vS.w*.3,0.,1.,clamp(.8-lit,0.,.75),uPx*2.8,3.)); c=mix(c,d,big);
   a*=mix(.42+.5*tooth,mix(.72,.98,vK),ink)*step(vS.y,clamp(uDraw*1.7-h1(vS.z)*.7,0.,1.)+.001); if(a<.02) discard; o=vec4(mix(cLead,c,ink),a); }`;
 
 // ---------------------------------------------------------------- putting it together
 // What sets a species apart from its family's sheet (geo.own): face, how long it is below the eyes; tail, its abdomen's width and length; long, its hair; smoke, its wings; mix, pale hairs in the face
+// dye: a colour along a limb may be written as stops, [[where, colour], ...]
+const run = q => Array.isArray(q) ? v => { let i = 1; while (i < q.length - 1 && v > q[i][0]) i++; const [a, b] = [q[i - 1], q[i]]; return lerp(a[1], b[1], ease(a[0], b[0], v)) } : q;
 const particular = (F, o) => {
   if (!o) return F; const f = o.face || 1, [w, l] = o.tail || [1, 1], y = v => v < 0 ? v * f : v, z0 = F.abdomen[0][0], z = v => z0 + (v - z0) * l, hair = o.long || 1;
-  return { ...F, abdomen: F.abdomen.map(r => [z(r[0]), r[1] * w, r[2] * w, r[3]]), tergites: F.tergites.map(z), wing: { ...F.wing, smoke: o.smoke ?? F.wing.smoke },
+  return { ...F, abdomen: F.abdomen.map(r => [z(r[0]), r[1] * w, r[2] * w, r[3]]), tergites: F.tergites.map(z), wing: { ...F.wing, smoke: o.smoke ?? F.wing.smoke, tone: o.tone || F.wing.tone, vein: o.vein || F.wing.vein }, dye: F.dye && { ...F.dye, ...o.dye, leg: (o.dye?.leg || F.dye.leg).map(run), scape: run(o.dye?.scape ?? F.dye.scape), whip: run(o.dye?.whip ?? F.dye.whip), fore: o.dye?.fore?.map(run) },
     head: { ...F.head, rows: F.head.rows.map(r => [y(r[0]), ...r.slice(1)]) }, jaw: { ...F.jaw, from: [F.jaw.from[0], y(F.jaw.from[1]), F.jaw.from[2]], by: [F.jaw.by[0], F.jaw.by[1] * f, F.jaw.by[2]], to: [F.jaw.to[0], F.jaw.to[1] * f, F.jaw.to[2]] }, tongue: { ...F.tongue, at: [F.tongue.at[0], F.tongue.at[1] * f, F.tongue.at[2]] },
     coat: { ...F.coat, trunk: F.coat.trunk.map(c => ({ ...c, len: c.len * hair, z: c.on === 'abdomen' ? c.z.map(z) : c.z })), head: F.coat.head.map(c => c.eyes ? c : ({ ...c, y: c.y.map(y), len: c.len * (.5 + .5 * hair), soft: 1, mix: o.mix != null && c.mix ? c.mix * o.mix : c.mix })) } };
 };
 export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
+  let skin = null;
   const F = particular(BODIES[geo.family], geo.own), Q = F.shell && { ...F.shell, ...geo.own?.shell };
   // hair colours are looked up here, not on the graphics card, so the map is read back as plain numbers
   const im = new Image(); im.src = file('tint.webp'); await im.decode(); const cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
   const tint = { w: im.width, d: cx.getImageData(0, 0, im.width, im.height).data };
   // Skin under pale fur is drawn as the shaded depth of the fur, not as bare black shell: seen end on, hairs are only dots and would leave it showing.
   const amber = (z, round_) => { const T = F.tergites; let k = 0; while (k < T.length - 2 && z < T[k + 1]) k++; const t = (T[k] - z) / (T[k] - T[k + 1]); let a = 0; for (const [n, from, to, how] of Q.bands) if (n === k) a = Math.max(a, how * ease(from - .001, from ? from + .05 : 0, t) * ease(to + .05, to, t + .03 * Math.sin(round_ * 9))); return Math.max(a, (Q.under || 0) * ease(.34, .2, round_)) };
-  const under = (bone, along_, round_, p) => { if (Q && bone === ABDOMEN) return -amber(p[2], round_); const k = 4 * (Math.min(tint.w - 1, Math.floor((1 - round_) * tint.w)) + tint.w * Math.min(bone === ABDOMEN ? 95 : 63, Math.floor((bone === ABDOMEN ? 64 : 32) + clamp(along_) * 32))), g = geo.spot, bald = g && bone === THORAX && p[1] > 0 ? ease(1.25, .8, Math.hypot(p[0] / g.r[0], (p[2] - g.z) / g.r[1])) : 0; return ease(.25, .55, tint.d[k + 1] / 255) * (1 - bald) };
+  const under = (bone, along_, round_, p) => { if (F.dye) return round_; if (Q && bone === ABDOMEN) return -amber(p[2], round_); const k = 4 * (Math.min(tint.w - 1, Math.floor((1 - round_) * tint.w)) + tint.w * Math.min(bone === ABDOMEN ? 95 : 63, Math.floor((bone === ABDOMEN ? 64 : 32) + clamp(along_) * 32))), g = geo.spot, bald = g && bone === THORAX && p[1] > 0 ? ease(1.25, .8, Math.hypot(p[0] / g.r[0], (p[2] - g.z) / g.r[1])) : 0; return ease(.25, .55, tint.d[k + 1] / 255) * (1 - bald) };
+  // painted animals (wasps): the markings are a picture wrapped round the body, made by bake/paint.mjs
+  if (F.dye) { const pic = new Image(); pic.src = file('paint.webp'); await pic.decode(); skin = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, skin); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, pic); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v) }
   const made = build(F, geo, under), solid = m => vao(new Float32Array(m.v), new Uint32Array(m.i), [4, 4, 4]);
   const P = { body: prog(bodyVS, bodyFS), hair: prog(hairVS, hairFS), wing: prog(wingVS, wingFS), vein: prog(veinVS, veinFS) };
   const hairs = fur(F, made.g, tint, geo.spot).map(h => {
@@ -396,7 +414,7 @@ export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
       const feel = (.10 * Math.sin(t * 2.1 + i * 1.7) + .06 * Math.sin(t * 4.7 + i * 3)) * life * (1 - calm) * (1 + 1.4 * sit), sc = along(put(headM, A.at), turn(headM, add(A.scapeDir, [S.antOpen * .05 + feel * .5, feel - .7 * wash, -S.ant[1] * .4])), [0, 0, 1]), elbow = put(sc, [0, 0, A.scape - .02]); at(SCAPE, sc);
       at(LASH, along(elbow, add(mix3(A.plate, A.whip, life), [feel - s * S.ant[0] * .5, S.ant[1] * .6 + feel - (.75 + .2 * Math.sin(t * 8 + i)) * wash, 0]), [0, 1, .2]));
       at(JAW, times(headM, (a => frame([Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [0, 0, 0]))(.05 * S.sip)));
-      const G = F.tongue, td = mix3(G.rest, G.sip, S.sip), tm = along(put(headM, G.at), turn(headM, td), turn(headM, [0, 0, 1])), slide = lerp(.1, G.out * (.8 + .2 * Math.sin(t * 9)), S.sip); at(TONGUE, tm); at(GLOSSA, times(tm, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, slide])));
+      const G = F.tongue, td = mix3(G.rest, G.sip, S.sip), tm = along(put(headM, G.at), turn(headM, td), turn(headM, [0, 0, 1])), slide = lerp(G.pad ? 0 : .1, G.out * (.8 + .2 * Math.sin(t * 9)), S.sip); at(TONGUE, tm); at(GLOSSA, times(tm, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, slide])));
       F.legs.forEach((leg, k) => { let o = leg.root; const q = poses[k], D = []; leg.parts.forEach(([L], j) => {
         let d = mix3(q.plate[j], q.fly[j], life); d = mix3(d, q.stand[j], S.stand); if (k === 0 && wash > 0) d = mix3(d, add(WASH[j], [0, 1, .5], j ? .22 * Math.sin(t * 8 + i) : 0), wash); const w = (1 - S.stand) * life * (1 - calm) * .05 * j; d = unit3(add(d, [Math.sin(t * 1.3 + k * 2 + i) * w, Math.sin(t * 1.7 + k + i * 2) * w, Math.sin(t * 1.1 + k * 3) * w - S.ant[1] * .15 * (1 - S.stand)]));
         D.push(d) });
@@ -406,12 +424,12 @@ export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
   }
 
   function paint({ all, use, S, px, zoom, size: [w, h], dark, spot, over }) {
-    const sides = [[1, 0], [-1, 1]], common = { uBelly: V.belly, uPat: 0, uSmoke: W.smoke, uGlaze: Q?.glaze || 0, uShell: Q?.hue || [0, 0, 0], uFelt: F.felt || [.72, .62, .37] };
+    const sides = [[1, 0], [-1, 1]], common = { uBelly: V.belly, uPat: 0, uSmoke: W.smoke, uGlaze: Q?.glaze || 0, uShell: Q?.hue || [0, 0, 0], uFelt: F.felt || [.72, .62, .37], uTone: W.tone || [1, 1, 1], uVein: W.vein || [0, 0, 0], uSkin: 2, uGrow: F.grow || 1, uDyeE: F.dye?.eye || [0, 0, 0], uSpan: F.dye ? [F.thorax[0][0], F.thorax[F.thorax.length - 1][0], F.abdomen[0][0], F.abdomen[F.abdomen.length - 1][0]] : [0, 0, 0, 0], uDyeA: F.dye?.a || [0, 0, 0], uDyeB: F.dye?.b || [0, 0, 0], uDyeC: F.dye?.c || [0, 0, 0] };
     const limbs = p => sides.forEach(([m, i]) => { set(p, { uSide: m, uBone: bones[i] }); show(side) });
     // Hair: as many strands as the picture can hold. Far off fewer are drawn, close up all of them, but only the parts of the coat in view.
     const share = clamp(.40 + zoom / px / 60), pieces = zoom / px < 40 ? 4 : 8, seen = (g, m) => { const c = spot([g.center[0] * m, g.center[1], g.center[2]]), r = g.radius * zoom / px; return c[0] > -r && c[1] > -r && c[0] < w / px + r && c[1] < h / px + r };
     const coat = (p, k, parts) => { set(p, { uParts: parts }); for (const g of hairs) for (const [m, i] of g.limb ? sides : sides.slice(0, 1)) if (seen(g, m)) { set(p, { uSide: m, uBone: bones[i] }); gl.bindVertexArray(g.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * parts + 2, Math.ceil(g.n * k)) } };
-    const wing = (p, i, k, what) => { set(p, { uSide: i ? -1 : 1, uWingM: wm[2 * i + k], uFlex: [V.flex[2 * i], V.flex[2 * i + 1], .10, geo[k ? 'H' : 'F'].outline.reduce((a, x, j) => j % 2 ? a : Math.max(a, x), 0)], uK: k }); show(wings[k][what]) };
+    const wing = (p, i, k, what) => { set(p, { uSide: i ? -1 : 1, uWingM: wm[2 * i + k], uFlex: [V.flex[2 * i], V.flex[2 * i + 1], .10, geo[k ? 'H' : 'F'].outline.reduce((a, x, j) => j % 2 ? a : Math.max(a, x), 0)], uK: k, uPleat: W.pleat ? [k ? 0 : V.fold, ...W.pleat] : [0, 0, 0] }); show(wings[k][what]) };
     if (dark > .01) {
       gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.blendEquation(gl.MIN); gl.blendFunc(gl.ONE, gl.ONE); const sh = { ...common, uShadow: 1, uDark: dark };
       use(P.wing, sh); for (const i of [0, 1]) for (const k of [0, 1]) wing(P.wing, i, k, 'sheet'); use(P.vein, sh); for (const i of [0, 1]) for (const k of [0, 1]) wing(P.vein, i, k, 'veins');
@@ -429,5 +447,5 @@ export async function dress({ gl, prog, vao, set, show, geo, fam, file }) {
   }
   const key = () => [...wm[0], ...wm[2]].map(x => x * 9).concat(V.breath * 6, V.t * 0, ...bones[0].slice(16 * LASH + 8, 16 * LASH + 11), ...bones[1].slice(16 * LASH + 8, 16 * LASH + 11));
   const pose = F.pose, whereIs = (side, bone, p) => { const q = put([...bones[side].slice(16 * bone, 16 * bone + 16)], p); return [side ? -q[0] : q[0], q[1], q[2]] };   // a point on a bone, in body mm: for aiming the camera in tests
-  return { whereIs, unit, pose, foot: [0, F.ground, pose.footZ], move, paint, key, extra: [body, side, ...wings.flatMap(w => [w.sheet, w.veins]), ...hairs.map(h => ({ a: h.a, b: h.b, e: null }))], free: () => { for (const p of Object.values(P)) gl.deleteProgram(p.p) }, hairs: hairs.reduce((s, h) => s + h.n * (h.limb ? 2 : 1), 0) };
+  return { ...(skin && { skin }), whereIs, unit, pose, foot: [0, F.ground, pose.footZ], move, paint, key, extra: [body, side, ...wings.flatMap(w => [w.sheet, w.veins]), ...hairs.map(h => ({ a: h.a, b: h.b, e: null }))], free: () => { for (const p of Object.values(P)) gl.deleteProgram(p.p) }, hairs: hairs.reduce((s, h) => s + h.n * (h.limb ? 2 : 1), 0) };
 }
