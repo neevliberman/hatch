@@ -4,6 +4,7 @@ import { chance, each, face, hump, ray, shift } from '../../src/journal/bloom/gr
 import { add, type Bloom, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, put, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
 import { BLOOMS } from '../../src/journal/bloom/kinds.ts';
 import { clamp, ease, lerp } from '../../src/journal/rules/maths.ts';
+import { bark, barky, noise } from './bark.ts';
 import { dried } from './whole.ts';
 
 export const BOX = [-6.2, -2.95, 5.2, 2.62] as const;
@@ -12,38 +13,6 @@ const [CX, CY] = [(BOX[0] + BOX[2]) / 2, (BOX[1] + BOX[3]) / 2];
 const at = (x: number, y: number, z = 0): V3 => [(x - CX) * MM, (y - CY) * MM, z * MM];
 /** the ground, as the engraved half has it */
 const ground = (x: number) => 0.05 * Math.sin(x * 1.1 + 0.4) + 0.02 * Math.sin(x * 3.1 + 1);
-
-const roll = (x: number, y: number, s: number) => {
-  const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
-  return n - Math.floor(n);
-};
-function noise(x: number, y: number, s: number): number {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  const [a, b] = [x - i, y - j].map((t) => t * t * t * (t * (t * 6 - 15) + 10)) as [number, number];
-  return lerp(lerp(roll(i, j, s), roll(i + 1, j, s), a), lerp(roll(i, j + 1, s), roll(i + 1, j + 1, s), a), b) * 2 - 1;
-}
-/** How far from the seam between two cells of a plane, 0 on it. */
-function seam(x: number, y: number, s: number): number {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  let [a, b] = [9, 9];
-  for (let k = 0; k < 15; k++) {
-    const [p, q] = [i + (k % 5) - 2, j + Math.floor(k / 5) - 1];
-    const d = Math.hypot(p + 0.1 + 0.8 * roll(p, q, s) - x, (q + 0.1 + 0.8 * roll(p, q, s + 31) - y) * 1.9);
-    if (d < a) [a, b] = [d, a];
-    else if (d < b) b = d;
-  }
-  return b - a;
-}
-/** How high the bark stands, 0-1: long plates with cracks between, each plate cracked again. `a` round it, `l` along it. */
-function bark(a: number, l: number, s: number): number {
-  const [wx, wy] = [a + 0.35 * noise(a * 0.7, l * 0.5, s + 9) + 0.12 * noise(a * 2.3, l * 1.6, s + 4), l * 0.3 + 0.12 * noise(a * 1.1, l * 0.8, s + 2)];
-  const deep = seam(wx, wy, s);
-  const fork = seam(wx * 2.1 + 5, wy * 2.4, s + 5);
-  const plate = 0.9 + 0.1 * noise(wx * 1.5, l * 0.9, s + 6);
-  return clamp(ease(0.01, 0.26, deep) * (0.62 + 0.38 * ease(0, 0.16, fork)) * plate + 0.05 * noise(a * 9, l * 3, s));
-}
-const [CRACK, PLATE, PALE] = ['#7d6c5d', '#cdbfad', '#ede5d7'].map(hex) as [V3, V3, V3];
-const barky = (h: number, t = 0): V3 => mix(mix(CRACK, PLATE, ease(0, 0.55, h)), PALE, ease(0.5, 1, h) * (0.75 + 0.25 * t));
 
 function trunk(x: number, w: number, s: number): Mesh {
   const high = 3.0; // out of the picture
