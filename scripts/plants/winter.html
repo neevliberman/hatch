@@ -1,0 +1,23 @@
+<!doctype html>
+<body style="margin: 0; background: #f6f0e2"></body>
+<script type="module">
+  // the winter scene's trunks, logs and stems, with nothing behind them, for winter.mjs
+  import { Desk, Ink } from '/src/journal/bloom/ink.ts';
+  import { bind, program, unitSquare } from '/src/journal/gl/gl.ts';
+  import { BOX, MM, snow, winter } from './winter.ts';
+  const PER = 350; // pixels to a unit of the scene
+  const [w, h] = [(BOX[2] - BOX[0]) * PER, Math.round((BOX[3] - BOX[1]) * PER)];
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  document.body.append(c);
+  const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true });
+  const show = program(gl, 'layout(location=0) in vec2 at;out vec2 vU;void main(){vU=at;gl_Position=vec4(at*2.-1.,0.,1.);}', 'uniform sampler2D uG;in vec2 vU;void main(){colour=texture(uG,vU);}');
+  const square = unitSquare(gl);
+  window.grow = (what) => {
+    const ink = new Ink(gl, what === 'snow' ? snow() : winter(), new Desk(gl));
+    const picture = ink.draw({ w, h, x: w / 2, y: h / 2, scale: PER / MM, turn: [0, 0, 0, 1], light: [-0.5, 0.6, 0.62], over: 0, eye: 4000, edge: 1.6 });
+    show.use();
+    show.set({ uG: bind(gl, 0, picture) });
+    square.draw();
+    return c.toDataURL('image/png');
+  };
+</script>
