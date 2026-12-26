@@ -11,6 +11,7 @@ import { TALL } from '../art/flora.ts';
 import hours from '../art/hours.json' with { type: 'json' };
 import { doing, lean } from './doing.ts';
 import { awake, clockAt, darkness, DROWSY, evenHour, flashing, isMorning, sunHeight, sunTimes } from './hour.ts';
+import { canFly } from './flight.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
@@ -342,4 +343,14 @@ test('the open insect sleeps, warms itself and flashes when its kind would', () 
   assert.ok(doing(firefly, 0.9, -6, false, null).flashes && !doing(monarch, 0.9, -6, false, null).flashes);
   assert.deepEqual([flashing(-6, false), flashing(-6, true), flashing(30, false), flashing(-25, false)], [1, 0, 0, 0], 'at dusk, not at dawn');
   for (let t = 0; t < 60; t += 0.5) assert.ok(Math.abs(lean(t, 60)) < 0.1, 'no plant lies down');
+});
+
+test('cold, cloud and rain ground each kind in its own way', () => {
+  const kind = (name: string) => CAST.find((s) => s.name === name)!;
+  const [monarch, bumble] = [kind('Monarch'), CAST.find((s) => /Bumble/.test(s.name))!];
+  const air = (warm: number, more = {}) => ({ warm, rain: 0, cloud: 0, wind: 5, ...more });
+  assert.ok(canFly(monarch, air(56)) === 1 && canFly(monarch, air(44)) === 0);
+  assert.ok(canFly(monarch, air(56, { cloud: 1 })) < 0.3, 'without sun it needs ten degrees more');
+  assert.equal(canFly(bumble, air(47, { cloud: 1 })), 1, 'a bumble bee warms itself');
+  for (const sp of [monarch, bumble]) assert.equal(canFly(sp, air(80, { rain: 2 })), 0);
 });
