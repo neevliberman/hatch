@@ -6,7 +6,7 @@ import { fileUrl } from '../../core/files.ts';
 import { CAST } from '../art/species.ts';
 import type { Look } from '../art/shelf.ts';
 import type { Insect } from '../meadow/insect.ts';
-import type { Exo, Resting } from './exo/exo.js';
+import type { Exo, Resting, Site } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
 import { LOW, SIZES, SPREAD, YOUNG } from './sizes.ts';
@@ -43,6 +43,8 @@ export interface Meadowside {
   /** where the insect is drawn on the screen, and its length in pixels */
   place(b: Insect, look: Look): { x: number; y: number; length: number };
   inked(b: Insect): boolean;
+  /** what the meadow has drawn under it to sit on */
+  under(b: Insect, look: Look): Site | null;
   /** is it still in the meadow? */
   here(b: Insect): boolean;
   /** close the insect. `wheel`: a wheel did it, and may still be turning */
@@ -126,6 +128,8 @@ export class Creature {
       beetle: () => import('./exo/beetle.js'),
       crawler: () => import('./exo/crawler.js'),
       jumper: () => import('./exo/jumper.js'),
+      walker: () => import('./exo/walker.js'),
+      settle: () => import('./exo/settle.js'), // how each sits on a plant
     };
     Object.assign(globalThis, { EXO_PLANS });
     const { mount } = await import('./exo/exo.js');
@@ -218,10 +222,24 @@ export class Creature {
     const { top, bottom, width } = this.room;
     const awake = this.exo?.S.life ?? 0;
     const fits = Math.min(1, width / 2 / half, (bottom - top) / 2 / half);
-    const k = 1 + (fits - 1) * awake;
+    // on a trunk or a stem one with its wings shut is seen from the side, all of it to one side of its feet
+    const site = this.exo?.site;
+    const sideways = site ? Math.abs(site.n[0]!) > 0.5 : false;
+    const k = 1 + ((sideways && site?.on === 'stem' ? 0.62 : 1) * fits - 1) * awake; // the stem stays in the middle, so it is smaller
     const clear = Math.max(y, Math.min(top + half * fits, bottom - half * fits));
     const roam = Math.max(24, Math.min(width / 2, (bottom - top) / 2) - half * k - 45); // a walker keeps to the free part
-    return { x: at.x, y: y + (clear - y) * awake, length: length * k, reach: half * k, roam, sway: Math.min(1, SIZES[0]! / size) };
+    const aside = sideways && site?.on === 'bark' ? -0.6 * half * k * site.n[0]! * awake : 0; // its feet stand off the middle
+    return { x: at.x + aside, y: y + (clear - y) * awake, length: length * k, reach: half * k, roam, sway: Math.min(1, SIZES[0]! / size) };
+  }
+
+  /** Tell it what it sits on, when that has changed. */
+  private sits = '';
+  private sit(b: Insect): void {
+    const site = this.side.under(b, this.look);
+    const said = JSON.stringify(site);
+    if (said === this.sits) return;
+    this.sits = said;
+    this.exo!.perch(site).catch(() => {}); // without it the insect hovers, as it did
   }
 
   private measure(): void {
@@ -251,6 +269,8 @@ export class Creature {
       if (came === false) return this.rest();
       this.failed = null;
       exo.place(this.resting(b));
+      this.sits = '';
+      this.sit(b);
       exo.draw();
       this.awake = null;
       this.go('in');
@@ -280,6 +300,7 @@ export class Creature {
     if (!this.side.here(held)) return this.rest();
     this.measure();
     exo.place(this.resting(held));
+    this.sit(held);
     // once turned, no insect asks for it again
     if (this.turned) exo.S.done.turn = true;
     this.turned = exo.S.done.turn === true;

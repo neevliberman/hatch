@@ -170,6 +170,14 @@
   {
    "what": "wing scale spacing",
    "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
   }
  ],
  "notes": [
@@ -179,7 +187,7 @@
   "Forewing slightly pale, with specimen scuffs copied",
   "Abdomen slimmer than in life; blue colour is right"
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "7bfd509801ee0a93"
+ "drawing": "ac6002f6ca60c343"
 }

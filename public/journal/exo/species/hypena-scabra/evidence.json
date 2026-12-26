@@ -182,6 +182,14 @@
   {
    "what": "eye glow colour",
    "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
   }
  ],
  "notes": [
@@ -190,7 +198,7 @@
   "long snout is present but a little short from above",
   "dark smudges at the hindwing bases below are not real marks"
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "7e9725100a88ab63"
+ "drawing": "a89d2960b4d7b441"
 }

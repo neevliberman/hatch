@@ -10,7 +10,18 @@ export interface Resting {
   /** pixels: how far from its place one that walks may go */
   roam?: number;
 }
+/** What it sits on while no finger calls it (settle.js). The page draws it. */
+export interface Site {
+  on: 'flower' | 'leaf' | 'stem' | 'bark' | 'ground';
+  /** which way the stem or midrib points, degrees clockwise from straight up */
+  dir?: number;
+  /** half the thickness of a stem, pixels */
+  wide?: number;
+}
 export interface Exo {
+  perch(site: Site | null): Promise<void>;
+  /** how it sits there; `n`: the way its feet push it off, which is where its shut wings point */
+  readonly site: { on: string; n: readonly number[] } | null;
   /** done once the first picture is drawn; false when another was asked for before that */
   enter(e: { species: string; seen: boolean; screen: Resting }): Promise<unknown>;
   place(at: Resting): void;

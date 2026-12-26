@@ -61,6 +61,8 @@ vec3 wing(vec3 p,int k){
   float back=(q.x*h.w-q.y*h.z)/30., out_=max(q.x,0.)/50.;
   float a=w.x+w.y*out_*out_+w.z*back*smoothstep(0.,.35,out_);
   float cam=1.7*sin(min(out_*1.5,1.)*3.1416)*(1.-.5*back)+.16*sin(q.y*.9)*smoothstep(.1,.4,out_);
+  if(q.x<0.) a*=1.-.95*smoothstep(.6,.9,uFan)*smoothstep(0.,-1.5,q.x);      // wrapped round like a tube: flat along the back, steep down the sides
+  if(uFan>0.&&a<0.) q.x+=.95*smoothstep(0.,.4,uFan)*max(-h.x/cos(a)-q.x,0.);      // a roof ends at its ridge: what would cross over the back is gathered there
   return vec3(h.x+q.x*cos(a)-cam*sin(a),uSeat+p.y+uRide*smoothstep(0.,11.*uBody,-q.y)+q.x*sin(a)+cam*cos(a),h.y+q.y);
 }
 vec3 body(vec3 p){           // the abdomen hinges behind the thorax and curves
@@ -79,7 +81,7 @@ vec4 world(vec3 p){ return uM*vec4(p.x*uSide,p.y,p.z,1.); }
 // Things lying on the page: used by the cast shadow.
 export const PAGE = `
 uniform float uPage, uShadow;  // depth of the page below the animal; 1 = draw flattened onto it
-vec4 drop(vec4 w){ float up=w.z-uPage; return vec4(w.x+up*.30,w.y-up*.46,uPage,1.); }
+vec4 drop(vec4 w){ float up=w.z-uPage; return vec4(w.x+up*.20,w.y-up*.30,uPage,1.); }
 `;
 
 export const CAST = `
@@ -87,7 +89,7 @@ vec3 shadow(float a){   // a faint wash, and slanting strokes that thin out towa
   vec2 p=gl_FragCoord.xy/uPx; float v=p.x*.62+p.y*.78, al=p.x*.78-p.y*.62; v+=(vn(vec2(al*.02,v*.05))-.5)*5.;
   float n=floor(v/4.6), d=abs(fract(v/4.6)-.5)*4.6, w=a*(.75+.8*vn(vec2(al*.03,n*3.1)))*1.05;
   float l=clamp((w-d)*uPx+.5,0.,1.)*smoothstep(.02,.35,a);
-  return mix(vec3(1.),vec3(.905,.89,.905),a)*mix(1.,.80,l*.8);
+  return mix(vec3(1.),vec3(.925,.895,.84),a)*mix(vec3(1.),vec3(.86,.82,.74),l*.75);
 }
 `;
 export const wingVS = HEAD+CAMERA+WING+PAGE+`
@@ -110,9 +112,12 @@ uniform vec2 uTile; uniform float uPits; // uTile: how far apart the wing scales
 #define ROW uTile.x
 #define WID uTile.y
  
-// Photo colours, lifted a little for paper: warm ones and blue ones each keep their own hue.
-vec3 lift(vec3 t,float k){ if(uToned>.5){ float m=max(max(t.r,max(t.g,t.b)),.01); k*=mix(1.22,1.,smoothstep(.12,.5,m)); return min(mix(pow(t,vec3(.80,.82,.86)*k),t*pow(m,.82*k-1.),uHue)*1.10,1.); } return mix(pow(t,vec3(.74,.78,1.02)*k),pow(t,vec3(1.15,.86,.60)*k),smoothstep(0.,.07,t.b-t.r)); }
+// Photo colours, lifted a little for paper: warm ones and blue ones each keep their own hue. White (w) keeps the photo's own faint folds and veins, and is never blank.
+vec3 lift(vec3 t,float k){ if(uToned>.5){ float m=max(max(t.r,max(t.g,t.b)),.01); k*=mix(1.22,1.,smoothstep(.12,.5,m)); float n=min(t.r,min(t.g,t.b)),w=smoothstep(.91,.98,n); t=mix(pow(t,vec3(.80,.82,.86)*k),t*pow(m,.82*k-1.),uHue)*1.10; return min(t,1.)*(1.-w*(.03+1.9*(1.-n))); } return mix(pow(t,vec3(.74,.78,1.02)*k),pow(t,vec3(1.15,.86,.60)*k),smoothstep(0.,.07,t.b-t.r)); }
 vec2 tile(vec2 uv,float under){ return vec2((uv.x+under)*.5,(uv.y+float(uK))*.5); }
+// Between far and near the photo would blur: so its colour is laid in flecks, each one flat, the size of 2, 4, 8... scales, whichever is about 3 px wide.
+vec3 fleck(float k,mat2 J,float under){ vec2 q=vF/(WID*exp2(k)*vec2(1.,1.7)); q+=(vec2(vn(q*.6),vn(q*.6+9.))-.5)*.9; float r=floor(q.y); q.x+=.5*mod(r,2.)+h1(r)*.4; vec2 i=floor(q),f=q-i-.5; float a=h2(i+k); vec2 at=-(f+(vec2(a,h2(i+4.))-.5)*.3)*WID*exp2(k)*vec2(1.,1.7);
+  return texture(uTint,tile(clamp(vUV+J*at,.002,.998),under)).rgb*(.96+.08*a)*(1.-.07*smoothstep(.2,.5,length(f*vec2(1.,.8)))); }
 vec3 pat(vec2 uv,float under){ return texture(uPat,tile(clamp(uv,.002,.998),under)).rgb; }
 void main(){
   vec3 V=normalize(uEye-vW), N=normalize(vN); float under=dot(N,V)<0.?1.:0.; if(under>.5) N=-N;
@@ -129,7 +134,7 @@ void main(){
   vec3 H=normalize(uSun+V); vec3 T=normalize(vT); float th=dot(T,H); float sheen=pow(max(1.-th*th,0.),18.)*pow(max(dot(N,H),0.),3.);
   // the wash
   vec3 tint=texture(uTint,tile(clamp(vUV,.01,.99),under)).rgb; vec3 up_=pow(tint,vec3(.80,.92,1.25)); up_=mix(up_,up_*up_*vec3(1.12,1.0,.8)+vec3(.12,.03,0.),.42); tint=under>.5?mix(up_,pow(tint,vec3(.42,.52,.62)),float(uK)*.85+.12):up_;
-  tint=mix(tint,lift(texture(uTint,tile(clamp(vUV,.002,.998),under)).rgb,1.),uWild); float pool=smoothstep(.5,.40,abs(P.r-.42)*2.2)*.0+smoothstep(.12,.46,P.r)*(1.-K);   // pigment gathers against the veins
+  if(uWild>.5){ vec3 t=texture(uTint,tile(clamp(vUV,.002,.998),under)).rgb; float on=smoothstep(.35,.75,WID/max(gx,gy)/uPx)*.6; if(on>0.){ float k=max(0.,log2(2.2*uPx*max(gx,gy)/WID)),k0=floor(k); mat2 J=mat2(ux,uy)*inverse(mat2(dx,dy)); t=mix(t,mix(fleck(k0,J,under),fleck(k0+1.,J,under),smoothstep(.3,.7,k-k0)),on); } tint=lift(t,1.); } float pool=smoothstep(.5,.40,abs(P.r-.42)*2.2)*.0+smoothstep(.12,.46,P.r)*(1.-K);   // pigment gathers against the veins
   float gr=fbm(vF*.55+float(uK)*9.)-.5, fine=vn(vF*7.)-.5;
   float dens=clamp(.90+gr*.55+fine*.10+pool*.30+(1.-day)*.35,0.,1.5);
   vec3 wash=pow(max(tint,vec3(.02)),vec3(dens)); wash=mix(wash,mix(vec3(1.,.62,.16),wash*vec3(1.12,1.,.78),uWild),back*uGlow*.45*(1.-K));
@@ -143,7 +148,7 @@ void main(){
   float kt=mix(mix(.60,.95,uWild),.93-.42*sheen-.10*day,ink);
   float close=smoothstep(.17,.03,max(gx,gy)*uPx); kt=mix(kt,1.02-.34*sheen,close*.8*ink);
   float ot=.05+.26*shade+.30*base+.16*pool+.05*(1.-ink);
-  ot*=1.-.35*uWild; ot+=uToned*(1.-ink)*.8*pow(clamp(1.-1.25*dot(tint,vec3(.42,.43,.15)),0.,1.),1.3); ot*=1.-.55*uToned*smoothstep(.35,.85,dot(tint,vec3(.33))); ot+=uWild*P.g*3.*ink; float tone=mix(mix(ot,0.,W),kt*(1.-.14*uWild*ink)*(1.-.55*uWild*ink*max(smoothstep(.24,.55,max(tint.r,max(tint.g,tint.b))),smoothstep(.05,.16,tint.b-tint.r))),K);   // pale wings want a lighter hand
+  vec3 pl=vec3(0.); for(int i=0;i<4;i++) pl+=.25*texture(uTint,tile(clamp(vUV+.02*vec2(i%2*2-1,i/2*2-1),.01,.99),under)).rgb; ot*=1.-.35*uWild; ot+=uToned*(1.-ink)*.8*pow(clamp(1.-1.25*dot(tint,vec3(.42,.43,.15)),0.,1.),1.3); ot*=1.-.55*uToned*smoothstep(.35,.85,dot(tint,vec3(.33))); ot+=uWild*P.g*3.*ink+.085*uToned*ink*smoothstep(.80,.92,min(pl.r,min(pl.g,pl.b)))*smoothstep(.2,.6,vn(vF*vec2(1.3,.12)+7.)); float tone=mix(mix(ot,0.,W),kt*(1.-.14*uWild*ink)*(1.-.55*uWild*ink*max(smoothstep(.24,.55,max(tint.r,max(tint.g,tint.b))),smoothstep(.05,.16,tint.b-tint.r))),K);   // pale wings want a lighter hand
   float drawn=smoothstep(0.,.06,uDraw*1.5+.5*smoothstep(.8,1.,uDraw)-(vF.y/52.)*.8-h1(floor(vF.x*1.2)+3.)*.55);
   float wob=(vn(vF*vec2(.5,.16))-.5)*.9+(vn(vec2(vF.y*.9,vF.x*.2)+uTime)-.5)*.10;
   float space=uPx*mix(2.9,2.5,K)*(1.+.55*close);
@@ -214,7 +219,7 @@ void main(){
 export const penVS = HEAD+CAMERA+WING+`
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aT; layout(location=2) in vec4 aS; // side*, width mm, along 0..1, seed
 layout(location=3) in vec2 aK; // part, shade
-uniform vec2 uRes; uniform float uPx,uZoom,uMinW,uTime,uLay,uLine;
+uniform vec2 uRes; uniform float uPx,uZoom,uMinW,uTime,uLay,uLine,uCap;
 out vec4 vS,vR; out float vHalf,vShade,vLen; out vec3 vW; flat out float vMm; flat out vec4 vOwn;   // vOwn: a stroke's own colour, when aK.y is below 0
 vec3 bendy(vec3 p){ int k=int(aK.x+.5); return k==1?wing(p,0):k==2?wing(p,1):k==0?body(p*uBody):p*uBody; }
 void main(){
@@ -225,7 +230,7 @@ void main(){
   float w=aS.y*mm, thin=uMinW*uPx*aS.y*7.;
   w*=aK.x<.5||aK.x>2.5?uBody:uLine;
   // Hairs and outlines stop thickening as you zoom in, down to the true width of a hair scale. Limbs (shade >= 2) are real tubes and keep growing.
-  if(aK.y<1.5) w=min(w,max(aS.y*uPx*26.,w*.3)); w=max(w,min(thin,uPx*1.0));
+  if(uCap>0.) w*=.72-.38*dot(vec2(-t.y,t.x),vec2(-.55,.83)); if(aK.y<1.5) w=min(w,max(aS.y*uPx*(uCap>0.?uCap:26.),w*.3)); w=max(w,min(thin,uPx*1.0));
   vec3 Ax=vec3(-t.y,t.x,0.),D=cross(normalize(B.xyz-A.xyz),normalize(uM[0].xyz)); vR=vec4(t,dot(D,Ax),D.z); vMm=mm;
   vHalf=w*.5; float pad=vHalf+1.; ca.xy+=vec2(-t.y,t.x)*aS.x*pad/(uRes*.5)*ca.w;
   ca.z-=uLay*ca.w*.00022; vS=vec4(aS.x*pad,aS.y,aS.z,aS.w); vShade=aK.y; vOwn=vec4(0.); if(aK.y<0.){ float q=-1.-aK.y; vOwn=vec4(floor(q/1024.),mod(floor(q/32.),32.),mod(q,32.),31.)/31.; vShade=1.; } vLen=aS.z; gl_Position=ca;
@@ -270,7 +275,7 @@ vec3 limb(int kind,float x,float s,float len,float ang,float r,vec3 N,float mm,o
     float n=max(5.,floor(6.2832*r/w)); float cp=mm*6.2832*r/n/uPx;
     c=mix(vec3(.15,.125,.14),vec3(.36,.33,.37),day)+.25*sp;
     if(kind==7) c=mix(c,vec3(.93,.84,.58)*(.62+.42*day),.8);
-    if(uToned>.5) c=(kind==10?uPlume:kind==9?uTone[2]:kind==7?mix(uTone[4],uTone[5],smoothstep(1.,2.2,abs(ang))):kind==5&&uRings>.5?mix(uTone[1],uTone[2],smoothstep(.09,.05,joint)):kind<6&&uBand.w>0.?mix(uTone[6],uBand.rgb,smoothstep(.0,.08,abs(fract(s/len*uBand.w+.1)-.5)-.24)):uTone[6])*(.52+.60*day)+.10*sp;
+    if(uToned>.5) c=(kind==10?mix(uPlume,uTone[6],step(4.5,uBand.w)*smoothstep(.70,.76,s/len)):kind==4&&uBand.w>4.5?mix(uTone[6],uBand.rgb,smoothstep(.10,.07,abs(s/len-.42))):kind==9?uTone[2]:kind==7?mix(uTone[4],uTone[5],smoothstep(1.,2.2,abs(ang))):kind==5&&uRings>.5?mix(uTone[1],uTone[2],smoothstep(.09,.05,joint)):kind<6&&uBand.w>0.?mix(uTone[6],uBand.rgb,smoothstep(.0,.08,abs(fract(s/len*uBand.w+.1)-.5)-.24)):uTone[6])*(.52+.60*day)+.10*sp;
     vec3 b=c*.5; if(shingle(vec2(ang/6.2832*n,s/l),l/w,.15,id,f,e,sh)){ float pale=step(kind==6?.62+.35*abs(ang)/3.14:kind==7?.18:.93,h2(id+4.)); b=scaleInk(mix(c*(.7+.6*h2(id+2.)),(kind==7?vec3(.93,.86,.64):vec3(.88,.85,.78))*(.6+.5*day),pale*(1.-uToned)),f,id,e,sh,cp,sp,ink); }
     c=mix(c,b,smoothstep(2.5,6.,cp)); c=mix(c,ink,smoothstep(.05,.0,joint)*.7);
   }
@@ -284,7 +289,7 @@ void main(){
   vec3 c=mix(cLead,cInk,ink), deep=c;
   if(vShade>1.5){                                // a limb: a pen line from afar, a round, jointed thing up close
     big=smoothstep(1.8,4.5,vHalf/uPx); int kn=int(vShade);
-    if(uLook.x>0.&&kn!=3){ float nj=uRings<.5?uAnt.x:uRings*1.25; vec3 t=kn==10?uPlume:kn==2||kn==8?mix(mix(uTone[1],uTone[2],mix(.35,smoothstep(.42,.30,fract(vLen*nj)),smoothstep(2.5,4.5,fract(vShade)*100.*uBody*vMm/nj/uPx))),mix(uTone[3],uTip,smoothstep(uAnt.w/42.-.01,uAnt.w/42.+.02,vLen)),smoothstep(.71,.81,vLen)):kn==7?uTone[4]:uTone[6]; c=mix(c,t*.86,uLook.x*ink); }
+    if(uLook.x>0.&&kn==3) c=mix(c,vec3(.40,.25,.17),ink*.9); else if(uLook.x>0.){ float nj=uRings<.5?uAnt.x:uRings*1.25; vec3 t=kn==10?uPlume:kn==2||kn==8?mix(mix(uTone[1],uTone[2],mix(.35,smoothstep(.42,.30,fract(vLen*nj)),smoothstep(2.5,4.5,fract(vShade)*100.*uBody*vMm/nj/uPx))),mix(uTone[3],uTip,smoothstep(uAnt.w/42.-.01,uAnt.w/42.+.02,vLen)),smoothstep(.71,.81,vLen)):kn==7?uTone[4]:uTone[6]; if(uBand.w>4.5){ if(kn==4) t=mix(t,uBand.rgb,smoothstep(.12,.07,abs(vLen-.42))); else if(kn==5) t=mix(t,uBand.rgb,smoothstep(-.08,.08,abs(fract(vLen*uBand.w+.1)-.5)-.24)); else if(kn==10) t=mix(t,uTone[6],step(.73,vLen)); } c=mix(c,t*.86,uLook.x*ink); }
     if(big>0.){
       int kind=int(vShade); float len=(vShade-float(kind))*100., x=clamp(vS.x/vHalf,-1.,1.), rr=vHalf/vMm, bite;
       vec3 N=normalize(vec3(-vR.y,vR.x,0.)*x+vec3(0,0,sqrt(max(1.-x*x,0.)))); float ang=asin(x)-atan(vR.z,vR.w); ang=atan(sin(ang),cos(ang));
@@ -298,6 +303,7 @@ void main(){
   }
   float a=clamp(half_+rough*(1.-big*.8)-abs(vS.x)+.5,0.,1.)*min(1.,vHalf*2.2);
   a*=step(vLen,clamp(uDraw*1.7-r*.7,0.,1.)+.0001);
+  if(vS.w>50.){ float n=vn(vec2(vS.x/max(vHalf,.5)*4.+r*9.,vLen*1.6)); a*=smoothstep(-.02,.05,vLen-.34-.50*n); }      // a furry thigh: the body's fur lies over its root in strands
   a*=mix(mix(.42+.5*tooth,.96,ink),1.,big)*uAlpha; if(a<(vShade>1.5&&big>.5?.35:.01)) discard; o=vec4(mix(c,deep,big),a);
 }`;
 
@@ -328,7 +334,9 @@ float pupils(vec3 N,vec3 V){ vec3 a=normalize(cross(vec3(0,1,0),V)); vec2 q=vec2
 // The compound eye: thousands of six-sided lenses. p: position on the eye, flattened without changing areas.
 vec3 eye(vec3 n,vec3 N,vec3 V,float sp,float ink,vec3 far){
   vec2 p=sqrt(2./max(1.+n.x*sign(vO.x),.02))*n.zy; vec2 dx=dFdx(p),dy=dFdy(p); float px=1./max(length(vec2(dx.x,dy.x)),1e-6);
-  float D=uLens; float fp=D*px/uPx, on=smoothstep(2.6,6.,fp); if(on<=0.) return far;
+  float D=uLens; float fp=D*px/uPx, on=smoothstep(2.6,6.,fp);
+  if(uToned>.5&&on<1.){ float a=p.x*.866+p.y*.5,b=p.x*.866-p.y*.5,n=max(rule(a,b,length(vec2(dFdx(a),dFdy(a))),.42,uPx*3.,1.),rule(b,a,length(vec2(dFdx(b),dFdy(b))),.42,uPx*3.,5.)),l=dot(far,vec3(.33)); far=mix(far,l<.3?far+vec3(.17,.15,.14)*(.35+max(dot(N,uSun),0.)):far*.62,n*.8*ink*smoothstep(12.,34.,px/uPx)); }      // from a little way off: the net they make
+  if(on<=0.) return far;
   vec2 g=p/D, S=vec2(1.,1.7320508); vec2 a=mod(g,S)-S*.5,b=mod(g-S*.5,S)-S*.5,q=dot(a,a)<dot(b,b)?a:b,id=floor((g-q)*4.+.5);
   vec2 h=abs(q); float e=.5-max(h.x*.5+h.y*.8660254,h.x), rnd=h2(id*.37+3.), rn2=h2(id*.71+11.);
   mat2 J=mat2(dx,dy); vec2 s2=inverse(J)*q*D; vec3 t=vec3(s2,0.); t.z=-dot(N.xy,t.xy)/max(N.z,.15); float tl=length(t); t/=max(tl,1e-6);
@@ -355,12 +363,13 @@ void main(){
   float tone=clamp(.90-.62*sp-.30*max(lit,0.)+seg*.4,0.,.97)*(1.-W*mix(1.,mix(.45,.97,min(uCrisp*smoothstep(.45,.85,max(ct.r,ct.g)),1.)),uToned)); tone*=mix(.62,1.,ink);
   float g=length(vec2(dFdx(vC.y),dFdy(vC.y))),g2=length(vec2(dFdx(vC.x),dFdy(vC.x)));
   float wob=(vn(vec2(vC.x*2.,vC.y*.7))-.5)*.25;
+  float lock_=.5; if(uFur>.5&&!isEye){ vec2 id,f; float e,sh; lock_=shingle(vec2(vC.x/6.2832*30.+(vn(vO.xz*2.)-.5)*.8,-vO.z/1.8),3.4,1.,id,f,e,sh)?clamp(smoothstep(.35,1.7,f.y)*.75+sh*.5+(h2(id+3.)-.5)*.35,0.,1.):1.; }      // fur lies in locks, each dark where it goes under the next
   float L=rule(vC.y+wob,vC.x*3.,g,tone,uPx*2.3,2.), C=rule(vC.x+wob*.2,vC.y,g2,clamp(.75-lit*1.1,0.,.8)*(1.-W)*ink,uPx*2.6,8.);
   if(uToned>.5&&belly<.5&&!isEye){ float fur=vC.x+(vn(vec2(vC.x*1.4,vC.y*.6))-.5)*mix(.35,.16,uFur); L=rule(fur,vC.y*2.,g2,tone*.72,uPx*2.2,2.); C*=.5; }   // strokes lie along the coat of the head and thorax, round the segments of the abdomen
   if(uToned>.5&&belly>.5) L*=.8;
-  L=max(L,C)*step(h1(floor(vC.y*3.))*.4,uDraw);
+  L=max(L,C)*step(h1(floor(vC.y*3.))*.4,uDraw)*mix(1.,.3+.8*lock_,uFur);
   vec3 col=mix(cPaper,mix(uToned>.5?ct.rgb*.92+.05:vec3(.40,.36,.39),ct.rgb,W),ink*(1.-mix(.5,.14,uToned)*sp));
-  if(uToned>.5&&!isEye){ float nap=vC.x+(vn(vec2(vC.x*1.4,vC.y*.6))-.5)*mix(.35,.16,uFur), h=belly>.5?rule(vC.y+wob,vC.x*3.,g,.55,uPx*3.1,4.):rule(nap,vC.y*2.,g2,.62,uPx*2.9,4.); h*=.55+.6*vn(vec2(vC.x*22.,vC.y*4.)); col=mix(col,ct.rgb*vec3(.60,.54,.48),h*W*ink*.75*step(h1(floor(vC.y*3.))*.4,uDraw)); }   // a pale coat is drawn in its own darker shade, not in ink
+  if(uToned>.5&&!isEye){ float nap=vC.x+(vn(vec2(vC.x*1.4,vC.y*.6))-.5)*mix(.35,.16,uFur), h=belly>.5?rule(vC.y+wob,vC.x*3.,g,.55,uPx*3.1,4.):rule(nap,vC.y*2.,g2,.62,uPx*2.9,4.); h*=.55+.6*vn(vec2(vC.x*22.,vC.y*4.)); h*=mix(1.,.2+.9*lock_,uFur); col*=1.+uFur*ink*(.08-.24*lock_); col=mix(col,ct.rgb*vec3(.60,.54,.48),h*W*ink*.75*step(h1(floor(vC.y*3.))*.4,uDraw)); }   // a pale coat is drawn in its own darker shade, not in ink
   if(isEye&&uToned>.5) { col=mix(col,iris(normalize(vE))*(1.-.7*uPupils*pupils(N,V))*(1.+.4*smoothstep(.2,.5,dot(uTone[0],vec3(.33))))*(.75+.45*max(lit,0.)),.85*ink); L*=1.-.8*smoothstep(.25,.6,dot(uTone[0],vec3(.33))); }
   if(isEye) col=mix(col,vec3(1.),step(.72,sp)*ink);
   float tooth=vn(gl_FragCoord.xy/uPx*1.3);

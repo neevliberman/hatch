@@ -35,7 +35,10 @@
   "https://www.inaturalist.org/observations/185076461",
   "https://www.inaturalist.org/observations/242015179",
   "https://www.inaturalist.org/observations/15139323",
-  "https://www.inaturalist.org/observations/39759720"
+  "https://www.inaturalist.org/observations/39759720",
+  "https://www.inaturalist.org/observations/134260835",
+  "https://www.inaturalist.org/observations/7712735",
+  "https://www.inaturalist.org/observations/269156879"
  ],
  "parts": [
   {
@@ -194,8 +197,10 @@
    ]
   }
  ],
- "notes": [],
- "checked": "2026-12-23",
+ "notes": [
+  "Abdomen and thorax widened to living butterflies; the pinned specimen's had dried thin."
+ ],
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "27e8fd0a5f575cfb"
+ "drawing": "5121f845e5bc9e01"
 }

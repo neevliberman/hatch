@@ -107,15 +107,15 @@
    "basis": "simplified"
   },
   {
-   "what": "surface close up",
-   "basis": "simplified"
+   "what": "surface close up: pits, short hairs and wing cells, judged from photos",
+   "basis": "estimated"
   }
  ],
  "notes": [
   "The side comes from a tan animal, tinted to the yellow form using two photos of yellow ones.",
   "A real leap leaves the ground at about 3 metres a second; this one is much slower."
  ],
- "checked": "2026-12-24",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "e264d4b57b35a1bb"
+ "drawing": "d050dbb9835fe726"
 }

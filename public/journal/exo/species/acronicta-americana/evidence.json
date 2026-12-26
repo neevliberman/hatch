@@ -184,6 +184,14 @@
   {
    "what": "eye glow colour",
    "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
   }
  ],
  "notes": [
@@ -194,7 +202,7 @@
   "Checkered pale/dark tarsi not shown in the head view",
   "Fringe checkering reduced to marginal dots; ground a little whiter than most living moths but within range"
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "a42e9767d0bae271"
+ "drawing": "e5e362ad561ec62c"
 }

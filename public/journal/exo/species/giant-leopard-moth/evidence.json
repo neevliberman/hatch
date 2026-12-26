@@ -186,12 +186,20 @@
   {
    "what": "wing scale spacing",
    "basis": "estimated"
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
   }
  ],
  "notes": [
   "most forewing marks small and solid, few open rings (forewing upperside, inner two thirds)"
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "455416ea624ef29b"
+ "drawing": "c128d76c5a95513d"
 }
