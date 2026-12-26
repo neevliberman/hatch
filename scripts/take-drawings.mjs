@@ -45,7 +45,7 @@ for (const [folder, name] of [['beds', 'meadow/beds'], ['kin', 'kin/kin'], ['pla
   mkdirSync(join('src/journal', name, '..'), { recursive: true });
   writeFileSync(`src/journal/${name}.json`, `${JSON.stringify(read(`${folder}/${folder}.json`))}\n`);
 }
-// where an insect sits on each plant. The flowers among them are drawn anew afterwards: scripts/plants/grow.mjs
+// where an insect sits on each plant. The flowers among them are drawn anew afterwards, scripts/plants/grow.mjs, and so is the winter scene, winter.mjs
 writeFileSync('src/journal/art/crowns.json', execFileSync('python3', ['scripts/plants/crowns.py', 'public/journal']));
 // the meadow shows a dozen at once, each as wide as a thumb: half the size will do there
 const HALF = `

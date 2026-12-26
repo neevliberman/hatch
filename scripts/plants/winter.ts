@@ -110,7 +110,7 @@ function log([l, r, t]: (typeof LOGS)[number], s: number): Part[] {
   const [cx, cy, hx, hy] = [(l + r) / 2, t / 2 - 0.03, (r - l) / 2 + 0.13, t / 2 + 0.045];
   const [wx, wy] = [(r - l) / 2 - 0.02, t / 2 - 0.085];
   const squircle = (a: number, x: number, y: number, n: number): XY => { const [c, q] = [Math.cos(a), Math.sin(a)]; const k = (Math.abs(c) ** n + Math.abs(q) ** n) ** (-1 / n); return [c * k * x, q * k * y]; };
-  const outer = (a: number): XY => { const [x, y] = squircle(a, hx, hy, 5); return [x * (1 + 0.012 * noise(a * 2, 1, s)), y * (1 + 0.02 * noise(a * 3, 4, s))]; };
+  const outer = (a: number): XY => { const [x, y] = squircle(a, hx, hy, 5); const torn = 0.05 * ease(0.72, 0.98, Math.abs(Math.cos(a))) * (noise(y * 9, 2, s) + 0.7 * noise(y * 27, 5, s)); return [x * (1 + 0.012 * noise(a * 2, 1, s)) - Math.sign(x) * (0.03 + torn), y * (1 + 0.02 * noise(a * 3, 4, s))]; };
   const inner = (a: number): XY => { const [x, y] = squircle(a, wx, wy, 4.5); const k = 1 + 0.02 * noise(a * 3, 9, s); return [x * k, y * k]; };
   const lift = (y: number) => 0.4 * hy * Math.sqrt(Math.max(0, 1 - (y / (hy * 1.02)) ** 2)); // it is round
   const skin = new Mesh();
@@ -160,10 +160,15 @@ export function winter(): Bloom {
   const heads: Placed[] = [];
   const plumes: Placed[] = [];
   for (const [k, [x, y]] of ([[1.46, 0.32], [1.72, 0.86], [1.98, 0.32], [2.24, 0.86], [2.5, 0.32], [2.76, 0.86], [3.0, 0.32]] as const).entries()) {
-    const top = y > 0.5 ? 1.2 + 0.07 * (k % 3) : 0.62 + 0.05 * (k % 3);
-    stems.tube((u) => at(x + 0.004 * Math.sin(u * 7 + k), lerp(-0.06, top, u), 0.06), (u) => (0.0165 - 0.005 * u + 0.004 * Math.max(0, Math.sin(u * 40)) ** 12) * MM, 90, 10, { pens: 8, col: (u) => mix(hex('#8a6c48'), hex('#b99a6c'), u), deep: (u) => 0.4 * (1 - ease(0, 0.2, u)) });
-    if (y > 0.5) heads.push(face(at(x, top, 0.06), [0, 1, 0], [Math.cos(0.5 * (k - 3)), 0, Math.sin(0.5 * (k - 3))], 0.1));
-    else plumes.push(face(at(x, top - 0.02, 0.06), norm([0.1 * (k - 3), 1, 0]), [Math.cos(k), 0, Math.sin(k)], 0.075));
+    const tall = y > 0.5;
+    const top = tall ? 1.2 + 0.07 * (k % 3) : 0.6 + 0.035 * ((k * 5) % 7);
+    // straight as far as something is tied to it, and above that it leans, each its own way
+    const lean = [-0.22, 0.13, 0.3, -0.1, -0.34, 0.2, 0.24][k]!;
+    const free = tall ? 1.02 : 0.42;
+    const over = (h: number) => lean * Math.max(0, h - free) ** 1.5;
+    stems.tube((u) => { const h = lerp(-0.06, top, u); return at(x + 0.004 * Math.sin(u * 7 + k) + over(h), h, 0.06); }, (u) => (0.0165 - 0.006 * u + 0.002 * Math.max(0, Math.sin(u * 31 + k)) ** 12) * MM, 90, 10, { pens: 8, col: (u) => mix(hex('#8a6c48'), hex('#b99a6c'), u), deep: (u) => 0.4 * (1 - ease(0, 0.2, u)) });
+    if (tall) heads.push(face(at(x + over(top), top, 0.06), norm([lean * 0.7, 1, 0.12]), [Math.cos(0.5 * (k - 3)), 0, Math.sin(0.5 * (k - 3))], [0.092, 0.104, 0.084][k % 3]!));
+    else plumes.push(face(at(x + over(top - 0.02), top - 0.02, 0.06), norm([lean * 2.1, 1, 0.15 * (k % 2)]), [Math.cos(k * 1.9), 0, Math.sin(k * 1.9)], 0.066 + 0.007 * (k % 3)));
   }
   parts.push({ mesh: stems, at: [STILL] });
   const cone = dried('#1e1511', '#b08e68')(BLOOMS.coneflower().parts.filter((p) => !p.foot).slice(1));
@@ -187,8 +192,8 @@ export function winter(): Bloom {
   return { parts, middle: [0, at(0, 1.2)[1], 0], reach: 122, wide: 228, seat: [0, 0, 0], ball: 0 };
 }
 
-/** A long soft heap from x `a` to `b`, lying on `under`: thick at the crown, run down a little in front, rounded off at open ends. */
-function heap(m: Mesh, [a, b]: XY, under: (x: number) => number, high: (x: number) => number, wide: number, s: number, front = 0): void {
+/** A long soft heap from x `a` to `b`, lying on `under`: thick at the crown, run down a little in front, rounded off at open ends. `hang`: how far it does. */
+function heap(m: Mesh, [a, b]: XY, under: (x: number) => number, high: (x: number) => number, wide: number, s: number, front = 0, hang = 1): void {
   const long = b - a;
   const thick = (x: number) => high(x) * (0.86 + 0.3 * noise(x * 2.3, 0, s) + 0.1 * noise(x * 7, 3, s)) * clamp(Math.min(x - a, b - x) / 0.17 + 0.0004) ** 0.5;
   m.sheet((u, v) => {
@@ -196,7 +201,7 @@ function heap(m: Mesh, [a, b]: XY, under: (x: number) => number, high: (x: numbe
     const t = lerp(-0.62, Math.PI * 0.8, u); // from under its front lip, over the crown, to the back
     const h = thick(x);
     const lip = 0.42 + 0.5 * noise(x * 4, 7, s) + 0.2 * noise(x * 13, 2, s);
-    const up = Math.sin(t) > 0 ? Math.sin(t) ** 0.85 : (Math.sin(t) / 0.58) * Math.max(0.05, lip) * 0.55;
+    const up = Math.sin(t) > 0 ? Math.sin(t) ** 0.85 : (Math.sin(t) / 0.58) * Math.max(0.05, lip) * 0.55 * hang;
     return at(x, under(x) + h * up + 0.006 * noise(x * 9, u * 5, s) * Math.sin(u * Math.PI), front + Math.cos(t) * wide * (0.35 + 0.65 * (h / (high(x) + 1e-6))));
   }, 40, Math.round(long * 90), { run: (u, v) => u * 9 + 1.1 * noise(v * long * 1.4, u * 2, s), out: () => 0, thin: 0.6, col: () => hex('#fbfcfd'), deep: (u) => 0.12 * (1 - ease(0, 0.2, u)) });
 }
@@ -205,7 +210,7 @@ function heap(m: Mesh, [a, b]: XY, under: (x: number) => number, high: (x: numbe
 export function snow(): Bloom {
   const m = new Mesh();
   heap(m, [-6.5, 3.05], (x) => ground(x) + 0.0, (x) => 0.15 - 0.07 * ease(-4.7, -4.3, x) * (1 - ease(1.2, 1.5, x)), 0.3, 5, 0.62);
-  LOGS.forEach(([a, b, t], k) => heap(m, [a - 0.1, b + 0.1], () => t - 0.035, () => 0.19, 0.3, 11 + k));
+  LOGS.forEach(([a, b, t], k) => heap(m, [a - 0.03, b + 0.02], () => t - 0.018, () => 0.17, 0.3, 11 + k, 0, 0.45));
   BRANCHES.forEach((p, k) => {
     const [from, to] = [p[0]![0], p.at(-1)![0]];
     const s = to > from ? 1 : -1;
