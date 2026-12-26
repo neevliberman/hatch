@@ -38,6 +38,28 @@ def f(bed):
     b=leaf(.5,.52,1.04,40); 
     for n,x,y,s,t in(('l201b',.27,.70,.31,-4),('l201',.50,.53,.34,0),('l201b',.70,.33,.30,-6)): b=put(b,n,x,y,s,t)
     return b
+def rings(n,bow=.16,**k):
+    """A caterpillar seen from the side and lying level: the pen goes round it, ring by ring, which its smooth skin does not tell by itself."""
+    import animals as A; own=A.hoops
+    def f(m): t,d,R=own(m); H,W=m.shape; y=np.mgrid[0:H,0:W][0]/H; v=np.pi/2+bow*np.cos(np.pi*y); w=ss(26,60,R); return np.arctan2(np.sin(2*t)*(1-w)+np.sin(2*v)*w,np.cos(2*t)*(1-w)+np.cos(2*v)*w).astype(np.float32)/2,d,R
+    A.hoops=f; a,_,_=A.animal(n,grainy=0.,**k); A.hoops=own; return np.asarray(a)
+@page('201-young3')                      # full grown, whole, walking down a cherry twig (photo 713340422)
+def f(bed):
+    b=twig(blank(),[(-.02,.655),(.25,.640),(.55,.652),(.80,.690),(1.02,.742)],.050,.036,s=21); _m['l201r']=(lambda a: np.dstack([a[...,:3]*(a[...,3:]/255),a[...,3]/255]).astype(np.float32))(rings('l201c',sat=.86,lo=34,hi=94).astype(np.float32)); return put(b,'l201r',.485,.49,.955,3)
+def silk(b,own,at=.36):
+    """The one loop of silk that holds a swallowtail to the bark: tied on both sides, tight over its back."""
+    m=own[...,3]>.5; ys,_=np.nonzero(m); y=int(ys.min()+at*(ys.max()-ys.min())); r=np.nonzero(m[y])[0]; L,R=r.min(),r.max(); w=R-L; t=np.linspace(0,1,60)
+    x_=L-.20*w+(1.40*w)*t; y_=y+.13*w*np.cos((t-.5)*np.pi*1.05)*-1+.13*w; q=np.stack([x_,y_+.03*w*t],1)
+    def line(z,k): im=np.zeros((N*2,N*2),np.uint8); cv2.polylines(im,[(z*32).astype(np.int32)],False,255,k,cv2.LINE_AA,4); return cv2.resize(im,(N,N),interpolation=cv2.INTER_AREA).astype(np.float32)/255
+    lay_=lambda b,c,a: over(b,flat(np.broadcast_to(np.float32(c),(N,N,3)),a))
+    b=lay_(b,INK,line(q+[.8,2.4],6)*.8)
+    for e,o in((q[0],1),(q[-1],-1)):         # each end spreads into a few threads on the bark
+        for k in(-13,-5,4,12): z=np.stack([e[0]+np.linspace(12*o,-20*o,12),e[1]+k*np.linspace(0,1,12)**1.7],1); b=lay_(b,INK,line(z+[.4,1.1],3)*.45); b=lay_(b,(248,243,230),line(z,1))
+    return lay_(b,(250,246,234),line(q,4))
+@page('4-pupa','4-winter')
+def f(bed):
+    k='4-pupa' if not bed and not WINTER_ else '4-winter'; q,a=(Q.bed if bed else Q.place)(k); b=make(k,Q.bed if bed else Q.place); return silk(b,anim([e for e in a if e[0]=='ts-pupa'][0]))
+WINTER_=0
 def snowtwig(b,p,s): return over(b,snow(p,.028,s))
 @page('118-winter')                     # a varnished collar of eggs right round a cherry twig
 def f(bed):
@@ -89,7 +111,8 @@ def f(bed):
         t=.155+.70*i/10; j=int(t*79); x,y=C_[j]; a=(-1)**i*.10+.05*np.sin(i*2.3); b=ball(b,x+(-1)**i*.006,y,.017,.040,a,(150,152,160)); b=ball(b,x+(-1)**i*.006-.0045,y-.004,.0062,.027,a,(196,198,204))
     lip=np.clip(cv2.GaussianBlur(crack,(0,0),6)-crack,0,1); return b
 def job(a):
-    k,out,bed=a; cv2.setNumThreads(1)
+    global WINTER_
+    k,out,bed=a; cv2.setNumThreads(1); WINTER_=k.endswith('winter')
     try: save(k.replace('-winter','-bed') if bed else k,P[k](bed),out+('/beds' if bed else ''),600 if bed else 920); print(k,bed,flush=True)
     except Exception: import traceback; print('ERR',k,traceback.format_exc()[-900:],flush=True)
 if __name__=='__main__':
