@@ -27,7 +27,7 @@ const WINGS = {
 // head: 'up', 'down' or 'any' on a trunk or stem. rear: how far the front is raised, degrees. day: wings by surface, or one for all
 const KIND = {
   milkweed: { on: 'flower', wings: 'held', flower: 'feed', leaf: 'flat' }, swallowtail: { on: 'flower', wings: 'open', flower: 'half', rear: 10 },
-  brushfoot: { on: 'leaf', wings: 'sun', flower: 'feed' }, white: { on: 'flower', wings: 'shut' }, gossamer: { on: 'leaf', wings: 'shut' }, satyr: { on: 'leaf', wings: 'shut' }, skipper: { on: 'leaf', wings: 'grass', ground: 'jet', rear: 24 },
+  brushfoot: { on: 'leaf', wings: 'sun', flower: 'feed' }, white: { on: 'flower', wings: 'shut' }, gossamer: { on: 'leaf', wings: 'shut' }, satyr: { on: 'leaf', wings: 'shut' }, skipper: { on: 'leaf', wings: 'grass', ground: 'jet', rear: 15 },
   silkmoth: { on: 'bark' }, sphinx: { on: 'bark' }, tiger: { on: 'leaf' }, noctuid: { on: 'bark' }, geometer: { on: 'leaf' }, tussock: { on: 'bark' },
   bumblebee: { on: 'flower' }, paperwasp: { on: 'leaf' }, yellowjacket: { on: 'leaf' }, baldfaced: { on: 'leaf' }, cicadakiller: { on: 'leaf' }, goldendigger: { on: 'flower' }, scoliid: { on: 'flower' }, helophilus: { on: 'flower' }, eristalis: { on: 'flower' }, toxomerus: { on: 'flower' }, beefly: { on: 'leaf' }, ladybird: { on: 'stem', head: 'any' }, firefly: { on: 'leaf' }, tigerbeetle: { on: 'ground', rear: 14 }, click: { on: 'bark' },
   caterpillar: { on: 'leaf' }, grasshopper: { on: 'stem' }, ant: { on: 'bark', roams: 14 },
@@ -43,7 +43,7 @@ const ONE = {
   'eight-spotted-forester': { on: 'leaf', wings: 'bird' }, 'psychomorpha-epimenis': { on: 'leaf', wings: 'bird' }, 'atteva-aurea': { on: 'flower', rear: 16 },
   // hawk moths hold their wings out in a wide triangle, the belly bare between them; some moths fold a steep roof, shown a little from the side
   'eumorpha-pandorus': { own: { flap: [-.10, -.06], sweep: [-1.22, -1.0], fan: .15, lift: .3 } }, 'darapsa-myron': { own: { flap: [-.10, -.06], sweep: [-1.24, -.85], fan: .3, lift: .3 } },
-  'amphion-floridensis': { on: 'leaf', own: { flap: [-.08, -.04], sweep: [-.72, -.80], fan: .1, lift: .3 } }, 'snowberry-clearwing': { on: 'leaf', own: { flap: [.02, .06], sweep: [-1.30, -1.25], fan: .3, lift: .3 } },
+  'amphion-floridensis': { on: 'leaf', own: { flap: [-.08, -.04], sweep: [-.80, -.38], fan: .1, lift: .3 } }, 'snowberry-clearwing': { on: 'leaf', own: { flap: [.02, .06], sweep: [-1.30, -1.25], fan: .3, lift: .3 } },
   'automeris-io': { own: { flap: [-.26, -.2], sweep: [-1.62, -1.05], fan: .95, lift: 4.2 } }, 'noctua-pronuba': { on: 'ground', own: { flap: [-.26, -.24], sweep: [-1.90, -1.80], fan: .95 } },
   'nadata-gibbosa': { side: .6, own: { flap: [-1.0, -.96], sweep: [-1.80, -1.5] } }, 'anagrapha-falcifera': { on: 'leaf', side: .6, own: { flap: [-.98, -.94], sweep: [-1.84, -1.5] } }, 'malacosoma-americana': { side: .2 },
   'schinia-arcigera': { on: 'flower', own: { flap: [-.42, -.38], sweep: [-1.58, -1.4], fan: .9, lift: 3.4 } }, 'helicoverpa-zea': { on: 'leaf' }, 'mythimna-unipuncta': { on: 'leaf' },

@@ -209,9 +209,9 @@
   }
  ],
  "notes": [
-  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026). Not passed yet: its legs at rest are bunched forward."
+  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026)."
  ],
  "checked": "2026-12-25",
- "pass": false,
- "drawing": "52965f7b1eaf097b"
+ "pass": true,
+ "drawing": "c67449a619142683"
 }

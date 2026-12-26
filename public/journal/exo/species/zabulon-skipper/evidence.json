@@ -210,9 +210,9 @@
  ],
  "notes": [
   "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short.",
-  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026). Not passed yet: its legs at rest are bunched forward."
+  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026)."
  ],
  "checked": "2026-12-26",
- "pass": false,
- "drawing": "b1a302a52a4071ac"
+ "pass": true,
+ "drawing": "8413512dc44e4d68"
 }
