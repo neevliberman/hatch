@@ -199,7 +199,7 @@ export class Perch {
       const side = b.s % 2 ? 1 : -1;
       const { x, y } = b.aim;
       // a dragonfly holds the tip under its thorax, not under its middle
-      const grip = l.rest === 'stalk' ? b.low + long * 0.74 : (b.low + b.high) / 2;
+      const grip = l.rest === 'stalk' ? b.low + long * (b.sp.k === 'damsel' ? 0.8 : 0.72) : (b.low + b.high) / 2;
       const stand = this.body();
       if (stand?.has(l.rest)) {
         try {
