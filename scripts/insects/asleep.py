@@ -7,6 +7,11 @@ from pages import *; import pages as PG
 O=os.environ.get('NEW',HERE_+'/o/'); REDRAWN=[307,191,350,111,27,98,182,120,61]
 for i in REDRAWN+[3,59,86,39]: h,w=np.load(f'{O}{i}.npz')['pen'].shape; P.DR[str(i)]=[h,[[0,0,w,h,0,0,w,h]],0]
 was=PG.own
+# the bees and wasps, body and wings apart, as the app has them (swarm.py)
+APP=os.environ.get('APP','/home/user/life'); import json as _j; CUTS=_j.load(open(APP+'/src/journal/art/pictures.json'))['cuts']; BEES=[1,5,19,183,92,521,40,72,73,47,2,8]
+P.F='/tmp/lv/app/'; os.makedirs(P.F,exist_ok=True)
+if not os.path.exists(P.F+'drawn'): os.symlink(APP+'/public/journal/drawn',P.F+'drawn')
+for i in BEES: h,*c=CUTS[str(i)]; P.DR[str(i)]=[h,c,0]
 def lay_in(i,x,y,s,t=0):
     a=np.load(f'{O}{i}.npz')['ink'].astype(np.float32); al=a[...,3:]/255; return warp(np.dstack([a[...,:3]*al,al]),x,y,s*N/max(a.shape[:2]),t)
 PG.own=lambda i,x,y,s,t=0,**k: lay_in(i,x,y,s,t) if i in REDRAWN else was(i,x,y,s,t,**k)
@@ -33,5 +38,5 @@ def go(a):
     save(k.replace('-winter','-bed') if bed else k,MADE[k](bed) if k in MADE else make(k,Q.bed if bed else Q.place),out+('/beds' if bed else ''),600 if bed else 920); print(k,bed,flush=True)
 if __name__=='__main__':
     from multiprocessing import Pool
-    out=A_[0]; ks=A_[1:] or [*MADE]+[f'{i}-winter' for i in REDRAWN]; os.makedirs(out+'/beds',exist_ok=True)
+    out=A_[0]; ks=A_[1:] or [*MADE]+[f'{i}-winter' for i in REDRAWN+BEES]+['1-colony']; os.makedirs(out+'/beds',exist_ok=True)
     with Pool(4) as p: p.map(go,[(k,out,b) for k in ks for b in ((0,1) if k.endswith('winter') else (0,))],chunksize=1)
