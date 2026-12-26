@@ -46,8 +46,8 @@ function culm(m: Mesh, foot: V3, top: V3, thick: number, [low, high]: Two, bow =
   const mid = add(mix(foot, top, 0.55), [bow, 0, 0]);
   const line: Line = (u) => mix(mix(foot, mid, u), mix(mid, top, u), u);
   const [a, b] = [hex(low), hex(high)];
-  const at = (u: number) => Math.min(...Array.from({ length: joints }, (_, k) => Math.abs(u - (0.12 + 0.24 * k))));
-  m.tube(line, (u) => thick * (1 - 0.5 * u) * (1 + 0.55 * ease(0.014, 0.003, at(u))), 90, 8, { pens: 6, thin: 0.3, col: (u) => mix(mix(a, b, u), hex('#6b4a34'), 0.55 * ease(0.012, 0.003, at(u))), deep: (u) => 0.5 * (1 - ease(0, 0.2, u)) });
+  const at = (u: number) => Math.min(...Array.from({ length: joints }, (_, k) => Math.abs(u - (0.07 + 0.16 * k))));
+  m.tube(line, (u) => thick * (1 - 0.5 * u) * (1 + 0.3 * ease(0.014, 0.003, at(u))), 90, 8, { pens: 6, thin: 0.3, col: (u) => mix(mix(a, b, u), hex('#6b4a34'), 0.35 * ease(0.012, 0.003, at(u))), deep: (u) => 0.5 * (1 - ease(0, 0.2, u)) });
   return line;
 }
 /** One husk, a unit long, its tip along y. */
@@ -77,23 +77,26 @@ const fan = (r: () => number, many: number, wide: number, low: number, high: num
   });
 
 /** June grass: a dense silky spike on each stem. */
-function june(r: () => number, tops: readonly V3[], stem: Two, ear: Two, m: Mesh, full = 1): Part {
+function june(r: () => number, tops: readonly V3[], stem: Two, ear: Two, m: Mesh, full = 1, lean = 5): Part {
   const at = tops.flatMap((t) => {
-    const line = culm(m, [t[0] * 0.16, -2, t[2] * 0.2], t, 0.55, stem, (r() - 0.5) * 5);
+    const line = culm(m, [t[0] * 0.16, -2, t[2] * 0.2], t, 0.55, stem, (r() - 0.5) * lean);
     return along(line, 0.77, 0.995, 120, 0.34, (h) => 4.4 * full * (0.45 + 0.55 * hump(0.16 + 0.78 * h)), (h) => 0.95 * full * hump(0.14 + 0.8 * h) * (0.85 + 0.3 * Math.sin(h * 40)), r);
   });
   return { mesh: husk(ear, 0.17), at };
 }
 
+/** where the dogwood's stems end; an insect would sit on the second */
+export const SHOOTS: readonly (readonly V3[])[] = [[[-24, 70, 4], [-5, 92, -4], [21, 78, 6], [9, 62, 9]], [[-20, 86, -3], [3, 76, 7], [25, 68, 2], [-9, 58, 8]], [[-26, 64, 3], [-9, 84, 5], [11, 91, -5], [27, 70, 4]]];
+
 const MAKE = {
   grass(v: number, r: () => number): Part[] {
-    const m = tuft(r, { many: 78, long: 60, foot: [8, 5], col: ['#5f8243', '#a7c072'], up: [1.5, 0.8], arch: 1.05, wide: 0.95 });
+    const m = tuft(r, { many: 78, long: 54, foot: [8, 5], col: ['#5f8243', '#a7c072'], up: [1.5, 0.8], arch: 1.05, wide: 0.95 });
     return [june(r, fan(r, 3 + (v % 2) * 2, 17, 74, 95), ['#8ba35f', '#a9b878'], ['#a9b07a', '#e4deb4'], m), { mesh: m, at: [STILL], fine: true }];
   },
   /** last year's, beaten flat by the snow */
   straw(v: number, r: () => number): Part[] {
     const m = tuft(r, { many: 90, long: 36, foot: [14, 7], col: ['#a5865a', '#dcc896'], up: [0.75, 0.14], arch: 0.75, wide: 0.72, dead: 0.4 });
-    return [june(r, fan(r, 2 + (v % 2), 13, 72, 94), ['#a98c60', '#c9b080'], ['#a5855a', '#e2cb9a'], m, 0.66), { mesh: m, at: [STILL], fine: true }];
+    return [june(r, fan(r, 2 + (v % 2), 21, 42, 88), ['#a98c60', '#c9b080'], ['#a5855a', '#e2cb9a'], m, 0.66, 30), { mesh: m, at: [STILL], fine: true }];
   },
   shoots(_: number, r: () => number): Part[] {
     const m = tuft(r, { many: 60, long: 34, foot: [14, 7], col: ['#a5865a', '#dcc896'], up: [0.6, 0.1], arch: 0.7, wide: 0.7, dead: 0.4 });
@@ -128,7 +131,7 @@ const MAKE = {
     }
     return [{ mesh: husk(['#87505a', '#d3a49a'], 0.15, 0.7), at }, { mesh: m, at: [STILL], fine: true }];
   },
-  copper: (v: number, r: () => number) => little(r, v, ['#9a4f2b', '#dd9a62'], 0.6),
+  copper: (v: number, r: () => number) => little(r, v, ['#9a4f2b', '#dd9a62'], 0.1),
   bluestem: (v: number, r: () => number) => little(r, v, ['#8c4a2c', '#cf9464'], 1),
   /** red-osier dogwood: smooth red stems, their buds in pairs */
   twigs(v: number, r: () => number): Part[] {
@@ -156,7 +159,7 @@ const MAKE = {
         }
       }
     };
-    const tops: readonly V3[] = ([[[-24, 70, 4], [-5, 92, -4], [21, 78, 6], [9, 62, 9]], [[-20, 86, -3], [3, 76, 7], [25, 68, 2], [-9, 58, 8]], [[-26, 64, 3], [-9, 84, 5], [11, 91, -5], [27, 70, 4]]] as const)[v]!;
+    const tops = SHOOTS[v]!;
     for (const t of tops) grow([t[0] * 0.2, -2, t[2] * 0.3], t, 1.05, 1);
     return [{ mesh: m, at: [STILL] }, { mesh: husk(['#5f221f', '#a2463a'], 0.26), at: buds }];
   },
@@ -166,14 +169,14 @@ function low(r: () => number, col: Two, dead: number): Part[] {
   const m = new Mesh();
   for (let k = 0; k < 5; k++) {
     const n = m.corners.length;
-    tuft(r, { many: 17, long: 40 + 9 * r(), foot: [5, 4], col, up: [1.5, 0.95], arch: 1, wide: 0.8, dead }, m);
-    shift(m, n, [(k - 2) * 10.5 + 5 * (r() - 0.5), 0, 8 * (r() - 0.5)]);
+    tuft(r, { many: 17, long: 34 + 8 * r(), foot: [5, 4], col, up: [1.5, 0.95], arch: 1, wide: 0.8, dead }, m);
+    shift(m, n, [(k - 2) * 9 + 4 * (r() - 0.5), 0, 8 * (r() - 0.5)]);
   }
   return [{ mesh: m, at: [STILL], fine: true }];
 }
 /** Little bluestem: copper from autumn on, each side branch ending in a feathery bit of seed. */
 function little(r: () => number, v: number, col: Two, white: number): Part[] {
-  const m = tuft(r, { many: 84, long: 56, foot: [9, 5], col, up: [1.5, 0.62], arch: 0.7, wide: 0.72, dead: 0.08 });
+  const m = tuft(r, { many: 84, long: 51, foot: [9, 5], col, up: [1.5, 0.62], arch: 0.7, wide: 0.72, dead: 0.08 });
   const seeds: Placed[] = [];
   const down: Placed[] = [];
   for (const t of fan(r, 7 + (v % 2), 24, 72, 94)) {
@@ -187,7 +190,7 @@ function little(r: () => number, v: number, col: Two, white: number): Part[] {
       const twig: Line = (q) => add(add(from, mul(way, q * long)), [s * 1.1 * q * q, 0, 0]);
       m.tube(twig, () => 0.2, 8, 5, { pens: 2, col: () => hex('#b5744b') });
       seeds.push(...along(twig, 0.45, 0.98, 6, 0.55, () => 2.7, () => 0.1, r));
-      down.push(...along(twig, 0.5, 1, 7, 0.9, () => 3.6 * (0.55 + 0.45 * white), () => 0.25, r));
+      down.push(...along(twig, 0.5, 1, 7, 0.9, () => 3.6 * (0.35 + 0.65 * white), () => 0.25, r));
     }
   }
   const plume = new Mesh(); // hairs that catch the light
