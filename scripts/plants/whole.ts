@@ -2,7 +2,7 @@
 // (scripts/plants/grow.mjs); the page never loads this. A plant one unit tall is 100 mm here, its foot at 0.
 import { chance, each, face, GOLDEN, hump, ray, shift } from '../../src/journal/bloom/grow.ts';
 import { BLOOMS, type Built } from '../../src/journal/bloom/kinds.ts';
-import { add, type Bloom, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
+import { add, type Bloom, CORNER, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
 import { clamp, ease, lerp } from '../../src/journal/rules/maths.ts';
 
 type Line = (u: number) => V3;
@@ -21,10 +21,12 @@ interface LeafLook {
   stalk?: number;
   /** how far its face is turned to the reader: 0 for blades that stand up */
   show?: number;
+  /** dead: its veins are brown */
+  dry?: boolean;
 }
 const VEIN = '#a6bd7e';
 /** Along x, its face up. */
-function leaf({ long, half, from, to, col = ['#7fa05a', '#6c8f4b'], veins = 8, fold = 0.3, teeth = 0, stalk = 0 }: LeafLook): { blade: Mesh; rib: Mesh } {
+function leaf({ long, half, from, to, col = ['#7fa05a', '#6c8f4b'], veins = 8, fold = 0.3, teeth = 0, stalk = 0, dry = false }: LeafLook): { blade: Mesh; rib: Mesh } {
   const [near, far] = col.map(hex) as [V3, V3];
   const spine = (u: number): [number, number, number] => {
     let [x, y] = [0, 0];
@@ -44,10 +46,24 @@ function leaf({ long, half, from, to, col = ['#7fa05a', '#6c8f4b'], veins = 8, f
     return [x - up * Math.sin(a), y + up * Math.cos(a), e * w * Math.cos(fold)];
   };
   const blade = new Mesh().sheet((u, v) => at(clamp(lerp(-0.12, 1, u) + 0.12 * Math.abs(v * 2 - 1) ** 1.3 * (1 - u)), v * 2 - 1), teeth ? teeth * 2 : 26, 12, { thin: 0.5, run: (u) => lerp(-0.12, 1, u) * veins, out: (_, v) => Math.abs(v * 2 - 1), col: (u) => mix(near, far, u), deep: (u) => 0.25 * (1 - ease(0, 0.15, u)) });
-  const rib = new Mesh().tube((u) => { const [x, y] = spine(u); return [x, y + 0.1, 0]; }, (u) => long * 0.011 * (1 - 0.8 * u) + 0.06, 18, 6, { pens: 3, col: () => hex('#b9cb90') });
+  const rib = new Mesh().tube((u) => { const [x, y] = spine(u); return [x, y + 0.1, 0]; }, (u) => long * 0.011 * (1 - 0.8 * u) + 0.06, 18, 6, { pens: 3, col: () => hex(dry ? '#c9ab7c' : '#b9cb90') });
   return { blade, rib };
 }
 
+/** The same parts, dead and dry: their light and shade kept, their colours between two browns. */
+const dried = (low: string, high: string) => (parts: readonly Part[]): Part[] => {
+  const [a, b] = [hex(low), hex(high)];
+  return parts.map((part) => {
+    const mesh = new Mesh();
+    for (const n of part.mesh.triangles) mesh.triangles.push(n);
+    for (const n of part.mesh.corners) mesh.corners.push(n);
+    for (let k = 8; k < mesh.corners.length; k += CORNER) {
+      const [r, g, l] = mesh.corners.slice(k, k + 3) as unknown as V3;
+      mix(a, b, clamp(0.35 * r + 0.55 * g + 0.1 * l)).forEach((c, j) => (mesh.corners[k + j] = c));
+    }
+    return { ...part, mesh };
+  });
+};
 const STEM = ['#8fa562', '#7b9150'] as const;
 class Plant {
   readonly parts: Part[] = [];
@@ -66,14 +82,14 @@ class Plant {
     this.wood.tube(line, (u) => thick * (1 - taper * u), 30, 10, { pens: 9, col: (u) => mix(b, a, u), deep: (u) => 0.35 * (1 - ease(0, 0.12, u)) });
     return line;
   }
-  flowers(kind: Built, at: readonly { p: V3; size: number; turn?: number; nod?: number; light?: number; axis?: V3 }[]): void {
+  flowers(kind: Built, at: readonly { p: V3; size: number; turn?: number; nod?: number; light?: number; axis?: V3 }[], change = (parts: readonly Part[]) => parts): void {
     const { parts } = BLOOMS[kind]();
     this.top = at.reduce((a, b) => (b.p[1] > a[1] ? b.p : a), this.top);
     const places = at.map(({ p, size, turn = 0, nod = 0, light = 1, axis }) => {
       const y = axis ?? norm([Math.sin(turn) * nod, 1, Math.cos(turn) * nod]);
       return face(p, y, norm(cross(y, [Math.sin(turn), 0, Math.cos(turn)])), size, light);
     });
-    this.parts.push(...each(parts.filter((q) => !q.foot), places));
+    this.parts.push(...each([...change(parts.filter((q) => !q.foot))], places));
   }
   /** `at`: where on which stem, which way round, how large. */
   leaves(look: LeafLook, at: readonly { p: V3; a: number; size?: number; light?: number; flat?: V3 }[]): void {
@@ -89,7 +105,7 @@ class Plant {
       const up: V3 = [0, 1, show]; // turned a little to the reader, so that its face is seen
       return face(p, norm(sub(up, mul(side, side[1] + show * side[2]))), side, size * (0.92 + 0.16 * this.r()), light * (0.8 + 0.16 * this.r()));
     });
-    this.parts.push({ mesh: blade, at: places, leaf: hex(VEIN) }, { mesh: rib, at: places });
+    this.parts.push({ mesh: blade, at: places, leaf: hex(look.dry ? '#c4a675' : VEIN) }, { mesh: rib, at: places });
   }
   /** Leaves along a stem: opposite pairs, or one at a time. */
   along(line: Line, from: number, to: number, many: number, pairs: boolean, size: (h: number) => number, turn = 0): { p: V3; a: number; size: number; light: number }[] {
@@ -344,8 +360,30 @@ const MAKE: Record<string, (v: number) => Whole> = {
       at.push({ p: c, size: 0.31, turn: s * 0.5 });
     }
     p.flowers('pods', at);
-    p.leaves({ long: 22, half: oval(3.4), from: 0.2, to: -1.7, veins: 7, fold: 0.7, col: ['#c0a274', '#a5875a'] }, p.along(line, 0.2, 0.52, 3, false, () => 0.9, 0.4 + v));
+    p.leaves({ long: 22, half: oval(3.4), from: 0.2, to: -1.7, veins: 7, fold: 0.7, dry: true, col: ['#c0a274', '#a5875a'] }, p.along(line, 0.2, 0.52, 3, false, () => 0.9, 0.4 + v));
     p.grass(12, 17, 40, ['#b89c68', '#d6c190']);
+    return p.whole();
+  },
+  stalks(v) { // last year's goldenrod, gone to down
+    const p = new Plant(1800 + v);
+    const dry = ['#a98f68', '#86704e'] as const;
+    const tops: V3[] = v === 1 ? [[2, 78, 2], [-17, 60, 6]] : v === 0 ? [[-13, 70, 5], [13, 78, 2]] : [[0, 78, 2], [19, 62, 6]];
+    const lines = tops.map((t) => p.stem([t[0] * 0.25, -2, 0], sub(t, [0, 14, 0]), 0.85, dry));
+    p.leaves({ long: 12, half: lance(1.3), from: 0.1, to: -2.1, veins: 4, fold: 0.8, dry: true, col: ['#c2a070', '#a27c4c'] }, lines.flatMap((line, k) => p.along(line, 0.16, 0.95, 8, false, (h) => lerp(1.15, 0.7, h), k + v)));
+    p.flowers('goldenrod', lines.map((line, k) => {
+      const axis = norm(sub(line(1), line(0.9)));
+      return { p: add(line(1), mul(axis, 13)), size: 0.41, turn: k * 1.3 + v, axis };
+    }), dried('#5c4222', '#f6e3b4'));
+    p.grass(10, 16, 40, ['#b0915f', '#d2ba88']);
+    return p.whole();
+  },
+  seedhead(v) { // last year's coneflowers, their petals gone
+    const p = new Plant(1900 + v);
+    const dry = ['#94775a', '#76604a'] as const;
+    const tops = TOPS[v]!;
+    p.leaves({ long: 15, half: oval(2.4), from: 0, to: -2, veins: 5, fold: 0.8, dry: true, col: ['#bb935f', '#966f45'] }, tops.flatMap((t, k) => p.along(p.stem([t[0] * 0.18, -2, 0], sub(t, [0, 3, 3]), 0.95, dry), 0.15, 0.6, 3, false, () => 1, k * 2.1 + v)));
+    p.flowers('coneflower', tops.map((t, k) => ({ p: t, size: 0.36, turn: 0.5 * (k - 1) })), (parts) => dried('#1e1511', '#b08e68')(parts.slice(1)));
+    p.grass(9, 15, 40, ['#b0915f', '#d2ba88']);
     return p.whole();
   },
   cherry(v) {
