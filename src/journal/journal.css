@@ -1301,10 +1301,18 @@ body.evening #date {
     opacity 0.22s linear,
     visibility 0s 0.22s;
 }
+#creature.shaded {
+  filter: drop-shadow(16px 26px 12px rgb(46 36 28 / 0.16));
+}
+#creature.shaded.landed {
+  filter: drop-shadow(5px 9px 5px rgb(46 36 28 / 0.5));
+}
 #creature.on {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.14s linear; /* it lies exactly over the drawing, so little is seen to change */
+  transition:
+    opacity 0.14s linear, /* it lies exactly over the drawing, so little is seen to change */
+    filter 0.7s ease-out;
 }
 #creature.up {
   pointer-events: auto;

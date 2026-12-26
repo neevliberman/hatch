@@ -11,7 +11,7 @@ import type { View } from '../view.ts';
 type Ground = 'soil' | 'bark' | 'wood' | 'litter' | 'mud' | 'twigs' | 'stems' | Exclude<Trunk, 'snag'>;
 const GROUND: Record<BedKind, Ground> = { soil: 'soil', bark: 'bark', wood: 'wood', leafwood: 'litter', leafmead: 'litter', pond: 'mud', twig: 'twigs', stem: 'stems' };
 /** how much bare paper lies over it: the darker the drawing, the more */
-const VEIL: Record<Ground, number> = { soil: 0.16, bark: 0.2, wood: 0.2, litter: 0.34, mud: 0.2, twigs: 0, stems: 0, birch: 0.1, hackberry: 0.2, pine: 0.2, boxelder: 0.2, locust: 0.2 };
+const VEIL: Record<Ground, number> = { soil: 0.16, bark: 0.36, wood: 0.2, litter: 0.34, mud: 0.2, twigs: 0, stems: 0, birch: 0.2, hackberry: 0.38, pine: 0.3, boxelder: 0.36, locust: 0.38 };
 
 const REACH = 7; // sleeper's lengths, from the middle to where it ends: past the edge of any screen
 const TILE = 2.3; // the picture is this many of the sleeper's lengths wide
