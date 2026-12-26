@@ -46,5 +46,11 @@
  "violet2": 0.595,
  "pods0": 0.429,
  "pods1": 0.607,
- "pods2": 0.357
+ "pods2": 0.357,
+ "stalks0": 0.685,
+ "stalks1": 0.527,
+ "stalks2": 0.494,
+ "seedhead0": 0.512,
+ "seedhead1": 0.345,
+ "seedhead2": 0.5
 }
