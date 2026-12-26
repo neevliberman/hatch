@@ -6,7 +6,8 @@ import { WINTER } from '../art/winter.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
-import { GRASSES, headDown, homeOf, isAloft } from '../rules/home.ts';
+import { isTrunk } from '../art/flora.ts';
+import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -270,7 +271,7 @@ export class Scene {
       if (!b.seat) continue;
       const [x, y] = stage.slot(b.seat);
       const under = this.garden.under(b.seat);
-      b.head = under === 'snag' ? (headDown(b.sp) ? 'down' : 'up') : under && (under === 'stalks' || GRASSES.includes(under)) ? 'up' : 'lean';
+      b.head = isTrunk(under) ? (headDown(b.sp) ? 'down' : 'up') : under && (under === 'stalks' || GRASSES.includes(under)) ? 'up' : 'lean';
       const edge = Math.max(0, screen.w / 2 / stage.px - reachOf(b.sp.i).wide * b.length - 0.03); // both its wings on the page
       b.slot = [b.seat.on === 'air' ? clamp(x, -edge, edge) : x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
     }
@@ -384,7 +385,7 @@ export class Scene {
     const { at } = homeOf(b.sp, day, 0, onOf(b));
     if (at !== 'bark' && at !== 'log' && at !== 'ground') return null;
     const kind = at === 'ground' ? 'soil' : 'bark';
-    if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, x: 0, y: 0, long: 0, open: false } };
+    if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, tree: at === 'bark' ? treeOf(b.sp) : 'snag', x: 0, y: 0, long: 0, open: false } };
     const { x, y } = b.aim;
     return Object.assign(this.lies.on, { pencil: 1 - b.ink, x, y: y + (b.low + b.high) / 2, long: Math.max(b.high - b.low, 2 * reachOf(b.sp.i).wide * b.length) });
   }

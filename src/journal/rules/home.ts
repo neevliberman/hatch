@@ -1,7 +1,7 @@
 // Where each insect settles: on the flowers people have recorded it at, on leaves, bark or bare ground. The table is art/homes.json,
 // made from the research in the project's `resting` folder; flower counts are from Global Biotic Interactions.
 import HOMES from '../art/homes.json' with { type: 'json' };
-import { GROWS, type PlantKind, TALL } from '../art/flora.ts';
+import { GROWS, type PlantKind, TALL, type Trunk } from '../art/flora.ts';
 import type { Species } from '../art/species.ts';
 import { flies } from './meadow.ts';
 
@@ -11,7 +11,7 @@ export interface Home {
   /** what stands in the meadow for it */
   plant: PlantKind;
 }
-type Row = readonly [places: readonly Place[], flowers: Readonly<Partial<Record<PlantKind, number>>>, head?: 'down'];
+type Row = readonly [places: readonly Place[], flowers: Readonly<Partial<Record<PlantKind, number>>>, head?: 'down' | null, tree?: Trunk];
 const TABLE = HOMES as unknown as Record<string, Row>;
 const rowOf = (sp: Species): Row => TABLE[sp.i] ?? [['leaf'], {}];
 
@@ -32,6 +32,8 @@ export const isGrounded = (sp: Species): boolean => ['ground', 'log'].includes(r
 /** In the air, or up on something. */
 export const isAloft = (sp: Species): boolean => flies(sp) && !isGrounded(sp);
 export const headDown = (sp: Species): boolean => rowOf(sp)[2] === 'down';
+/** The tree it keeps to, such as white birch for the White Underwing; for most, any will do. */
+export const treeOf = (sp: Species): Trunk => rowOf(sp)[3] ?? 'snag';
 
 /** Its place on a day, the first on its list that is to be had. `nth` varies it from seat to seat; `stands`: what grows there already, kept
  *  if it will do. */
@@ -60,10 +62,10 @@ export function homeOf(sp: Species, day: number, nth = 0, on: 'tall' | 'low' = '
       if (inLeaf(day)) return { at, plant: 'cherry' };
     } else if (at === 'stem') return { at, plant: sp.k === 'dragon' || sp.k === 'damsel' || on === 'tall' ? 'stalks' : grassy };
     else if (at === 'grass') return { at, plant: grassy };
-    else if (at === 'bark') return { at, plant: on === 'tall' ? 'snag' : 'log' };
+    else if (at === 'bark') return { at, plant: on === 'tall' ? treeOf(sp) : 'log' };
     else return { at, plant: at === 'log' ? 'log' : 'earth' };
   }
-  if (on === 'tall' && isGrounded(sp)) return { at: 'bark', plant: 'snag' };
+  if (on === 'tall' && isGrounded(sp)) return { at: 'bark', plant: treeOf(sp) };
   // before anything is in leaf, and after
   return { at: 'grass', plant: grassy };
 }

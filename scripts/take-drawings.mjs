@@ -50,6 +50,7 @@ const CROWNS = `
 import glob, json, os, sys
 import numpy as np
 from PIL import Image
+TRUNKS = ('snag', 'birch', 'hackberry', 'pine', 'boxelder', 'locust')
 out = {}
 for p in sorted(glob.glob(sys.argv[1] + '/plants/*.webp')):
     m = Image.open(p).convert('RGBA'); w = 84; h = round(w * m.height / m.width)
@@ -62,10 +63,10 @@ for p in sorted(glob.glob(sys.argv[1] + '/plants/*.webp')):
         runs = [r for r in runs.tolist() if first is None or abs((r[0] + r[1]) / 2 - first) < w * 0.14]  # and the same piece all the way
         if runs: a, b = max(runs, key=lambda r: r[1] - r[0]); first = (a + b) / 2 if first is None else first; best += b - a; mid += (b - a) * (a + b) / 2
     # on a trunk its name stands over the broken top; bare ground is sat in the middle of
-    if name[:-1] == 'snag': top = round(top + 0.12 * h)
+    if name[:-1] in TRUNKS: top = round(top + 0.12 * h)
     if name[:-1] == 'log': top += 3
     if name[:-1] == 'earth': top = round((top + foot) / 2) - 1
-    x = mid / best if best else w / 2; x = w / 2 if name[:-1] in ('snag', 'log', 'earth') else x; side = on[top + (foot - top) // 5: top + (foot - top) * 3 // 5]  # and how far it spreads under that, to one side
+    x = mid / best if best else w / 2; x = w / 2 if name[:-1] in (*TRUNKS, 'log', 'earth') else x; side = on[top + (foot - top) // 5: top + (foot - top) * 3 // 5]  # and how far it spreads under that, to one side
     out[name] = [round(x / w, 3), round((top + 2) / h, 3), round(foot / h, 3), round(max(abs(np.nonzero(side)[1] - x)) / w, 2)]
 print(json.dumps(out, separators=(',', ':')))
 `;

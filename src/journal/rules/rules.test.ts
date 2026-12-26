@@ -139,7 +139,9 @@ test('each insect rests where its kind does', () => {
   assert.notEqual(at('Eastern Pondhawk', 200).at, 'ground');
   assert.deepEqual(homeOf(named('Swamp Milkweed Leaf Beetle'), 135, 0, 'low'), { at: 'milkleaf', plant: 'stalks' });
   for (const sp of CAST) for (let day = 60; day <= 337; day += 7) assert.ok(TALL[homeOf(sp, day).plant] >= 0.6, `${sp.name}, day ${day}: up among the tall ones, clear of the names in front`);
-  assert.equal(at('White-spotted Sawyer', 190).at, 'bark');
+  assert.deepEqual(at('White-spotted Sawyer', 190), { at: 'bark', plant: 'pine' });
+  assert.deepEqual(at('White Underwing', 210), { at: 'bark', plant: 'birch' });
+  assert.deepEqual(at('Hackberry Emperor', 190), { at: 'bark', plant: 'hackberry' });
   assert.equal(at('Halloween Pennant', 190).at, 'stem');
   assert.equal(at('Monarch', 270).at, 'flower');
   assert.notEqual(at('Green Stink Bug', 80).at, 'treeleaf', 'nothing is in leaf in March');
