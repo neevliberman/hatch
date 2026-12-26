@@ -1,0 +1,224 @@
+// Draws a plant that has a body: first its own shadow, as the sun sees it, then an ink edge, then its surfaces, each shaded by lines that run along it
+// and swell with the dark, as an engraver's do. It goes into a picture of its own, which the meadow lays under the insect.
+import { type Bloom, CORNER, cross, dot, norm, type V3 } from './mesh.ts';
+import { program, type Program } from '../gl/gl.ts';
+
+const PLACED = 'layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 pen;layout(location=3) in vec3 col;layout(location=4) in vec2 dt;layout(location=5) in mat4x3 M;layout(location=9) in vec2 inst;';
+const SHADOW = `${PLACED}uniform mat4 uSun;void main(){gl_Position=uSun*vec4(M*vec4(p,1.),1.);}`;
+const VERTEX = `${PLACED}uniform mat4 uCam,uSun;uniform float uEdge;uniform vec2 uSize;out vec3 vP,vN,vC;out vec2 vPen,vD;out vec3 vS;
+void main(){vec4 w=vec4(M*vec4(p,1.),1.);vP=w.xyz;vN=normalize(mat3(M)*n);vC=col*inst.x;vPen=pen;vD=vec2(max(dt.x,inst.y),dt.y);vS=(uSun*w).xyz*.5+.5;gl_Position=uCam*w;
+ if(uEdge>0.){vec4 q=uCam*vec4(w.xyz+vN,1.);vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*uSize;d/=max(length(d),1e-4);gl_Position.xy+=d*uEdge/uSize*2.*gl_Position.w;gl_Position.z+=.0012*gl_Position.w;}}`;
+const FRAGMENT = `precision highp sampler2DShadow;in vec3 vP,vN,vC;in vec2 vPen,vD;in vec3 vS;uniform vec3 uLight,uEye;uniform float uEdge,uBall,uTexel;uniform vec4 uOver;uniform sampler2DShadow uMap;
+const vec3 INK=vec3(.15,.13,.17);
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float line(float x,float w){float f=fwidth(x),a=smoothstep(.5*w+f*.7,.5*w-f*.7,abs(fract(x)-.5));return mix(a,w,smoothstep(.35,.8,f))*smoothstep(0.,.05,w);} // too fine to see one by one, they are a tone
+void main(){
+ if(uEdge>0.){colour=vec4(mix(INK,vC*.35,.45),1.);return;}
+ vec3 N=normalize(vN),E=normalize(uEye-vP);if(dot(N,E)<0.)N=-N;
+ float raw=dot(N,uLight),sun=0.;for(int i=0;i<9;i++)sun+=texture(uMap,vec3(vS.xy+(vec2(i%3,i/3)-1.)*1.1*uTexel,vS.z-.0035));sun/=9.;
+ vec3 up=uOver.xyz-vP;float along=dot(up,uLight),off=length(up-uLight*along);sun*=1.-.75*smoothstep(uOver.w*1.25,uOver.w*.5,off)*smoothstep(-uOver.w*.3,uOver.w*.2,along); // the insect's own
+ float deep=vD.x,through=vD.y*clamp(-raw,0.,1.)*sun*.8;
+ float light=(.40+.24*(.5+.5*N.y))*(1.-.75*deep)+.62*clamp(raw,0.,1.)*mix(.12,1.,sun)+through*.6;
+ light*=mix(1.,.72+.38*smoothstep(-.7,.8,dot(normalize(vP),uLight)),uBall);light=clamp(light,0.,1.15);
+ float dark=clamp(1.05-light,0.,1.);
+ vec3 c=vC*mix(vec3(.74,.67,.76),vec3(1.05,1.03,.98),smoothstep(.15,1.,light));c=mix(c,vC*vC*.8,.35*deep);
+ float wob=(soft(vP.xy*.9+vP.z)-.5)*.5;
+ float a=line(vPen.x+wob*.35,clamp(.02+.56*pow(dark,1.5),0.,.7)),b=line(vPen.y*14.+vPen.x*.8+wob,clamp((dark-.62)*1.1,0.,.45));
+ float ink=max(1.-(1.-a*.80)*(1.-b*.62),pow(1.-max(dot(N,E),0.),3.)*.35);
+ c=mix(c,mix(INK,vC*.42,.55),ink*.86)+vec3(.10,.098,.09)*pow(max(dot(N,normalize(uLight+E)),0.),24.)*sun;
+ colour=vec4(c,1.);}`;
+
+const MAP = 1536; // pixels a side, the shadow's
+const EYE = 330; // mm from the reader to the insect, as Exo has it
+const [NEAR, FAR] = [60, 1100];
+export type Turn = readonly [x: number, y: number, z: number, w: number];
+export interface Look {
+  /** canvas pixels: the picture, where in it the insect stands, and one millimetre */
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+  scale: number;
+  turn: Turn;
+  /** where the sun is, from the reader's side */
+  light: V3;
+  /** how much of the insect there is to cast a shadow, mm across */
+  over: number;
+}
+
+/** The rows of a turn: what each axis of the screen is in the plant's own. */
+const rows = ([x, y, z, w]: Turn): [V3, V3, V3] => [
+  [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+  [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+  [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+];
+
+export class Ink {
+  private readonly gl: WebGL2RenderingContext;
+  readonly bloom: Bloom;
+  private readonly parts: { array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; corners: number; many: number }[];
+  private readonly shade: Program;
+  private readonly pen: Program;
+  private readonly map: WebGLTexture;
+  private readonly sun: WebGLFramebuffer;
+  private canvas: { w: number; h: number; frame: WebGLFramebuffer; out: WebGLFramebuffer; colour: WebGLRenderbuffer; depth: WebGLRenderbuffer; picture: WebGLTexture } | null = null;
+  private last = '';
+
+  constructor(gl: WebGL2RenderingContext, bloom: Bloom) {
+    this.gl = gl;
+    this.bloom = bloom;
+    this.shade = program(gl, SHADOW, 'void main(){colour=vec4(1.);}');
+    this.pen = program(gl, VERTEX, FRAGMENT);
+    this.parts = bloom.parts.filter((p) => p.at.length).map(({ mesh, at }) => {
+      const array = gl.createVertexArray()!;
+      gl.bindVertexArray(array);
+      const fill = (to: number, data: BufferSource) => {
+        const b = gl.createBuffer()!;
+        gl.bindBuffer(to, b);
+        gl.bufferData(to, data, gl.STATIC_DRAW);
+        return b;
+      };
+      const row = (first: number, sizes: number[], stride: number, each: number) => {
+        let from = 0;
+        sizes.forEach((n, i) => {
+          gl.enableVertexAttribArray(first + i);
+          gl.vertexAttribPointer(first + i, n, gl.FLOAT, false, stride * 4, from * 4);
+          gl.vertexAttribDivisor(first + i, each);
+          from += n;
+        });
+      };
+      const buffers = [fill(gl.ARRAY_BUFFER, new Float32Array(mesh.corners))];
+      row(0, [3, 3, 2, 3, 2], CORNER, 0);
+      buffers.push(fill(gl.ARRAY_BUFFER, new Float32Array(at.flat())));
+      row(5, [3, 3, 3, 3, 2], 14, 1);
+      buffers.push(fill(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.triangles)));
+      gl.bindVertexArray(null);
+      return { array, buffers, corners: mesh.triangles.length, many: at.length };
+    });
+    this.map = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.map);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, MAP, MAP);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.sun = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sun);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.map, 0);
+    gl.drawBuffers([gl.NONE]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  private show(): void {
+    const { gl } = this;
+    for (const p of this.parts) {
+      gl.bindVertexArray(p.array);
+      gl.drawElementsInstanced(gl.TRIANGLES, p.corners, gl.UNSIGNED_INT, 0, p.many);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  /** Four samples a pixel, then one picture of them. */
+  private room(w: number, h: number): NonNullable<Ink['canvas']> {
+    if (this.canvas?.w === w && this.canvas.h === h) return this.canvas;
+    this.clear();
+    const { gl } = this;
+    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+    const [frame, out] = [gl.createFramebuffer()!, gl.createFramebuffer()!];
+    const layer = (format: number, at: number) => {
+      const b = gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, b);
+      return b;
+    };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    const [colour, depth] = [layer(gl.RGBA8, gl.COLOR_ATTACHMENT0), layer(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT)];
+    const picture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
+    return (this.canvas = { w, h, frame, out, colour, depth, picture });
+  }
+
+  /** The plant, premultiplied, its foot at the bottom of the picture. Drawn again only when something has moved. */
+  draw(look: Look): WebGLTexture {
+    const { w, h, x, y, scale, turn, light, over } = look;
+    const room = this.room(w, h);
+    const said = [w, h, x.toFixed(1), y.toFixed(1), scale.toFixed(3), ...turn.map((t) => t.toFixed(4)), ...light.map((t) => t.toFixed(3)), over.toFixed(1)].join();
+    if (said === this.last) return room.picture;
+    this.last = said;
+    const { gl, bloom: { middle, reach, seat, ball } } = this;
+    const R = rows(turn);
+    const own = (v: V3): V3 => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]];
+    const L = norm(own(light));
+    const X = norm(cross(Math.abs(L[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], L));
+    const Y = cross(L, X);
+    const r = reach * 1.05;
+    const uSun = new Float32Array([X[0] / r, Y[0] / r, -L[0] / r / 2, 0, X[1] / r, Y[1] / r, -L[1] / r / 2, 0, X[2] / r, Y[2] / r, -L[2] / r / 2, 0, -dot(X, middle) / r, -dot(Y, middle) / r, dot(L, middle) / r / 2, 1]);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sun);
+    gl.viewport(0, 0, MAP, MAP);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    this.shade.use();
+    this.shade.set({ uSun });
+    this.show();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, room.frame);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    // the seat stays where it is, and everything turns about it
+    const at = [0, 1, 2].map((i) => -dot(R[i]!, seat)) as [number, number, number];
+    const [sx, sy] = [(2 * scale * EYE) / w, (2 * scale * EYE) / h];
+    const [cx, cy] = [(2 * x) / w - 1, 1 - (2 * y) / h];
+    const [za, zb] = [-(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR)];
+    const column = ([a, b, c]: V3, one: number) => [sx * a - cx * c, sy * b - cy * c, za * c + zb * one, -c];
+    const uCam = new Float32Array([
+      ...column([R[0][0], R[1][0], R[2][0]], 0), ...column([R[0][1], R[1][1], R[2][1]], 0), ...column([R[0][2], R[1][2], R[2][2]], 0), ...column([at[0], at[1], at[2] - EYE], 1),
+    ]);
+    const eye = own([0, 0, EYE]);
+    const shadow = own([0, 0, 3]);
+    this.pen.use();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.map);
+    this.pen.set({
+      uCam, uSun, uLight: L, uEye: [eye[0] + seat[0], eye[1] + seat[1], eye[2] + seat[2]], uBall: ball, uSize: [w, h], uMap: 0, uTexel: 1 / MAP,
+      uOver: [seat[0] + shadow[0], seat[1] + shadow[1], seat[2] + shadow[2], over / 2 || 0.001], uEdge: Math.max(0.8, w / 900),
+    });
+    this.show();
+    this.pen.set({ uEdge: 0 });
+    this.show();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, room.frame);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, room.out);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    return room.picture;
+  }
+
+  /** Give back the picture's memory. */
+  clear(): void {
+    const { gl, canvas: c } = this;
+    if (!c) return;
+    for (const f of [c.frame, c.out]) gl.deleteFramebuffer(f);
+    for (const b of [c.colour, c.depth]) gl.deleteRenderbuffer(b);
+    gl.deleteTexture(c.picture);
+    this.canvas = null;
+    this.last = '';
+  }
+
+  drop(): void {
+    const { gl } = this;
+    this.clear();
+    gl.deleteTexture(this.map);
+    gl.deleteFramebuffer(this.sun);
+    for (const p of this.parts) {
+      gl.deleteVertexArray(p.array);
+      for (const b of p.buffers) gl.deleteBuffer(b);
+    }
+  }
+}

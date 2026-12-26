@@ -96,6 +96,14 @@ export class Creature {
     this.side = side;
     addEventListener('keydown', (e) => this.key(e), true);
   }
+  /** How far it has been turned from the way it rests, as a quaternion; none while it lies on the page as a drawing. */
+  get turn(): readonly [number, number, number, number] | null {
+    return this.exo && (this.stage === 'up' || this.stage === 'down') ? this.exo.S.q : null;
+  }
+  /** its plant turns with it, so the meadow keeps up */
+  get turning(): boolean {
+    return Math.abs(this.turn?.[3] ?? 1) < 0.99999;
+  }
   has = (s: number, look: Look = 'itself') => !this.never && BODIES.has(key(s, look));
 
   /** What the open animal was drawn from. */

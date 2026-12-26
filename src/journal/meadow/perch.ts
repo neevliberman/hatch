@@ -13,6 +13,8 @@ import type { Site } from '../creature/exo/exo.js';
 import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
+import type { Turn } from '../bloom/ink.ts';
+import type { Stand } from '../bloom/stand.ts';
 
 type Rest = 'neck' | 'neck-dry' | 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
 interface Shape {
@@ -54,6 +56,8 @@ const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;uniform vec
 void main(){vec4 c=texture(uG,vec2(vU.x,clamp((1.-vU.y)*(1.+uOn.x+uOn.y)-uOn.x,.015*step(.001,uOn.x),1.-.015*step(.001,uOn.y))));if(c.a<.004)discard;
  c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight)); // under paper, so that the insect stands out
  c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;}`;
+/** Those that have a body (bloom/). */
+const BUILT: ReadonlySet<Rest> = new Set<Rest>(['milkweed', 'goldenrod']);
 /** Of its height: how far a stalk runs on over the picture and under it, out of sight. */
 const runsOn = (r: Rest): [over: number, under: number] => (r.startsWith('stem') ? [1, 1] : r in NECKS ? [0, 0] : [0, 1.5]);
 
@@ -82,6 +86,10 @@ export class Perch {
   private readonly have = new Map<Rest, WebGLTexture | null>();
   /** the last is the one it sits on; those before it are on their way out, as when the day moves on to another flower */
   private layers: { s: number; rest: Rest; k: number }[] = [];
+  /** draws the plants that have a body; false: this browser could not */
+  private stand: Stand | null | false = null;
+  /** how far the visitor has turned the insect, and its plant with it; none: it has no body now */
+  turn: Turn | null = null;
   /** since it was last drawn, seconds */
   private dt = 0;
 
@@ -89,6 +97,15 @@ export class Perch {
     this.gl = gl;
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
+  }
+
+  /** Load what draws those with a body. */
+  private body(): Stand | null {
+    if (this.stand === null) {
+      this.stand = false;
+      import('../bloom/stand.ts').then(({ Stand }) => (this.stand = new Stand(this.gl)), () => setTimeout(() => (this.stand = null), AGAIN));
+    }
+    return this.stand || null;
   }
 
   private get(rest: Rest): WebGLTexture | null {
@@ -124,6 +141,7 @@ export class Perch {
   step(dt: number): void {
     this.dt += dt;
     if (this.dt < REST || !this.have.size) return;
+    if (this.stand) this.stand.rest();
     this.layers = [];
     for (const [rest, texture] of this.have) {
       if (!texture) continue; // still on its way
@@ -171,6 +189,11 @@ export class Perch {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       prog.use();
+      const stand = BUILT.has(l.rest) && this.body();
+      if (stand) {
+        stand.draw(v, { kind: l.rest as 'milkweed', at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width: width * (l.rest === 'milkweed' ? 1 : 1.5), turn: this.turn ?? [0, 0, 0, 1], over: this.turn ? Math.min(wide, long) * 0.6 : 0, alpha: alpha * l.k });
+        continue;
+      }
       const put = (box: number[], ends: number[], picture: WebGLTexture) => {
         prog.set({
           uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),

@@ -10,6 +10,7 @@ import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
+import type { Turn } from '../bloom/ink.ts';
 import { canFly } from '../rules/flight.ts';
 import { awake, darkness, DROWSY, evenHour, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
@@ -466,7 +467,8 @@ export class Scene {
   }
 
   /** `held`: the insect in the portrait; the rest fade away. `company`: 0-1, how far those it flies with have come up under it. */
-  draw(v: View, held: number | null, company = 0): void {
+  draw(v: View, held: number | null, company = 0, turn: Turn | null = null): void {
+    this.perch.turn = turn;
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;

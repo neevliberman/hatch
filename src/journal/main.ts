@@ -1717,7 +1717,7 @@ async function start(): Promise<void> {
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
     else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect, ease(0, 1, mates.near));
+    scene.draw(v, s.insect, ease(0, 1, mates.near), creature.turn);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };
@@ -1745,7 +1745,7 @@ async function start(): Promise<void> {
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !creature.turning && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
     frame(Math.min(real, Math.max(0.05, usual)), real);
