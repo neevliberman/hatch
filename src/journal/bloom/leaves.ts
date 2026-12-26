@@ -120,12 +120,12 @@ export function stick(): Bloom {
   const c = chance(44);
   for (let k = 0; k < 15; k++) { // snapped: splinters, longest on one side
     const g = (k * Math.PI * 2) / 15;
-    const [w, long] = [r * (k % 3 ? 0.8 : 0.4), 0.7 + 1.6 * c() + 1.4 * Math.max(0, Math.cos(g - 0.6))];
+    const [w, long] = [r * (k % 3 ? 0.8 : 0.4), 0.4 + 0.9 * c() + 0.8 * Math.max(0, Math.cos(g - 0.6))];
     m.tube((u) => [Math.cos(g) * w * (1 - 0.15 * u), -0.6 + (long + 0.6) * u, Math.sin(g) * w], (u) => 0.34 * (1 - u ** 1.5) + 0.02, 4, 5, { pens: 4, col: (u) => mix(tan, wood, 0.4 + 0.6 * u) });
   }
   for (const [k, g, long] of [[0.27, 0.5, 13], [0.62, 3.3, 22]] as const) {
     const p = line(k);
     m.tube((u) => add(p, [Math.cos(g) * long * u * 0.75, long * u * (0.55 + 0.4 * u), Math.sin(g) * long * u * 0.5]), (u) => 0.6 * (1 - 0.5 * u), 10, 8, { pens: 9, col: (u) => mix(tan, grey, u) });
   }
-  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, -40, 0], reach: 70, wide: 9.2, seat: [0, -3, 1], ball: 0 };
+  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, -40, 0], reach: 70, wide: 9.2, seat: [0, -0.8, 1], ball: 0 };
 }
