@@ -54,7 +54,7 @@ const WING = `
 uniform vec4 uWing[2];   // flap angle, bend along the span, trail of the hind edge, sweep
 uniform vec4 uHinge[2];  // hinge x,z and the direction of the leading edge
 uniform vec3 uSeg;   // where the abdomen starts (mm behind the middle), length of a segment, where the neck is
-uniform float uBend, uSway, uBody, uSeat, uFan, uRide, uJoin;   // uBody: size of the body beside the monarch's; uSeat: height of the wing roots above its middle, mm
+uniform float uBend, uSway, uBody, uSeat, uFan, uRide, uFore, uJoin;   // uBody: size of the body beside the monarch's; uSeat: height of the wing roots above its middle, mm
 vec3 wing(vec3 p,int k){
   vec4 w=uWing[k],h=uHinge[k]; vec2 q=p.xz-h.xy; if(k==1&&uFan>0.){ float a0=atan(h.w,h.z),l=length(q),a=atan(q.y,q.x)-a0; a=a>2.?a-6.2832:a; a=a0+a*(1.-uFan); q=l*vec2(cos(a),sin(a)); } float c=cos(w.w),s=sin(w.w); q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
   if(k==1&&uJoin>.5){ q+=h.xy-uHinge[0].xy; h=uHinge[0]; }      // a moth's hindwing is hooked to its forewing: both lie on one bent sheet, the forewing always the upper
@@ -63,7 +63,7 @@ vec3 wing(vec3 p,int k){
   float cam=1.7*sin(min(out_*1.5,1.)*3.1416)*(1.-.5*back)+.16*sin(q.y*.9)*smoothstep(.1,.4,out_);
   if(q.x<0.) a*=1.-.95*smoothstep(.6,.9,uFan)*smoothstep(0.,-1.5,q.x);      // wrapped round like a tube: flat along the back, steep down the sides
   if(uFan>0.&&a<0.) q.x+=.95*smoothstep(0.,.4,uFan)*max(-h.x/cos(a)-q.x,0.);      // a roof ends at its ridge: what would cross over the back is gathered there
-  return vec3(h.x+q.x*cos(a)-cam*sin(a),uSeat+p.y+uRide*smoothstep(0.,11.*uBody,-q.y)+q.x*sin(a)+cam*cos(a),h.y+q.y);
+  return vec3(h.x+q.x*cos(a)-cam*sin(a),uSeat+p.y+uRide*smoothstep(0.,11.*uBody,-q.y)+q.x*sin(a)+cam*cos(a),h.y+q.y+uFore);
 }
 vec3 body(vec3 p){           // the abdomen hinges behind the thorax and curves
   float t=max(-3.6-p.z,0.); float a=uBend*min(t/9.,1.6),b=uSway*min(t/9.,1.6);
@@ -153,7 +153,7 @@ void main(){
   float wob=(vn(vF*vec2(.5,.16))-.5)*.9+(vn(vec2(vF.y*.9,vF.x*.2)+uTime)-.5)*.10;
   float space=uPx*mix(2.9,2.5,K)*(1.+.55*close);
   float L=rule(vF.x+wob,vF.y,gx,tone,space,float(uK)+under*3.);
-  float cross_=smoothstep(.50,.95,shade+.35*base*(1.-K))*.42+K*mix(.42*uWild,.34*(1.-sheen),ink);
+  float cross_=smoothstep(.50,.95,shade+.35*base*(1.-K))*.42*(1.-.8*uWild*under)+K*mix(.42*uWild,.34*(1.-sheen),ink);
   float C=rule(vF.y+wob*.7+vF.x*.55,vF.x,length(vec2(dx.y+dx.x*.55,dy.y+dy.x*.55)),cross_*(1.-W),space*1.15,5.);
   L=max(L,C*.9*smoothstep(.2,.7,uRoot))*drawn;   // a pale wing would show it as rings round the root
   float solid=1.; if(uThin>.5) solid=max(texture(uTint,tile(clamp(vUV,.002,.998),under)).a,max(K,smoothstep(.62,.54,P.b))); L*=mix(.12,1.,smoothstep(.3,.7,solid));
@@ -314,7 +314,7 @@ void main(){ vec3 a=body(aP*uBody),b=body((aP+aN*.2)*uBody); vec4 w=world(a); vN
   vW=w.xyz; vC=aC; vO=aP; vE=aN*(aC.z<-.5?1.:0.); gl_Position=uVP*w; }`;
 export const bodyFS = HEAD+KIT+SCALES+`uniform float uPx;`+CAST+`
 in vec3 vN,vW,vC,vO,vE; out vec4 o; uniform vec3 uEye,uSun,cPaper,cInk,cLead; uniform float uInk,uDraw,uShadow,uDark; uniform vec4 uSpot[24];
-uniform float uWild; uniform sampler2D uSkinTex; uniform vec3 uTone[7],uSeg; uniform float uToned,uCrisp,uFur; uniform vec2 uLook;   // uLook.y: dark bands across the eye. uToned 1: body parts take their colours from the specimen. uCrisp 1: its white parts are left nearly bare of ink; above 1, its mid tones too
+uniform float uWild; uniform sampler2D uSkinTex; uniform vec3 uTone[7],uSeg; uniform float uToned,uCrisp,uFur,uLock; uniform vec2 uLook;   // uLook.y: dark bands across the eye. uToned 1: body parts take their colours from the specimen. uCrisp 1: its white parts are left nearly bare of ink; above 1, its mid tones too
 float white(vec3 p){          // the white dots on head and thorax, and the pale line down each side of the belly
   float W=0.; for(int i=0;i<24;i++){ vec3 d=p-uSpot[i].xyz; d.x=abs(p.x)-uSpot[i].x; float r=uSpot[i].w,q=length(d*vec3(1.,.8,.75))+(vn(p.xz*6.)-.5)*.16; W=max(W,1.-smoothstep(r-.05,r+.05,q)); }
   if(p.z<-4.6){ float seg=smoothstep(.86,1.,fract((p.z+4.6)/2.35)); W=max(W,smoothstep(.16,.04,abs(abs(atan(p.x,-p.y-.1))-.62))*.75*(1.-seg)*step(-21.,p.z)*step(p.y,.2)); }
@@ -363,7 +363,7 @@ void main(){
   float tone=clamp(.90-.62*sp-.30*max(lit,0.)+seg*.4,0.,.97)*(1.-W*mix(1.,mix(.45,.97,min(uCrisp*smoothstep(.45,.85,max(ct.r,ct.g)),1.)),uToned)); tone*=mix(.62,1.,ink);
   float g=length(vec2(dFdx(vC.y),dFdy(vC.y))),g2=length(vec2(dFdx(vC.x),dFdy(vC.x)));
   float wob=(vn(vec2(vC.x*2.,vC.y*.7))-.5)*.25;
-  float lock_=.5; if(uFur>.5&&!isEye){ vec2 id,f; float e,sh; lock_=shingle(vec2(vC.x/6.2832*30.+(vn(vO.xz*2.)-.5)*.8,-vO.z/1.8),3.4,1.,id,f,e,sh)?clamp(smoothstep(.35,1.7,f.y)*.75+sh*.5+(h2(id+3.)-.5)*.35,0.,1.):1.; }      // fur lies in locks, each dark where it goes under the next
+  float lock_=.5; if(uFur>.5&&!isEye){ vec2 id,f; float e,sh; lock_=shingle(vec2(vC.x/6.2832*30.+(vn(vO.xz*2.)-.5)*.8,-vO.z/1.8),3.4,1.,id,f,e,sh)?clamp(smoothstep(.35,1.7,f.y)*.75+sh*.5+(h2(id+3.)-.5)*.35,0.,1.):1.; lock_=mix(.55,lock_,uLock); }      // fur lies in locks, each dark where it goes under the next
   float L=rule(vC.y+wob,vC.x*3.,g,tone,uPx*2.3,2.), C=rule(vC.x+wob*.2,vC.y,g2,clamp(.75-lit*1.1,0.,.8)*(1.-W)*ink,uPx*2.6,8.);
   if(uToned>.5&&belly<.5&&!isEye){ float fur=vC.x+(vn(vec2(vC.x*1.4,vC.y*.6))-.5)*mix(.35,.16,uFur); L=rule(fur,vC.y*2.,g2,tone*.72,uPx*2.2,2.); C*=.5; }   // strokes lie along the coat of the head and thorax, round the segments of the abdomen
   if(uToned>.5&&belly>.5) L*=.8;

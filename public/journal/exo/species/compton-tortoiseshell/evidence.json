@@ -202,9 +202,10 @@
   }
  ],
  "notes": [
-  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short."
+  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short.",
+  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026). Not passed yet: the hindwing's inner edge lacks its row of pale spots."
  ],
  "checked": "2026-12-26",
- "pass": true,
- "drawing": "4d06483e94fa1fc5"
+ "pass": false,
+ "drawing": "aba9da6a0dfd4ed8"
 }

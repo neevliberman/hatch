@@ -167,9 +167,10 @@
   "Ground colour is at the light orange-tan end; most living moths shown are a deeper reddish brown",
   "Belly hindwing lacks the vague pale median band seen on the specimen",
   "Thorax pile looks short and smooth from above; living moths are shaggier",
-  "Abdomen is a rather plain blunt cylinder"
+  "Abdomen is a rather plain blunt cylinder",
+  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026). Not passed yet: the pale lines on the forewing are too far apart."
  ],
  "checked": "2026-12-25",
- "pass": true,
- "drawing": "49cce1bb829968a9"
+ "pass": false,
+ "drawing": "d0e5d7e7ec0a2762"
 }

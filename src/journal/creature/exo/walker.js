@@ -27,7 +27,7 @@ const SHEET = { tall: 8.2, pace: 26, hurry: 74, stride: 14.5,
   // grip: on a round fingertip: how far down its sides the front and hind claws reach (0: a middle leg, which holds its face), and which way the knees go there: forward, up
   // knee: how far the knee is carried toward the head (or, below 0, the tail): front legs reach out and then forward, hind legs out and then back
   legs: [{ hip: [1.45, -1.9, 4.7], coxa: 3.0, out: [.62, -.70, .34], foot: [11.5, 19], long: [8.4, 7.0, 9], r: [.66, .36], knee: -.30, grip: [7, .9, 1.6] }, { hip: [1.5, -2.2, 1.0], coxa: 2.7, out: [.62, -.70, -.36], foot: [18, -3.5], long: [9.4, 8.6, 10], r: [.62, .33], knee: .10, grip: [0, .15, 1] }, { hip: [1.35, -2.2, -2.9], coxa: 3.1, out: [.56, -.62, -.55], foot: [15, -25], long: [11.8, 11.2, 13], r: [.66, .34], knee: .62, grip: [8, -.9, 1.4] }],
-  hairs: { flat: -3.2, gut: 1300, edge: 26, body: 70, long: [.9, 1.9], down: { gut: 2600, body: 520, head: 520, long: [.35, .7] } } };
+  hairs: { flat: -3.2, gut: 1300, edge: 26, body: 70, long: [.55, 1.15], down: { gut: 2600, body: 520, head: 520, long: [.35, .7] } } };
 
 class Mesh {
   constructor() { this.v = []; this.i = [] }
@@ -81,7 +81,7 @@ vec2 net(vec2 g){ g+=vec2(vn(g*.4),vn(g*.4+9.))*1.2; vec2 c=floor(g),f=fract(g),
 void main(){
   if(uShadow>.5){ o=vec4(shadow(uDark*.9),1.); return; }
   vec3 N=normalize(vN),V=normalize(uEye-vW); float ink=smoothstep(0.,.25,uInk);
-  if(vK==${HAIR}){ float l=clamp(dot(N,uSun),0.,1.); o=vec4(mix(mix(cPaper,cLead,.55),mix(cGut*1.4,cHair*(.50+.62*l+.25*vU.z),.58+.42*vU.w)*mix(.72,1.,smoothstep(0.,.35,vU.y))*(1.-.16*abs(vU.x)),ink),1.); return; }
+  if(vK==${HAIR}){ if(vU.w<.68*vU.z) discard; float l=clamp(dot(N,uSun),0.,1.); o=vec4(mix(mix(cPaper,cLead,.55),mix(cGut*1.4,cHair*(.50+.62*l+.25*vU.z),.58+.42*vU.w)*mix(.72,1.,smoothstep(0.,.35,vU.y))*(1.-.16*abs(vU.x)),ink),1.); return; }
   if(dot(N,V)<0.) N=-N; vec3 Hh=normalize(uSun+V); float face=max(dot(N,V),0.),lit=dot(N,uSun),line=0.,gloss=30.,shine=uGloss,seen=0.,high=0.,rough=1.; vec3 base=cThorax,extra=vec3(0.); vec2 uv=vec2(vU.w,vU.y*2.);
   float mm=1./max(length(vec3(length(dFdx(vL)),length(dFdy(vL)),0.))*.7071,1e-7)/uPx/uGrow,close=smoothstep(60.,220.,mm);
   if(vK==${HULL}){ // the seams between the thorax's plates
