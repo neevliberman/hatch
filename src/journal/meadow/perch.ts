@@ -29,15 +29,15 @@ const SHAPES: Partial<Record<Rest, Shape>> = {
   milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 1621 / 575, at: [0.5, 0.45], ...LEAF },
   stem: { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, 'stem-dry': { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, stalk: { tall: 916 / 116, at: [0.82, 0.012], tilt: 0.42 },
   alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1108 / 1240, at: [0.5, 0.5], mm: 45 },
-  blazingstar: { tall: 1240 / 275, at: [0.5, 0.3], mm: 150 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
-  palecone: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 }, goldenrod: { tall: 1240 / 840, at: [0.47, 0.45], mm: 120 }, lupine: { tall: 1240 / 427, at: [0.55, 0.4], mm: 120 },
+  blazingstar: { tall: 1240 / 436, at: [0.45, 0.24], mm: 130 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
+  palecone: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 }, goldenrod: { tall: 1240 / 1019, at: [0.44, 0.46], mm: 80 }, lupine: { tall: 1240 / 427, at: [0.55, 0.4], mm: 120 },
   milkweed: { tall: 1127 / 1240, at: [0.5, 0.48], mm: 80 }, phlox: { tall: 1055 / 1240, at: [0.5, 0.5], mm: 60 }, pods: { tall: 1240 / 518, at: [0.5, 0.45], mm: 90 },
   shootingstar: { tall: 1240 / 660, at: [0.42, 0.25], mm: 60 }, spiderwort: { tall: 1121 / 1240, at: [0.46, 0.52], mm: 40 }, susan: { tall: 1236 / 1240, at: [0.47, 0.5], mm: 65 }, violet: { tall: 1111 / 1240, at: [0.5, 0.5], mm: 25 },
 };
 /** The stems a flower head stands on, which its picture leaves out: from where on it, 0-1 from the top left, and how thick, of its width. */
 const NECKS: Partial<Record<Rest, readonly (readonly [x: number, y: number, wide: number])[]>> = {
-  alexanders: [[0.555, 0.5, 0.022]], aster: [[0.33, 0.68, 0.022], [0.73, 0.4, 0.022]], bergamot: [[0.5, 0.62, 0.04]], blazingstar: [[0.44, 0.97, 0.16]], compass: [[0.5, 0.6, 0.045]],
-  coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.52, 0.96, 0.045]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
+  alexanders: [[0.555, 0.5, 0.022]], aster: [[0.33, 0.68, 0.022], [0.73, 0.4, 0.022]], bergamot: [[0.5, 0.62, 0.04]], blazingstar: [[0.62, 0.97, 0.1]], compass: [[0.5, 0.6, 0.045]],
+  coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.555, 0.86, 0.036]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
   phlox: [[0.58, 0.5, 0.026]], pods: [[0.5, 0.96, 0.1]], spiderwort: [[0.5, 0.5, 0.045]], susan: [[0.5, 0.6, 0.035]], violet: [[0.52, 0.5, 0.035]],
 };
 /** How thick the stem is, of its picture's width. */

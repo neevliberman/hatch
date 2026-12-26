@@ -24,7 +24,7 @@ void main(){vP=(at*2.-1.)*${REACH.toFixed(1)};gl_Position=uCam*vec4(uAt+vec3(vP*
 const FRAGMENT = `uniform sampler2D uG;uniform vec2 uFrom;uniform float uVeil,uA,uNight;in vec2 vP;
 void main(){vec2 q=vP/${TILE.toFixed(1)}+uFrom;vec3 c=texture(uG,vec2(q.x,-q.y)).rgb;
  float d=length(vP*vec2(.8,1.));c=mix(c,vec3(.968,.945,.898),clamp(uVeil+.30*smoothstep(.7,2.6,d)*step(.001,uVeil),0.,1.)); /* quieter away from the animal */
- c=mix(c,c*vec3(.34,.40,.62)+vec3(.02,.03,.07),uNight);colour=vec4(c*uA,uA);}`;
+ c=mix(c,c*vec3(.23,.275,.43)+vec3(.02,.03,.07),uNight);colour=vec4(c*uA,uA);}`;
 
 export interface Sleeper {
   kind: BedKind;
