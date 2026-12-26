@@ -52,5 +52,8 @@
  "stalks2": 0.494,
  "seedhead0": 0.512,
  "seedhead1": 0.345,
- "seedhead2": 0.5
+ "seedhead2": 0.5,
+ "snowcap0": 0.512,
+ "snowcap1": 0.345,
+ "snowcap2": 0.5
 }
