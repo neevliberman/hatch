@@ -198,10 +198,26 @@
   {
    "what": "size of the finest parts",
    "basis": "estimated"
+  },
+  {
+   "what": "colour of the palps and body",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/2350541"
+   ]
+  },
+  {
+   "what": "tongue at rest, coiled between the palps",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4040413"
+   ]
   }
  ],
  "notes": [],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "d4bb15724bb38ee4"
+ "drawing": "c3163d4a200fa684"
 }

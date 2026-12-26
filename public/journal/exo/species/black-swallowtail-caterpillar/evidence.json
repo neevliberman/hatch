@@ -1,0 +1,103 @@
+{
+ "specimen": {
+  "credit": "Every mark placed by eye from photos of living caterpillars: Ansel Oommen, iNaturalist 7966260, and cassi saari, iNaturalist 14400380, CC BY-NC",
+  "record": "https://www.inaturalist.org/observations/7966260",
+  "date": "",
+  "place": ""
+ },
+ "sex": "unknown",
+ "sexFrom": "Not told apart in caterpillars.",
+ "form": "caterpillar, last stage before the chrysalis",
+ "living": [
+  "https://www.inaturalist.org/observations/7966260",
+  "https://www.inaturalist.org/observations/85215709",
+  "https://www.inaturalist.org/observations/14400380",
+  "https://www.inaturalist.org/observations/3655444",
+  "https://www.inaturalist.org/observations/82918544",
+  "https://www.inaturalist.org/observations/62489361",
+  "https://www.inaturalist.org/observations/186805036"
+ ],
+ "parts": [
+  {
+   "what": "bands and spots from above",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/7966260",
+    "https://www.inaturalist.org/observations/3655444"
+   ]
+  },
+  {
+   "what": "bands and spots from the side",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/85215709"
+   ]
+  },
+  {
+   "what": "face",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/14400380"
+   ]
+  },
+  {
+   "what": "last two stages",
+   "fact": "green with black bands that carry yellow spots.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://hort.extension.wisc.edu/articles/black-swallowtail-papilio-polyxenes/"
+   ]
+  },
+  {
+   "what": "length",
+   "fact": "grows to 38 to 50 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://hort.extension.wisc.edu/articles/black-swallowtail-papilio-polyxenes/"
+   ]
+  },
+  {
+   "what": "order in which the feet step",
+   "basis": "sourced",
+   "level": "order",
+   "links": [
+    "https://doi.org/10.1242/jeb.025783"
+   ]
+  },
+  {
+   "what": "letting go and curling when disturbed",
+   "basis": "estimated"
+  },
+  {
+   "what": "climbing over a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "speed: faster than a real one when called",
+   "basis": "estimated"
+  },
+  {
+   "what": "the orange forked horn it can push out behind the head is not drawn",
+   "basis": "simplified"
+  },
+  {
+   "what": "mouthparts",
+   "basis": "simplified"
+  },
+  {
+   "what": "surface close up: pleats, grains and short hairs, judged from photos",
+   "basis": "estimated"
+  }
+ ],
+ "notes": [
+  "How much black it has varies with warmth."
+ ],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "dbba530c3bc3f132"
+}

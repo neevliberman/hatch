@@ -78,15 +78,7 @@
    ]
   },
   {
-   "what": "head and face",
-   "basis": "estimated"
-  },
-  {
    "what": "length of feelers and legs",
-   "basis": "estimated"
-  },
-  {
-   "what": "flight wing and its veins",
    "basis": "estimated"
   },
   {
@@ -98,29 +90,65 @@
    "basis": "estimated"
   },
   {
-   "what": "underside",
-   "basis": "simplified"
-  },
-  {
    "what": "lens pattern of the eyes",
    "basis": "simplified"
   },
   {
    "what": "surface close up",
    "basis": "simplified"
+  },
+  {
+   "what": "flight wing colour, brown thorax and pale-sided rear plates under the wing cases",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/222384925",
+    "https://www.inaturalist.org/observations/383717480",
+    "https://www.inaturalist.org/observations/123987455"
+   ]
+  },
+  {
+   "what": "seven plates on the back",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://archive.org/download/biostor-3145/biostor-3145.pdf"
+   ]
+  },
+  {
+   "what": "exact wing veins, down and leg hairs",
+   "basis": "estimated"
+  },
+  {
+   "what": "feelers from the face under the shield, tan leg bases, pink front of the chest, two lantern plates (male)",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/225424993",
+    "https://www.inaturalist.org/observations/47959852"
+   ]
+  },
+  {
+   "what": "outline of the shield, drawn as a smooth half round",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/47959852",
+    "https://www.inaturalist.org/observations/225424993"
+   ]
+  },
+  {
+   "what": "jaws and palps",
+   "basis": "estimated"
   }
  ],
  "notes": [
   "Fitted by a script to museum photos: one beetle body, stretched to this species.",
   "Pale line down the seam, pale outer edge and the black spot on the collar redrawn from living beetles: the specimen has a pin through one wing case and a gap at the seam. Lantern drawn as a male's, two full segments.",
-  "Pale outer border is thin from above: about 2% of total width per side, against about 4-5% on specimen and living beetles; widen about twice. Correct width from the side.",
-  "Pale seam lines also thin, and fade out over the last ~8%.",
-  "Rear end somewhat squared; living ones narrow more over the last 15% to rounded tips.",
-  "Small brown ragged smudges beside the seam near the tip come from the worn specimen; remove.",
   "Lantern position and colour good for a male; its plate lines do not match its edges (should be two full segments plus small tip pieces).",
-  "Collar rim a little lemon-yellow; living is tan-cream. Collar slightly narrow (0.71 of wing-case width vs 0.76)."
+  "Pale border drawn on both edges of each wing case and round the shield, after living beetles."
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "82acdc9ca4179202"
+ "drawing": "2dce4ebbd0cd5499"
 }

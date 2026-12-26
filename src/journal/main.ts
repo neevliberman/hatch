@@ -184,6 +184,7 @@ async function start(): Promise<void> {
   const creature = new Creature({
     place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * YOUNG) * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
+    under: (b, look) => (look === 'itself' && !store.get().mates ? scene.siteOf(b, store.get().day, v) : null),
     here: (b) => scene.insects.includes(b),
     close(wheel) {
       if (wheel) ears.deaf();

@@ -1,0 +1,72 @@
+{
+ "name": "Black carpenter ant",
+ "latin": "Camponotus pennsylvanicus",
+ "credit": "photos by Thomas Shahan, iNaturalist 127455943, CC BY-NC",
+ "family": "ant",
+ "mm": 10,
+ "size": 0.278,
+ "near": 1.7,
+ "gloss": 0.42,
+ "facet": 1,
+ "seams": [
+  3.6,
+  -2.4
+ ],
+ "colours": {
+  "head": [
+   32,
+   31,
+   34
+  ],
+  "thorax": [
+   31,
+   30,
+   33
+  ],
+  "gut": [
+   34,
+   32,
+   33
+  ],
+  "leg": [
+   44,
+   34,
+   34
+  ],
+  "foot": [
+   104,
+   56,
+   40
+  ],
+  "feeler": [
+   42,
+   36,
+   38
+  ],
+  "tip": [
+   58,
+   46,
+   42
+  ],
+  "hair": [
+   204,
+   190,
+   142
+  ],
+  "edge": [
+   150,
+   136,
+   100
+  ],
+  "eye": [
+   24,
+   24,
+   28
+  ],
+  "jaw": [
+   52,
+   28,
+   26
+  ]
+ }
+}

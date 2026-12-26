@@ -23,6 +23,7 @@ import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
 import { onOf, type Perch, rests } from './perch.ts';
+import type { Site } from '../creature/exo/exo.js';
 import { type Garden, VARIANTS } from './plants.ts';
 
 export interface Open {
@@ -368,6 +369,14 @@ export class Scene {
     this.garden.step(dt);
   }
 
+  /** For the body it has in 3D: what it sits on. */
+  siteOf(b: Insect, day: number, v: View): Site | null {
+    if (this.inBed || !rests(b)) return null;
+    const { at } = homeOf(b.sp, day, 0, onOf(b));
+    if (at === 'bark' || at === 'log') return { on: 'bark' };
+    if (at === 'ground') return { on: 'ground' };
+    return this.perch.siteOf(b, day, b.seat ? this.garden.under(b.seat) : null, S / unitsPerPixel(v, v.R));
+  }
   /** The bark or the soil it lives on, to go behind it once it has the page to itself. */
   private ground(held: number, day: number): Sleeper | null {
     const b = this.find(held);

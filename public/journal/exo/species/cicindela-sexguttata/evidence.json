@@ -73,15 +73,7 @@
    ]
   },
   {
-   "what": "head and face",
-   "basis": "estimated"
-  },
-  {
    "what": "length of feelers and legs",
-   "basis": "estimated"
-  },
-  {
-   "what": "flight wing and its veins",
    "basis": "estimated"
   },
   {
@@ -103,18 +95,51 @@
   {
    "what": "surface close up",
    "basis": "simplified"
+  },
+  {
+   "what": "white bristles on the thighs, two slim spurs, long legs",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/76959588",
+    "https://www.inaturalist.org/observations/38451943"
+   ]
+  },
+  {
+   "what": "colour of the back under the wing cases",
+   "basis": "estimated",
+   "links": [
+    "https://www.inaturalist.org/observations/128456330"
+   ]
+  },
+  {
+   "what": "flight wing: general plan of the group, veins not traced",
+   "basis": "estimated"
+  },
+  {
+   "what": "long crossed jaws with three teeth, white at the outer base; broad pale lip",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3286260",
+    "https://www.inaturalist.org/observations/32582854",
+    "https://www.inaturalist.org/observations/313538209"
+   ]
+  },
+  {
+   "what": "palps and leg sockets",
+   "basis": "estimated"
   }
  ],
  "notes": [
   "Fitted by a script to museum photos: one beetle body, stretched to this species.",
   "The museum specimen has turned purple. Its green is taken from living beetles, its spots from the specimen; the small pair at the tip is redrawn. Hairs left out.",
   "Spots are well placed: front pair about 51% and second pair about 81% of wing-case length (specimen 51%, 82%). The tip pair is a small oval at about 92%; the specimen has a longer edge crescent, but small spots occur in living beetles.",
-  "In the flying view the tip spots are practically invisible, so only four spots are seen; move them slightly forward or lighten them.",
   "In the face view the jaws and upper lip merge into a cream duck-bill shape; real jaws are sickle-shaped, pale only at the outer base, with dark toothed tips.",
   "Front of the wing cases slopes more at the shoulders than in the specimen, and the crown bulges where it should be flat or slightly hollow between the eyes.",
-  "Green and blue-green underside are right; legs could be more metallic. White hairs omitted."
+  "White marks moved out to the edge of the wing cases and the tip mark drawn as a crescent, after a living beetle."
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-25",
  "pass": true,
- "drawing": "7dbacc3329defbfc"
+ "drawing": "a06e03854bfe36c0"
 }

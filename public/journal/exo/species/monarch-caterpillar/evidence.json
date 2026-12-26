@@ -100,8 +100,8 @@
    "basis": "simplified"
   },
   {
-   "what": "surface close up",
-   "basis": "simplified"
+   "what": "surface close up: pleats and grain, judged from photos",
+   "basis": "estimated"
   }
  ],
  "notes": [
@@ -109,7 +109,7 @@
   "The bands of the front body are a little more broken up than in most living ones.",
   "The photo days shown are for monarchs of any age."
  ],
- "checked": "2026-12-24",
+ "checked": "2026-12-25",
  "pass": true,
  "drawing": "0408949b6bfe4081"
 }

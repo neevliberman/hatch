@@ -9,6 +9,7 @@ import { pictureTexture } from '../gl/picture.ts';
 import { homeOf } from '../rules/home.ts';
 import { clamp, ease } from '../rules/maths.ts';
 import { S } from '../rules/zoom.ts';
+import type { Site } from '../creature/exo/exo.js';
 import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
@@ -39,6 +40,8 @@ const NECKS: Partial<Record<Rest, readonly (readonly [x: number, y: number, wide
   coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.52, 0.96, 0.045]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
   phlox: [[0.58, 0.5, 0.026]], pods: [[0.5, 0.96, 0.1]], spiderwort: [[0.5, 0.5, 0.045]], susan: [[0.5, 0.6, 0.035]], violet: [[0.52, 0.5, 0.035]],
 };
+/** How thick the stem is, of its picture's width. */
+const STEM = 0.045;
 const NECK = 979 / 20; // height to width of its picture
 /** A flower is as large beside its insect as in life, as far as the page allows: this many times the insect's own length. */
 const [LEAST, MOST] = [1.1, 2.5];
@@ -105,6 +108,17 @@ export class Perch {
       );
     }
     return this.have.get(rest)!;
+  }
+
+  /** The same, for the body it has in 3D. `metre`: pixels. */
+  siteOf(b: Insect, day: number, stands: PlantKind | null, metre: number): Site | null {
+    const rest = restOf(b.sp, day, onOf(b), stands);
+    if (!rest || !this.get(rest)) return null; // not before there is something to sit on
+    const { tilt = 0, tall } = SHAPES[rest] ?? { tall: 1 };
+    const dir = Math.round((-tilt * (b.s % 2 ? 1 : -1) * 180) / Math.PI);
+    if (rest === 'stalk') return { on: 'stem', dir };
+    if (rest.startsWith('stem')) return { on: 'stem', dir, wide: Math.round((((2.3 * (b.high - b.low)) / tall) * STEM * metre) / 2) };
+    return { on: rest.startsWith('milkleaf') || rest === 'cherry' ? 'leaf' : 'flower', dir };
   }
 
   step(dt: number): void {

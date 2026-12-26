@@ -1,0 +1,142 @@
+{
+ "specimen": {
+  "credit": "Modelled on photos of living workers: insectobserver123 and adam1420, iNaturalist 206148348 and 344528334, CC BY-NC and CC BY",
+  "record": "https://www.inaturalist.org/observations/206148348",
+  "date": "",
+  "place": ""
+ },
+ "sex": "female",
+ "sexFrom": "Workers are all female.",
+ "form": "worker",
+ "living": [
+  "https://www.inaturalist.org/observations/206148348",
+  "https://www.inaturalist.org/observations/344528334",
+  "https://www.inaturalist.org/observations/408575571",
+  "https://www.inaturalist.org/observations/193430545",
+  "https://www.inaturalist.org/observations/38408964",
+  "https://www.inaturalist.org/observations/324608791"
+ ],
+ "parts": [
+  {
+   "what": "outline from the side and above",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.inaturalist.org/observations/206148348",
+    "https://www.inaturalist.org/observations/344528334"
+   ]
+  },
+  {
+   "what": "length",
+   "fact": "3.0 to 4.5 mm.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "narrow waist in the middle of the thorax",
+   "fact": "the surest mark of this ant.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "feelers",
+   "fact": "12 joints, reaching well past the back of the head.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "waist scale leans forward, pointed",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "eyes behind the middle of the head",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "colour",
+   "fact": "light to dark brown; drawn dark.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168",
+    "https://www.inaturalist.org/observations/408575571",
+    "https://www.inaturalist.org/observations/193430545"
+   ]
+  },
+  {
+   "what": "cool-weather habit",
+   "fact": "most active at 7 to 16 °C.",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://ask.ifas.ufl.edu/publication/IN1168"
+   ]
+  },
+  {
+   "what": "six legs in two tripods, at a wide range of speeds",
+   "fact": "front and hind foot of one side step with the middle foot of the other.",
+   "basis": "sourced",
+   "level": "family",
+   "links": [
+    "https://doi.org/10.1242/jeb.192.1.95"
+   ]
+  },
+  {
+   "what": "speed: slower than a real one",
+   "basis": "estimated"
+  },
+  {
+   "what": "sweep of the feelers, climb and fall",
+   "basis": "estimated"
+  },
+  {
+   "what": "lengths of the leg joints, measured on photos",
+   "basis": "estimated"
+  },
+  {
+   "what": "number of lenses in the eye",
+   "basis": "estimated"
+  },
+  {
+   "what": "net-like skin close up",
+   "basis": "estimated"
+  },
+  {
+   "what": "hairs, foot joints and claws: number and size",
+   "basis": "estimated"
+  },
+  {
+   "what": "where the feet go on a fingertip",
+   "basis": "estimated"
+  },
+  {
+   "what": "sting-less tail opening and mouthparts below the jaws",
+   "basis": "simplified"
+  },
+  {
+   "what": "underside",
+   "basis": "simplified"
+  }
+ ],
+ "notes": [],
+ "checked": "2026-12-25",
+ "pass": true,
+ "drawing": "11751fe696dc071f"
+}
