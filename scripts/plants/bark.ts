@@ -67,7 +67,7 @@ function pores(a: number, l: number, s: number): number {
 const [PAPER, UNDER, PORE] = ['#f4efe6', '#d9b48e', '#4c413b'].map(hex) as [V3, V3, V3];
 /** where a birch's outer sheet has curled off: over 0, and how near its edge */
 const curl = (a: number, l: number, s: number) => noise(a * 0.16, l * 0.5, s + 21) + 0.18 * noise(a * 0.5, l * 2.2, s + 22) - 0.58;
-const pine = between('#65493c', '#b88b70', '#e3c3a6');
+const pine = between('#6d5246', '#b69079', '#e2c8b0');
 const box = between('#75695a', '#bdb09a', '#e4dac6');
 const rope = between('#5f5342', '#b3a58a', '#ded2b8');
 const cork = between('#9d9686', '#d3ccbd', '#c2b9a6');
@@ -90,10 +90,11 @@ export const BARKS: Record<'snag' | 'birch' | 'hackberry' | 'pine' | 'boxelder' 
   },
   pine: { // broad red plates of thin flakes, one over another
     high: (a, l, s) => {
-      const [wx, wy] = [a * 0.62 + 0.3 * noise(a * 0.5, l * 0.5, s + 9), l * 0.36 + 0.14 * noise(a * 0.8, l * 0.7, s + 2)];
-      const plate = ease(0.02, 0.2, seam(wx, wy, s));
-      const leafs = 2.6 * (noise(a * 0.55, l * 0.5, s + 5) + 0.4 * noise(a * 1.6, l * 1.5, s + 6)) + 3;
-      return clamp(plate * (0.6 + 0.1 * (Math.floor(leafs) + ease(0.82, 1, leafs - Math.floor(leafs)) - 2)));
+      const [wx, wy] = [a * 0.95 + 0.42 * noise(a * 0.7, l * 0.5, s + 9) + 0.14 * noise(a * 2.6, l * 1.9, s + 4), l * 0.4 + 0.24 * noise(a * 1.1, l * 0.8, s + 2)];
+      const crack = seam(wx, wy, s) + 0.1 * noise(a * 1.3, l * 0.9, s + 12); // it closes up here and there
+      const plate = 0.35 + 0.65 * ease(-0.02, 0.16, crack);
+      const leafs = 3.4 * (noise(a * 0.9, l * 0.62, s + 5) + 0.5 * noise(a * 2.3, l * 1.7, s + 6)) + 3;
+      return clamp(plate * (0.56 + 0.13 * (Math.floor(leafs) + ease(0.8, 1, leafs - Math.floor(leafs)) - 2)));
     },
     col: (h, a, l, s) => { const f = noise(a * 0.55, l * 0.5, s + 5); return mix(pine(h, noise(a * 1.2, l, s + 7)), hex('#c9a98f'), 0.35 * ease(0, 0.4, f)); }, deep: 0.075,
   },
