@@ -47,6 +47,8 @@ export interface Exo {
     readonly Z: number;
     /** 1: awake, 0: lying flat as it is drawn */
     readonly life: number;
+    /** 1: settled on its perch, 0: in the air */
+    readonly perch: number;
     /** how far its middle has been moved, pixels */
     readonly o: number[];
     readonly goal: { z: number } | null;

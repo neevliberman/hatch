@@ -359,6 +359,10 @@ export class Creature {
       this.go('out');
     }
     if (this.stage === 'out' && this.since > HIDE) return this.rest();
+    // it cannot shade a page that is not its own, so the page does it: far off and faint in the air, close by once it has landed
+    const flat = this.stage === 'up' && !this.deep && (exo.site?.on === 'bark' || exo.site?.on === 'ground');
+    this.host!.classList.toggle('shaded', flat);
+    this.host!.classList.toggle('landed', flat && exo.S.perch > 0.75);
     if (this.stage !== 'up') return;
     if (this.outward && !exo.S.goal) exo.closer(undefined, undefined, 1);
     this.dive(exo.S.Z > (this.deep ? 1.15 : 1.35));
