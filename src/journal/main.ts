@@ -1357,9 +1357,9 @@ async function start(): Promise<void> {
     return spot && hour !== null ? weather.at(spot, day, hour) : null;
   };
   showHour = () => {
-    const { spot, day, tree: branch, mates, hour, night: dark } = store.get();
+    const { spot, day, insect, tree: branch, mates, hour, night: dark } = store.get();
     const air = airNow();
-    sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && !mates && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned });
+    sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && !mates && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned && insect === null });
   };
   addEventListener('resize', showHour);
   store.watch(showHour);
