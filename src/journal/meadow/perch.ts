@@ -26,7 +26,7 @@ interface Shape {
 }
 const LEAF = { tilt: 0.13 };
 const SHAPES: Partial<Record<Rest, Shape>> = {
-  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 1621 / 575, at: [0.5, 0.45], ...LEAF },
+  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 2570 / 938, at: [0.5, 0.45], ...LEAF },
   stem: { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, 'stem-dry': { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, stalk: { tall: 916 / 116, at: [0.82, 0.012], tilt: 0.42 },
   alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1039 / 1240, at: [0.5, 0.52], mm: 45 },
   blazingstar: { tall: 1240 / 436, at: [0.45, 0.24], mm: 130 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
