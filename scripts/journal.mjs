@@ -1025,7 +1025,11 @@ const checks = {
     await settled(page, 'meadow');
     await until(page, 'the sun has come to its arc', () => document.body.classList.contains('dial') && document.getElementById('sun').getAnimations().length === 0);
     if (asked) throw new Error('the weather was asked for before anyone chose an hour');
-    const clock = () => page.locator('#clock').innerText();
+    const clock = () => page.evaluate(() => [...document.getElementById('clock').children].map((e) => e.textContent).join(', '));
+    const reads = (what, words) => // the words by the sun, and in the message what they were instead
+      until(page, what, (w) => new RegExp(w).test([...document.getElementById('clock').children].map((e) => e.textContent).join(', ')), words).catch(async (e) => {
+        throw new Error(`${e.message} (it says "${await clock()}")`);
+      });
     const to = async (x) => {
       const [sx, sy] = await middle(page, '#sun');
       await page.mouse.move(sx, sy);
@@ -1034,11 +1038,12 @@ const checks = {
       await page.mouse.up();
     };
     await to(110); // a quarter past eight
-    await until(page, 'the hour stands beside the sun', () => /^8:\d0 am\n75°F$/.test(document.getElementById('clock').innerText) && /hour=8/.test(location.search));
+    await reads('the hour stands beside the sun', '^8:\\d0 am, 75°F$');
+    await until(page, 'the address has the hour', () => /hour=8/.test(location.search)).catch((e) => { throw new Error(`${e.message} (${page.url()})`); });
     await until(page, 'butterflies are about', () => window.journal.scene.here.length > 20);
     const morning = await page.evaluate(() => window.journal.scene.here.length);
     await to(170);
-    await until(page, 'it rains in the afternoon', () => /pm\n75°F, heavy rain$/.test(document.getElementById('clock').innerText));
+    await reads('it rains in the afternoon', 'pm, 75°F, heavy rain$');
     await until(page, 'and most of them sit it out', (n) => window.journal.scene.here.length < n / 1.5, morning);
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${out}/hours.png` });
@@ -1046,13 +1051,13 @@ const checks = {
     await until(page, 'past the evening it is night', () => document.getElementById('what').textContent === 'Night insects' && document.body.classList.contains('night') && /hour=2/.test(location.search));
     await page.reload();
     await settled(page, 'meadow');
-    await until(page, 'a link keeps the hour', () => /pm/.test(document.getElementById('clock')?.innerText ?? ''));
+    await reads('a link keeps the hour', 'pm');
     await page.locator('#sun').click();
     await until(page, 'a tap brings back the plain day', () => !window.journal.store.get().night && window.journal.store.get().hour === null);
     await page.locator('#sun').focus();
     await page.keyboard.press('ArrowRight');
     await until(page, 'the arrow keys move the sun, not the season', () => window.journal.store.get().hour === 13.5 && Math.round(window.journal.store.get().day) === 195);
-    return `${morning} out in the morning; ${await clock()}`.replace('\n', ', ');
+    return `${morning} out in the morning; ${await clock()}`;
   }],
   night: ['all', PHONE, '?date=2026-07-10', async (page) => {
     await settled(page, 'map');
