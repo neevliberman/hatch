@@ -33,7 +33,7 @@ void main(){
  if(uNight>0.){
   vec3 d=c*vec3(.20,.25,.42)+vec3(.02,.03,.07);d+=vec3(.05,.07,.12)*smoothstep(.30,.06,up)*smoothstep(-.03,.10,up); /* the last light, over the trees and not cut off along the ground */
   vec2 q=vU*vec2(150.,78.),i=floor(q),f=fract(q)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);f-=vec2(fract(h*91.7)-.5,fract(h*47.3)-.5)*.7;
-  d+=vec3(.75,.80,.92)*step(.90,h)*(1.-smoothstep(.03,.09+.05*fract(h*13.),length(f)))*smoothstep(.10,.34,up);
+  d+=vec3(.75,.80,.92)*step(.90,h)*(1.-smoothstep(.03,.09+.05*fract(h*13.),length(f)))*smoothstep(.10,.34,up)*(1.-.94*smoothstep(.15,.8,uCloud));
   c=mix(c,d,uNight);c*=mix(vec3(1.),vec3(.86,.83,1.0),4.*uNight*(1.-uNight)*smoothstep(-.02,.06,up));c+=vec3(.30,.13,-.06)*uNight*(1.-uNight)*2.4*exp(-abs(up)*7.);
  }
  colour=vec4(c*uA,uA);}`;
