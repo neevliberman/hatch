@@ -23,6 +23,14 @@ export interface View {
   day: number;
   /** 0 day, 1 night */
   night: number;
+  /** with an hour chosen: how much of the low sun's gold there is, and of the morning's mist, 0-1 */
+  gold: number;
+  mist: number;
+  /** that hour's weather, 0-1: how hard it rains, and how much of the sky is cloud */
+  rain: number;
+  cloud: number;
+  /** where that sun is: -1 left, in the morning; 1 right */
+  side: number;
   /** 0 every insect, 1 one insect: how far the map has turned into its map */
   following: number;
   /** where the ground fades into the sky */

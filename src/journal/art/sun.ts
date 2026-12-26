@@ -95,7 +95,7 @@ function moon(g: CanvasRenderingContext2D, phase: number): void {
   }
   g.restore();
   g.strokeStyle = '#c9cfe4';
-  g.lineWidth = 2;
+  g.lineWidth = lerp(5, 2, ease(0.03, 0.12, Math.min(phase, 1 - phase))); // a new moon is all rim
   g.beginPath();
   g.arc(0, 0, RADIUS, 0, TURN);
   g.stroke();

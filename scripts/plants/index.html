@@ -1,0 +1,35 @@
+<!doctype html>
+<body style="margin: 0; background: #f6f0e2"></body>
+<script type="module">
+  // one plant as a picture with nothing behind it, for grow.mjs
+  import { Desk, Ink } from '/src/journal/bloom/ink.ts';
+  import { bind, program, unitSquare } from '/src/journal/gl/gl.ts';
+  import { KINDS, whole } from './whole.ts';
+  const [W, H] = [1120, 1412]; // twice the picture's size
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  document.body.append(c);
+  c.style.width = `${W / 2}px`;
+  const gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true });
+  const show = program(gl, 'layout(location=0) in vec2 at;out vec2 vU;void main(){vU=at;gl_Position=vec4(at*2.-1.,0.,1.);}', 'uniform sampler2D uG;in vec2 vU;void main(){colour=texture(uG,vU);}');
+  const square = unitSquare(gl);
+  const desk = new Desk(gl);
+  window.kinds = KINDS;
+  window.grow = (kind, variant) => {
+    const plant = whole(kind, variant);
+    const ink = new Ink(gl, plant, desk);
+    // PLANT_BOX (art/flora.ts): 0.84 wide and 1.06 high for a plant one unit tall, its foot 0.02 above the lower edge
+    const scale = W / 84;
+    const picture = ink.draw({ w: W, h: H, x: W / 2, y: H - 52 * scale, scale, turn: [0, 0, 0, 1], light: [-0.45, 0.72, 0.55], over: 0 });
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    show.use();
+    show.set({ uG: bind(gl, 0, picture) });
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, Math.round(2 * scale), W, H); // nothing under the ground
+    square.draw();
+    gl.disable(gl.SCISSOR_TEST);
+    ink.drop();
+    return { png: c.toDataURL('image/png'), x: plant.top[1] ? 0.5 + plant.top[0] / 84 : null };
+  };
+</script>

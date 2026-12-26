@@ -10,18 +10,31 @@ import type { View } from '../view.ts';
 
 const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;uniform vec3 uAt;uniform vec2 uSize;out vec2 vU;
 void main(){vU=vec2(at.x,at.y*2.);gl_Position=uCam*vec4(uAt+vec3((at.x-.5)*uSize.x,(vU.y-.5)*uSize.y,0.),1.);}`; // twice as high as it is: above the drawing the sky is bare paper
-const FRAGMENT = `uniform sampler2D uP,uQ;uniform float uMix,uSoft,uNight,uA,uVeil,uFlip;in vec2 vU;${NOISE}
+const FRAGMENT = `uniform sampler2D uP,uQ;uniform float uMix,uSoft,uNight,uA,uVeil,uFlip,uGold,uMist,uT,uSide,uRain,uCloud;in vec2 vU;${NOISE}
 void main(){
  vec2 v=vec2(mix(vU.x,1.-vU.x,uFlip),1.-min(vU.y,1.));vec3 c;
  /* from one season to the next in patches */
  if(uMix<=0.)c=texture(uP,v).rgb;else if(uMix>=1.)c=texture(uQ,v).rgb;
  else{float n=.6*vn(v*vec2(60.,46.))+.4*vn(v*vec2(300.,230.));c=mix(texture(uP,v).rgb,texture(uQ,v).rgb,smoothstep(-uSoft,uSoft,uMix*(1.+2.*uSoft)-uSoft-n));}
  float up=vU.y-${(1 - LAND.horizon / LAND.h).toFixed(4)};c=mix(c,vec3(.972,.950,.902),clamp(uVeil*(.35+smoothstep(-.1,.42,vU.y)),0.,1.));
+ if(uCloud>0.){ /* a lid of cloud, ruled like the rest of the sky, and the colour gone out of the land */
+  float g=dot(c,vec3(.3,.55,.15)),n=.5*vn(vec2(vU.x*2.2+uT*.010,vU.y*6.))+.32*vn(vec2(vU.x*6.+uT*.016,vU.y*15.))+.18*vn(vec2(vU.x*17.+uT*.02,vU.y*40.)),dim=.55*uCloud+.45*uRain;
+  float y=vU.y*150.+1.6*vn(vec2(vU.x*9.,vU.y*5.)),w=fwidth(y),line=1.-smoothstep(0.,1.6*w,abs(fract(y)-.5)-.40*smoothstep(.36,.80,n)*dim),lid=smoothstep(.02,.16,up);
+  c=mix(c,vec3(g)*vec3(.96,.99,1.04),.42*dim)*(1.-.12*dim);c=mix(c,vec3(.52,.575,.64),(.24+.26*uRain)*line*lid*smoothstep(.24,.46,n));
+  c=mix(c,vec3(.80,.835,.86),uRain*.42*exp(-abs(up)*6.));}
+ if(uGold>0.){ /* a cool sky above, rose and gold where the sun is, and its light raking over the grass */
+  float side=uSide>0.?vU.x:1.-vU.x,by=length(vec2((side-.80)*1.5,up*2.1));
+  vec3 sky=mix(vec3(.90,.915,.965),uSide>0.?vec3(1.,.80,.66):vec3(1.,.84,.80),smoothstep(.62,.02,up));sky=mix(sky,vec3(1.,.90,.62),.9*exp(-by*by*9.));
+  vec3 land=mix(vec3(.90,.89,.93),vec3(1.05,.97,.78),smoothstep(.0,1.,side)*smoothstep(-.6,0.,up));
+  c=mix(c,c*mix(land,sky*1.02,smoothstep(-.015,.03,up)),uGold);}
+ if(uMist>0.){ /* lies in the hollows, thickest over the stream, and thins upwards */
+  float n=.55*vn(vec2(vU.x*7.+uT*.03,vU.y*26.))+.45*vn(vec2(vU.x*19.-uT*.05,vU.y*60.));
+  c=mix(c,vec3(.985,.945,.90),uMist*clamp(smoothstep(.20,-.02,up)*smoothstep(-.42,-.05,up)*(.35+1.1*n),0.,.92));}
  if(uNight>0.){
   vec3 d=c*vec3(.20,.25,.42)+vec3(.02,.03,.07);d+=vec3(.05,.07,.12)*smoothstep(.30,.06,up)*smoothstep(-.03,.10,up); /* the last light, over the trees and not cut off along the ground */
   vec2 q=vU*vec2(150.,78.),i=floor(q),f=fract(q)-.5;float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);f-=vec2(fract(h*91.7)-.5,fract(h*47.3)-.5)*.7;
-  d+=vec3(.75,.80,.92)*step(.90,h)*(1.-smoothstep(.03,.09+.05*fract(h*13.),length(f)))*smoothstep(.10,.34,up);
-  c=mix(c,d,uNight);c+=vec3(.30,.13,-.06)*uNight*(1.-uNight)*2.4*exp(-abs(up)*7.);
+  d+=vec3(.75,.80,.92)*step(.90,h)*(1.-smoothstep(.03,.09+.05*fract(h*13.),length(f)))*smoothstep(.10,.34,up)*(1.-.94*smoothstep(.15,.8,uCloud));
+  c=mix(c,d,uNight);c*=mix(vec3(1.),vec3(.86,.83,1.0),4.*uNight*(1.-uNight)*smoothstep(-.02,.06,up));c+=vec3(.30,.13,-.06)*uNight*(1.-uNight)*2.4*exp(-abs(up)*7.);
  }
  colour=vec4(c*uA,uA);}`;
 
@@ -130,7 +143,7 @@ export class Landscape {
     prog.use();
     prog.set({
       uCam: v.camera, uAt: [v.spot.x + 0.92 * aside * S, middle * S, v.spot.z - BACK * S], uSize: [wide * S, tall * S], uNight: v.night, uA: a, uMix: mix, uSoft: soft,
-      uVeil: this.veil, uFlip: Number(v.seed > 3), uNoise: bind(gl, 0, this.noise), uP: bind(gl, 1, p), uQ: bind(gl, 2, q),
+      uVeil: this.veil, uFlip: Number(v.seed > 3), uGold: v.gold, uMist: v.mist, uSide: v.side, uRain: v.rain, uCloud: v.cloud, uT: this.still ? 0 : v.time, uNoise: bind(gl, 0, this.noise), uP: bind(gl, 1, p), uQ: bind(gl, 2, q),
     });
     this.square.draw();
   }

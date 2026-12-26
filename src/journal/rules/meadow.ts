@@ -1,6 +1,7 @@
 // Who is out at one spot on one day, and in what order they line up.
 import type { Species } from '../art/species.ts';
 import { isAloft } from './home.ts';
+import { DROWSY } from './hour.ts';
 
 /** A stored chance back to a share of insect photos; 0 means under 1 in 100,000. */
 export const shareOf = (q: number) => (q < 1 ? 0 : 10 ** ((q / 255) * 5 - 5));
@@ -42,6 +43,8 @@ export interface Lineup {
   cast: readonly Species[];
   outlook: readonly Outlook[];
   night: boolean;
+  /** how awake each is at this hour, 0-1; none: by day all of the day's, by night all of the night's */
+  awake?: (s: number) => number;
   /** 0-1, season.ts busyness */
   busy: number;
   /** insects never recorded on this page, with the chance someone will */
@@ -55,8 +58,8 @@ export interface Lineup {
  *  about. */
 export function lineup(l: Lineup): { fliers: number[]; crawlers: number[] } {
   const out = l.outlook
-    .filter((o) => isOut(o) && Boolean(l.cast[o.s]!.n) === l.night)
-    .map((o) => ({ ...o, worth: o.now * (o.now / o.peak) ** 0.4 }))
+    .filter((o) => isOut(o) && (l.awake ? l.awake(o.s) > DROWSY : Boolean(l.cast[o.s]!.n) === l.night))
+    .map((o) => ({ ...o, worth: o.now * (o.now / o.peak) ** 0.4 * (l.awake?.(o.s) ?? 1) ** 2 }))
     .sort((a, b) => b.worth - a.worth);
 
   const line = (flying: boolean, per: number): number[] => {

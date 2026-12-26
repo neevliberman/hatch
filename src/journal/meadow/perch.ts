@@ -13,6 +13,8 @@ import type { Site } from '../creature/exo/exo.js';
 import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
+import type { Turn } from '../bloom/ink.ts';
+import type { Stand } from '../bloom/stand.ts';
 
 type Rest = 'neck' | 'neck-dry' | 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
 interface Shape {
@@ -26,18 +28,18 @@ interface Shape {
 }
 const LEAF = { tilt: 0.13 };
 const SHAPES: Partial<Record<Rest, Shape>> = {
-  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 1621 / 575, at: [0.5, 0.45], ...LEAF },
+  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 2570 / 938, at: [0.5, 0.45], tilt: 0.24 },
   stem: { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, 'stem-dry': { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, stalk: { tall: 916 / 116, at: [0.82, 0.012], tilt: 0.42 },
-  alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1108 / 1240, at: [0.5, 0.5], mm: 45 },
-  blazingstar: { tall: 1240 / 275, at: [0.5, 0.3], mm: 150 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
-  palecone: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 }, goldenrod: { tall: 1240 / 840, at: [0.47, 0.45], mm: 120 }, lupine: { tall: 1240 / 427, at: [0.55, 0.4], mm: 120 },
+  alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1039 / 1240, at: [0.5, 0.52], mm: 45 },
+  blazingstar: { tall: 1240 / 436, at: [0.45, 0.24], mm: 130 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
+  palecone: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 }, goldenrod: { tall: 1240 / 1019, at: [0.44, 0.46], mm: 80 }, lupine: { tall: 1240 / 427, at: [0.55, 0.4], mm: 120 },
   milkweed: { tall: 1127 / 1240, at: [0.5, 0.48], mm: 80 }, phlox: { tall: 1055 / 1240, at: [0.5, 0.5], mm: 60 }, pods: { tall: 1240 / 518, at: [0.5, 0.45], mm: 90 },
   shootingstar: { tall: 1240 / 660, at: [0.42, 0.25], mm: 60 }, spiderwort: { tall: 1121 / 1240, at: [0.46, 0.52], mm: 40 }, susan: { tall: 1236 / 1240, at: [0.47, 0.5], mm: 65 }, violet: { tall: 1111 / 1240, at: [0.5, 0.5], mm: 25 },
 };
 /** The stems a flower head stands on, which its picture leaves out: from where on it, 0-1 from the top left, and how thick, of its width. */
 const NECKS: Partial<Record<Rest, readonly (readonly [x: number, y: number, wide: number])[]>> = {
-  alexanders: [[0.555, 0.5, 0.022]], aster: [[0.33, 0.68, 0.022], [0.73, 0.4, 0.022]], bergamot: [[0.5, 0.62, 0.04]], blazingstar: [[0.44, 0.97, 0.16]], compass: [[0.5, 0.6, 0.045]],
-  coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.52, 0.96, 0.045]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
+  alexanders: [[0.555, 0.5, 0.022]], aster: [[0.33, 0.68, 0.022], [0.73, 0.4, 0.022]], bergamot: [[0.5, 0.62, 0.04]], blazingstar: [[0.62, 0.97, 0.1]], compass: [[0.5, 0.6, 0.045]],
+  coneflower: [[0.48, 0.5, 0.042]], palecone: [[0.48, 0.5, 0.042]], goldenrod: [[0.555, 0.86, 0.036]], lupine: [[0.45, 0.8, 0.075]], milkweed: [[0.5, 0.75, 0.05]],
   phlox: [[0.58, 0.5, 0.026]], pods: [[0.5, 0.96, 0.1]], spiderwort: [[0.5, 0.5, 0.045]], susan: [[0.5, 0.6, 0.035]], violet: [[0.52, 0.5, 0.035]],
 };
 /** How thick the stem is, of its picture's width. */
@@ -82,6 +84,14 @@ export class Perch {
   private readonly have = new Map<Rest, WebGLTexture | null>();
   /** the last is the one it sits on; those before it are on their way out, as when the day moves on to another flower */
   private layers: { s: number; rest: Rest; k: number }[] = [];
+  /** draws the plants with a body (bloom/); 'flat': this browser could not, and has their pictures instead */
+  private stand: Stand | 'coming' | 'flat' | null = null;
+  /** its insect has a plant that turns with it */
+  get bodied(): boolean {
+    return this.layers.length > 0 && typeof this.stand === 'object';
+  }
+  /** how far the visitor has turned the insect, and its plant with it; none: it has no body now */
+  turn: Turn | null = null;
   /** since it was last drawn, seconds */
   private dt = 0;
 
@@ -89,6 +99,24 @@ export class Perch {
     this.gl = gl;
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
+  }
+
+  /** Load what draws those with a body. */
+  private body(): Stand | null {
+    if (this.stand === null) {
+      this.stand = 'coming';
+      import('../bloom/stand.ts').then(({ Stand }) => (this.stand = new Stand(this.gl))).catch(() => (this.stand = 'flat'));
+    }
+    return typeof this.stand === 'string' ? null : this.stand;
+  }
+
+  warm(): void {
+    this.body();
+  }
+
+  /** There is something to sit on. */
+  private ready(rest: Rest): boolean {
+    return this.body() !== null || (this.stand === 'flat' && this.get(rest) !== null);
   }
 
   private get(rest: Rest): WebGLTexture | null {
@@ -113,7 +141,7 @@ export class Perch {
   /** The same, for the body it has in 3D. `metre`: pixels. */
   siteOf(b: Insect, day: number, stands: PlantKind | null, metre: number): Site | null {
     const rest = restOf(b.sp, day, onOf(b), stands);
-    if (!rest || !this.get(rest)) return null; // not before there is something to sit on
+    if (!rest || !this.ready(rest)) return null; // not before there is something to sit on
     const { tilt = 0, tall } = SHAPES[rest] ?? { tall: 1 };
     const dir = Math.round((-tilt * (b.s % 2 ? 1 : -1) * 180) / Math.PI);
     if (rest === 'stalk') return { on: 'stem', dir };
@@ -123,7 +151,8 @@ export class Perch {
 
   step(dt: number): void {
     this.dt += dt;
-    if (this.dt < REST || !this.have.size) return;
+    if (this.dt < REST || (!this.layers.length && !this.have.size)) return;
+    this.body()?.rest();
     this.layers = [];
     for (const [rest, texture] of this.have) {
       if (!texture) continue; // still on its way
@@ -142,17 +171,16 @@ export class Perch {
       this.layers = this.layers.filter((l) => l.rest !== want);
       this.layers.push({ s: b.s, rest: want, k: this.layers.length ? 0 : 1 });
     }
-    const [dt, here] = [this.dt, this.get(want) !== null];
+    const [dt, here] = [this.dt, this.ready(want)];
     this.dt = 0;
     const top = this.layers.at(-1)!;
     if (here) for (const l of this.layers) l.k = clamp(l.k + ((l === top ? 1 : -1) * dt) / FADE);
     this.layers = this.layers.filter((l) => l === top || l.k > 0);
     let under = false;
     for (const l of this.layers) {
-      const texture = this.get(l.rest);
       const shape = SHAPES[l.rest];
-      if (!texture || !shape || !l.k) continue;
-      under = true;
+      if (!shape || !l.k || !this.ready(l.rest)) continue;
+      under = l.rest !== 'stalk'; // nothing but air behind most of a dragonfly
       const { tall, at, mm, tilt = 0 } = shape;
       const wide = 2 * reachOf(b.sp.i).wide * b.length;
       const long = b.high - b.low;
@@ -161,20 +189,38 @@ export class Perch {
       if (mm) width = (span * clamp(mm / b.sp.mm, LEAST, MOST)) / Math.max(1, tall);
       else if (l.rest === 'stalk') width = (span * 1.15) / tall;
       else if (l.rest.startsWith('stem')) width = (2.3 * long) / tall;
-      else width = Math.max(1.45 * wide, (1.75 * long) / tall / 0.86);
+      else {
+        // as large as in life beside a butterfly; larger than that would hide its edges
+        const k = clamp((l.rest === 'cherry' ? 46 : 80) / b.sp.mm, 0.86, 1.45);
+        width = Math.max(k * wide, (k * 1.2 * long) / tall / 0.86);
+      }
       const height = width * tall;
       const [over, on] = runsOn(l.rest);
       const side = b.s % 2 ? 1 : -1;
       const { x, y } = b.aim;
       // a dragonfly holds the tip under its thorax, not under its middle
       const grip = l.rest === 'stalk' ? b.low + long * 0.74 : (b.low + b.high) / 2;
+      const stand = this.body();
+      if (stand?.has(l.rest)) {
+        try {
+          stand.draw(v, { kind: l.rest, at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width, lean: tilt * side, turn: this.turn ?? [0, 0, 0, 1], over: !this.turn ? 0 : l.rest === 'cherry' || l.rest.startsWith('milkleaf') ? wide * 0.9 : Math.min(wide, long) * 0.6, alpha: alpha * l.k });
+        } catch {
+          this.stand = 'flat'; // too much for this graphics card
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.disable(gl.DEPTH_TEST);
+          gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        }
+        continue;
+      }
+      const texture = this.get(l.rest);
+      if (!texture) continue;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       prog.use();
       const put = (box: number[], ends: number[], picture: WebGLTexture) => {
         prog.set({
           uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
-          uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
+          uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: l.rest === 'goldenrod' ? 0.26 : mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
         });
         this.square.draw();
       };

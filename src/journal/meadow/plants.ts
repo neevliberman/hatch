@@ -107,6 +107,8 @@ export class Garden {
   private readonly lost = new Map<string, number>();
   /** how many of a kind's pictures are used */
   variants = VARIANTS;
+  /** while the hour is turned, plants change places faster than anything grows: they fade instead */
+  fading = false;
   private plants: Plant[] = [];
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
@@ -170,7 +172,7 @@ export class Garden {
       const old = this.hosts.get(seat);
       if (old?.kind === kind && old.variant === variant) return;
       const plant: Plant = {
-        n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.38 : 0.12, base: at.base, seat, next: null, up: 0, going: false,
+        n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.2 : 0.08, base: at.base, seat, next: null, up: 0, going: false,
       };
       if (old) [old.going, old.next] = [true, plant];
       if (old && !old.up) for (const p of this.plants) if (p.next === old) p.next = plant; // it never stood here: the one before it waits on
@@ -191,7 +193,7 @@ export class Garden {
     for (const p of this.plants) {
       if (!p.going && !this.art.has(p.kind + p.variant)) continue; // not drawn yet
       if (p.next && !p.next.going && !this.art.has(p.next.kind + p.next.variant)) continue;
-      p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3));
+      p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3) * (this.fading ? 2 : 1));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
   }
@@ -238,11 +240,12 @@ export class Garden {
     prog.set({ uCam: v.camera, uNight: v.night, uT: v.time, uSway: this.still ? 0 : 0.02, uBox: [x, y, w, h], uInkT: 0 });
     for (const p of this.plants) {
       const t = this.texture(p.kind, p.variant);
-      const rise = clamp(v.rise * 1.5 - (p.n % 7) * 0.07) * ease(0, 1, p.up);
+      const up = ease(0, 1, p.up);
+      const rise = clamp(v.rise * 1.5 - (p.n % 7) * 0.07) * (this.fading ? Number(up > 0) : up);
       if (!t || rise <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
+        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: (this.fading ? up : 1) * p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
       });
       this.square.draw();
     }

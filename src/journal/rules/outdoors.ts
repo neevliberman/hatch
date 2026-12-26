@@ -39,14 +39,16 @@ export interface Falling {
   /** milkweed's */
   floss: number;
   fireflies: number;
+  rain: number;
 }
 /** What drifts in the air, each 0-1. `night`: 0 day, 1 night. */
-export function falling(day: number, night: number): Falling {
+export function falling(day: number, night: number, rain = 0): Falling {
   return {
     snow: ease(344, 356, day) * (1 - ease(405, 420, day)),
     leaves: 0.5 * ease(278, 296, day) * (1 - ease(318, 332, day)),
     floss: 0.3 * ease(268, 282, day) * (1 - ease(312, 326, day)),
-    fireflies: 0.8 * ease(152, 176, day) * (1 - ease(200, 222, day)) * ease(0.35, 0.8, night),
+    fireflies: 0.8 * ease(152, 176, day) * (1 - ease(200, 222, day)) * ease(0.35, 0.8, night) * (1 - rain),
+    rain: ease(0, 0.15, rain) * (0.25 + 0.75 * rain),
   };
 }
 

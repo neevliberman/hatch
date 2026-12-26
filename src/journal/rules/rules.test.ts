@@ -8,6 +8,9 @@ import { type AtRisk, isInSeason, sayAreas } from '../data/risk.ts';
 import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
 import { TALL } from '../art/flora.ts';
+import hours from '../art/hours.json' with { type: 'json' };
+import { canFly } from './flight.ts';
+import { awake, clockAt, darkness, DROWSY, evenHour, isMorning, summerTime, sunHeight, sunTimes, zone } from './hour.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
@@ -139,7 +142,9 @@ test('each insect rests where its kind does', () => {
   assert.notEqual(at('Eastern Pondhawk', 200).at, 'ground');
   assert.deepEqual(homeOf(named('Swamp Milkweed Leaf Beetle'), 135, 0, 'low'), { at: 'milkleaf', plant: 'stalks' });
   for (const sp of CAST) for (let day = 60; day <= 337; day += 7) assert.ok(TALL[homeOf(sp, day).plant] >= 0.6, `${sp.name}, day ${day}: up among the tall ones, clear of the names in front`);
-  assert.equal(at('White-spotted Sawyer', 190).at, 'bark');
+  assert.deepEqual(at('White-spotted Sawyer', 190), { at: 'bark', plant: 'pine' });
+  assert.deepEqual(at('White Underwing', 210), { at: 'bark', plant: 'birch' });
+  assert.deepEqual(at('Hackberry Emperor', 190), { at: 'bark', plant: 'hackberry' });
   assert.equal(at('Halloween Pennant', 190).at, 'stem');
   assert.equal(at('Monarch', 270).at, 'flower');
   assert.notEqual(at('Green Stink Bug', 80).at, 'treeleaf', 'nothing is in leaf in March');
@@ -291,4 +296,56 @@ test('an insect with a life story is out when that says so, not when people phot
   assert.equal(wakes('Chinese Mantis', 0, always, days, weeks), 141);
   assert.equal(wakes('Monarch', 0, always, days, weeks), 132);
   assert.equal(wakes('Pearl Crescent', 0, (_, d) => (d > 100 ? 1 : 0), days, weeks), 141);
+});
+
+test('the sun over the meadow keeps the true hours of the place and the day', () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.12, `${a} is not ${b}`);
+  // published almanac times: Chicago 20 June 5:16 and 20:29, 21 December 7:15 and 16:23; Detroit 20 June 5:56 and 21:13
+  const chicago = { x: xOf(-87.65), z: zOf(41.85) };
+  near(sunTimes(171, chicago).rise, 5.27);
+  near(sunTimes(171, chicago).set, 20.48);
+  near(sunTimes(355, chicago).rise, 7.25);
+  near(sunTimes(355, chicago).set, 16.38);
+  near(sunTimes(171, { x: xOf(-83.05), z: zOf(42.33) }).set, 21.22);
+  assert.ok(Math.abs(sunHeight(sunTimes(171, chicago).set, 171, chicago)) < 1.2, 'at sunset it is on the edge');
+  assert.equal(darkness(30), 0);
+  assert.equal(darkness(-15), 1);
+  near(evenHour(sunTimes(200, chicago).rise + 0.07, 200, chicago), 6);
+  assert.ok(isMorning(9, 200, chicago) && !isMorning(15, 200, chicago) && isMorning(27, 200, chicago));
+  assert.equal(clockAt(20.33), '8:20 pm');
+  assert.equal(clockAt(24), '12:00 am');
+});
+test('each insect keeps its own hours, and an hour belongs to a summer meadow', () => {
+  const HOURS = hours as Record<number, string>;
+  const row = (name: string) => HOURS[CAST.find((sp) => sp.name === name)!.i]!;
+  assert.equal(Object.keys(HOURS).length, CAST.length);
+  assert.ok(Object.values(HOURS).every((l) => /^\d{24}$/.test(l)));
+  assert.ok(awake(row('Monarch'), 12) > 0.6 && awake(row('Monarch'), 22) < DROWSY);
+  assert.ok(awake(row('Giant Leopard Moth'), 19) > awake(row('Giant Leopard Moth'), 12));
+  const spot = { x: xOf(-88), z: zOf(42) };
+  const at = (change: Partial<State>) => settleState({ ...base, day: 190, spot, ...change });
+  assert.deepEqual([at({ hour: 13 }).night, at({ hour: 23 }).night], [false, true], 'the hour says whether it is night');
+  assert.equal(at({ hour: 13, spot: null }).hour, null);
+  assert.equal(at({ hour: 13, day: COLD + 5 }).hour, null);
+  const store = makeStore(at({ hour: 23 }));
+  store.set({ night: false });
+  assert.equal(store.get().hour, null, 'plain day lets go of the hour');
+});
+
+test('cold, cloud and rain ground each kind in its own way', () => {
+  const kind = (name: string) => CAST.find((s) => s.name === name)!;
+  const [monarch, bumble] = [kind('Monarch'), CAST.find((s) => /Bumble/.test(s.name))!];
+  const air = (warm: number, more = {}) => ({ warm, rain: 0, cloud: 0, wind: 5, ...more });
+  assert.ok(canFly(monarch, air(56)) === 1 && canFly(monarch, air(44)) === 0);
+  assert.ok(canFly(monarch, air(56, { cloud: 1 })) < 0.3, 'without sun it needs ten degrees more');
+  assert.equal(canFly(bumble, air(47, { cloud: 1 })), 1, 'a bumble bee warms itself');
+  for (const sp of [monarch, bumble]) assert.equal(canFly(sp, air(80, { rain: 2 })), 0);
+});
+
+test('the clock on the wall, by place and year', () => {
+  const at = (lat: number, lng: number) => zone(190, { x: xOf(lng), z: zOf(lat) });
+  assert.deepEqual([at(41.6, -87.35), at(41.9, -87.7), at(38, -87.5), at(44.8, -87.4), at(45.8, -88)], [-5, -5, -5, -5, -5], 'Gary, Chicago, Evansville, Door County, Iron Mountain');
+  assert.deepEqual([at(39.8, -86.2), at(41.7, -86.25), at(43, -86.2), at(46.5, -87.4), at(47.1, -88.6), at(40, -83)], [-4, -4, -4, -4, -4, -4], 'Indianapolis, South Bend, Muskegon, Marquette, Houghton, Columbus');
+  assert.deepEqual([summerTime(2026), summerTime(2027)], [[67, 305], [73, 311]]);
+  assert.equal(fromLink('?at=41.9,-88&date=2026-07-04&hour=1', []).hour, 25);
 });

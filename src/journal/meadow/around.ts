@@ -2,15 +2,16 @@
 // it hangs from. Each is one engraving that repeats without a seam (draw/burin/grounds.py), paler than any animal.
 import { bind, program, type Program, unitSquare } from '../gl/gl.ts';
 import { pictureTexture } from '../gl/picture.ts';
+import type { Trunk } from '../art/flora.ts';
 import type { BedKind } from '../rules/beds.ts';
 import { clamp, ease } from '../rules/maths.ts';
 import { S } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 
-type Ground = 'soil' | 'bark' | 'wood' | 'litter' | 'mud' | 'twigs' | 'stems';
+type Ground = 'soil' | 'bark' | 'wood' | 'litter' | 'mud' | 'twigs' | 'stems' | Exclude<Trunk, 'snag'>;
 const GROUND: Record<BedKind, Ground> = { soil: 'soil', bark: 'bark', wood: 'wood', leafwood: 'litter', leafmead: 'litter', pond: 'mud', twig: 'twigs', stem: 'stems' };
 /** how much bare paper lies over it: the darker the drawing, the more */
-const VEIL: Record<Ground, number> = { soil: 0.16, bark: 0.2, wood: 0.2, litter: 0.34, mud: 0.2, twigs: 0, stems: 0 };
+const VEIL: Record<Ground, number> = { soil: 0.16, bark: 0.2, wood: 0.2, litter: 0.34, mud: 0.2, twigs: 0, stems: 0, birch: 0.1, hackberry: 0.2, pine: 0.2, boxelder: 0.2, locust: 0.2 };
 
 const REACH = 7; // sleeper's lengths, from the middle to where it ends: past the edge of any screen
 const TILE = 2.3; // the picture is this many of the sleeper's lengths wide
@@ -23,10 +24,12 @@ void main(){vP=(at*2.-1.)*${REACH.toFixed(1)};gl_Position=uCam*vec4(uAt+vec3(vP*
 const FRAGMENT = `uniform sampler2D uG;uniform vec2 uFrom;uniform float uVeil,uA,uNight;in vec2 vP;
 void main(){vec2 q=vP/${TILE.toFixed(1)}+uFrom;vec3 c=texture(uG,vec2(q.x,-q.y)).rgb;
  float d=length(vP*vec2(.8,1.));c=mix(c,vec3(.968,.945,.898),clamp(uVeil+.30*smoothstep(.7,2.6,d)*step(.001,uVeil),0.,1.)); /* quieter away from the animal */
- c=mix(c,c*vec3(.34,.40,.62)+vec3(.02,.03,.07),uNight);colour=vec4(c*uA,uA);}`;
+ c=mix(c,c*vec3(.23,.275,.43)+vec3(.02,.03,.07),uNight);colour=vec4(c*uA,uA);}`;
 
 export interface Sleeper {
   kind: BedKind;
+  /** whose bark it is; none or a snag: of no particular tree */
+  tree?: Trunk;
   x: number;
   y: number;
   long: number;
@@ -35,7 +38,7 @@ export interface Sleeper {
   /** 0-1: still in pencil, so what lies behind it is paler */
   pencil?: number;
 }
-const groundOf = (s: Sleeper): Ground => (s.open && s.kind !== 'twig' ? 'stems' : GROUND[s.kind]);
+const groundOf = (s: Sleeper): Ground => (s.open && s.kind !== 'twig' ? 'stems' : s.kind === 'bark' && s.tree && s.tree !== 'snag' ? s.tree : GROUND[s.kind]);
 interface Layer {
   of: Sleeper;
   texture: WebGLTexture | null;

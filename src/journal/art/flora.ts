@@ -9,7 +9,14 @@ export type PlantKind =
   | 'tuft' | 'drytuft'
   | 'bluestem' | 'snowcap' | 'twigs'
   // not flowers, but places: a dead trunk, a fallen one, a bare patch, a young wild cherry (draw/burin/homes.py)
-  | 'snag' | 'log' | 'earth' | 'cherry';
+  | 'snag' | 'log' | 'earth' | 'cherry'
+  // dead trunks of the trees some insects keep to
+  | 'birch' | 'hackberry' | 'pine' | 'boxelder' | 'locust';
+
+/** The trunks that stand in the meadow; a snag is of no particular tree. */
+export const TRUNKS = ['snag', 'birch', 'hackberry', 'pine', 'boxelder', 'locust'] as const satisfies readonly PlantKind[];
+export type Trunk = (typeof TRUNKS)[number];
+export const isTrunk = (k: PlantKind | null | undefined): k is Trunk => TRUNKS.includes(k as Trunk);
 
 /** What a plant's picture covers, for one a unit tall. */
 export const PLANT_BOX: Box = { x: -0.42, y: -0.02, w: 0.84, h: 1.06 };
@@ -22,6 +29,7 @@ export const TALL: Record<PlantKind, number> = {
   goldenrod: 1.04, aster: 0.88, copper: 0.8, pods: 0.92, seedhead: 0.84, stalks: 0.86,
   tuft: 0.42, drytuft: 0.42,
   bluestem: 0.84, snowcap: 0.82, twigs: 1.05,
+  birch: 1.12, hackberry: 1.12, pine: 1.12, boxelder: 1.12, locust: 1.12,
   snag: 1.12, log: 0.68, earth: 0.74, cherry: 1.12,
 };
 

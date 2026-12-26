@@ -33,6 +33,7 @@ import { type Hands, listen } from './hands.ts';
 import { Kept } from './kept.ts';
 import { DotLayer } from './map/dots.ts';
 import { type BaseMap, Ground } from './map/ground.ts';
+import { type Air, sayAir, Weather } from './data/weather.ts';
 import { type Night, Nights } from './map/nights.ts';
 import { PenLines } from './map/pen.ts';
 import { Sheets } from './map/sheets.ts';
@@ -50,6 +51,7 @@ import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
 import { matesOf, matesTitle } from './rules/mates.ts';
+import { darkness, isMorning, keepYear, sunHeight } from './rules/hour.ts';
 import { clamp, ease, follow, lerp } from './rules/maths.ts';
 import { bestDay, isOut } from './rules/meadow.ts';
 import { leanIn, news, type Plan, runOn, stay, townOf } from './rules/opening.ts';
@@ -73,6 +75,7 @@ import { setLabel } from './ui/label.ts';
 import { Lines, type Shown } from './ui/lines.ts';
 import { Mates } from './ui/mates.ts';
 import { openDrawn, openProof } from './ui/proof.ts';
+import { Sundial } from './ui/sundial.ts';
 import { byWeek, cssColour, Ribbon, type Season } from './ui/ribbon.ts';
 import { Glows, Rings } from './ui/rings.ts';
 import { closeSheet, openMissing, wireSheets } from './ui/sheets.ts';
@@ -114,6 +117,7 @@ async function start(): Promise<void> {
     Promise.race([document.fonts.load("16px 'Instrument Serif'"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}),
   ]);
   const { meta } = journal;
+  keepYear(meta.year);
 
   // ---- the page's one state ----
   const linked = fromLink(location.search, slugs);
@@ -222,6 +226,9 @@ async function start(): Promise<void> {
   let anchor: Point | null = null; // the ground that stays in place while the map springs back to its closest
   let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
+  let [gold, mist, rain, cloud] = [0, 0, 0, 0]; // the light and the weather of the hour (view.ts)
+  let airNow: () => Air | null = () => null;
+  let showHour = (): void => {};
   let running = false; // the evening on the label runs by itself
   let aim: Point | null = null; // where the map is moving to, for that evening
   let following = 0;
@@ -340,6 +347,7 @@ async function start(): Promise<void> {
       focus = home;
     }
     store.set({ day: today, night: false });
+    showHour(); // the sun can be dragged now
     changed = true;
     save();
   }
@@ -899,11 +907,11 @@ async function start(): Promise<void> {
   const showSun = () => {
     const s = store.get();
     const phase = s.night ? moonPhase(meta.year, s.day) : null;
-    const key = phase === null ? 'sun' : `moon ${Math.round(phase * 28)}`;
+    const key = `${phase === null ? 'sun' : `moon ${Math.round(phase * 28)}`} ${s.spot && s.insect === null && s.day < COLD ? 'moves' : ''}`;
     if (key === sunShown) return;
     sunShown = key;
     $('sun-drawing').replaceChildren(drawSun(phase));
-    $('sun').setAttribute('aria-label', s.night ? 'Bring back the day' : 'Turn to night');
+    $('sun').setAttribute('aria-label', `${s.night ? 'Bring back the day' : 'Turn to night'}${s.spot && s.insect === null && s.day < COLD ? '. The left and right arrow keys move it by half an hour.' : ''}`);
   };
   /** "in 13 weeks", counted from the day shown, or "around Mar 21" once it is close. */
   const soon = (day: number) => {
@@ -1070,7 +1078,7 @@ async function start(): Promise<void> {
           : '';
       if (fresh) return { text: fresh, acts };
       if (cold) return { text: here.length ? `${here.length} species overwinter here. ${scene.wintry && !beds.moved ? 'Drag to look around.' : spring}` : 'Loading', acts };
-      if (!here.length) return { text: s.night ? 'No night insects yet.' : 'Few insects are out yet.', acts };
+      if (!here.length) return { text: s.hour !== null ? 'Few insects are awake at this hour.' : s.night ? 'No night insects yet.' : 'Few insects are out yet.', acts };
       const k = scene.pick(s.day);
       return { acts, ...(k === null ? {} : { pick: { why: 'Never recorded here', name: CAST[k]!.name, go: () => seek(k) } }) };
     }
@@ -1327,13 +1335,34 @@ async function start(): Promise<void> {
     }
   };
   $('back').onclick = back;
-  $('sun').onclick = () => {
+  const turn = () => {
     const { night: was, day, insect, follow: one, tree: branch, guide: area } = store.get();
     if (branch !== null || area !== null) return store.set({ night: !was }); // the same drawing in the dark
     // an insect of the other half of the day leaves the label
     const stays = (s: number | null) => (s !== null && (day >= COLD || Boolean(CAST[s]!.n) !== was) ? s : null);
-    store.set({ night: !was, leaf: 0, insect: stays(insect), follow: stays(one), evening: null, risk: null, mates: false });
+    store.set({ night: !was, hour: null, leaf: 0, insect: stays(insect), follow: stays(one), evening: null, risk: null, mates: false });
   };
+  const sundial = new Sundial(turn, (hour) => {
+    takeOver();
+    kept.sunned = true;
+    store.set({ hour, leaf: 0 });
+  });
+  const weather = new Weather(meta.year, () => {
+    showHour();
+    changed = true;
+  });
+  airNow = () => {
+    const { spot, day, hour } = store.get();
+    return spot && hour !== null ? weather.at(spot, day, hour) : null;
+  };
+  showHour = () => {
+    const { spot, insect, day, tree: branch, hour, night: dark } = store.get();
+    const air = airNow();
+    sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && insect === null && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned });
+  };
+  addEventListener('resize', showHour);
+  store.watch(showHour);
+  showHour();
   $('prev').onclick = () => walk(-1);
   $('next').onclick = () => walk(1);
   $('c-wake').onclick = () => {
@@ -1496,8 +1525,11 @@ async function start(): Promise<void> {
     if (scene.open) scene.resize(screen, icons());
     changed = true;
   };
+  /** A canvas that changes size is black until it is drawn again. */
+  let wiped = false;
   /** As many dots as `ratio` says. */
   const sharpen = () => {
+    wiped = true;
     canvas.width = Math.round(screen.w * ratio);
     canvas.height = Math.round(screen.h * ratio);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1541,7 +1573,7 @@ async function start(): Promise<void> {
     ground.paint(seen, expected);
     if (intro && intro.run !== null) scene.tend(s, screen);
     else if (scene.open && s.spot) {
-      const leaf = scene.gather(s, busyness(meta.weeks, s.day), screen, way);
+      const leaf = scene.gather(s, busyness(meta.weeks, s.day), screen, way, airNow());
       way = 0;
       if (leaf !== s.leaf) store.set({ leaf });
     }
@@ -1603,12 +1635,19 @@ async function start(): Promise<void> {
       scene.leave();
       creature.drop();
     }
-    const lit = Number(s.night || (intro !== null && !intro.down && leanIn(intro.t, intro).dusk));
+    const sun = s.hour !== null && s.spot ? sunHeight(s.hour, s.day, s.spot) : null;
+    const lit = sun !== null ? darkness(sun) : Number(s.night || (intro !== null && !intro.down && leanIn(intro.t, intro).dusk));
     // dusk takes its time: there is a sunset to see
     if (night !== lit) {
-      night = still ? lit : night + clamp(lit - night, -dt * 0.42, dt * 0.42);
+      night = still ? lit : night + clamp(lit - night, -dt * (sun === null ? 0.42 : 1.6), dt * (sun === null ? 0.42 : 1.6));
       ear.refresh();
     }
+    const near = (a: number, b: number) => (still || Math.abs(a - b) < 0.004 ? b : lerp(a, b, follow(5, dt)));
+    gold = near(gold, sun === null ? 0 : ease(-7, 1, sun) * (1 - ease(6, 26, sun)));
+    mist = near(mist, sun === null || !isMorning(s.hour!, s.day, s.spot!) ? 0 : ease(-9, 1, sun) * (1 - ease(7, 19, sun)));
+    const air = sun === null ? null : airNow();
+    rain = near(rain, air ? ease(0.05, 5, air.rain) ** 0.6 : 0);
+    cloud = near(cloud, air ? Math.max(ease(0.35, 1, air.cloud), ease(0.05, 0.6, air.rain)) : 0);
     const one = Number(s.follow !== null || s.evening !== null || s.risk !== null || (s.waiting && dots.only !== null));
     following = still || Math.abs(one - following) < 0.01 ? one : lerp(following, one, follow(4, dt));
 
@@ -1621,7 +1660,7 @@ async function start(): Promise<void> {
     const at = pose(R, focus, spot, b ? { ...b.aim, distance: portrait(b), high: ease(0, 1, mates.near) } : null, screen, scene.open && { ...beds.at, pull: beds.pull });
     v = {
       camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, foot, R, tilt: p.tilt, dive: p.dive, rise: p.rise, focus, time, day: s.day,
-      night, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
+      night, gold: gold * (1 - 0.85 * cloud), mist: mist * (1 - rain), rain, cloud, side: s.hour !== null && s.spot && isMorning(s.hour, s.day, s.spot) ? -1 : 1, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),
       snow: snowOn(s.day), low: low(s.day), seed: skySeed(spot ?? focus), drawn,
     };
     // beside the map there is no hurry: a picture every third frame keeps the season running smoothly
@@ -1681,7 +1720,7 @@ async function start(): Promise<void> {
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
     else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect, ease(0, 1, mates.near));
+    scene.draw(v, s.insect, ease(0, 1, mates.near), creature.turn);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };
@@ -1703,15 +1742,16 @@ async function start(): Promise<void> {
     requestAnimationFrame(tick);
     const passed = (ms - last) / 1000 || 0;
     // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it
-    if (creature.deep) {
+    if (creature.deep && !wiped) {
       last = ms;
       creature.step(passed, embodied(), scene.life.look ?? 'itself');
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !(creature.turning && scene.bodied) && !wiped && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
+    wiped = false;
     frame(Math.min(real, Math.max(0.05, usual)), real);
     usual = lerp(usual, real, 0.2);
     last = ms;

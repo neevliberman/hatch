@@ -1348,3 +1348,77 @@ body.deep :is(#note, #when, #ribbon) {
     forced-color-adjust: none;
   }
 }
+/* the hour, over a meadow: the sun on its arc (ui/sundial.ts) */
+#clock,
+#arc {
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  top: calc(31px + var(--t));
+  pointer-events: none;
+}
+#clock span {
+  display: block;
+}
+#clock span + span {
+  font-size: 0.86em;
+}
+#clock {
+  margin: -0.62em 0 0;
+  font-size: var(--s);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 0 4px var(--halo), 0 0 4px var(--halo), 0 0 8px var(--halo);
+}
+#clock.left {
+  text-align: right;
+  translate: -100% 0;
+}
+#arc {
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#arc path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-dasharray: 0.1 6;
+  stroke-linecap: round;
+}
+.dial #arc {
+  opacity: 0.4;
+}
+.sunning #arc {
+  opacity: 0.9;
+}
+.dial #sun {
+  touch-action: none;
+  cursor: grab;
+}
+.sunning #sun {
+  cursor: grabbing;
+}
+#sun,
+#clock {
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.sunning #sun,
+.sunning #clock {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sun,
+  #clock,
+  #arc {
+    transition: none;
+  }
+}
+/* behind cloud it is a pale disk */
+#sun canvas {
+  transition: opacity 0.6s, filter 0.6s;
+}
+#sun.veiled canvas {
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}

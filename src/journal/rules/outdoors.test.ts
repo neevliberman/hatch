@@ -37,11 +37,12 @@ test('the oaks: bare in April, green in July, russet in late October, almost bar
 });
 
 test('what is in the air has its own weeks, and fireflies only the night', () => {
-  assert.deepEqual(falling(250, 1), { snow: 0, leaves: 0, floss: 0, fireflies: 0 });
+  assert.deepEqual(falling(250, 1), { snow: 0, leaves: 0, floss: 0, fireflies: 0, rain: 0 });
   assert.equal(falling(380, 0).snow, 1);
   assert.ok(falling(305, 0).leaves > 0 && falling(305, 0).floss > 0 && falling(305, 0).snow === 0);
   assert.equal(falling(188, 0).fireflies, 0);
   assert.ok(falling(188, 1).fireflies > 0.7);
+  assert.ok(falling(188, 1, 1).fireflies === 0 && falling(188, 0, 1).rain === 1, 'and not in the rain');
 });
 
 test('the moon, against new and full moons of four years', () => {

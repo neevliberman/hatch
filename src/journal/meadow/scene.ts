@@ -1,12 +1,18 @@
 // The meadow at one spot: who is out, where they stand, and drawing them.
 import { reachOf } from '../art/pictures.ts';
+import hours from '../art/hours.json' with { type: 'json' };
 import type { Art, Shelf } from '../art/shelf.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
+import type { Air } from '../data/weather.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
-import { GRASSES, headDown, homeOf, isAloft } from '../rules/home.ts';
+import { isTrunk } from '../art/flora.ts';
+import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
+import type { Turn } from '../bloom/ink.ts';
+import { canFly } from '../rules/flight.ts';
+import { awake, darkness, DROWSY, evenHour, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -34,6 +40,7 @@ export interface Open {
   /** those that have been, since */
   found: ReadonlyMap<number, CameTrue>;
 }
+const HOURS = hours as Record<number, string>;
 /** A guess that came true stands in front for this many days around the photo. */
 const NEWS = 12;
 /** No insect is drawn wider than this, metres. */
@@ -164,6 +171,25 @@ export class Scene {
     return missing.reduce<number | null>((a, s) => (a === null || worth(s) > worth(a) ? s : a), null);
   }
 
+  /** the weather of the hour, once it is known */
+  private air: Air | null = null;
+  /** How awake each species is at an hour, from when it is photographed (art/hours.json). A moth that people find asleep by day waits for dusk. */
+  private awakeAt(hour: number, day: number): (s: number) => number {
+    const { spot } = this.open!;
+    const even = evenHour(hour, day, spot);
+    const high = sunHeight(hour, day, spot);
+    const [dark, warm] = [darkness(high), ease(-3, 14, high)];
+    const wings = (sp: Species) => (this.air ? canFly(sp, this.air) : 1) * (sp.n ? 1 : warm);
+    return (s) => {
+      const sp = this.cast[s]!;
+      const line = HOURS[sp.i];
+      const flying = isAloft(sp) ? wings(sp) : 1;
+      if (!line) return (sp.n ? dark : 1 - dark) * flying;
+      // what flies by day needs the sun on its wings first; what is found asleep on a wall by day flies after dusk
+      return awake(line, even) * (sp.n ? ease(0.25, 0.6, dark) : 1) * flying;
+    };
+  }
+
   /** Everyone here on the day, in the order they line up. */
   private lineup(state: State, busy: number): { fliers: number[]; crawlers: number[] } {
     const { data, firsts, found } = this.open!;
@@ -174,9 +200,11 @@ export class Scene {
       line = { fliers: high, crawlers: low };
     } else {
       const outlook = this.cast.map((_, s) => ({ s, now: data.share(s, state.day), peak: data.peak[s]! }));
-      line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room });
+      line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room, ...(state.hour === null ? {} : { awake: this.awakeAt(state.hour, state.day) }) });
     }
+    const up = state.hour === null || state.day >= COLD ? null : this.awakeAt(state.hour, state.day);
     for (const [s, f] of found) {
+      if (up && up(s) <= DROWSY) continue; // news, but not at this hour
       if (state.day < COLD ? Math.abs(state.day - f.day) >= NEWS : WINTER[this.cast[s]!.name]?.as === 'away') continue;
       const row = line.fliers.includes(s) || (!line.crawlers.includes(s) && isAloft(this.cast[s]!)) ? line.fliers : line.crawlers;
       if (row.includes(s)) row.splice(row.indexOf(s), 1);
@@ -187,7 +215,9 @@ export class Scene {
 
   /** Bring the meadow in line with the page: the right insects for the day, hour and screenful. `way`: walking right (1) or left (-1).
    *  Returns the leaf really shown. */
-  gather(state: State, busy: number, screen: Screen, way = 0): number {
+  gather(state: State, busy: number, screen: Screen, way = 0, air: Air | null = null): number {
+    this.air = air;
+    this.garden.fading = state.hour !== null;
     const { open, stage } = this;
     if (!open || !stage) return 0;
     if (state.day >= COLD) {
@@ -270,7 +300,7 @@ export class Scene {
       if (!b.seat) continue;
       const [x, y] = stage.slot(b.seat);
       const under = this.garden.under(b.seat);
-      b.head = under === 'snag' ? (headDown(b.sp) ? 'down' : 'up') : under && (under === 'stalks' || GRASSES.includes(under)) ? 'up' : 'lean';
+      b.head = isTrunk(under) ? (headDown(b.sp) ? 'down' : 'up') : under && (under === 'stalks' || GRASSES.includes(under)) ? 'up' : 'lean';
       const edge = Math.max(0, screen.w / 2 / stage.px - reachOf(b.sp.i).wide * b.length - 0.03); // both its wings on the page
       b.slot = [b.seat.on === 'air' ? clamp(x, -edge, edge) : x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
     }
@@ -384,7 +414,7 @@ export class Scene {
     const { at } = homeOf(b.sp, day, 0, onOf(b));
     if (at !== 'bark' && at !== 'log' && at !== 'ground') return null;
     const kind = at === 'ground' ? 'soil' : 'bark';
-    if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, x: 0, y: 0, long: 0, open: false } };
+    if (this.lies?.s !== b.s || this.lies.on.kind !== kind) this.lies = { s: b.s, on: { kind, tree: at === 'bark' ? treeOf(b.sp) : 'snag', x: 0, y: 0, long: 0, open: false } };
     const { x, y } = b.aim;
     return Object.assign(this.lies.on, { pencil: 1 - b.ink, x, y: y + (b.low + b.high) / 2, long: Math.max(b.high - b.low, 2 * reachOf(b.sp.i).wide * b.length) });
   }
@@ -424,12 +454,17 @@ export class Scene {
     return project(v.camera, spot.x + x * S, y * S, spot.z + z * S, v.w, v.h);
   }
 
+  get bodied(): boolean {
+    return this.perch.bodied;
+  }
+
   /** Get one thing ready before anyone goes down: the shaders, the trees, then the day's plants. False when there is nothing left to do. */
   warm(day: number): boolean {
     if (!this.warmed) {
       this.painter.warm();
       this.outdoors.warm();
       this.land.warm(day);
+      this.perch.warm();
       this.warmed = true;
       return true;
     }
@@ -437,7 +472,8 @@ export class Scene {
   }
 
   /** `held`: the insect in the portrait; the rest fade away. `company`: 0-1, how far those it flies with have come up under it. */
-  draw(v: View, held: number | null, company = 0): void {
+  draw(v: View, held: number | null, company = 0, turn: Turn | null = null): void {
+    this.perch.turn = turn;
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;
