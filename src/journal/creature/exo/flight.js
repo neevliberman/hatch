@@ -35,7 +35,7 @@ const WAYS = {
   firefly:     { bob: .5, nod: .03, sink: 20, vee: .1, path: 'dip', room: [13, 11, 6], pace: 1, push: [12, 5.5], bank: .014, fast: 16, turn: .3, up: .45 },
 };
 WAYS.tussock = WAYS.tiger;
-const way = fam => WAYS[fam.name] || (fam.plan === 'beetle' ? WAYS.beetle : WAYS.milkweed);
+const way = fam => WAYS[fam.name] || WAYS[fam.kin] || (fam.plan === 'beetle' ? WAYS.beetle : WAYS.milkweed);
 const mix = (a, b, t) => a + (b - a) * t, cut = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = x => { x = cut(x, 0, 1); return x * x * (3 - 2 * x) };
 
 // Where it wants to be, from -1 to 1 each way.
