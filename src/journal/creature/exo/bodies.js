@@ -25,6 +25,13 @@ const x3 = (v, k) => v.map(x => x * k), sized = (b, t, l) => ({
   legs: b.legs.map(q => ({ ...q, root: x3(q.root, t), parts: q.parts.map(([L, rows]) => [L * l, rows.map(([s, w, h]) => [s, w * l, h * l])]), grip: [x3(q.grip[0], l), q.grip[1]] })),
 });
 
+// Standing: each foot is set from that leg's own length, the front pair ahead and out, the middle pair straight out, the hind pair trailing, as in photos from above.
+// c: how far it straddles. wrap, knee: how the leg draws in on something narrower (jointed.js, follow).
+const planted = (ground, c, legs) => legs.map((q, k) => {
+  const L = q.parts.map(p => p[0]), [x, z] = [c < 1 ? [.82, .57] : [.62, .78], [.97, -.2], [.52, -.85]][k], y = ground * [1.05, 1.08, 1.22][k], R = (L[1] + L[2] + L[3]) * [.78, .76, .9][k] * c, drop = q.root[1] - L[0] * .7 - y, h = Math.sqrt(Math.max(.2, R * R - drop * drop)), d = (up, out) => [x * out, up, z * out];
+  return { ...q, wrap: .8, ...(k > 1 && { knee: [.6, 1.6, -.45] }), stand: [q.stand[0], d(.35, .8), d(-.8, .5), d(-.5, .8), d(-.3, .9)], grip: [[q.root[0] + .5 * L[0] + x * h, y, q.root[2] + z * h], d([-.2, -.25, -.45][k], .9)] };
+});
+
 // Western honey bee, worker
 const small = sized(bumblebee, .71, .8), rows = (leg, j, r) => ({ ...leg, parts: leg.parts.map((p, i) => i === j ? [p[0], r] : p) }), hair = bumblebee.coat;
 export const honeybee = {
@@ -38,7 +45,7 @@ export const honeybee = {
   jaw: { from: [.84, -1.42, .12], by: [.88, -1.98, .42], to: [-.02, -2.1, .34] },
   tongue: { ...bumblebee.tongue, sheath: 2.4, glossa: 3.6, rest: [0, -.08, -1] },
   // the honey bee has no spurs on its hind shin, and the first joint of that foot is as broad as the shin
-  legs: small.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .12, .11], [.12, .18, .14], [.5, .34, .14], [.9, .5, .11], [.975, .52, .10], [1, .26, .08]]), 3, [[0, .22, .08], [.03, .46, .12], [.5, .54, .11], [.9, .48, .10], [1, .16, .07]]), spurs: [] }),
+  legs: planted(small.ground, .85, small.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .12, .11], [.12, .18, .14], [.5, .34, .14], [.9, .5, .11], [.975, .52, .10], [1, .26, .08]]), 3, [[0, .22, .08], [.03, .46, .12], [.5, .54, .11], [.9, .48, .10], [1, .16, .07]]), spurs: [] })),
   wing: { ...small.wing, hooked: [-.05, -1.21, -.07], smoke: .16, sweep: 1.62 },
   felt: [.70, .55, .34],
   coat: {
@@ -69,7 +76,7 @@ export const carpenterbee = {
   antenna: { ...bumblebee.antenna, at: [.62, -.1, .8], scape: 1.45, width: .2, rings: [.2, .5, .2, .24, .26, .26, .26, .26, .26, .26, .34] },
   jaw: { from: [1.2, -1.42, .16], by: [1.12, -2.05, .5], to: [-.04, -2.24, .4], teeth: .2, warm: 0 },
   // no baskets: pollen rides in the brush of hairs all round the hind leg
-  legs: bumblebee.legs.map((q, k) => ({ ...q, basket: false, parts: k < 2 ? q.parts.map(([L, r]) => [L * .95, r]) : [q.parts[0], [2.9, q.parts[1][1]], [3.1, broom], [2.3, [[0, .14, .12], [.1, .26, .17], [.6, .28, .16], [.92, .22, .13], [1, .12, .09]]], [1.9, []]] })),
+  legs: planted(-5.1, .85, bumblebee.legs.map((q, k) => ({ ...q, basket: false, parts: k < 2 ? q.parts.map(([L, r]) => [L * .95, r]) : [q.parts[0], [2.9, q.parts[1][1]], [3.1, broom], [2.3, [[0, .14, .12], [.1, .26, .17], [.6, .28, .16], [.92, .22, .13], [1, .12, .09]]], [1.9, []]] }))),
   wing: { ...bumblebee.wing, hinge: [2.25, .9, .3], hooked: [-.26, -1.56, -.16], smoke: .95, sweep: 2.0 },
   coat: {
     trunk: [
@@ -92,7 +99,7 @@ export const cellophanebee = {
   antenna: { ...bumblebee.antenna, at: [.36, .02, .8], scape: 1.0, width: .2, droop: .45, rings: [.18, .24, .22, .25, .27, .27, .27, .27, .27, .27, .34] },
   jaw: { from: [.78, -1.34, .14], by: [.80, -1.84, .42], to: [-.02, -1.94, .36], teeth: .12 },
   tongue: { at: [0, -1.42, .05], pad: 1.1, palps: [[.24, .04, .6, 6]], sheath: .6, glossa: .6, out: .45, rest: [0, -.35, -1], sip: [0, -1, .1] },
-  legs: mid.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .12, .11], [.2, .22, .17], [.7, .27, .18], [.95, .25, .15], [1, .16, .1]]), 3, [[0, .11, .09], [.12, .2, .12], [.6, .21, .11], [.92, .17, .09], [1, .1, .07]]), basket: false }),
+  legs: planted(mid.ground, .85, mid.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .12, .11], [.2, .22, .17], [.7, .27, .18], [.95, .25, .15], [1, .16, .1]]), 3, [[0, .11, .09], [.12, .2, .12], [.6, .21, .11], [.92, .17, .09], [1, .1, .07]]), basket: false })),
   wing: { ...mid.wing, hooked: [.1, -.9, -.26], smoke: .30, tone: [1.1, .98, .82], vein: [.30, .17, .10], sweep: 1.85, folded: [[.09, -.02, -.99], [.9, -.42, .09]], foldedHind: [[-.12, .02, -.98], [.90, -.42, -.12]] },
   felt: [.62, .52, .38],
   coat: {
@@ -119,7 +126,7 @@ export const longhornbee = {
   antenna: { ...bumblebee.antenna, at: [.46, -.1, .84], scape: .95, width: .23, under: .5, droop: .5, rings: [.18, .26, .28, .3, .31, .31, .31, .31, .31, .31, .40] },
   jaw: { from: [1.0, -1.38, .14], by: [.98, -1.95, .48], to: [-.02, -2.06, .4], teeth: .06, warm: .1 },
   tongue: { ...bumblebee.tongue, sheath: 2.5, glossa: 3.2, rest: [0, .02, -1] },
-  legs: large.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .19, .16], [.15, .30, .23], [.7, .36, .25], [.95, .32, .2], [1, .2, .12]]), 3, [[0, .15, .1], [.1, .32, .14], [.5, .34, .14], [.92, .26, .11], [1, .12, .08]]), basket: false }),
+  legs: planted(large.ground, .85, large.legs.map((q, k) => k < 2 ? q : { ...rows(rows(q, 2, [[0, .19, .16], [.15, .30, .23], [.7, .36, .25], [.95, .32, .2], [1, .2, .12]]), 3, [[0, .15, .1], [.1, .32, .14], [.5, .34, .14], [.92, .26, .11], [1, .12, .08]]), basket: false })),
   wing: { ...large.wing, hooked: [.1, -1.2, -.47], smoke: .95, tone: [1.05, .95, .85], sweep: 1.95, folded: [[.09, -.02, -.99], [.9, -.42, .09]], foldedHind: [[-.12, .02, -.98], [.90, -.42, -.12]] },
   coat: {
     trunk: [
@@ -149,11 +156,11 @@ export const paperwasp = {
   jaw: { from: [.98, -1.02, .18], by: [.86, -1.62, .56], to: [.02, -1.66, .5], comb: 1.6, teeth: .10, blunt: .42, fat: 1.25, warm: 0 },
   tongue: { at: [0, -1.12, .10], pad: 1, sheath: .6, glossa: .62, out: .45, rest: [0, -1, -.22], sip: [0, -1, .15] },
   tegula: [1.55, .92, .62, 1.05],
-  legs: [
-    limb(bumblebee.legs[0], [.5, -1.15, 1.6], [1.1, 2.3, 1.95, 1.05, 1.3], .95, { grip: [[1.5, -5.0, 2.0], [.1, -.8, .5]] }),
-    limb(bumblebee.legs[1], [.7, -1.75, -.1], [1.2, 3.0, 2.75, 1.6, 1.9], 1, { spurs: [[.12, -.1, .52], [-.12, -.1, .42]], grip: [[2.8, -5.1, .1], [.25, -.95, -.05]] }),
-    limb(bumblebee.legs[2], [.6, -1.85, -1.7], [1.5, 3.4, 3.5, 2.4, 2.7], 1.05, { spurs: [[.12, -.1, .62], [-.14, -.1, .5]], grip: [[2.4, -5.9, -3.2], [-.1, -.95, .15]] }),
-  ],
+  legs: planted(-4.7, 1, [
+    limb(bumblebee.legs[0], [.5, -1.15, 1.6], [1.1, 2.3, 1.95, 1.05, 1.3], .95),
+    limb(bumblebee.legs[1], [.7, -1.75, -.1], [1.2, 3.0, 2.75, 1.6, 1.9], 1, { spurs: [[.12, -.1, .52], [-.12, -.1, .42]] }),
+    limb(bumblebee.legs[2], [.6, -1.85, -1.7], [1.5, 3.4, 3.5, 2.4, 2.7], 1.05, { spurs: [[.12, -.1, .62], [-.14, -.1, .5]] }),
+  ]),
   wing: { ...bumblebee.wing, hinge: [1.62, .80, .40], hindRoot: [-.05, -.12, -.75], hooked: [-.14, -.66, .045], hooks: 20, smoke: .62, tone: [1.5, .97, .40], vein: [.60, .28, .06], sweep: 2.0, pleat: [-.155, -.20],
     folded: [[.27, .13, -.95], [.72, -.64, .12]], foldedHind: [[.34, .10, -.93], [.80, -.56, .16]] },
   dye: { a: [1, .80, .15], b: [.98, .50, .09], c: [.085, .075, .085], leg: [() => 2, v => 2 + .99 * go(.60, .74, v), v => 3.2 + .15 * v, 3.45, 3.65], scape: (v, u) => 2 + .99 * go(-.35, .05, Math.cos(2 * Math.PI * u)) * go(1, .9, v), whip: v => v < .035 ? 2.2 : 3.99, lid: 3.25, eye: [.24, .165, .14] },
@@ -178,11 +185,11 @@ export const yellowjacket = {
   jaw: { ...paperwasp.jaw, from: [.88, -.96, .20], by: [.80, -1.45, .52], to: [.03, -1.66, .46], fat: 1.5 },
   tongue: { ...paperwasp.tongue, at: [0, -1.05, .10], pad: .9, sheath: .55, glossa: .56 },
   tegula: [1.28, .72, .62, .95],
-  legs: [
-    limb(bumblebee.legs[0], [.45, -1.0, 1.15], [.9, 1.75, 1.45, .8, 1.0], .85, { grip: [[1.3, -3.7, 1.5], [.1, -.8, .5]] }),
-    limb(bumblebee.legs[1], [.6, -1.45, -.1], [1.0, 2.1, 1.9, 1.15, 1.35], .88, { spurs: [[.10, -.1, .42], [-.10, -.1, .34]], grip: [[2.2, -3.8, .1], [.25, -.95, -.05]] }),
-    limb(bumblebee.legs[2], [.5, -1.45, -1.2], [1.2, 2.4, 2.5, 1.6, 1.8], .92, { spurs: [[.10, -.1, .52], [-.12, -.1, .42]], grip: [[2.0, -4.4, -2.5], [-.1, -.95, .15]] }),
-  ],
+  legs: planted(-3.7, 1, [
+    limb(bumblebee.legs[0], [.45, -1.0, 1.15], [.9, 1.75, 1.45, .8, 1.0], .85),
+    limb(bumblebee.legs[1], [.6, -1.45, -.1], [1.0, 2.1, 1.9, 1.15, 1.35], .88, { spurs: [[.10, -.1, .42], [-.10, -.1, .34]] }),
+    limb(bumblebee.legs[2], [.5, -1.45, -1.2], [1.2, 2.4, 2.5, 1.6, 1.8], .92, { spurs: [[.10, -.1, .52], [-.12, -.1, .42]] }),
+  ]),
   wing: { ...paperwasp.wing, hinge: [1.35, .62, .35], hindRoot: [-.04, -.10, -.72], hooked: [0, -.72, 0], smoke: .44, tone: [1.15, .95, .70], vein: [.34, .19, .08], pleat: [-.15, -.36], folded: [[.27, .15, -.95], [.74, -.60, .11]], foldedHind: [[.33, .11, -.94], [.80, -.54, .14]] },
   dye: { a: [1, .81, .17], b: [.96, .56, .15], c: [.075, .065, .07], leg: [2, [[0, 2], [.32, 2], [.55, 3]], [[0, 3], [1, 3.2]], 3.35, 3.6], scape: 2, whip: () => 2.1, lid: 3, jaw: 3, eye: [.22, .165, .15] },
   coat: {
@@ -219,11 +226,11 @@ export const cicadakiller = {
   jaw: { from: [.78, -1.22, .22], by: [.74, -1.72, .52], to: [.0, -1.80, .44], comb: 1, teeth: .08, blunt: .4, fat: 1.1, warm: 0 },
   tongue: { ...paperwasp.tongue, at: [0, -1.35, .10] },
   tegula: [2.0, .92, .72, 1.2],
-  legs: [
-    limb(bumblebee.legs[0], [.6, -1.5, 1.6], [1.0, 2.3, 1.9, 1.2, 1.7], 1.12, { grip: [[1.7, -4.9, 2.3], [.1, -.8, .5]] }),
-    limb(bumblebee.legs[1], [.9, -1.9, -.2], [1.1, 2.6, 2.25, 1.5, 2.0], 1.15, { spurs: [[.14, -.1, .7], [-.14, -.1, .55]], grip: [[3.1, -5.0, .1], [.25, -.95, -.05]] }),
-    limb(bumblebee.legs[2], [.8, -1.9, -1.6], [1.3, 3.0, 3.1, 1.8, 2.4], 1.25, { spurs: [[.15, -.1, .95], [-.16, -.1, .75]], grip: [[2.8, -5.7, -3.3], [-.1, -.95, .15]] }),
-  ],
+  legs: planted(-4.6, 1, [
+    limb(bumblebee.legs[0], [.6, -1.5, 1.6], [1.0, 2.3, 1.9, 1.2, 1.7], 1.12),
+    limb(bumblebee.legs[1], [.9, -1.9, -.2], [1.1, 2.6, 2.25, 1.5, 2.0], 1.15, { spurs: [[.14, -.1, .7], [-.14, -.1, .55]] }),
+    limb(bumblebee.legs[2], [.8, -1.9, -1.6], [1.3, 3.0, 3.1, 1.8, 2.4], 1.25, { spurs: [[.15, -.1, .95], [-.16, -.1, .75]] }),
+  ]),
   wing: { ...paperwasp.wing, hinge: [2.02, .82, .55], hindRoot: [.05, -.15, -.85], hooked: [.37, -.95, 0], hooks: 24, smoke: .50, tone: [1.75, 1.26, .36], vein: [.52, .24, .07], sweep: 1.7, pleat: null,
     folded: [[.52, .10, -.85], [.82, -.20, .50]], foldedHind: [[.50, .03, -.87], [.85, -.20, .48]] },
   dye: { a: [.98, .87, .50], b: [.80, .34, .08], c: [.10, .072, .062], leg: [[[0, 5], [.4, 5.2], [.8, 6]], 6, 6, 6, 6], scape: 6, whip: v => v < .06 ? 5.5 : 5.02, lid: 6, jaw: 6, eye: [1.0, .42, .20] },
@@ -248,11 +255,11 @@ export const goldendigger = {
   jaw: { from: [.70, -1.32, .16], by: [.90, -1.90, .46], to: [-.16, -1.86, .52], comb: 0, teeth: .06, blunt: 0, fat: .82, warm: 0 },
   tongue: { ...paperwasp.tongue, at: [0, -1.5, .02], pad: .9 },
   tegula: [1.6, .72, .62, 1],
-  legs: [
-    limb(bumblebee.legs[0], [.45, -1.3, 1.7], [1.0, 2.1, 1.7, 1.3, 1.6], .92, { grip: [[1.5, -5.1, 2.6], [.1, -.8, .5]] }),
-    limb(bumblebee.legs[1], [.65, -1.6, -.5], [1.1, 2.7, 2.4, 1.7, 2.1], .92, { spurs: [[.10, -.1, .55], [-.10, -.1, .42]], grip: [[3.2, -5.3, .0], [.25, -.95, -.05]] }),
-    limb(bumblebee.legs[2], [.55, -1.5, -2.3], [1.2, 3.3, 3.0, 2.1, 2.9], .98, { spurs: [[.11, -.1, .8], [-.12, -.1, .6]], grip: [[2.9, -6.0, -4.2], [-.1, -.95, .15]] }),
-  ],
+  legs: planted(-4.9, 1, [
+    limb(bumblebee.legs[0], [.45, -1.3, 1.7], [1.0, 2.1, 1.7, 1.3, 1.6], .92),
+    limb(bumblebee.legs[1], [.65, -1.6, -.5], [1.1, 2.7, 2.4, 1.7, 2.1], .92, { spurs: [[.10, -.1, .55], [-.10, -.1, .42]] }),
+    limb(bumblebee.legs[2], [.55, -1.5, -2.3], [1.2, 3.3, 3.0, 2.1, 2.9], .98, { spurs: [[.11, -.1, .8], [-.12, -.1, .6]] }),
+  ]),
   wing: { ...cicadakiller.wing, hinge: [1.58, .72, .5], hindRoot: [-.03, -.12, -.6], hooked: [.07, -.585, 0], smoke: .72, tone: [1.35, .92, .45], vein: [.36, .17, .07], blue: .55, sweep: 1.85,
     folded: [[.045, .13, -.99], [.95, -.30, .01]], foldedHind: [[.14, .07, -.98], [.94, -.30, .10]] },
   dye: { a: [.87, .62, .19], b: [.92, .37, .08], c: [.07, .06, .06], leg: [[[0, 5], [.55, 5], [.7, 6]], 6, 6, 6, 6], scape: [[0, 5.8], [.5, 5.8], [1, 5.2]], whip: () => 5.02, lid: 6, jaw: 5.5, eye: [.10, .085, .085] },
@@ -277,11 +284,11 @@ export const scoliid = {
   jaw: { from: [.78, -.98, .22], by: [.82, -1.56, .5], to: [-.02, -1.52, .46], comb: 0, teeth: .05, blunt: 0, fat: .95, warm: 0 },
   tongue: { ...paperwasp.tongue, at: [0, -1.1, .05] },
   tegula: [1.98, .85, .75, 1.15],
-  legs: [
-    limb(bumblebee.legs[0], [.55, -1.4, 1.7], [.9, 1.9, 1.5, .9, 1.3], 1.05, { grip: [[1.6, -4.3, 2.4], [.1, -.8, .5]] }),
-    limb(bumblebee.legs[1], [.9, -1.8, -.2], [1.0, 2.1, 1.9, 1.2, 1.5], 1.1, { spurs: [[.12, -.1, .5], [-.12, -.1, .4]], grip: [[2.9, -4.4, .1], [.25, -.95, -.05]] }),
-    limb(bumblebee.legs[2], [.85, -1.7, -1.7], [1.2, 2.6, 2.6, 1.7, 2.2], 1.2, { spurs: [[.13, -.1, .8], [-.14, -.1, .65]], grip: [[2.8, -5.0, -3.2], [-.1, -.95, .15]] }),
-  ],
+  legs: planted(-4.1, 1, [
+    limb(bumblebee.legs[0], [.55, -1.4, 1.7], [.9, 1.9, 1.5, .9, 1.3], 1.05),
+    limb(bumblebee.legs[1], [.9, -1.8, -.2], [1.0, 2.1, 1.9, 1.2, 1.5], 1.1, { spurs: [[.12, -.1, .5], [-.12, -.1, .4]] }),
+    limb(bumblebee.legs[2], [.85, -1.7, -1.7], [1.2, 2.6, 2.6, 1.7, 2.2], 1.2, { spurs: [[.13, -.1, .8], [-.14, -.1, .65]] }),
+  ]),
   wing: { ...cicadakiller.wing, hinge: [1.98, .80, .7], hindRoot: [0, -.15, -.95], hooked: [0, -1.08, 0], smoke: .98, tone: [1, .82, .72], vein: [.11, .07, .07], blue: 1, sweep: 1.75,
     folded: [[.30, .10, -.95], [.92, -.28, .26]], foldedHind: [[.36, .04, -.93], [.89, -.28, .34]] },
   dye: { a: [1, .87, .42], b: [.56, .19, .06], c: [.055, .05, .06], leg: [5, 5, 5.05, 5.2, 5.4], scape: 5, whip: () => 5.02, lid: 5, jaw: 5.3, eye: [.13, .11, .10] },
