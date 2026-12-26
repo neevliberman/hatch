@@ -11,7 +11,7 @@ import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
 import { canFly } from '../rules/flight.ts';
-import { awake, darkness, evenHour, sunHeight } from '../rules/hour.ts';
+import { awake, darkness, DROWSY, evenHour, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -201,7 +201,9 @@ export class Scene {
       const outlook = this.cast.map((_, s) => ({ s, now: data.share(s, state.day), peak: data.peak[s]! }));
       line = lineup({ cast: this.cast, outlook, night: state.night, busy, firsts, room, ...(state.hour === null ? {} : { awake: this.awakeAt(state.hour, state.day) }) });
     }
+    const up = state.hour === null || state.day >= COLD ? null : this.awakeAt(state.hour, state.day);
     for (const [s, f] of found) {
+      if (up && up(s) <= DROWSY) continue; // news, but not at this hour
       if (state.day < COLD ? Math.abs(state.day - f.day) >= NEWS : WINTER[this.cast[s]!.name]?.as === 'away') continue;
       const row = line.fliers.includes(s) || (!line.crawlers.includes(s) && isAloft(this.cast[s]!)) ? line.fliers : line.crawlers;
       if (row.includes(s)) row.splice(row.indexOf(s), 1);

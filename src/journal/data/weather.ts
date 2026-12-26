@@ -23,6 +23,7 @@ interface Month {
 }
 const ARCHIVE = 'https://archive-api.open-meteo.com/v1/archive';
 const HOUR = 36e5;
+const AGAIN = 3e4; // ms, before a month that did not come may be asked for again
 const quarter = (degrees: number) => Math.round(degrees * 4) / 4;
 
 export class Weather {
@@ -41,6 +42,7 @@ export class Weather {
     const month = new Date(t).toISOString().slice(0, 7);
     const m = this.month(quarter(latOf(spot.z)), quarter(lngOf(spot.x)), month);
     if (!m) return null;
+    if (t > m.time.at(-1)! * 1000 + HOUR) return null; // the month is not over
     const at = clamp((t - m.time[0]! * 1000) / HOUR, 0, m.time.length - 1.001);
     const k = Math.floor(at);
     const of = (row: (number | null)[]) => {
@@ -64,13 +66,13 @@ export class Weather {
       hourly: 'temperature_2m,precipitation,cloud_cover,wind_speed_10m', temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', timeformat: 'unixtime', timezone: 'GMT',
     });
     fetch(`${ARCHIVE}?${q}`, { referrerPolicy: 'no-referrer' })
-      .then((r) => (r.ok ? (r.json() as Promise<{ hourly?: Month }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ hourly?: Month }>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         if (!d?.hourly?.time.length) return;
         this.have.set(key, d.hourly);
         this.came();
       })
-      .catch(() => {}); // without a signal the sky is clear
+      .catch(() => setTimeout(() => this.have.delete(key), AGAIN)); // until then the sky is clear
     return null;
   }
 }
