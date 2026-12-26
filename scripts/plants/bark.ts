@@ -64,16 +64,28 @@ function pores(a: number, l: number, s: number): number {
   }
   return most;
 }
-const [PAPER, UNDER, PORE] = ['#f4efe6', '#d9b48e', '#4c413b'].map(hex) as [V3, V3, V3];
+const [PAPER, UNDER, PORE] = ['#f4efe6', '#e6cbad', '#4c413b'].map(hex) as [V3, V3, V3];
 /** where a birch's outer sheet has curled off: over 0, and how near its edge */
-const curl = (a: number, l: number, s: number) => noise(a * 0.16, l * 0.5, s + 21) + 0.18 * noise(a * 0.5, l * 2.2, s + 22) - 0.58;
+const curl = (a: number, l: number, s: number) => noise(a * 0.11, l * 0.95, s + 21) + 0.2 * noise(a * 1.3, l * 0.7, s + 22) + 0.08 * noise(a * 4, l * 2, s + 23) - 0.6;
 const pine = between('#6d5246', '#b69079', '#e2c8b0');
-const box = between('#75695a', '#bdb09a', '#e4dac6');
+const box = between('#625c49', '#a59d84', '#cfc7ab');
 const rope = between('#5f5342', '#b3a58a', '#ded2b8');
-const cork = between('#9d9686', '#d3ccbd', '#c2b9a6');
+const cork = between('#8d8779', '#c3beb1', '#e9e2d0');
 
+/** 0-1: grain, and the cracks that open along it as it dries */
+function grain(a: number, l: number, s: number): number {
+  const x = a + 0.5 * noise(a * 0.35, l * 0.16, s + 9);
+  const crack = Math.abs(noise(x * 0.85, l * 0.075, s + 3));
+  return clamp(0.5 + 0.1 * noise(x * 4.2, l * 0.14, s) - 0.5 * ease(0.055, 0.0, crack) * ease(-0.25, 0.15, noise(a * 0.5, l * 0.2, s + 7)));
+}
+/** where the bark has not come off yet */
+const left = (a: number, l: number, s: number) => ease(0.2, 0.235, noise(a * 0.3, l * 0.17, s + 31) + 0.16 * noise(a * 1.5, l * 0.9, s + 32) + 0.05 * noise(a * 5, l * 3, s + 33));
+const silver = between('#6f675e', '#c4bdb1', '#e6e1d8');
 export const BARKS: Record<'snag' | 'birch' | 'hackberry' | 'pine' | 'boxelder' | 'locust', Bark> = {
-  snag: { high: bark, col: (h, a, l, s) => barky(h, noise(a * 0.6, l * 0.5, s + 2)), deep: 0.068 },
+  snag: { // long dead: grey bare wood, split along its grain, with some bark still on
+    high: (a, l, s) => lerp(grain(a, l, s), 0.45 + 0.55 * bark(a, l, s), left(a, l, s)),
+    col: (h, a, l, s) => mix(silver(h, noise(a * 0.9, l * 0.2, s + 2)), barky(ease(0.45, 1, h), 0.4), left(a, l, s)), deep: 0.09,
+  },
   birch: {
     high: (a, l, s) => { const c = curl(a, l, s); return clamp(0.62 + 0.3 * ease(0.035, 0, Math.abs(c)) - 0.22 * ease(0, 0.03, c) - 0.3 * pores(a, l, s) + 0.03 * noise(a * 1.5, l * 9, s)); },
     col: (_, a, l, s) => { const c = curl(a, l, s); return mix(mix(PAPER, UNDER, 0.75 * ease(-0.005, 0.02, c)), PORE, 0.92 * pores(a, l, s)); },
@@ -81,12 +93,13 @@ export const BARKS: Record<'snag' | 'birch' | 'hackberry' | 'pine' | 'boxelder' 
   },
   hackberry: { // smooth, with corky ridges and warts that stand up from it in steps
     high: (a, l, s) => {
-      const along = 1 - Math.abs(noise(a * 0.85 + 0.35 * noise(a, l * 0.5, s + 1), l * 0.17, s)) * 2.6; // thin ridges that wander up it
-      const broken = along * (0.62 + 0.75 * noise(a * 1.1, l * 0.9, s + 3)) + 0.25 * noise(a * 3, l * 2.6, s + 4);
-      const wart = noise(a * 1.8, l * 1.5, s + 6);
-      return clamp(0.42 + 0.34 * ease(0.32, 0.5, broken) + 0.2 * ease(0.6, 0.75, broken) + 0.3 * ease(0.42, 0.6, wart) + 0.05 * noise(a * 3, l * 6, s + 8));
+      const [x, y] = [a + 0.8 * noise(a * 0.5, l * 0.3, s + 1), l + 0.5 * noise(a * 0.9, l * 0.7, s + 11)];
+      const ridge = ease(0.13, 0.03, Math.abs(noise(x * 0.5, y * 0.11, s))) * ease(-0.05, 0.12, noise(x * 0.8, y * 0.55, s + 3)); // short, narrow, broken
+      const wart = ease(0.4, 0.5, noise(x * 1.7, y * 1.5, s + 6));
+      const cork = Math.max(ridge, wart);
+      return clamp(0.4 + 0.5 * cork * (0.8 + 0.2 * noise(a * 2.4, l * 4.5, s + 4)) + 0.03 * noise(a * 3, l * 6, s + 8));
     },
-    col: (h, a, l, s) => cork(h, noise(a, l, s)), deep: 0.1,
+    col: (h, a, l, s) => cork(ease(0.02, 0.95, h), noise(a, l, s)), deep: 0.17,
   },
   pine: { // broad red plates of thin flakes, one over another
     high: (a, l, s) => {

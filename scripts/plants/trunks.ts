@@ -24,10 +24,11 @@ function stump(tree: Bark, { x, half, high, lean, slope, s }: Shape): Part[] {
     const q = (a / TURN) * 17;
     const k = Math.floor(q);
     const f = q - k;
-    return Math.max(0, roll(k % 17, 1, s) ** 1.7 * 1.25 * (1 - Math.abs(f - 0.5) * 2) ** 0.7);
+    return Math.max(0, roll(k % 17, 1, s) ** 1.7 * (0.7 + 0.8 * roll(2, 2, s)) * (1 - Math.abs(f - 0.5) * 2) ** 0.7);
   };
   // it broke lower on the reader's side, so the wood inside is seen
-  const top = (a: number) => high * (1 - 0.13 * (0.5 + 0.5 * Math.sin(a)) + 0.05 * slope * Math.cos(a)) + 6.5 * splinter(a) + 1.2 * noise(Math.cos(a) * 6, Math.sin(a) * 6, s);
+  const shard = { a: Math.PI * (1.15 + 0.7 * roll(3, 2, s)), high: Math.min(12, 96 - high) * roll(4, 2, s) }; // and one that held longest, at the back
+  const top = (a: number) => shard.high * Math.max(0, 1 - Math.abs((((a % TURN) + TURN) % TURN) - shard.a) / 0.3) ** 0.8 + high * (1 - 0.13 * (0.5 + 0.5 * Math.sin(a)) + 0.09 * slope * Math.cos(a)) + 5 * splinter(a) + 1.2 * noise(Math.cos(a) * 6, Math.sin(a) * 6, s);
   const unit = 1.6 / half; // of bark, to a millimetre
   const skin = (y: number, a: number, h: number): V3 => {
     const r = half * (flare(y, a) - tree.deep / 2 + tree.deep * h);
@@ -47,7 +48,7 @@ function stump(tree: Bark, { x, half, high, lean, slope, s }: Shape): Part[] {
     const [px, , pz] = skin(y, a, 0.5);
     const k = 0.965 * (1 - 0.82 * u ** 1.6);
     return [lerp(mid(y), px, k), y, pz * k];
-  }, 60, 420, { run: (u, v) => v * 210 + noise(v * 40, u * 4, s), out: () => 0, col: (u, v) => mix(mix(SAP, HEART, ease(0, 0.4, u) * 0.8 + 0.2 * noise(v * 50, u * 3, s)), SHADE, ease(0.25, 1, u)), deep: (u) => 0.75 * ease(0.1, 0.8, u) }, true);
+  }, 60, 420, { run: (u, v) => v * 210 + noise(v * 40, u * 4, s), out: () => 0, col: (u, v) => mix(mix(mix(SAP, HEART, 0.35 + 0.65 * ease(0, 0.4, u) + 0.2 * noise(v * 50, u * 3, s)), hex('#b5ab9b'), 0.4), SHADE, ease(0.2, 0.9, u)), deep: (u) => 0.75 * ease(0.1, 0.8, u) }, true);
   return [{ mesh: outside, at: [STILL] }, { mesh: inside, at: [STILL], fine: true }, ...stubs(tree, (y, a) => skin(y, a, 0.4), s, high)];
 }
 
@@ -55,10 +56,15 @@ function stump(tree: Bark, { x, half, high, lean, slope, s }: Shape): Part[] {
 function stubs(tree: Bark, on: (y: number, a: number) => V3, s: number, high: number): Part[] {
   const m = new Mesh();
   const ends = new Mesh();
-  const both = [[0.62, 0.35, 8.5, 1.35], [0.38, Math.PI - 0.5, 5, 1.05]] as const;
-  for (const [k, [h, a, long, thick]] of both.entries()) {
+  const many = [2, 1, 2, 0, 1, 3][Math.floor(roll(1, 5, s) * 6)]!;
+  for (let k = 0; k < many; k++) {
+    const right = (k + (roll(2, 5, s) > 0.5 ? 1 : 0)) % 2;
+    const h = 0.3 + (0.42 * (k + roll(k, 6, s))) / many;
+    const a = right ? 0.1 + 0.9 * roll(k, 7, s) : Math.PI - 0.1 - 0.9 * roll(k, 7, s);
+    const long = 2.5 + 7 * roll(k, 8, s) ** 1.5;
+    const thick = 0.95 + 0.7 * roll(k, 9, s);
     const from = on(h * high, a);
-    const way = norm([Math.cos(a), 0.95, 0.45]);
+    const way = norm([Math.cos(a), 0.35 + 0.8 * roll(k, 10, s), 0.45]);
     const start = add(from, mul(way, -2.4));
     const line = (u: number): V3 => add(add(start, mul(way, u * (long + 2.4))), [0, 0.9 * u * u, 0]);
     const n = 6;
@@ -96,9 +102,9 @@ function moss(r: () => number, on: (t: number, side: number) => V3, from: number
 
 export function trunk(kind: TreeKind, v: number): Part[] {
   const shape = SHAPES[v]!;
-  const r = chance(2000 + v * 7);
+  const r = chance(2000 + v * 7 + kind.length * 31);
   const w = shape.half * 1.75;
-  return [...stump(BARKS[kind], { ...shape, half: shape.half * (kind === 'birch' ? 0.8 : 1), s: shape.s + kind.length * 3 }),
+  return [...stump(BARKS[kind], { ...shape, half: shape.half * (kind === 'birch' ? 0.8 : 1), s: shape.s + Object.keys(BARKS).indexOf(kind) * 17 }),
     { mesh: blades(r, shape.x - w, shape.x + w, 30, 15, shape.half * 1.25), at: [STILL], fine: true },
     moss(r, (t, side) => [shape.x + t * shape.half, 0.2 + 1.5 * Math.abs(side), shape.half * (1.5 - 0.35 * t * t) + side], -1.2, 1.1, 60)];
 }
@@ -143,7 +149,7 @@ export function earth(v: number): Part[] {
   const r = chance(2200 + v);
   const [wide, deep] = [25 + v, 11.5];
   const lie = (x: number, z: number, h = 0): V3 => [x, 9.5 - z * 0.46 + h, z];
-  const edge = (a: number) => 1 + 0.16 * noise(Math.cos(a) * 1.7, Math.sin(a) * 1.7, s) + 0.07 * noise(Math.cos(a) * 6, Math.sin(a) * 6, s + 1) + 0.04 * noise(Math.cos(a) * 17, Math.sin(a) * 17, s + 2);
+  const edge = (a: number) => 1 + 0.3 * noise(Math.cos(a) * 1.7, Math.sin(a) * 1.7, s) + 0.13 * noise(Math.cos(a) * 6, Math.sin(a) * 6, s + 1) + 0.04 * noise(Math.cos(a) * 17, Math.sin(a) * 17, s + 2);
   const at = (k: number, a: number) => [Math.cos(a) * k * edge(a) * wide, Math.sin(a) * k * edge(a) * deep] as const;
   const lump = (x: number, z: number) => 0.5 * noise(x * 0.16, z * 0.3, s + 3) + 0.42 * Math.max(0, noise(x * 0.8, z * 1.1, s + 4)) + 0.2 * noise(x * 2, z * 2.6, s + 5);
   const [dust, warm, damp] = ['#e6d3b0', '#d3b88f', '#8f7556'].map(hex) as [V3, V3, V3];
@@ -162,9 +168,10 @@ export function earth(v: number): Part[] {
   for (let k = 0; k < 62; k++) {
     const a = ((k + 0.7 * r()) / 62) * TURN;
     const [x, z] = at((Math.sin(a) < 0 ? 0.92 : 0.97) + 0.2 * r() ** 1.5, a);
+    if (noise(Math.cos(a) * 1.9, Math.sin(a) * 1.9, s + 9) < -0.06) continue; // open here and there
     const near = Math.sin(a) > 0.2 && Math.abs(Math.cos(a)) < 0.75; // it must not hide who sits here
     const n = tufts.corners.length;
-    blades(r, x - 1.6, x + 1.6, 4 + Math.floor(r() * 4), near ? 5.5 : 9.5, z, tufts);
+    blades(r, x - 1.6, x + 1.6, 4 + Math.floor(r() * 4), (near ? 5 : 8.5) * (0.6 + 0.8 * r()), z, tufts);
     shift(tufts, n, [0, lie(x, z)[1] + 0.9, 0]);
   }
   return [{ mesh: soil, at: [STILL], fine: true }, { mesh: crumb, at: strewn(16, 0.5, 1.7) }, { mesh: crumb, at: strewn(90, 0.12, 0.4), fine: true }, { mesh: tufts, at: [STILL], fine: true }];
