@@ -37,8 +37,7 @@ void main(){
  colour=vec4(c,1.);}`;
 
 const MAP = 1536; // pixels a side, the shadow's
-const EYE = 330; // mm from the reader to the insect, as Exo has it
-const [NEAR, FAR] = [60, 1100];
+const AWAY = 330; // mm from the reader to the insect, as Exo has it
 export type Turn = readonly [x: number, y: number, z: number, w: number];
 export interface Look {
   /** canvas pixels: the picture, where in it the insect stands, and one millimetre */
@@ -52,6 +51,9 @@ export interface Look {
   light: V3;
   /** how much of the insect there is to cast a shadow, mm across */
   over: number;
+  /** mm from the reader, and pixels of ink round it, where a whole scene is drawn (scripts/plants/) */
+  eye?: number;
+  edge?: number;
 }
 
 /** The rows of a turn: what each axis of the screen is in the plant's own. */
@@ -168,7 +170,7 @@ export class Ink {
 
   /** The plant, premultiplied, its foot at the bottom of the picture. Drawn again only when something has moved. */
   draw(look: Look): WebGLTexture {
-    const { w, h, x, y, scale, turn, light, over } = look;
+    const { w, h, x, y, scale, turn, light, over, eye: EYE = AWAY, edge = Math.max(0.8, w / 900) } = look;
     const room = this.room(w, h);
     const said = [w, h, x.toFixed(1), y.toFixed(1), scale.toFixed(3), ...turn.map((t) => t.toFixed(4)), ...light.map((t) => t.toFixed(3)), over.toFixed(1)].join();
     if (said === this.last) return room.picture;
@@ -197,6 +199,7 @@ export class Ink {
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const [NEAR, FAR] = [EYE - 270, EYE + 770];
     // the seat stays where it is, and everything turns about it
     const at = [0, 1, 2].map((i) => -dot(R[i]!, seat)) as [number, number, number];
     const [sx, sy] = [(2 * scale * EYE) / w, (2 * scale * EYE) / h];
@@ -213,7 +216,7 @@ export class Ink {
     gl.bindTexture(gl.TEXTURE_2D, desk.map);
     desk.pen.set({
       uCam, uSun: this.uSun, uLight: L, uEye: [eye[0] + seat[0], eye[1] + seat[1], eye[2] + seat[2]], uBall: ball, uSize: [w, h], uMap: 0, uTexel: 1 / MAP,
-      uOver: [seat[0] + shadow[0], seat[1] + shadow[1], seat[2] + shadow[2], over / 2 || 0.001], uEdge: Math.max(0.8, w / 900),
+      uOver: [seat[0] + shadow[0], seat[1] + shadow[1], seat[2] + shadow[2], over / 2 || 0.001], uEdge: edge,
     });
     this.show('edges');
     desk.pen.set({ uEdge: 0 });
