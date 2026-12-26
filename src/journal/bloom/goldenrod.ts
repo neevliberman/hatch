@@ -64,8 +64,8 @@ export function goldenrod(): Bloom {
     const [reach, sag] = [long * 0.55 + 7, 0.6 + r()]; // the small leaf under each branch
     wood.sheet((u, v) => {
       const [c, s] = [v * 2 - 1, u * reach];
-      const w = 1.9 * hump(0.06 + 0.92 * u ** 0.8) ** 0.9;
-      return add(p, about(-a - 0.3, [s, s * 0.55 - s * s * 0.035 * sag - 1.5 + 0.2 * c * c * w, c * w]));
+      const w = 1.7 * hump(0.03 + 0.95 * u ** 0.8) ** 0.9;
+      return add(p, about(-a - (Math.sin(a + 0.3) > 0.5 ? 1.7 : 0.3), [s, s * 0.55 - s * s * 0.035 * sag - 1.5 + 0.2 * c * c * w, c * w]));
     }, 12, 6, { pens: 14, thin: 0.5, col: (_, v) => mix(dark, vein, Math.abs(v - 0.5) < 0.06 ? 1 : 0.25), deep: () => 0.12 });
   }
   along((u) => main(lerp(0.86, 1, u)), 0, 26, 0.3);
@@ -76,6 +76,6 @@ export function goldenrod(): Bloom {
   const out = (h: Placed) => h[11]! + 0.4 * h[10]! - 0.05 * (h[9]! ** 2 + (h[10]! - 2) ** 2);
   const best = all.reduce((a, b) => (out(b) > out(a) ? b : a));
   const seat: V3 = [best[9]! + best[3]! * 3, best[10]! + best[4]! * 3, best[11]! + best[5]! * 3];
-  return { parts: [...heads.map((at, k) => ({ mesh: goldenHead(9 + ((k * 2) % 3), k + 1), at })), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL] }], middle: [0, 0, 0], reach: 66, wide: 59, seat, ball: 0.6 };
+  return { parts: [...heads.map((at, k) => ({ mesh: goldenHead(9 + ((k * 2) % 3), k + 1), at })), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL] }], middle: [0, 0, 0], reach: 66, wide: 74, seat, ball: 0.6 };
 }
 

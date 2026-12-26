@@ -454,6 +454,10 @@ export class Scene {
     return project(v.camera, spot.x + x * S, y * S, spot.z + z * S, v.w, v.h);
   }
 
+  get bodied(): boolean {
+    return this.perch.bodied;
+  }
+
   /** Get one thing ready before anyone goes down: the shaders, the trees, then the day's plants. False when there is nothing left to do. */
   warm(day: number): boolean {
     if (!this.warmed) {

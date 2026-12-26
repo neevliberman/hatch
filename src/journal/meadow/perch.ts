@@ -28,7 +28,7 @@ interface Shape {
 }
 const LEAF = { tilt: 0.13 };
 const SHAPES: Partial<Record<Rest, Shape>> = {
-  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 2570 / 938, at: [0.5, 0.45], ...LEAF },
+  milkleaf: { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, 'milkleaf-dry': { tall: 1792 / 853, at: [0.5, 0.45], ...LEAF }, cherry: { tall: 2570 / 938, at: [0.5, 0.45], tilt: 0.24 },
   stem: { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, 'stem-dry': { tall: 1040 / 604, at: [0.47, 0.5], tilt: 0.1 }, stalk: { tall: 916 / 116, at: [0.82, 0.012], tilt: 0.42 },
   alexanders: { tall: 1009 / 1240, at: [0.54, 0.44], mm: 60 }, aster: { tall: 1091 / 1240, at: [0.33, 0.67], mm: 65 }, bergamot: { tall: 1039 / 1240, at: [0.5, 0.52], mm: 45 },
   blazingstar: { tall: 1240 / 436, at: [0.45, 0.24], mm: 130 }, compass: { tall: 1240 / 1182, at: [0.5, 0.5], mm: 75 }, coneflower: { tall: 1200 / 1240, at: [0.5, 0.24], mm: 90 },
@@ -86,6 +86,10 @@ export class Perch {
   private layers: { s: number; rest: Rest; k: number }[] = [];
   /** draws the plants with a body (bloom/); 'flat': this browser could not, and has their pictures instead */
   private stand: Stand | 'coming' | 'flat' | null = null;
+  /** its insect has a plant that turns with it */
+  get bodied(): boolean {
+    return this.layers.length > 0 && typeof this.stand === 'object';
+  }
   /** how far the visitor has turned the insect, and its plant with it; none: it has no body now */
   turn: Turn | null = null;
   /** since it was last drawn, seconds */
@@ -147,7 +151,7 @@ export class Perch {
 
   step(dt: number): void {
     this.dt += dt;
-    if (this.dt < REST || !this.layers.length) return;
+    if (this.dt < REST || (!this.layers.length && !this.have.size)) return;
     this.body()?.rest();
     this.layers = [];
     for (const [rest, texture] of this.have) {
@@ -176,7 +180,7 @@ export class Perch {
     for (const l of this.layers) {
       const shape = SHAPES[l.rest];
       if (!shape || !l.k || !this.ready(l.rest)) continue;
-      under = true;
+      under = l.rest !== 'stalk'; // nothing but air behind most of a dragonfly
       const { tall, at, mm, tilt = 0 } = shape;
       const wide = 2 * reachOf(b.sp.i).wide * b.length;
       const long = b.high - b.low;
@@ -185,7 +189,11 @@ export class Perch {
       if (mm) width = (span * clamp(mm / b.sp.mm, LEAST, MOST)) / Math.max(1, tall);
       else if (l.rest === 'stalk') width = (span * 1.15) / tall;
       else if (l.rest.startsWith('stem')) width = (2.3 * long) / tall;
-      else width = Math.max(1.45 * wide, (1.75 * long) / tall / 0.86);
+      else {
+        // as large as in life beside a butterfly; larger than that would hide its edges
+        const k = clamp((l.rest === 'cherry' ? 46 : 80) / b.sp.mm, 0.86, 1.45);
+        width = Math.max(k * wide, (k * 1.2 * long) / tall / 0.86);
+      }
       const height = width * tall;
       const [over, on] = runsOn(l.rest);
       const side = b.s % 2 ? 1 : -1;
@@ -194,7 +202,14 @@ export class Perch {
       const grip = l.rest === 'stalk' ? b.low + long * 0.74 : (b.low + b.high) / 2;
       const stand = this.body();
       if (stand?.has(l.rest)) {
-        stand.draw(v, { kind: l.rest, at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width, lean: tilt * side, turn: this.turn ?? [0, 0, 0, 1], over: !this.turn ? 0 : l.rest === 'cherry' || l.rest.startsWith('milkleaf') ? wide * 0.9 : Math.min(wide, long) * 0.6, alpha: alpha * l.k });
+        try {
+          stand.draw(v, { kind: l.rest, at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width, lean: tilt * side, turn: this.turn ?? [0, 0, 0, 1], over: !this.turn ? 0 : l.rest === 'cherry' || l.rest.startsWith('milkleaf') ? wide * 0.9 : Math.min(wide, long) * 0.6, alpha: alpha * l.k });
+        } catch {
+          this.stand = 'flat'; // too much for this graphics card
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.disable(gl.DEPTH_TEST);
+          gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        }
         continue;
       }
       const texture = this.get(l.rest);

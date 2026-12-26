@@ -1748,7 +1748,7 @@ async function start(): Promise<void> {
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && !creature.turning && !wiped && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !(creature.turning && scene.bodied) && !wiped && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
     wiped = false;

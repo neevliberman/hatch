@@ -70,11 +70,14 @@ export function aster(): Bloom {
   const stem = new Mesh();
   const fork: V3 = [9, -52, -16];
   const wood: Skin = { pens: 18, col: (u) => mix(hex('#a9b070'), hex('#9a7a78'), u), deep: () => 0.12 };
-  const branch = (from: V3, bow: V3) => stem.tube((u) => mix(mix(from, bow, u), mix(bow, fork, u), u), (u) => 0.8 + 0.4 * u, 18, 9, wood);
-  branch(place(one, [0, -1.5, 0]), [2, -16, -18]);
-  branch(place(two, [0, -1.5, 0]), [26, -12, -24]);
+  const branch = (from: V3, bow: V3, at: number) => {
+    const joint = add(fork, [0.2, -at, 0]);
+    stem.tube((u) => mix(mix(from, bow, u), mix(bow, joint, u), u), (u) => 0.7 + 0.25 * u, 18, 9, wood);
+  };
+  branch(place(one, [0, -1.5, 0]), [2, -16, -18], 0);
+  branch(place(two, [0, -1.5, 0]), [26, -12, -24], 7);
   const top: V3 = [-17, 21, -12];
-  branch(top, [-12, -14, -20]);
+  branch(top, [-12, -14, -20], 15);
   stem.tube((u) => add(fork, [1.5 * u, -170 * u, 0]), (u) => 1.2 + 0.5 * u, 14, 10, { ...wood, col: () => hex('#9c8272') });
   const leaf = (at: V3, a: number, long: number) => {
     const n = stem.corners.length;
@@ -123,7 +126,7 @@ function cone({ rays: many, long, half, hang, pinks, axis, wide, tips }: { rays:
   for (let k = 0; k < many; k++) {
     const [a, b] = [hang[0] + 0.2 * (c() - 0.5), hang[1] + 0.24 * (c() - 0.5)];
     const shade = c() * 0.3;
-    ray(rays, (k * TAU) / many + 0.14 * (c() - 0.5), { from: [11.5, k % 2 ? -1.4 : -0.6], long: long * (0.92 + 0.16 * c()), wide: half * (0.9 + 0.2 * c()), angle: (q) => lerp(a, b, ease(0, 0.75, q)), shape: (q) => hump(0.17 + 0.62 * q) ** 0.5, round: half / long / 1.6, cup: -0.22, furrow: 0.075, teeth: 0.035, twist: 0.4 * (c() - 0.5), sway: 5 * (c() - 0.5) }, 20, 12,
+    ray(rays, (k * TAU) / many + 0.14 * (c() - 0.5), { from: [11.5, k % 2 ? -2 : -0.4], long: long * (0.92 + 0.16 * c()), wide: half * (0.9 + 0.2 * c()), angle: (q) => lerp(a, b, ease(0, 0.75, q)), shape: (q) => hump(0.17 + 0.62 * q) ** 0.5, round: half / long / 1.6, cup: -0.22, furrow: 0.075, teeth: 0.035, twist: 0.4 * (c() - 0.5), sway: 5 * (c() - 0.5) }, 20, 12,
       { pens: Math.round(half * 5), thin: 0.55, col: (u) => mix(blend([[0, pinks[0]], [0.4, pinks[1]], [1, pinks[2]]], u), pinks[0], shade), deep: (u) => 0.5 * (1 - ease(0, 0.18, u)) });
   }
   scales(wood, 22, [6, -3], 9, 1.4, hex('#8a9c58'), hex('#a9b87c'), [-0.2, -1], 2);
@@ -170,7 +173,7 @@ export function blazingstar(): Bloom {
   shut.tube((u) => [0, 3 + 6 * u, 0], (u) => 1.5 * hump(0.25 + 0.72 * u), 5, 8, { pens: 10, col: (u) => mix(scale, pink, u) });
   const [blown, buds]: [Placed2, Placed2] = [[], []];
   const line = (u: number): V3 => [3 * Math.sin(u * 2.2), lerp(-170, 46, u), 0];
-  const many = 150;
+  const many = 196;
   for (let k = 0; k < many; k++) {
     const h = lerp(0.24, 1, (k + 0.5) / many);
     const a = k * 2.39996;

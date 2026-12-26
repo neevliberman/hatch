@@ -4,7 +4,7 @@ import { bind, program, type Program, project, unitSquare } from '../gl/gl.ts';
 import { clamp, ease } from '../rules/maths.ts';
 import { S, unitsPerPixel } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
-import { Ink, pens, type Turn } from './ink.ts';
+import { Desk, Ink, type Turn } from './ink.ts';
 import { BLOOMS, type Built } from './kinds.ts';
 import type { V3 } from './mesh.ts';
 
@@ -15,6 +15,7 @@ const FRAGMENT = `uniform sampler2D uG;uniform float uA,uNight,uVeil;in vec2 vU;
 void main(){vec4 c=texture(uG,vU);if(c.a<.004)discard;c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight)); // a breath of paper
  c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;}`;
 const VEIL = 0.06;
+const STEP = 64; // CSS pixels
 
 export interface Standing {
   kind: Built;
@@ -39,7 +40,7 @@ function tipped([x, y, z, w]: Turn, lean: number): Turn {
 export class Stand {
   private readonly gl: WebGL2RenderingContext;
   private readonly prog: Program;
-  private readonly pens: ReturnType<typeof pens>;
+  private readonly desk: Desk;
   private readonly square: { draw(): void };
   private readonly inks = new Map<Built, Ink>();
 
@@ -51,15 +52,18 @@ export class Stand {
     this.gl = gl;
     this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
-    this.pens = pens(gl);
+    this.desk = new Desk(gl);
   }
 
   draw(v: View, s: Standing): void {
     const { gl, prog } = this;
     let ink = this.inks.get(s.kind);
     if (!ink) {
-      for (const old of this.inks.values()) old.clear(); // one picture at a time
-      this.inks.set(s.kind, (ink = new Ink(gl, BLOOMS[s.kind](), this.pens)));
+      for (const [kind, old] of [...this.inks].slice(0, -1)) { // the one before is still on its way out
+        old.drop();
+        this.inks.delete(kind);
+      }
+      this.inks.set(s.kind, (ink = new Ink(gl, BLOOMS[s.kind](), this.desk)));
     }
     const metre = S / unitsPerPixel(v, v.R); // CSS pixels
     const p = project(v.camera as Mat4, ...(s.at as [number, number, number]), v.w, v.h);
@@ -67,8 +71,9 @@ export class Stand {
     const scale = (s.width * metre) / ink.bloom.wide;
     // as much of the page as it can reach, down to the caption
     const wide = (reach * 1.25 + Math.hypot(...seat)) * scale;
-    const [x0, x1] = [Math.max(0, Math.floor(p.x - wide)), Math.min(v.w, Math.ceil(p.x + wide))];
-    const [y0, y1] = [Math.max(0, Math.floor(p.y - wide)), Math.min(v.h, Math.ceil(v.foot + 4))];
+    // in steps, so that its room is not cleared and made anew as it grows
+    const [x0, x1] = [Math.max(0, STEP * Math.floor((p.x - wide) / STEP)), Math.min(v.w, STEP * Math.ceil((p.x + wide) / STEP))];
+    const [y0, y1] = [Math.max(0, STEP * Math.floor((p.y - wide) / STEP)), Math.min(v.h, STEP * Math.ceil((v.foot + 4) / STEP))];
     if (x1 - x0 < 8 || y1 - y0 < 8) return;
     const k = Math.min(v.ratio, 2);
     // the low sun of an hour comes from its own side
@@ -84,6 +89,7 @@ export class Stand {
 
   /** Nothing has been drawn for a while. */
   rest(): void {
-    for (const ink of this.inks.values()) ink.clear();
+    for (const ink of this.inks.values()) ink.drop();
+    this.inks.clear();
   }
 }
