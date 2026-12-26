@@ -29,7 +29,7 @@ const SHRINK = `
 import glob, os, sys
 from PIL import Image
 for p in glob.glob(sys.argv[1] + '/*.png'):
-    Image.open(p).convert('RGBA').resize((560, 706), Image.LANCZOS).save(os.path.join(sys.argv[2], os.path.basename(p)[:-4] + '.webp'), quality=82, method=6, alpha_quality=80)
+    Image.open(p).convert('RGBA').resize((560, 706), Image.LANCZOS).save(os.path.join(sys.argv[2], os.path.basename(p)[:-4] + '.webp'), quality=68, method=6, alpha_quality=70)
 `;
 execFileSync('python3', ['-c', SHRINK, raw, out], { stdio: 'inherit' });
 if (!process.env.OUT) writeFileSync('src/journal/art/crowns.json', execFileSync('python3', ['scripts/plants/crowns.py', 'public/journal']));
