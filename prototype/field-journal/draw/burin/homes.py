@@ -18,20 +18,32 @@ def mask(P): S=3; m=np.zeros((N*S,N*S),np.uint8); cv2.fillPoly(m,[(np.asarray(P)
 Y,X=np.mgrid[0:N,0:N].astype(np.float32)
 def edge(m,w0=1.0,w1=3.4): return contour(m>.5,(-.6,-.8),w0,w1)
 def hatch(tone,ang,sep,m,seed): return lay((N,N),strokes(np.full((N,N),ang,np.float32),np.clip(tone,0,1)*m,sep,m>.5,.06,seed,14,.02),sep*(.05+.6*np.clip(tone,0,1)),seed,14)
-def round_(p,half,mid,top,seed,scale=2.5,off=0):
+def round_(p,half,mid,top,seed,scale=2.5,off=0,bark='bark'):
     """An upright trunk: half-width and middle by height (px), its bark wrapped round it."""
-    u=(X-mid)/np.maximum(half,1); a=np.arcsin(u.clip(-.985,.985)); R=float(np.median(half)); col=look('bark',off+a*R*scale,Y*scale+off*.7)
+    u=(X-mid)/np.maximum(half,1); a=np.arcsin(u.clip(-.985,.985)); R=float(np.median(half)); col=look(bark,off+a*R*scale,Y*scale+off*.7)
     dark=ss(-.1,1.,u)**1.3*.62+.16*ss(.75,1.,-u); m=mask(top); col=col*(1-.42*dark[...,None])+np.float32([122,104,88])*.42*dark[...,None]; return col,m,dark
-@plant
-def snag(p,v):
-    r=p.r; w=(.112,.150,.094)[v]; h=(.95,.80,.99)[v]; lean=(.045,-.030,-.055)[v]; y=(1-Y/N)/U; half=np.where(y<.13,w*(1+.75*(1-(y/.13).clip(0,1))**2),w*(1-.10*y))*U*N; mid=N/2+U*N*(lean*y+.008*np.sin(y*7+v))
+def trunk(p,v,bark='bark',widths=(.112,.150,.094),limb=(206,194,176)):
+    r=p.r; w=widths[v]; h=(.95,.80,.99)[v]; lean=(.045,-.030,-.055)[v]; y=(1-Y/N)/U; half=np.where(y<.13,w*(1+.75*(1-(y/.13).clip(0,1))**2),w*(1-.10*y))*U*N; mid=N/2+U*N*(lean*y+.008*np.sin(y*7+v))
     # the broken top: a few long splinters
     xs=np.linspace(-1,1,15); up=np.array([h-.10*abs(q-(.35,-.4,.1)[v])-(.045*r.rand() if i%2 else 0) for i,q in enumerate(xs)]); ys=np.linspace(-.012,h-.14,60); f=lambda yy,s: ((N/2+U*N*(lean*yy+.008*np.sin(yy*7+v)))+s*np.where(yy<.13,w*(1+.75*(1-(yy/.13).clip(0,1))**2),w*(1-.10*yy))*U*N*(1+.03*np.sin(yy*31+s+v)),(1-yy*U)*N)
     A=np.stack(f(ys,-1),1); B=np.stack(f(ys,1),1); C=np.stack([f(q,s)[0]*np.ones(1) if 0 else [f(np.array(q),s)[0],f(np.array(q),s)[1]] for q,s in zip(up,xs*.97)]).reshape(-1,2).astype(float); P=np.concatenate([A,C,B[::-1]])
     for bx,by,ang,l in ((1,.52,52,.13),(-1,.62,125,.10),(1,.38,40,.09))[v:v+1]+((-1,.33,140,.07),)*(v!=2):      # what is left of its branches
-        x0=lean*by+bx*w*.6; e=(x0+np.cos(np.deg2rad(ang))*l,by+np.sin(np.deg2rad(ang))*l); c=p.cv([(x0-bx*w*.4,by-.03),((x0+e[0])/2,(by+e[1])/2-.004),e],40); q=np.linspace(.021,.012,40)*N*.6; p.strip(c,q,q,(206,194,176),sep=3.4,dark=.8); p.b[...]=p.b
-    col,m,dark=round_(p,half,mid,P,v,2.4,(100,640,980)[v]); ink=hatch(dark*.72,np.pi/2,5.2,m,v+3)*.55; wash(p,col,m,1-(1-ink)*(1-edge(m)*.9))
+        x0=lean*by+bx*w*.6; e=(x0+np.cos(np.deg2rad(ang))*l,by+np.sin(np.deg2rad(ang))*l); c=p.cv([(x0-bx*w*.4,by-.03),((x0+e[0])/2,(by+e[1])/2-.004),e],40); q=np.linspace(.021,.012,40)*N*.6; p.strip(c,q,q,limb,sep=3.4,dark=.8); p.b[...]=p.b
+    col,m,dark=round_(p,half,mid,P,v,SCALE.get(bark,2.4),(100,640,980)[v],bark); ink=hatch(dark*.72,np.pi/2,5.2,m,v+3)*.55; wash(p,col,m,1-(1-ink)*(1-edge(m)*.9))
     feet(p,GREEN[:2]+TAN[:1],16,.15)
+SCALE=dict(birch=3.0,hackberry=2.6,pine=2.6,boxelder=2.8,locust=2.4)      # how small the bark is on the trunk
+@plant
+def snag(p,v): trunk(p,v)
+@plant
+def birch(p,v): trunk(p,v,'birch',(.088,.112,.078),(232,226,216))
+@plant
+def hackberry(p,v): trunk(p,v,'hackberry',(.122,.140,.104))
+@plant
+def pine(p,v): trunk(p,v,'pine',(.128,.146,.108),(214,190,170))
+@plant
+def boxelder(p,v): trunk(p,v,'boxelder',(.108,.136,.098))
+@plant
+def locust(p,v): trunk(p,v,'locust',(.118,.142,.102))
 @plant
 def log(p,v):
     r=p.r; hy=(.115,.13,.105)[v]; x0,x1=-.40,.385; tilt=(.05,-.04,.02)[v]; S=1 if v!=1 else -1; cx=lambda x: N/2+x*U*N

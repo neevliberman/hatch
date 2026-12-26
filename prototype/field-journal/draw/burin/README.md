@@ -138,3 +138,16 @@ Flower heads of the meadow plants:
 ## The search page (`plan.py`, `dock.py`)
 
 `dock.py` draws a prairie dock leaf from how it grows (heart-shaped foot, teeth, side veins, the net between them). `plan.py o` builds every layer of the cut-open plant at 500 px a unit, with the same names as before: root, soil, grass, stalk, insects, signs, the round close-up. The sky behind it is the meadow's landscape. The sun, the moon and the season line are drawn in `app.js` (`drawSun`, `ribbon`).
+
+## Bark (`barks.py`)
+
+One sheet for each tree that an insect keeps to. The pen follows the photo's own grain where that is clear, and the tree's direction (level on birch, upright on the rest) where the bark is smooth; following the photo alone gave fingerprints.
+Choose a photo in soft light: hard shadows turn into holes. `homes.py` wraps the sheets round standing trunks.
+
+| Bark | Photographer | Licence | Observation |
+|---|---|---|---|
+| Paper birch | vcssrawal | CC BY-NC | 40136513 |
+| Hackberry | Marty Meadows | CC BY-NC | 386647567 |
+| Red pine | chinn54 | CC BY-NC | 24667154 |
+| Boxelder | smithhelen003 | CC BY-NC | 403708776 |
+| Black locust | madison_r_nrs323 | CC BY-NC | 367882992 |
