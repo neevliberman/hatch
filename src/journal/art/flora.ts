@@ -1,4 +1,4 @@
-// What grows in the meadow, and when. Each kind has three engraved pictures in public/journal/plants/.
+// What grows in the meadow, and when. Each kind has three pictures in public/journal/plants/, made by scripts/plants/.
 import type { Box } from './pen.ts';
 
 export type PlantKind =
@@ -8,7 +8,7 @@ export type PlantKind =
   | 'goldenrod' | 'aster' | 'copper' | 'pods' | 'seedhead' | 'stalks'
   | 'tuft' | 'drytuft'
   | 'bluestem' | 'snowcap' | 'twigs'
-  // not flowers, but places: a dead trunk, a fallen one, a bare patch, a young wild cherry (draw/burin/homes.py)
+  // not flowers, but places: a dead trunk, a fallen one, a bare patch, a young wild cherry
   | 'snag' | 'log' | 'earth' | 'cherry'
   // dead trunks of the trees some insects keep to
   | 'birch' | 'hackberry' | 'pine' | 'boxelder' | 'locust';

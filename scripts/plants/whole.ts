@@ -2,8 +2,10 @@
 // (scripts/plants/grow.mjs); the page never loads this. A plant one unit tall is 100 mm here, its foot at 0.
 import { chance, each, face, GOLDEN, hump, ray, shift } from '../../src/journal/bloom/grow.ts';
 import { BLOOMS, type Built } from '../../src/journal/bloom/kinds.ts';
-import { add, type Bloom, CORNER, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
+import { add, type Bloom, CORNER, cross, hex, Mesh, mix, mul, norm, type Part, type Placed, put, STILL, sub, type V3 } from '../../src/journal/bloom/mesh.ts';
 import { clamp, ease, lerp } from '../../src/journal/rules/maths.ts';
+import { cap, grass, GRASSY, SHOOTS } from './grasses.ts';
+import { earth, log, trunk, type TreeKind } from './trunks.ts';
 
 type Line = (u: number) => V3;
 export type Whole = Bloom & { top: V3 };
@@ -141,6 +143,9 @@ const TOPS: readonly (readonly V3[])[] = [
   [[-13, 88, 3], [15, 70, 6]],
   [[0, 90, 2], [21, 74, 4], [-18, 60, 8]],
 ];
+
+/** Places, not flowers: an insect sits where crowns.py finds the top. */
+const standing = (parts: Part[]): Whole => ({ ...new Plant(0).whole(), parts });
 
 const MAKE: Record<string, (v: number) => Whole> = {
   milkweed(v) {
@@ -386,6 +391,10 @@ const MAKE: Record<string, (v: number) => Whole> = {
     p.grass(9, 15, 40, ['#b0915f', '#d2ba88']);
     return p.whole();
   },
+  snowcap(v) { // the same, with snow on them
+    const p = MAKE.seedhead!(v);
+    return { ...p, parts: [...p.parts, { mesh: cap, at: TOPS[v]!.map((t, k) => put(add(t, [0, 2.4, 0]), [0, 1, 0], k * 2.1 + v, 1)) }] };
+  },
   cherry(v) {
     const p = new Plant(1700 + v);
     const bark = ['#8a6f5a', '#7a6250'] as const;
@@ -401,6 +410,10 @@ const MAKE: Record<string, (v: number) => Whole> = {
     p.grass(9, 15, 40);
     return p.whole();
   },
+  ...Object.fromEntries((['snag', 'birch', 'hackberry', 'pine', 'boxelder', 'locust'] as const satisfies readonly TreeKind[]).map((k) => [k, (v: number) => standing(trunk(k, v))])),
+  log: (v) => standing(log(v)),
+  earth: (v) => standing(earth(v)),
+  ...Object.fromEntries(GRASSY.map((k) => [k, (v: number) => ({ ...standing(grass(k, v)), ...(k === 'twigs' ? { top: SHOOTS[v]![1]! } : {}) })])),
 };
 export const KINDS = Object.keys(MAKE);
 export const whole = (kind: string, variant: number): Whole => MAKE[kind]!(variant);
