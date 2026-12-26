@@ -42,7 +42,7 @@ export function susan(): Bloom {
   const stem = new Mesh();
   stalk(stem, back, away, 190, [1.7, 1.9], GREEN);
   return {
-    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(8.2, 8, black, 0.5), at: [STILL] }, { mesh: bud, at: shut }, { mesh: floret(2.2, 0.4, [black, red], red, pollen), at: ripe }], [by]), { mesh: stem, at: [STILL] }],
+    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(8.2, 8, black, 0.5), at: [STILL] }, { mesh: bud, at: shut }, { mesh: floret(2.2, 0.4, [black, red], red, pollen), at: ripe }], [by]), { mesh: stem, at: [STILL], foot: true }],
     middle: [0, 0, 0], reach: 40, wide: 66, seat: place(by, [0, 9.6, 0]), ball: 0.15,
   };
 }
@@ -91,7 +91,7 @@ export function aster(): Bloom {
   for (let k = 0; k < 30; k++) ray(bud, k * 2.4, { from: [0.6, 1], long: 9 + 1.6 * c(), wide: 0.8, angle: (q) => lerp(0.95, 1.95, q), shape: (q) => hump(0.2 + 0.72 * q) ** 0.6, cup: 0.3 }, 7, 3, { pens: 5, thin: 0.4, col: (u) => mix(violet, dark, 0.4 * u) });
   scales(bud, 18, [0.8, 0], 6, 0.9, hex('#84965a'), hex('#8d6a80'), [0.4, 1.4], 6);
   const [h1, h2] = [head(11), head(23)];
-  return { parts: [...each(h1, [one]), ...each(h2, [two]), { mesh: bud, at: [put(top, [-0.3, 0.9, 0.3], 0, 1)] }, { mesh: stem, at: [STILL] }], middle: [10, 4, -4], reach: 46, wide: 66, seat: place(one, [0, 5, 0]), ball: 0 };
+  return { parts: [...each(h1, [one]), ...each(h2, [two]).map((p) => ({ ...p, foot: true })), { mesh: bud, foot: true, at: [put(top, [-0.3, 0.9, 0.3], 0, 1)] }, { mesh: stem, at: [STILL], foot: true }], middle: [10, 4, -4], reach: 46, wide: 66, seat: place(one, [0, 5, 0]), ball: 0 };
 }
 
 /** Compass plant: some two dozen narrow yellow rays in two rows, a rough yellow eye, broad green scales behind. */
@@ -114,7 +114,7 @@ export function compass(): Bloom {
   const [back, away] = [place(by, [0, -3, 0]), norm([0.08, -0.36, -0.93])];
   stalk(stem, back, away, 190, [2.6, 3], GREEN);
   return {
-    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(8, 3.4, hex('#a8862c'), 0.6), at: [STILL] }, { mesh: floret(4.6, 0.75, [gold, sun], light, brown), at: open }, { mesh: bud, at: shut }], [by]), { mesh: stem, at: [STILL] }],
+    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(8, 3.4, hex('#a8862c'), 0.6), at: [STILL] }, { mesh: floret(4.6, 0.75, [gold, sun], light, brown), at: open }, { mesh: bud, at: shut }], [by]), { mesh: stem, at: [STILL], foot: true }],
     middle: [0, 0, 0], reach: 45, wide: 76, seat: place(by, [0, 7.4, 0]), ball: 0.1,
   };
 }
@@ -138,7 +138,7 @@ function cone({ rays: many, long, half, hang, pinks, axis, wide, tips }: { rays:
   const [back, away] = [place(by, [0, -3, 0]), norm(mul(axis, -1))];
   stalk(stem, back, away, 210, [2.6, 2.3], GREEN);
   return {
-    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(12, 12.8, root, 0.8), at: [STILL] }, { mesh: spike, at: spikes }, { mesh: floret(5, 0.6, [hex('#8c5a5a'), hex('#b98a78')], hex('#c79c86'), hex('#f0d27a')), at: florets }], [by]), { mesh: stem, at: [STILL] }],
+    parts: [...each([{ mesh: rays, at: [STILL] }, { mesh: wood, at: [STILL] }, { mesh: under(12, 12.8, root, 0.8), at: [STILL] }, { mesh: spike, at: spikes }, { mesh: floret(5, 0.6, [hex('#8c5a5a'), hex('#b98a78')], hex('#c79c86'), hex('#f0d27a')), at: florets }], [by]), { mesh: stem, at: [STILL], foot: true }],
     middle: [0, -8, 0], reach: 62, wide, seat: place(by, mul(norm([0.05, 0.78, 0.5]), 19)), ball: 0.12,
   };
 }
@@ -191,6 +191,6 @@ export function blazingstar(): Bloom {
     ray(leaf, k * 2.4, { from: [1.6, 0], long: 34 + k, wide: 1.3, angle: (q) => 0.95 - 1.5 * q, shape: (q) => hump(0.35 + 0.63 * q) ** 0.6, cup: 0.35 }, 10, 3, { pens: 7, thin: 0.4, col: (_, v) => mix(hex('#8ea05c'), hex('#c0cc92'), Math.abs(v - 0.5) < 0.2 ? 0.7 : 0) });
     shift(leaf, n, [0, y, 0]);
   }
-  return { parts: [{ mesh: open, at: blown }, { mesh: shut, at: buds }, { mesh: stem, at: [STILL] }, { mesh: leaf, at: [STILL] }], middle: [0, -20, 0], reach: 78, wide: 46, seat: [line(0.9)[0], 21, 14], ball: 0 };
+  return { parts: [{ mesh: open, at: blown }, { mesh: shut, at: buds }, { mesh: stem, at: [STILL], foot: true }, { mesh: leaf, at: [STILL], foot: true }], middle: [0, -20, 0], reach: 78, wide: 46, seat: [line(0.9)[0], 21, 14], ball: 0 };
 }
 type Placed2 = (readonly number[])[];

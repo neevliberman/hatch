@@ -76,6 +76,6 @@ export function goldenrod(): Bloom {
   const out = (h: Placed) => h[11]! + 0.4 * h[10]! - 0.05 * (h[9]! ** 2 + (h[10]! - 2) ** 2);
   const best = all.reduce((a, b) => (out(b) > out(a) ? b : a));
   const seat: V3 = [best[9]! + best[3]! * 3, best[10]! + best[4]! * 3, best[11]! + best[5]! * 3];
-  return { parts: [...heads.map((at, k) => ({ mesh: goldenHead(9 + ((k * 2) % 3), k + 1), at })), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL] }], middle: [0, 0, 0], reach: 66, wide: 74, seat, ball: 0.6 };
+  return { parts: [...heads.map((at, k) => ({ mesh: goldenHead(9 + ((k * 2) % 3), k + 1), at })), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 66, wide: 74, seat, ball: 0.6 };
 }
 

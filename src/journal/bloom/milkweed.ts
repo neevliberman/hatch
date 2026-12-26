@@ -52,6 +52,6 @@ export function milkweed(): Bloom {
   bud.tube((u) => [0, u * 5.6, 0], (u) => 2.1 * hump(u * 0.97 + 0.015) ** 0.7 * (1 + 0.1 * u), 12, 15, { pens: 30, col: (u) => mix(leaf, rose, ease(0.2, 0.8, u)) });
   stem.tube((u) => [1.2 * Math.sin(u * 2), -11 - 200 * u, 0], (u) => 1.9 + 0.9 * ease(0, 0.2, u), 24, 14, { pens: 34, col: (u) => mix(pale, green, u), deep: (u) => 0.7 * (1 - ease(0, 0.12, u)) });
   const up = norm([0, 0.52, 0.85]);
-  return { parts: [{ mesh: milkweedFlower(), at: flowers }, { mesh: bud, at: buds }, { mesh: stalks, at: [STILL] }, { mesh: stem, at: [STILL] }], middle: [0, 0, 0], reach: wide + 10, wide: 74, seat: mul(up, wide + 5), ball: 1 };
+  return { parts: [{ mesh: milkweedFlower(), at: flowers }, { mesh: bud, at: buds }, { mesh: stalks, at: [STILL] }, { mesh: stem, at: [STILL], foot: true }], middle: [0, 0, 0], reach: wide + 10, wide: 74, seat: mul(up, wide + 5), ball: 1 };
 }
 

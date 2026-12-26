@@ -94,6 +94,8 @@ export interface Part {
   at: Placed[];
   /** too fine for an ink edge */
   fine?: boolean;
+  /** its stem down off the page, which a whole plant does without (scripts/plants/) */
+  foot?: boolean;
   /** a leaf, and the colour of its veins: its lines count them, and u runs out along them */
   leaf?: Colour;
 }

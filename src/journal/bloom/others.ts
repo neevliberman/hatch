@@ -64,7 +64,7 @@ export function bergamot(): Bloom {
   const by = put([0, 0, 0], [0.04, 0.45, 0.89], 0, 1);
   const stem = new Mesh();
   stalk(stem, place(by, [0, -3, 0]), norm([-0.04, -0.45, -0.89]), 190, [1.6, 1.8], GREEN);
-  return { parts: [...each([{ mesh: heart, at: [STILL] }, { mesh: cup, at: cups! }, { mesh: flower(3), at: a! }, { mesh: flower(8), at: b! }, { mesh: leaves, at: [STILL] }], [by]), { mesh: stem, at: [STILL] }], middle: [0, 0, 0], reach: 44, wide: 82, seat: place(by, [0, 13.5, 0]), ball: 0.35 };
+  return { parts: [...each([{ mesh: heart, at: [STILL] }, { mesh: cup, at: cups! }, { mesh: flower(3), at: a! }, { mesh: flower(8), at: b! }, { mesh: leaves, at: [STILL] }], [by]), { mesh: stem, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 44, wide: 82, seat: place(by, [0, 13.5, 0]), ball: 0.35 };
 }
 
 /** Wild lupine: pea flowers in loose rings up a spike, the banner folded back, the two wings closed over the keel; buds at the tip. */
@@ -107,8 +107,8 @@ export function lupine(): Bloom {
       (h > 0.68 ? buds : flowers).push(at);
     }
   }
-  wood.tube((u) => add(line(0), [0, -160 * u, 0]), (u) => 1.7 + 0.5 * u, 14, 12, { ...GREEN, deep: () => 0 });
-  return { parts: [{ mesh: pea, at: flowers }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }], middle: [0, 0, 0], reach: 78, wide: 44, seat: [line(0.6)[0], 12, 19], ball: 0.2 };
+  const foot = new Mesh().tube((u) => add(line(0), [0, -160 * u, 0]), (u) => 1.7 + 0.5 * u, 14, 12, { ...GREEN, deep: () => 0 });
+  return { parts: [{ mesh: pea, at: flowers }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 78, wide: 44, seat: [line(0.6)[0], 12, 19], ball: 0.2 };
 }
 const clampTo = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -149,8 +149,8 @@ export function phlox(): Bloom {
     ray(wood, k * 1.05 + 0.3, { from: [0.5, 0], long: 30 + 6 * r(), wide: 4.6, angle: (q) => 0.35 - 1.1 * q, shape: (q) => hump(0.18 + 0.8 * q) ** 0.8, cup: 0.3 }, 12, 8, { pens: 20, thin: 0.35, col: (_, v) => mix(hex('#8aa05a'), hex('#c0cd94'), Math.abs(v - 0.5) < 0.07 ? 0.8 : 0.1), deep: () => 0.2 });
     shift(wood, n, add(knot, [0, -4, 0]));
   }
-  wood.tube((u) => add(knot, [0, -180 * u, -4 * u]), (u) => 1.3 + 0.4 * u, 16, 10, GREEN);
-  return { parts: [{ mesh: flower(2), at: a }, { mesh: flower(6), at: b }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }], middle: [0, 0, 0], reach: 56, wide: 80, seat: place(by, [0, 6, 0]), ball: 0.1 };
+  const foot = new Mesh().tube((u) => add(knot, [0, -180 * u, -4 * u]), (u) => 1.3 + 0.4 * u, 16, 10, GREEN);
+  return { parts: [{ mesh: flower(2), at: a }, { mesh: flower(6), at: b }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 56, wide: 80, seat: place(by, [0, 6, 0]), ball: 0.1 };
 }
 
 /** Golden alexanders: a dozen rays from one point, each with its own small umbel of yellow flowers, the middle flower without a stalk. */
@@ -185,8 +185,9 @@ export function alexanders(): Bloom {
       flowers.push(put(place(by, end), sub(place(by, up), place(by, [0, 0, 0])), r() * TAU, 0.95 + 0.25 * r(), 0.9 + 0.18 * r()));
     }
   }
-  stalk(wood, place(by, knot), mul(axis, -1), 180, [1.3, 1.5], GREEN);
-  return { parts: [{ mesh: flower, at: flowers, fine: true }, { mesh: wood, at: [STILL] }], middle: [0, 0, 0], reach: 46, wide: 74, seat: place(by, [1, 11.5, 0]), ball: 0.1 };
+  const foot = new Mesh();
+  stalk(foot, place(by, knot), mul(axis, -1), 180, [1.3, 1.5], GREEN);
+  return { parts: [{ mesh: flower, at: flowers, fine: true }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 46, wide: 74, seat: place(by, [1, 11.5, 0]), ball: 0.1 };
 }
 
 /** Shooting star: flowers that nod from arched stalks, five petals swept back, the anthers a dark beak pointing down. */
@@ -218,9 +219,9 @@ export function shootingstar(): Bloom {
     else flowers.push(put(add(at(1), mul(norm(add(d, [0, -0.5, 0])), 4)), add(d, [0, -0.5, 0]), r() * 6, 0.94 + 0.12 * r(), 0.95 + 0.1 * r()));
   }
   for (let k = 0; k < 6; k++) ray(wood, k * 1.05, { from: [0.8, -0.5], long: 4.5, wide: 1, angle: () => 0.9, shape: (q) => 1 - 0.9 * q, cup: 0.3 }, 4, 2, { pens: 5, col: () => hex('#93a35e') });
-  wood.tube((u) => [2 * Math.sin(u * 2), -200 * u, 0], (u) => 1.45 + 0.5 * u, 18, 11, { pens: 22, col: (u) => mix(hex('#a58a68'), hex('#8c9a5e'), u) });
+  const foot = new Mesh().tube((u) => [2 * Math.sin(u * 2), -200 * u, 0], (u) => 1.45 + 0.5 * u, 18, 11, { pens: 22, col: (u) => mix(hex('#a58a68'), hex('#8c9a5e'), u) });
   const seat = flowers.reduce((a, b) => (b[11]! - Math.abs(b[9]!) > a[11]! - Math.abs(a[9]!) ? b : a));
-  return { parts: [{ mesh: flower, at: flowers }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }], middle: [0, 6, 0], reach: 58, wide: 72, seat: [seat[9]!, seat[10]! + 7, seat[11]! + 5], ball: 0 };
+  return { parts: [{ mesh: flower, at: flowers }, { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 6, 0], reach: 58, wide: 72, seat: [seat[9]!, seat[10]! + 7, seat[11]! + 5], ball: 0 };
 }
 
 /** Ohio spiderwort: three broad petals, six yellow anthers on bearded blue stalks, a bunch of buds between long folded leaves. */
@@ -264,8 +265,8 @@ export function spiderwort(): Bloom {
     ray(wood, g, { from: [0.4, 0], long, wide: 4, angle: (q) => up - 1.7 * q * q, shape: (q) => (1 - q) ** 0.6 * (0.8 + 0.2 * q), cup: 0.75 }, 24, 8, { pens: 18, thin: 0.35, col: (_, v) => mix(hex('#8fa662'), hex('#bccb92'), Math.abs(v - 0.5) < 0.06 ? 0.8 : 0.12), deep: (u) => 0.4 * (1 - ease(0, 0.1, u)) });
     shift(wood, n, add(knot, [0, -3, 0]));
   }
-  wood.tube((u) => add(knot, [-3 * u, -180 * u, -2 * u]), (u) => 1.9 + 0.5 * u, 16, 12, GREEN);
-  return { parts: [...each([{ mesh: flower, at: [STILL] }, { mesh: beard, at: hairs, fine: true }], [by]), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }], middle: [0, 0, 0], reach: 60, wide: 44, seat: place(by, [0, 7.5, 0]), ball: 0 };
+  const foot = new Mesh().tube((u) => add(knot, [-3 * u, -180 * u, -2 * u]), (u) => 1.9 + 0.5 * u, 16, 12, GREEN);
+  return { parts: [...each([{ mesh: flower, at: [STILL] }, { mesh: beard, at: hairs, fine: true }], [by]), { mesh: bud, at: buds }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 60, wide: 44, seat: place(by, [0, 7.5, 0]), ball: 0 };
 }
 
 /** Common blue violet: two petals up, two to the sides with a white beard, one down with dark lines to the throat; heart-shaped leaves below. */
@@ -311,7 +312,7 @@ export function violet(): Bloom {
     leaves.push(face(at, y, norm(sub(tip, mul(y, tip[0] * y[0] + tip[1] * y[1] + tip[2] * y[2]))), size));
     wood.tube((u) => add(at, [-at[0] * 0.8 * u, -95 * u, -5 * u - 1]), () => 1, 10, 8, { pens: 9, col: () => hex('#9cae6c') });
   }
-  return { parts: [...each([{ mesh: flower, at: [STILL] }, { mesh: beard, at: hairs, fine: true }], [by]), { mesh: leaf, at: leaves, leaf: hex('#c6d79c') }, { mesh: wood, at: [STILL] }], middle: [0, -16, 0], reach: 56, wide: 28, seat: place(by, [0, 2.6, 0]), ball: 0 };
+  return { parts: [...each([{ mesh: flower, at: [STILL] }, { mesh: beard, at: hairs, fine: true }], [by]), { mesh: leaf, at: leaves, leaf: hex('#c6d79c'), foot: true }, { mesh: wood, at: [STILL], foot: true }], middle: [0, -16, 0], reach: 56, wide: 28, seat: place(by, [0, 2.6, 0]), ball: 0 };
 }
 
 /** A milkweed pod in autumn, split down its front: grey warty skin, brown seeds laid like shingles, silk spilling out. */
@@ -351,6 +352,6 @@ export function pods(): Bloom {
     }
   }
   wood.tube((u) => add(axis(0), [27 * u * u, -9 * Math.sin(u * 3.1), -15 * u]), (u) => 2 + 0.6 * (1 - u), 16, 10, { pens: 18, col: () => hex('#a08e70') });
-  wood.tube((u) => add(axis(0), [28, 190 - 380 * u, -17]), () => 2.4, 20, 12, { pens: 26, col: (u) => mix(hex('#b3a182'), hex('#94825f'), u) });
-  return { parts: [{ mesh: pod, at: [STILL] }, { mesh: flat, at: seeds }, { mesh: silk, at: [STILL], fine: true }, { mesh: wood, at: [STILL] }], middle: [0, 0, 0], reach: 62, wide: 40, seat: add(axis(0.5), [0, 0, girth(0.5)]), ball: 0.2 };
+  const foot = new Mesh().tube((u) => add(axis(0), [28, 190 - 380 * u, -17]), () => 2.4, 20, 12, { pens: 26, col: (u) => mix(hex('#b3a182'), hex('#94825f'), u) });
+  return { parts: [{ mesh: pod, at: [STILL] }, { mesh: flat, at: seeds }, { mesh: silk, at: [STILL], fine: true }, { mesh: wood, at: [STILL] }, { mesh: foot, at: [STILL], foot: true }], middle: [0, 0, 0], reach: 62, wide: 40, seat: add(axis(0.5), [0, 0, girth(0.5)]), ball: 0.2 };
 }
