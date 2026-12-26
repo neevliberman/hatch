@@ -10,7 +10,8 @@ import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
 import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
-import { awake, darkness, evenHour, sunHeight } from '../rules/hour.ts';
+import { type Doing, doing, lean } from '../rules/doing.ts';
+import { awake, darkness, evenHour, flashing, isMorning, sunHeight } from '../rules/hour.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
@@ -171,6 +172,7 @@ export class Scene {
 
   /** the weather of the hour, once it is known */
   private air: Air | null = null;
+  private hour: number | null = null;
   /** How awake each species is at an hour, from when it is photographed (art/hours.json). A moth that people find asleep by day waits for dusk. */
   private awakeAt(hour: number, day: number): (s: number) => number {
     const { spot } = this.open!;
@@ -185,6 +187,7 @@ export class Scene {
       const sp = this.cast[s]!;
       const line = HOURS[sp.i];
       const flying = isAloft(sp) ? wings(sp) : 1;
+      if ('glow' in sp) return flashing(high, isMorning(hour, day, spot)) * flying;
       if (!line) return (sp.n ? dark : 1 - dark) * flying;
       // what flies by day needs the sun on its wings first; what is found asleep on a wall by day flies after dusk
       return awake(line, even) * (sp.n ? ease(0.25, 0.6, dark) : 1) * flying;
@@ -216,6 +219,7 @@ export class Scene {
    *  Returns the leaf really shown. */
   gather(state: State, busy: number, screen: Screen, way = 0, air: Air | null = null): number {
     this.air = air;
+    this.hour = state.hour;
     this.garden.fading = state.hour !== null;
     const { open, stage } = this;
     if (!open || !stage) return 0;
@@ -398,13 +402,31 @@ export class Scene {
     this.garden.step(dt);
   }
 
-  /** For the body it has in 3D: what it sits on. */
+  /** What the open insect does at the hour that was chosen; null without one: it is simply out. */
+  doing(b: Insect, day: number): Doing | null {
+    const { hour, open } = this;
+    if (hour === null || !open || this.inBed) return null;
+    return doing(b.sp, this.awakeAt(hour, day)(b.s), sunHeight(hour, day, open.spot), isMorning(hour, day, open.spot), this.air);
+  }
+  /** The wind in the plant under the open insect. Only a body can lean with it, so a flat drawing keeps still, and its plant too. */
+  private leaning(b: Insect, v: View): number {
+    return this.still || !b.covered ? 0 : lean(v.time - this.calm, this.air?.wind ?? 6) * ease(0, 2, v.time - this.calm);
+  }
+  private calm = 0;
+
+  /** For the body it has in 3D: what it sits on, and whether it sleeps there. */
   siteOf(b: Insect, day: number, v: View): Site | null {
     if (this.inBed || !rests(b)) return null;
+    const now = this.doing(b, day);
+    if (now?.flashes) return null;
+    const site = this.placeOf(b, day, v);
+    return site && now?.asleep ? { ...site, asleep: true } : site;
+  }
+  private placeOf(b: Insect, day: number, v: View): Site | null {
     const { at } = homeOf(b.sp, day, 0, onOf(b));
     if (at === 'bark' || at === 'log') return { on: 'bark' };
     if (at === 'ground') return { on: 'ground' };
-    return this.perch.siteOf(b, day, b.seat ? this.garden.under(b.seat) : null, S / unitsPerPixel(v, v.R));
+    return this.perch.siteOf(b, day, b.seat ? this.garden.under(b.seat) : null, S / unitsPerPixel(v, v.R), this.leaning(b, v));
   }
   /** The bark or the soil it lives on, to go behind it once it has the page to itself. */
   private ground(held: number, day: number): Sleeper | null {
@@ -478,9 +500,10 @@ export class Scene {
     this.beds.around.draw(v, ease(0.15, 0.8, v.rise) * (1 - company));
     if (!inside) this.outdoors.drawAir(v, aside);
     if (held !== null) this.alone = held;
+    if (!this.insects.some((b) => b.covered)) this.calm = v.time;
     const one = this.apart > 0 ? this.insects.find((b) => b.s === this.alone && !b.leaving) : undefined;
     const leaf = one && rests(one) && !this.inBed ? this.apart * v.rise * this.life.itself * (1 - company) * one.opacity : 0;
-    const onLeaf = leaf > 0 && (this.ground(one!.s, v.day) ? this.beds.around.covers() : this.perch.draw(v, one!, leaf, one!.seat ? this.garden.under(one!.seat) : null));
+    const onLeaf = leaf > 0 && (this.ground(one!.s, v.day) ? this.beds.around.covers() : this.perch.draw(v, one!, leaf, one!.seat ? this.garden.under(one!.seat) : null, this.leaning(one!, v)));
     painter.begin(v.camera, v.night);
     for (const b of [...this.insects].sort((a, c) => a.s - c.s)) {
       const mine = b.s === held;

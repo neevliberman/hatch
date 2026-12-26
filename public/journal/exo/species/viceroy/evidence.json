@@ -200,8 +200,10 @@
    ]
   }
  ],
- "notes": [],
- "checked": "2026-12-23",
+ "notes": [
+  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short."
+ ],
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "cc9caddae6b76a7b"
+ "drawing": "1c83f7220f7b2593"
 }

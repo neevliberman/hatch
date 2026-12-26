@@ -188,6 +188,7 @@ async function start(): Promise<void> {
     place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * YOUNG) * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
     under: (b, look) => (look === 'itself' && !store.get().mates ? scene.siteOf(b, store.get().day, v) : null),
+    doing: (b) => (scene.life.look ?? 'itself') === 'itself' ? scene.doing(b, store.get().day) : null,
     here: (b) => scene.insects.includes(b),
     close(wheel) {
       if (wheel) ears.deaf();
@@ -1353,9 +1354,9 @@ async function start(): Promise<void> {
     return spot && hour !== null ? weather.at(spot, day, hour) : null;
   };
   const showHour = () => {
-    const { spot, insect, day, tree: branch, hour, night: dark } = store.get();
+    const { spot, day, tree: branch, mates, hour, night: dark } = store.get();
     const air = airNow();
-    sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && insect === null && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned });
+    sundial.show({ air: air ? sayAir(air) : '', on: spot !== null && !mates && branch === null && !intro && day < COLD, hour, night: dark, fresh: !kept.sunned });
   };
   addEventListener('resize', showHour);
   store.watch(showHour);

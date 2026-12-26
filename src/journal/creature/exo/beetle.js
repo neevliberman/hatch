@@ -9,8 +9,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const frame = (x, y, z, o) => [...x, 0, ...y, 0, ...z, 0, ...o, 1], put = (m, p) => [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
 const along = (o, dir, face) => { const z = unit3(dir), y = unit3(add(face, z, -dot(face, z))); return frame(cross(y, z), y, z, o) };
 const spin = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), q = cross(k, v), d = dot(k, v) * (1 - c); return v.map((x, i) => x * c + q[i] * s + k[i] * d) };
-const TAU = 2 * Math.PI, BODY = 0, CASE = 1, SCAPE = 2, LASH = 3, JAW = 4, LEG = 5, BONES = 17;
-const BACK = 0, BELLY = 1, LIMB = 2, EYE = 3, FEELER = 4, SOFT = 5, HORN = 6, TUFT = 7, HULL = 8, HAIR = 9;
+const TAU = 2 * Math.PI, BODY = 0, CASE = 1, SCAPE = 2, LASH = 3, JAW = 4, LEG = 5, DROP = 17, BONES = 18;
+const BACK = 0, BELLY = 1, LIMB = 2, EYE = 3, FEELER = 4, SOFT = 5, HORN = 6, TUFT = 7, HULL = 8, HAIR = 9, BEAD = 10;
 const PLATES = 7;      // back plates of the abdomen that show when the wing cases lift
 
 class Mesh {
@@ -70,6 +70,7 @@ function build(geo, F) {
   side.sheet(shell(.975), 20, 60, CASE, SOFT, (u, v, p) => [u, far(u, v), 0, 1]);
   // tufts of white hair along the sides and tail, where a species has them: [how far along, angle down from the edge, size]
   const blob = (o, r, bone, kind) => side.sheet((u, v) => { const b = u * TAU, c = v * Math.PI; return [o[0] + r[0] * Math.sin(c) * Math.cos(b), o[1] + r[1] * Math.cos(c), o[2] + r[2] * Math.sin(c) * Math.sin(b)] }, 14, 10, bone, kind, (u, v) => [u * 6, v, 0, 0]);
+  if (geo.bleeds) blob([0, 0, 0], [.052 * L, .045 * L, .052 * L], DROP, BEAD);      // a drop of its own blood, at the knee of a front leg
   for (const [t, a, r] of geo.tufts || []) { const p = a < 0 ? g.over(t, H + a, .97) : g.below(t, H - a); blob(add(p, unit3([p[0], a < 0 ? .4 * g.half(t) : -.3 * g.half(t), 0]), .001 * L), a < 0 ? [r * L * 1.25, r * L * .5, r * L * .7] : [r * L * .75, r * L * 1.2, r * L * .85], BODY, TUFT) }
   // the head: skull, eyes, upper lip
   const E = F.head, hp = g.hp; body.sheet((u, v) => hp(g.skull(u, v)), 60, 44, BODY, HULL, (u, v) => [(u - .5) * 6 * g.hw, v * 3 * g.hl, 2, v]);
@@ -170,6 +171,7 @@ void main(){
   else if(vK==${EYE}){ base=cEye; gloss=90.; shine=1.; }
   else if(vK==${FEELER}){ base=vU.z>1.5?cClub:cFeel; shine=.3; float k=fract(vU.w); if(vU.z>.5) line=smoothstep(.10,.03,min(k,1.-k)); }
   else if(vK==${TUFT}){ base=vec3(.93,.92,.86)*(.8+.3*vn(vU.xy*vec2(9.,2.))); shine=0.; }
+  else if(vK==${BEAD}){ base=vec3(.95,.62,.10); gloss=80.; shine=1.; }
   else if(vK==${HAIR}){ base=cHair; shine=0.; }
   else { base=mix(cSoft,cCase,.55); shine=.5; float s=.02*uLen; pit(vec2(vU.x*uArc,vL.z)/s,uLen*.0016*smoothstep(2.5,6.,s*mm)); base=mix(base,cRim,smoothstep(uEdge-.03,uEdge,vU.x)*step(uEdge,.99)); uv=vL.xz; }      // the inside of a wing case
   if(uSkin>2.5&&(vK==${BELLY}||vK==${LIMB}||vK==${HULL})){ vec2 p=(vK==${BELLY}?vL.xz:vU.xy)/(vec2(.0035,.0070)*uLen),i=floor(p),q=fract(p)-.5; float r=h2(i+3.),few=vn((vK==${BELLY}?vL.xz:vU.xy)*vec2(16.,9.)/uLen+5.); q-=.4*vec2(r-.5,h2(i+9.)-.5); base=mix(base,vec3(.80,.78,.72),.9*smoothstep(.40,.30,length(q))*step(r,(vK==${HULL}&&vU.z<.5?.55:0.)+(vK==${BELLY}?.12*smoothstep(.3,.6,vU.x):vU.z>2.5?0.:.12)+.62*smoothstep(.35,.75,few)*(vK==${BELLY}?smoothstep(.38,.62,vU.x):1.))); }      // flat pale scales, scattered in patches
@@ -224,11 +226,11 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F }) {
     [1, -1].forEach((s, i) => { const B = bones[i], at = (k, m) => B.set(m, 16 * k), id = frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); at(BODY, id);
       // the case lifts and swings forward about its shoulder, and rocks a little with each beat
       const lift = o * ((F.wing?.lift ?? 1.0) + .05 * Math.sin(S.ph)), swing = o * (F.wing?.swing ?? .85), turn = v => spin(spin(v, [0, 0, 1], lift), [0, 1, 0], -swing), [x, y, z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(turn), c = frame(x, y, z, [0, 0, 0]), q = put(c, hinge); at(CASE, frame(x, y, z, add(hinge, q, -1)));
-      const sway = (.10 * Math.sin(t * 2.1 + i * 1.7) + .05 * Math.sin(t * 4.3 + i * 3)) * life * (1 - calm), d0 = A.scape, d1 = mix3(A.whip, add(A.whip, [.15, .25, -.2]), air), m0 = along(root, add(d0, [sway * .4, sway * .4, 0]), [0, 1, .1]), e = put(m0, [0, 0, A.joints[0][0] / A.joints.reduce((a, b) => a + b[0], 0) * A.length * L * .97]); at(SCAPE, m0); at(LASH, along(e, add(d1, [sway - s * S.ant[0] * .3, sway + S.ant[1] * .4, 0]), [0, 1, .1]));
+      const sway = (.10 * Math.sin(t * 2.1 + i * 1.7) + .05 * Math.sin(t * 4.3 + i * 3)) * life * (1 - calm), tuck = S.tuck || 0, d0 = mix3(A.scape, [.30, -.35, -.6], tuck), d1 = mix3(mix3(A.whip, add(A.whip, [.15, .25, -.2]), air), [.16, -.22, -1], tuck), m0 = along(root, add(d0, [sway * .4, sway * .4, 0]), [0, 1, .1]), e = put(m0, [0, 0, A.joints[0][0] / A.joints.reduce((a, b) => a + b[0], 0) * A.length * L * .97]); at(SCAPE, m0); at(LASH, along(e, add(d1, [sway - s * S.ant[0] * .3, sway + S.ant[1] * .4, 0]), [0, 1, .1]));
       at(JAW, frame([1, 0, 0], [0, 1, 0], [0, 0, 1], [.012 * L * sway, s * (F.jaw?.wide || 0) * .3 * L, 0]));      // one jaw closes over the other
-      F.legs.forEach((leg, k) => { const l = long[k], b = LEG + 4 * k, step = (1 - V.stand) * life * (1 - calm) * .012 * L; let a = add(mix3(mix3(ankle.plate[k], ankle.fly[k], life), ankle.stand[k], V.stand), [Math.sin(t * 1.3 + k * 2 + i) * step, Math.sin(t * 1.7 + k + i * 2) * step, Math.sin(t * 1.1 + k * 3) * step]); if (S.tread) { const q = S.tread([a[0] * s, a[1], a[2]]), d = add([q[0] * s, q[1], q[2]], a, -1), far = Math.hypot(...d), most = (l[1] + l[2]) * .8; a = add(a, d, Math.min(1, most / (far || 1))) }      // a planted foot stays where it is while the body moves
-        const h = hips[k], out = unit3([.75, -.35, [.35, 0, -.35][k]]), e1 = add(h, out, l[0] * .9), kn = knee(e1, a, l[1], l[2], F.elbow && V.stand > 0 ? mix3([.35, 1, [.25, 0, -.1][k]], [...F.elbow, [1, -1, -1][k]], V.stand) : [.35, 1, [.25, 0, -.1][k]]), an = add(kn, unit3(add(a, kn, -1)), l[2]), f = mix3(mix3(toe.plate[k], toe.fly[k], life), toe.stand[k], V.stand), edge = [-.2, .3, [1, .2, -1][k]];
-        at(b, along(h, out, [0, 0, 1])); at(b + 1, along(e1, add(kn, e1, -1), [0, .2, 1])); at(b + 2, along(kn, add(an, kn, -1), [.3, .9, .1])); at(b + 3, along(an, f, [0, 1, 0])) });
+      F.legs.forEach((leg, k) => { const h_ = hips[k], l = long[k], b = LEG + 4 * k, step = (1 - V.stand) * life * (1 - calm) * .012 * L; let a = add(mix3(mix3(ankle.plate[k], ankle.fly[k], life), ankle.stand[k], V.stand), [Math.sin(t * 1.3 + k * 2 + i) * step, Math.sin(t * 1.7 + k + i * 2) * step, Math.sin(t * 1.1 + k * 3) * step]); if (S.tuck) a = mix3(a, [h_[0] * .5, h_[1] - .05 * L, h_[2] + [.10, .02, -.08][k] * L], S.tuck); else if (S.tread) { const q = S.tread([a[0] * s, a[1], a[2]]), d = add([q[0] * s, q[1], q[2]], a, -1), far = Math.hypot(...d), most = (l[1] + l[2]) * .8; a = add(a, d, Math.min(1, most / (far || 1))) }      // a planted foot stays where it is while the body moves
+        const h = hips[k], out = unit3([.75, -.35, [.35, 0, -.35][k]]), e1 = add(h, out, l[0] * .9), kn = knee(e1, a, l[1], l[2], F.elbow && V.stand > 0 ? mix3([.35, 1, [.25, 0, -.1][k]], [...F.elbow, [1, -1, -1][k]], V.stand) : [.35, 1, [.25, 0, -.1][k]]), an = add(kn, unit3(add(a, kn, -1)), l[2]), f = mix3(mix3(toe.plate[k], toe.fly[k], life), toe.stand[k], V.stand).map((x, j) => lerp(x, [-.5, -.1, [.5, -.6, -.8][k]][j], S.tuck || 0)), edge = [-.2, .3, [1, .2, -1][k]];
+        at(b, along(h, out, [0, 0, 1])); at(b + 1, along(e1, add(kn, e1, -1), [0, .2, 1])); at(b + 2, along(kn, add(an, kn, -1), [.3, .9, .1])); at(b + 3, along(an, f, [0, 1, 0])); if (!k) { const r = Math.max(.0001, i ? 0 : S.bead || 0); at(DROP, frame([r, 0, 0], [0, r, 0], [0, 0, r], add(kn, [.05 * L, .02 * L, .02 * L]))) } });
       // the flight wing sweeps up and down and turns over at each end of the stroke; folded, it shrinks back under the case
       const st = -.06 + .78 * Math.cos(S.ph) * beat, tw = .7 * Math.sin(S.ph) * beat, x1 = unit3([Math.cos(st) * .97, Math.sin(st), -.12 + .25 * Math.sin(st)]), z1 = unit3(add(spin([0, .18, 1], x1, tw), x1, -dot(spin([0, .18, 1], x1, tw), x1))), k_ = Math.max(.02, V.show); wm[i].set(frame(x1.map(v => v * k_), cross(z1, x1), z1.map(v => v * k_), [hinge[0] * .9, hinge[1] * .8, hinge[2] - .05 * L]));
     });

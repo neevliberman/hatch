@@ -360,6 +360,7 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
   // The hooks tie the hindwing to the forewing's hind edge, so in the air the pair is one sheet: the hindwing is placed in the forewing's frame.
   const hooked = (() => { const [x, z, a] = W.hooked, c = Math.cos(a), s = Math.sin(a); return frame([c, 0, s], [0, 1, 0], [-s, 0, c], [x, -.03, z]) })();
 
+  const RAISED = [[.7, -.2, .1], [.75, .62, .1], [.42, .90, .05], [.62, .75, .1], [.8, .55, .1]];      // a middle leg held up at something that comes too close
   const WASH = [[.4, -.6, .6], [.55, -.3, .8], [-.25, .35, .9], [-.3, .6, .6], [-.2, .3, .8]];
   function move(S, dt) {
     const life = ease(0, 1, S.life), sit = ease(0, 1, S.perch), t = V.t = S.t, calm = ease(1.06, 1.45, S.Z);
@@ -385,7 +386,7 @@ export async function dress({ gl, prog, vao, set, show, geo, fam: F, file }) {
       F.legs.forEach((leg, k) => { let o = leg.root; const q = poses[k], D = []; leg.parts.forEach(([L], j) => {
         let d = mix3(q.plate[j], q.fly[j], life); d = mix3(d, q.stand[j], S.stand); if (k === 0 && wash > 0) d = mix3(d, add(WASH[j], [0, 1, .5], j ? .22 * Math.sin(t * 8 + i) : 0), wash); const w = (1 - S.stand) * life * (1 - calm) * .05 * j; d = unit3(add(d, [Math.sin(t * 1.3 + k * 2 + i) * w, Math.sin(t * 1.7 + k + i * 2) * w, Math.sin(t * 1.1 + k * 3) * w - S.ant[1] * .15 * (1 - S.stand)]));
         D.push(d) });
-        if (S.tread) follow(leg, D, S, s); leg.parts.forEach(([L], j) => { const m = along(o, D[j], leg.face[j] || leg.face[0]); at(LEG + 5 * k + j, m); o = put(m, [0, 0, L]) }) });
+        if (S.tread) follow(leg, D, S, s); if (S.salute && k === 1 && !i) D.forEach((d, j) => { D[j] = unit3(mix3(d, RAISED[j], S.salute)) }); leg.parts.forEach(([L], j) => { const m = along(o, D[j], leg.face[j] || leg.face[0]); at(LEG + 5 * k + j, m); o = put(m, [0, 0, L]) }) });
     });
     V.belly = [lerp(0, lerp(-.10, -.05, sit), life) + S.wag * .35, clamp(S.ant[0] * .3, -.2, .2), V.breath, F.abdomen[0][0] + .3];
   }

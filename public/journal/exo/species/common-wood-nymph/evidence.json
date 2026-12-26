@@ -205,9 +205,10 @@
   }
  ],
  "notes": [
-  "body orange-brown (thorax and abdomen)"
+  "body orange-brown (thorax and abdomen)",
+  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short."
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "a8fb90782d5514f2"
+ "drawing": "5f8be570c8b914b4"
 }

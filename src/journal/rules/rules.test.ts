@@ -9,7 +9,8 @@ import { TOWNS } from '../data/towns.ts';
 import { fromLink, levelOf, makeStore, PLAIN, settleState, slugOf, type State, toLink } from '../state.ts';
 import { TALL } from '../art/flora.ts';
 import hours from '../art/hours.json' with { type: 'json' };
-import { awake, clockAt, darkness, DROWSY, evenHour, isMorning, sunHeight, sunTimes } from './hour.ts';
+import { doing, lean } from './doing.ts';
+import { awake, clockAt, darkness, DROWSY, evenHour, flashing, isMorning, sunHeight, sunTimes } from './hour.ts';
 import { headDown, homeOf, isAloft, isGrounded } from './home.ts';
 import { bestDay, group, isOut, lineup, odds, shareOf } from './meadow.ts';
 import { leanIn, news, runOn, townOf } from './opening.ts';
@@ -329,4 +330,16 @@ test('each insect keeps its own hours, and an hour belongs to a summer meadow', 
   const store = makeStore(at({ hour: 23 }));
   store.set({ night: false });
   assert.equal(store.get().hour, null, 'plain day lets go of the hour');
+});
+test('the open insect sleeps, warms itself and flashes when its kind would', () => {
+  const kind = (name: string) => CAST.find((sp) => sp.name === name)!;
+  const air = (warm: number, more = {}) => ({ warm, rain: 0, cloud: 0, wind: 5, ...more });
+  const [monarch, luna, firefly] = [kind('Monarch'), kind('Luna Moth'), kind('Big Dipper Firefly')];
+  assert.equal(doing(monarch, 0.1, 40, true, air(80)).asleep, true);
+  assert.equal(doing(monarch, 0.8, 20, true, air(62)).bask, 20, 'a cool morning');
+  for (const w of [air(90), air(62, { cloud: 1 }), air(62, { rain: 1 })]) assert.equal(doing(monarch, 0.8, 20, true, w).bask, null, 'hot, or without sun');
+  assert.deepEqual([doing(monarch, 0.8, 20, true, air(55)).shivers, doing(monarch, 0.8, 50, true, air(85)).shivers, doing(luna, 0.8, -20, false, air(85)).shivers], [true, false, true]);
+  assert.ok(doing(firefly, 0.9, -6, false, null).flashes && !doing(monarch, 0.9, -6, false, null).flashes);
+  assert.deepEqual([flashing(-6, false), flashing(-6, true), flashing(30, false), flashing(-25, false)], [1, 0, 0, 0], 'at dusk, not at dawn');
+  for (let t = 0; t < 60; t += 0.5) assert.ok(Math.abs(lean(t, 60)) < 0.1, 'no plant lies down');
 });

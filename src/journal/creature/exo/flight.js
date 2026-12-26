@@ -49,7 +49,7 @@ const PATHS = {
   dart: (F, t, dt) => hop(F, dt, [.7, 1.2], 1.1),      // hang, then gone
   hover: (F, t, dt) => { const a = hop(F, dt, [1.5, 1.6], .9); return a.map((x, i) => x + (i ? 0 : .22 * Math.sin(t * 2.3) * Math.max(0, Math.sin(t * .31)))) },      // still at a flower, now and then swinging side to side, then the next flower
   sway: (F, t) => [.75 * Math.sin(t) + .3 * Math.sin(t * 2.7 + 1), .6 * Math.sin(t * .71 + 1) + .25 * Math.sin(t * 1.9), Math.sin(t * .83)],
-  dip: (F, t) => { const q = (t / 6) % 1, k = Math.floor(t / 6) % 2 ? -1 : 1, d = smooth(q / .42) - smooth((q - .42) / .16) * 1.13 + smooth((q - .62) / .38) * .13; F.lit = smooth((q - .43) / .04) * smooth((.62 - q) / .06); return [k * (.9 - 1.8 * smooth(q)), .7 - 1.5 * d, .3 * Math.sin(t * .4)] },      // sinks, then swoops up with the lamp lit, about every six seconds
+  dip: (F, t) => { const q = (t / 6) % 1, k = Math.floor(t / 6) % 2 ? -1 : 1, d = smooth(q / .42) - smooth((q - .42) / .16) * 1.13 + smooth((q - .62) / .38) * .13; F.lit = smooth((q - .445) / .03) * smooth((.56 - q) / .03); return [k * (.9 - 1.8 * smooth(q)), .7 - 1.5 * d, .3 * Math.sin(t * .4)] },      // sinks, then swoops up with the lamp lit, about every six seconds
 };
 
 export function flight(fam) {
@@ -66,7 +66,7 @@ export function flight(fam) {
     return S.beatTo };
   // free: 1 in open air, 0 when standing, up close or folded flat; rate: how fast the beat runs, in radians a second
   F.move = (S, dt, free, rate, still, held) => {
-    const g = SHOWN.bob * w.bob * rate * rate / 1.7; F.air = chase(F.air, free, 6, dt); F.t += dt * (w.path === 'dip' ? 1 : w.pace);
+    const g = SHOWN.bob * w.bob * rate * rate / 1.7; F.air = chase(F.air, free, 6, dt); F.t += dt * (w.path === 'dip' ? F.rate || 1 : w.pace);
     F.aim = PATHS[w.path](F, F.t, dt); F.want = F.aim[1] * w.room[1] * (w.path === 'dip' ? 1 : SHOWN.rise);
     // the bob: pushed up on the downstroke, falling in between
     F.bobv += dt * (g * (push(S.ph) - 1) * S.beat * F.air - 70 * F.bob - 5 * F.bobv); F.bob += dt * F.bobv;

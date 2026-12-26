@@ -123,6 +123,19 @@
     "https://www.coleoptera.org.uk/node/14152",
     "https://www.inaturalist.org/observations/131657166"
    ]
+  },
+  {
+   "what": "a drop of yellow blood at the knee when touched",
+   "basis": "sourced",
+   "level": "species",
+   "links": [
+    "https://www.zin.ru/animalia/coleoptera/addpages/andrey_ukrainsky_library/References_files/Holloway91.pdf",
+    "https://www.colorado.edu/asmagazine/2020/07/21/ladybugs-bright-colors-advertise-toxic-chemical-defenses"
+   ]
+  },
+  {
+   "what": "size of the drop",
+   "basis": "estimated"
   }
  ],
  "notes": [
@@ -135,7 +148,7 @@
   "Shared spot behind the shield drawn on both wing cases, so it shows when they open.",
   "The hind edge of the flight wing is estimated."
  ],
- "checked": "2026-12-25",
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "5d3c0b4c837beab1"
+ "drawing": "831cc9c4f43d766a"
 }

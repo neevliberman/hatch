@@ -53,6 +53,8 @@ export function awake(line: string, even: number): number {
   const t = at - k;
   return (Number(line[k % 24]) * (1 - t) + Number(line[(k + 1) % 24]) * t) / 9;
 }
+/** Fireflies flash from about sunset for an hour or so, whatever hour people find them sitting: 0-1. */
+export const flashing = (height: number, morning: boolean): number => (morning ? 0 : (1 - ease(-1, 1, height)) * ease(-16, -11, height));
 /** Under this it is asleep. */
 export const DROWSY = 0.34;
 

@@ -82,22 +82,31 @@
    "basis": "estimated"
   },
   {
-   "what": "the orange forked horn it can push out behind the head is not drawn",
-   "basis": "simplified"
-  },
-  {
    "what": "mouthparts",
    "basis": "simplified"
   },
   {
    "what": "surface close up: pleats, grains and short hairs, judged from photos",
    "basis": "estimated"
+  },
+  {
+   "what": "orange forked horn behind the head, pushed out when touched",
+   "basis": "sourced",
+   "level": "genus",
+   "links": [
+    "https://archive.org/download/biostor-116280/biostor-116280.pdf",
+    "https://www.colorado.edu/asmagazine/node/4349"
+   ]
+  },
+  {
+   "what": "length of the horn",
+   "basis": "estimated"
   }
  ],
  "notes": [
   "How much black it has varies with warmth."
  ],
- "checked": "2026-12-25",
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "dbba530c3bc3f132"
+ "drawing": "48b78b7cb2b66502"
 }

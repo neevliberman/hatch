@@ -17,9 +17,13 @@ export interface Site {
   dir?: number;
   /** half the thickness of a stem, pixels */
   wide?: number;
+  /** as it spends the night; asked for on the same plant, it changes over four seconds */
+  asleep?: boolean;
 }
 export interface Exo {
   perch(site: Site | null): Promise<void>;
+  /** shiver, bask or flash (act.js); true if it began. What its kind does not do, it does not begin. */
+  act(what: string, how: object): Promise<boolean>;
   /** how it sits there; `n`: the way its feet push it off, which is where its shut wings point */
   readonly site: { on: string; n: readonly number[] } | null;
   /** done once the first picture is drawn; false when another was asked for before that */

@@ -111,11 +111,11 @@ export class Perch {
   }
 
   /** The same, for the body it has in 3D. `metre`: pixels. */
-  siteOf(b: Insect, day: number, stands: PlantKind | null, metre: number): Site | null {
+  siteOf(b: Insect, day: number, stands: PlantKind | null, metre: number, lean = 0): Site | null {
     const rest = restOf(b.sp, day, onOf(b), stands);
     if (!rest || !this.get(rest)) return null; // not before there is something to sit on
     const { tilt = 0, tall } = SHAPES[rest] ?? { tall: 1 };
-    const dir = Math.round((-tilt * (b.s % 2 ? 1 : -1) * 180) / Math.PI);
+    const dir = Math.round((-(tilt * (b.s % 2 ? 1 : -1) + lean) * 1800) / Math.PI) / 10;
     if (rest === 'stalk') return { on: 'stem', dir };
     if (rest.startsWith('stem')) return { on: 'stem', dir, wide: Math.round((((2.3 * (b.high - b.low)) / tall) * STEM * metre) / 2) };
     return { on: rest.startsWith('milkleaf') || rest === 'cherry' ? 'leaf' : 'flower', dir };
@@ -133,7 +133,7 @@ export class Perch {
   }
 
   /** Says whether there is something under the insect, so that it can cast its shadow on it. `stands`: the plant it had in the meadow. */
-  draw(v: View, b: Insect, alpha: number, stands: PlantKind | null): boolean {
+  draw(v: View, b: Insect, alpha: number, stands: PlantKind | null, lean = 0): boolean {
     const { gl, prog } = this;
     const want = restOf(b.sp, v.day, onOf(b), stands);
     if (!want || alpha <= 0) return false;
@@ -173,7 +173,7 @@ export class Perch {
       prog.use();
       const put = (box: number[], ends: number[], picture: WebGLTexture) => {
         prog.set({
-          uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side, S, side),
+          uCam: v.camera, uModel: placeMatrix(v.spot.x + x * S, (y + grip) * S, v.spot.z, 0, 0, tilt * side + lean, S, side),
           uBox: box, uSway: 0, uT: 0, uRise: 1, uA: ease(0, 1, alpha) * l.k, uNight: v.night, uOn: ends, uVeil: l.rest === 'goldenrod' ? 0.26 : mm || l.rest === 'cherry' ? 0.42 : 0.24, uG: bind(gl, 0, picture),
         });
         this.square.draw();

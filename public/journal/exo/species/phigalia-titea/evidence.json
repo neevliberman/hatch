@@ -160,9 +160,10 @@
   "Males only have wings; females are wingless.",
   "Forewing base on the belly is bleached to near white; should be the same grey-buff as the rest of the wing",
   "Thorax a little slim and plain; living males have a stouter furry thorax peppered with dark scales",
-  "Dark blotches near hindwing inner margin on the back slightly heavier than usual"
+  "Dark blotches near hindwing inner margin on the back slightly heavier than usual",
+  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short."
  ],
- "checked": "2026-12-23",
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "6becc96c143e3a52"
+ "drawing": "e0d2f006f2015061"
 }

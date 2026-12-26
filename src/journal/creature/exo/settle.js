@@ -3,6 +3,8 @@
 //   on     flower, leaf, underside, stem, bark, ground. Left out: where this kind most often sits
 //   dir    which way the stem, midrib or trunk points on the page, degrees clockwise from straight up
 //   wide   half the thickness of a stem, px     asleep: as it spends the night
+// Asked again for the same perch, it stays and changes: asleep or awake over a few seconds, and a dir that swings a little (up to 40 degrees, a plant in the wind)
+// is followed as a stalk is, a moment late and past the mark. So a page may call perch() on every frame.
 // The numbers come from photos of living insects and the pages named here; README.md, "Resting", says which is which.
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) }, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), D = Math.PI / 180;
 
@@ -29,6 +31,7 @@ const KIND = {
 };
 const ONE = {
   'mourning-cloak': { on: 'bark', wings: 'open' }, 'compton-tortoiseshell': { on: 'bark', wings: 'open' }, buckeye: { on: 'ground', wings: 'open' }, 'red-spotted-purple': { on: 'leaf', wings: 'sun' }, 'red-admiral': { on: 'bark' },
+  'clouded-sulphur': { on: 'flower', wings: 'shut', level: .24, own: { flap: [1.55, 1.57] } }, 'orange-sulphur': { on: 'flower', wings: 'shut', level: .24, own: { flap: [1.55, 1.57] } },      // almost never seen open at rest
   'eastern-comma': { on: 'bark', wings: 'shut' }, 'question-mark': { on: 'bark', wings: 'shut' }, 'milberts-tortoiseshell': { on: 'leaf', wings: 'sun', own: { sweep: [-.42, -.2] } },
   'hackberry-emperor': { on: 'bark', head: 'down', wings: 'shut' }, 'northern-pearly-eye': { on: 'bark', head: 'down' },       // Missouri Department of Conservation field guide, both
   'silver-spotted-skipper': { wings: 'shut' }, 'juvenals-duskywing': { on: 'ground', wings: 'open', flower: 'open' },
@@ -46,14 +49,30 @@ const ONE = {
 const UPRIGHT = { shut: 1, feed: 1, half: 1, jet: 1 };
 
 /** @returns q: how it stands, n: the way its perch faces, axis: the way the stem runs, r: half its thickness (0: a flat place), rest: its wings, sip, roams */
-export function settle({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
+function stand({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
   const k = { head: 'up', rear: 0, ...KIND[fam.name], ...ONE[name] }, where = on || k.on, lies = where === 'stem' || where === 'bark', walks = fam.plan === 'jumper' || fam.plan === 'walker' || fam.plan === 'crawler';
   const day = KIND[fam.name]?.wings, wings = !day && !k.wings ? '' : asleep && day ? 'shut' : k[where] || k.wings, turn = (dir + (k.head === 'down' && lies ? 180 : 0)) * D, axis = [Math.sin(turn), Math.cos(turn), 0], side = [-axis[1], axis[0], 0];
   // which way the perch faces. Wings shut over the back would be a thin line seen from above, so those kinds are shown from the side
   const flat = !UPRIGHT[wings], from = (s, u, z) => norm([0, 1, 2].map(i => side[i] * s + [0, u, 0][i] + [0, 0, z][i]));
-  let n = where === 'stem' ? from(1, 0, .28) : where === 'underside' ? flat ? [0, 0, 1] : norm([-.35, -.85, .4]) : flat ? from(k.side || .12, .10, 1) : lies ? from(1, 0, .42) : norm([-.30, .80, .52]);
+  let n = where === 'stem' ? from(1, 0, .28) : where === 'underside' ? flat ? [0, 0, 1] : norm([-.35, -.85, .4]) : flat ? from(k.side || .12, .10, 1) : lies ? from(1, 0, .42) : norm([-.30, .80, k.level ?? .52]);
   if (walks && (where !== 'stem' || fam.plan === 'crawler')) n = [0, 0, 1];
   let head = lies || flat || walks ? axis : norm([-.86, .28, .42]); head = norm(head.map((x, i) => x - n[i] * dot(head, n)));
   const a = (asleep ? 0 : k.rear) * D, c = Math.cos(a), s = Math.sin(a), h = head.map((x, i) => x * c + n[i] * s), b = n.map((x, i) => x * c - head[i] * s);
   const w = WINGS[wings]; return { on: where, q: pose(h, b), n, axis, r: where === 'stem' ? wide : 0, rest: wings ? { ...fam.rest, fan: 0, ...w, sweep: [w.sweep[0] - (k.back || 0), w.sweep[1]], ...k.own } : fam.rest && { ...fam.rest, show: undefined, ...k.own }, sip: where === 'flower' && !asleep, roams: where === 'stem' ? 0 : k.roams || 0 };
+}
+
+const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), blend = (a, b, t) => { const o = { ...a }; for (const k of ['flap', 'sweep']) o[k] = a[k].map((x, i) => mix(x, b[k][i], t)); for (const k of ['fan', 'under', 'lift']) o[k] = mix(a[k] || 0, b[k] || 0, t); return o };
+
+/** was: the perch it has now. Returns that same object when it need not fly. */
+export function settle(ask, fam, name, pose, was) {
+  const dir = ask.dir || 0, wide = ask.wide ?? 5, z = +!!ask.asleep, at = asleep => stand({ ...ask, asleep }, fam, name, pose), fresh = at(!!z);
+  if (was?.of === name && was.on === fresh.on && was.wide === wide && Math.abs(dir - was.dir) < 40) { was.want = { dir, z }; was.sip = fresh.sip; return was }
+  const a = at(false), b = at(true), s = { ...fresh, of: name, wide, dir, sway: 0, v: 0, z, want: { dir, z } };
+  s.step = (dt, slerp) => {
+    const w = s.want, off = w.dir - s.dir - s.sway; if (Math.abs(off) + Math.abs(s.v) < .01 && s.z === w.z) return;
+    s.v += dt * (90 * off - 7 * s.v); s.sway += dt * s.v; s.z = s.z < w.z ? Math.min(w.z, s.z + dt / 4) : Math.max(w.z, s.z - dt / 4);
+    const t = soft(s.z), h = -s.sway * D / 2, c = Math.cos(h * 2), n = Math.sin(h * 2), turn = v => [v[0] * c - v[1] * n, v[0] * n + v[1] * c, v[2]], q = slerp(a.q, b.q, t), S = Math.sin(h), C = Math.cos(h);
+    s.q = [C * q[0] - S * q[1], C * q[1] + S * q[0], C * q[2] + S * q[3], C * q[3] - S * q[2]]; s.n = turn(norm(a.n.map((x, i) => mix(x, b.n[i], t)))); s.axis = turn(a.axis); if (a.rest) s.rest = blend(a.rest, b.rest, soft(Math.min(1, s.z * 1.8)));      // the wings close first
+  };
+  return s;
 }
