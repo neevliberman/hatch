@@ -32,4 +32,4 @@ def necks(o):
 if __name__=='__main__':
     o=os.path.abspath(sys.argv[1]); os.makedirs(o,exist_ok=True)
     for k in FLOWERS: flower_(k,o)
-    a=trim(np.rot90(np.asarray(mats.cherry(1500))).astype(np.float32)); save(a,f'{o}/cherry.webp'); print('cherry',a.shape); stalks(o); necks(o)
+    os.system(f'{sys.executable} {os.path.dirname(os.path.abspath(__file__))}/cherryleaf.py {o}'); stalks(o); necks(o)
