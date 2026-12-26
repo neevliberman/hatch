@@ -136,3 +136,36 @@ export function log(v: number): Part[] {
     moss(r, back, 0.2, 0.55, 110), moss(r, back, 0.7, 0.95, 60),
     { mesh: blades(r, -36, 36, 34, 11, half + 5), at: [STILL], fine: true }];
 }
+
+/** A bare patch among the grass, seen a little from above: crumbs, pebbles, and tufts all round it, the nearest ones shortest. */
+export function earth(v: number): Part[] {
+  const s = 40 + v * 11;
+  const r = chance(2200 + v);
+  const [wide, deep] = [25 + v, 11.5];
+  const lie = (x: number, z: number, h = 0): V3 => [x, 9.5 - z * 0.46 + h, z];
+  const edge = (a: number) => 1 + 0.16 * noise(Math.cos(a) * 1.7, Math.sin(a) * 1.7, s) + 0.07 * noise(Math.cos(a) * 6, Math.sin(a) * 6, s + 1) + 0.04 * noise(Math.cos(a) * 17, Math.sin(a) * 17, s + 2);
+  const at = (k: number, a: number) => [Math.cos(a) * k * edge(a) * wide, Math.sin(a) * k * edge(a) * deep] as const;
+  const lump = (x: number, z: number) => 0.5 * noise(x * 0.16, z * 0.3, s + 3) + 0.42 * Math.max(0, noise(x * 0.8, z * 1.1, s + 4)) + 0.2 * noise(x * 2, z * 2.6, s + 5);
+  const [dust, warm, damp] = ['#e6d3b0', '#d3b88f', '#8f7556'].map(hex) as [V3, V3, V3];
+  const soil = new Mesh().sheet((k, w) => { const [x, z] = at(k, -w * TURN); return lie(x, z, lump(x, z) - 0.8 * ease(0.8, 1, k)); }, 150, 420, {
+    run: (k, w) => { const [x, z] = at(k, -w * TURN); return z * 1.5 + 0.8 * noise(x * 0.25, z * 0.3, s + 6); }, out: () => 0, thin: 0.4,
+    col: (k, w) => { const [x, z] = at(k, -w * TURN); return mix(mix(dust, warm, clamp(0.5 + 0.7 * noise(x * 0.12, z * 0.25, s + 7))), damp, 0.55 * ease(0.72, 1, k) + 0.3 * ease(0.1, 0.5, -lump(x, z))); },
+    deep: (k) => 0.35 * ease(0.8, 1, k),
+  }, true);
+  const crumb = new Mesh().sheet((u, w) => { const [t, a] = [(0.5 - u) * Math.PI, -w * TURN]; const q = 1 + 0.2 * noise(Math.cos(a) * 1.4 + 3 * u, Math.sin(a) * 1.4, s); return [Math.cos(t) * Math.cos(a) * q, Math.sin(t) * 0.62 * q, Math.cos(t) * Math.sin(a) * 0.8 * q]; }, 20, 28, { pens: 0, run: (u) => u * 9, out: () => 0, col: () => hex('#c4b8a2'), thin: 0.3 }, true);
+  const strewn = (many: number, small: number, large: number) => Array.from({ length: many }, () => {
+    const [x, z] = at(0.94 * Math.sqrt(r()), r() * TURN);
+    const size = lerp(small, large, r() ** 3);
+    return put(lie(x, z, lump(x, z) + size * 0.25), [0.3 * (r() - 0.5), 1, 0.25], r() * TURN, size, 0.82 + 0.3 * r());
+  });
+  const tufts = new Mesh();
+  for (let k = 0; k < 62; k++) {
+    const a = ((k + 0.7 * r()) / 62) * TURN;
+    const [x, z] = at((Math.sin(a) < 0 ? 0.92 : 0.97) + 0.2 * r() ** 1.5, a);
+    const near = Math.sin(a) > 0.2 && Math.abs(Math.cos(a)) < 0.75; // it must not hide who sits here
+    const n = tufts.corners.length;
+    blades(r, x - 1.6, x + 1.6, 4 + Math.floor(r() * 4), near ? 5.5 : 9.5, z, tufts);
+    shift(tufts, n, [0, lie(x, z)[1] + 0.9, 0]);
+  }
+  return [{ mesh: soil, at: [STILL], fine: true }, { mesh: crumb, at: strewn(16, 0.5, 1.7) }, { mesh: crumb, at: strewn(90, 0.12, 0.4), fine: true }, { mesh: tufts, at: [STILL], fine: true }];
+}
