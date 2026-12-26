@@ -12,7 +12,7 @@ execFileSync('python3', ['check_evidence.py'], { cwd: from, stdio: 'inherit' });
 const code = 'src/journal/creature/exo';
 const data = 'public/journal/exo';
 mkdirSync(code, { recursive: true });
-for (const f of ['exo.js', 'creature.js', 'shaders.js', 'flight.js', 'land.js', 'jointed.js', 'beetle.js', 'crawler.js', 'jumper.js', 'walker.js', 'settle.js', 'act.js', 'bodies.js']) cpSync(join(from, f), join(code, f));
+for (const f of ['exo.js', 'creature.js', 'shaders.js', 'flight.js', 'land.js', 'jointed.js', 'beetle.js', 'crawler.js', 'jumper.js', 'walker.js', 'settle.js', 'act.js', 'bodies.js', 'flies.js']) cpSync(join(from, f), join(code, f));
 // Only the animals the meadow draws come along: those with a line in the Atlas, and the young of those.
 const all = JSON.parse(readFileSync(join(from, 'species/index.json'), 'utf8'));
 const drawn = all.filter((a) => a.atlas !== null || (a.stage && all.some((b) => b.latin === a.latin && b.atlas !== null)));

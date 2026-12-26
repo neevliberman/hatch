@@ -71,8 +71,8 @@ const chunkOf = (id: string): string | undefined => {
   // pencil-and-ink page would download all of that for them.
   if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
   // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
-  const plan = /\/src\/journal\/creature\/exo\/(jointed|bodies|beetle|crawler|jumper)\.js$/.exec(id); // bodies other than a butterfly's, each for a few species
-  if (plan) return `journal-exo-${plan[1] === 'bodies' ? 'jointed' : plan[1]}`; // bodies.js holds the shapes jointed.js builds
+  const plan = /\/src\/journal\/creature\/exo\/(jointed|bodies|flies|beetle|crawler|jumper)\.js$/.exec(id); // bodies other than a butterfly's, each for a few species
+  if (plan) return `journal-exo-${plan[1] === 'bodies' ? 'jointed' : plan[1]}`; // bodies.js holds the shapes jointed.js builds, flies.js those of flies
   if (id.includes('/src/journal/creature/exo/') && id.endsWith('.js')) return 'journal-exo';
   // The drawing code. Its worker (src/journal/art/studio.ts) has a copy of its own; the page fetches this one only where that cannot run.
   if (id.endsWith('/src/journal/art/hides.ts')) return 'byhand-winter';
