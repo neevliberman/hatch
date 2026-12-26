@@ -51,7 +51,7 @@ function leaf({ long, half, from, to, col = ['#7fa05a', '#6c8f4b'], veins = 8, f
 }
 
 /** The same parts, dead and dry: their light and shade kept, their colours between two browns. */
-const dried = (low: string, high: string) => (parts: readonly Part[]): Part[] => {
+export const dried = (low: string, high: string) => (parts: readonly Part[]): Part[] => {
   const [a, b] = [hex(low), hex(high)];
   return parts.map((part) => {
     const mesh = new Mesh();
