@@ -31,7 +31,13 @@ def tree(fn,n,s,x,yb,flip=False):
         if not 0<=X_<W: continue
         d=int(round(yb(X_)-b[k])); a0=max(0,-d); a1=min(h,H-d)
         for q,z in zip(o,(i,t,m)): q[a0+d:a1+d,X_]=z[a0:a1,k]
-    ed=np.clip(np.minimum(XX-x,x+w-XX)/6,0,1); return o[0]*ed,o[1],o[2]*ed
+    e=np.minimum(XX-x,x+w-XX)
+    if fn is leafy:      # where the photo cut the foliage straight, it ends in leaves, and lower down than up
+        z=np.zeros((H,W),np.float32); r0,r1,c0,c1=max(0,HY-700),min(H,HY+120),max(0,x),min(W,x+w); q=np.random.RandomState(n.__hash__()%7 if isinstance(n,int) else sum(map(ord,n))+x%997); f=lambda a,b:cv2.resize(q.randn((r1-r0)//b+3,(c1-c0)//a+3).astype(np.float32),(c1-c0,r1-r0),interpolation=cv2.INTER_CUBIC)
+        if c1>c0: z[r0:r1,c0:c1]=(9*f(38,34)+5*f(15,14)+2.5*f(6,6)); 
+        ed=ss(-1.5,2.5,e-22-z-.30*np.clip(yb(X)[None]-YY-24,0,150))
+    else: ed=np.clip(e/6,0,1)
+    return o[0]*ed,o[1],o[2]*ed
 P3=lambda *c:np.array(c,np.float32)
 PAL=dict(
  summer=dict(paper=P3(250,243,228),ink=P3(44,48,52),haze=P3(142,152,160),sky=P3(196,212,228),far=[P3(206,219,205),P3(190,208,190)],leaf=[P3(112,138,96),P3(150,172,118),P3(194,205,150)],g=[P3(229,227,190),P3(212,216,168),P3(190,203,146),P3(162,183,124)],water=[P3(219,230,234),P3(190,211,222)]),
