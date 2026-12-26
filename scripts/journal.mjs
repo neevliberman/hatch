@@ -791,7 +791,7 @@ const checks = {
     await settled(page, 'portrait');
     await page.locator('#c-more').click();
     await page.locator('#c-proof').click();
-    await until(page, 'what it was drawn from', () => /museum specimen/i.test(document.getElementById('proof-l').textContent) && document.querySelector('#proof-l a[href^="https://"]'));
+    await until(page, 'what it was drawn from', () => /photos of living ones/i.test(document.getElementById('proof-l').textContent) && document.querySelector('#proof-l a[href^="https://"]'));
     await page.screenshot({ path: `${out}/drawn.png` });
     await page.goBack();
     await page.context().route(/\/journal\/drawn\//, (r) => r.abort());
