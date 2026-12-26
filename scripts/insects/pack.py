@@ -37,11 +37,17 @@ def wing(i,ink,pen):
         ink,pen,d=dark(ink,pen,'#2a1a14',1,.9); w=ss(.44,.54,x+n*.02)*ss(.86,.72,x+n*.02); ink=under(ink,w*ins*(1-d),'#ffffff',.95); ink,pen=net(ink,pen,d*.8*(x>.05),i,'#120a08',10.)
     if i==79: ink,pen,d=dark(ink,pen,'#3a2115',1.); ink=under(ink,ins*(1-d),'#eda02c',.62)
     if i==122:
-        ink,pen,d=dark(ink,pen,'#4a1a14',1.); r=ss(.30,.24,x+n*.03)*split(ins); ink[...,:3]=ink[...,:3]*(1-(.62*r*(ink[...,3]/255))[...,None])+rgb('#a81f16')*(.62*r*(ink[...,3]/255))[...,None]; ink=under(ink,r*ins,'#c0301f',.55); ink,pen=net(ink,pen,r*ins,i,'#4a120d')
+        ink,pen,d=dark(ink,pen,'#4a1a14',1.); r=ss(.30,.24,x+n*.03)*split(ins); ink[...,:3]=ink[...,:3]*(1-(.62*r*(ink[...,3]/255))[...,None])+rgb('#a81f16')*(.62*r*(ink[...,3]/255))[...,None]; ink=under(ink,r*ins,'#c0301f',.55); lum=ink[...,:3]@np.array([.3,.59,.11],np.float32); p=cv2.GaussianBlur(cv2.dilate(((lum>105)&(r>.5)&(ins>.95)).astype(np.float32),np.ones((5,5))),(0,0),1.2)[...,None]; ink[...,:3]=ink[...,:3]*(1-p)+rgb('#8f1c14')*p; ink[...,3]=np.maximum(ink[...,3],p[...,0]*225); ink,pen=net(ink,pen,r*ins,i,'#4a120d')
     if i==50: ink=under(ink,ins*ss(.12,.35,x)*ss(.95,.7,x),'#dba23c',.20)
     if i==94: ink,pen,_=dark(ink,pen,'#1c1414')
     if i==30: # the front wings of the specimen stood up like a V; a perched one holds all four level: another skimmer's, in amber
-        ink=under(ink,ins,'#ec9420',.80); s=ss(.80,.83,x)*ss(.92,.89,x)*0
+        # and none of the Corporal's black: clear amber at the roots with fine veins, a red-brown spot near each tip
+        lum=(ink[...,:3]@np.array([.3,.59,.11],np.float32))/255; f=cv2.GaussianBlur(cv2.morphologyEx(a/255,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)),(0,0),1.5); d=ss(.30,.55,f); root=d*ss(.36,.28,x); tip=d*ss(.6,.7,x)
+        t=(root*.97)[...,None]; ink[...,:3]=ink[...,:3]*(1-t)+rgb('#c9761c')*(.86+.3*lum[...,None])*t; ink[...,3]*=1-.72*root; pen=pen*(1-.75*root); ink[...,:3]=ink[...,:3]*(1-tip[...,None])+rgb('#a3401c')*tip[...,None]; pen=pen*(1-.35*tip)
+        ink=under(ink,ins,'#ec9420',.80); ink,pen=net(ink,pen,cv2.GaussianBlur(root,(0,0),2)*ins*(x>.03),i,'#4a2408',12.)
+        yy=np.mgrid[0:H,0:W][0]/H     # the long veins, from the root outward
+        for y0,y1,x1 in ((.42,.33,.17),(.45,.40,.19),(.48,.47,.17),(.53,.545,.17),(.60,.62,.2),(.63,.70,.18),(.67,.79,.15)):
+            v=np.exp(-((yy-(y0+(y1-y0)*np.clip(x/x1,0,1)))*H/1.5)**2)*ss(x1,x1*.8,x)*ss(.0,.03,x)*ins*np.clip(cv2.GaussianBlur(root,(0,0),6)*2,0,1); ink[...,:3]=ink[...,:3]*(1-v[...,None])+rgb('#3c1d08')*v[...,None]; pen=np.maximum(pen,v*215)
     return ink,pen
 out={}
 for i in map(int,ids):
@@ -66,7 +72,7 @@ for i in map(int,ids):
     m=f.convert('RGBa'); w2,h2=max(1,round(m.width/2)),max(1,round(Hh/2)); hf=Image.new('RGBa',(w2,h2*2)); [hf.paste(m.crop((0,j*Hh,m.width,j*Hh+Hh)).resize((w2,h2),Image.LANCZOS),(0,j*h2)) for j in (0,1)]; hf.convert('RGBA').save(f'{R}/public/journal/drawn/half/{i}.webp',quality=84,method=6,alpha_quality=60)
     wings=len(cells)>1; e={'from_':'life'}
     if wings: old=CR['263' if i==30 else n]; e.update({'credit':old.get('credit'),'link':old.get('link')})
-    if i==30: e['wings']='the plan of a Chalk-fronted Corporal'
+    if i in (15,30,48,94,122): e.update({k:CR['263'][k] for k in ('credit','link')},wings='the Chalk-fronted Corporal, a close relative')
     if i in (17,28,62,21): e['wings']='a general damselfly plan'
     CR[n]=e; print(i,round(k,3),os.path.getsize(f'{R}/public/journal/drawn/{i}.webp')//1024,'KB')
 cj=json.load(open(f'{R}/src/journal/art/pictures.json')); cj['cuts'].update(out); line=lambda o: '{\n'+',\n'.join(f'"{k}":{json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for k,v in o.items())+'\n}'

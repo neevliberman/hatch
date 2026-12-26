@@ -32,7 +32,7 @@ trunk=lambda seed: stuff('m-bark',np.ones((N,N),np.float32),seed,.36)
 def laying():   # head down, the tip of her body at the froth
     b=ribbon([(.505,-.01),(.5,.3),(.503,.6),(.51,1.02)],.036,.036,ST[0],3,.42,.03); c=pic('ma-egg'); w=fit('ma-egg',.5,.17,.30,0); return b,w
 def mantis(): b,w=laying(); b=over(shade(b,w,.5),w); m=lay_in(39,.5,.615,.76,180); return over(shade(b,m,.5,8,8),m)
-MADE={'3-winter':lambda bed: crowd(3,lambda: trunk(3),packed(24,.135,3),.165,bed),'86-winter':lambda bed: crowd(86,lambda: leaves(8),packed(22,.132,8),.155,bed),'59-winter':lambda bed: crowd(59,lambda: trunk(5),packed(22,.15,5),.25,bed),'39-laying':lambda bed: mantis()}
+MADE={'3-winter':lambda bed: crowd(3,lambda: trunk(3),packed(24,.135,3),.165,bed),'86-winter':lambda bed: crowd(86,lambda: leaves(8),packed(22,.132,8),.155,bed),'59-winter':lambda bed: crowd(59,lambda: trunk(5),packed(22,.128,5,.468),.23,bed),'39-laying':lambda bed: mantis()}
 def go(a):
     k,out,bed=a; cv2.setNumThreads(1)
     save(k.replace('-winter','-bed') if bed else k,MADE[k](bed) if k in MADE else make(k,Q.bed if bed else Q.place),out+('/beds' if bed else ''),600 if bed else 920); print(k,bed,flush=True)
