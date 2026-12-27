@@ -1403,6 +1403,15 @@ async function start(): Promise<void> {
   $('c-proof').onclick = sources;
   $('b-page').onclick = $('firsts').onclick = () => openMissing(journal, CAST, scene, choose);
   $('every').onclick = () => choose(null);
+  const comeBack = () => {
+    try {
+      sessionStorage.setItem('hatch-from', location.search);
+    } catch {
+      // private browsing: the arrow leads to the start
+    }
+  };
+  // the prairie too comes back to this place
+  for (const a of ['mow', 'c-prairie']) $(a).addEventListener('click', comeBack);
   // the forecast map goes on from here: what was typed, the insect and the day; and its arrow comes back to this very place
   $('atlas').onclick = () => {
     const { insect, follow, day } = store.get();
@@ -1410,11 +1419,7 @@ async function start(): Promise<void> {
     const typed = $<HTMLInputElement>('w').value.trim();
     const q = k === null || typed ? '' : `?species=${journal.species[k]!.latin.toLowerCase().replaceAll(' ', '-')}&date=${isoOf(meta.year, day).slice(5)}`;
     $<HTMLAnchorElement>('atlas').href = `forecast.html${q}#find${typed ? `=${encodeURIComponent(typed)}` : ''}`;
-    try {
-      sessionStorage.setItem('hatch-from', location.search);
-    } catch {
-      // private browsing: the arrow leads to the start
-    }
+    comeBack();
   };
   $('w-what').onclick = () => {
     takeOver();

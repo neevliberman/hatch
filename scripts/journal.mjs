@@ -802,6 +802,48 @@ const checks = {
       await page.screenshot({ path: `${out}/counted-${slug}-sources.png` });
     }
   }],
+  // from an insect to when a mower catches it: the prairie opens at it, on that day, answers, and leads back
+  prairie: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-07-24&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    const here = await page.evaluate(() => location.search);
+    await page.locator('#c-more').click();
+    await page.locator('#c-prairie').click();
+    await page.waitForURL(/prairie\.html/, { waitUntil: 'commit' });
+    await page.locator('.scene.ready').waitFor({ timeout: 90000 });
+    await until(page, 'the insect it came for', () => document.querySelector('.card.open h2')?.textContent === 'Monarch' && document.querySelector('.date').textContent === 'July 24');
+    const says = await page.locator('.says').innerText();
+    if (!/all the young of seven of these 20 kinds/.test(says)) throw new Error(`it says "${says}"`);
+    await page.locator('.weeks button').click();
+    await until(page, 'the best weeks', () => /two of these 20/.test(document.querySelector('.says').textContent));
+    await page.locator('.site summary').click();
+    await page.locator('.ticks label', { hasText: 'Viceroy' }).click();
+    await until(page, 'a site without viceroys', () => /all the young of one of these 19/.test(document.querySelector('.says').textContent));
+    await page.locator('.go').click();
+    await until(page, 'it is mown', () => window.prairie.state.run === 'after');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) throw new Error(`the page is ${wide} px too wide`);
+    await page.evaluate(axe);
+    const wrong = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 90)}`)));
+    if (wrong.length) throw new Error(wrong.join(' | '));
+    await page.screenshot({ path: `${out}/prairie-phone.png` });
+    // every season, through every act: a picture that is missing would stop the drawing
+    await page.evaluate(() => {
+      const { life, stage, state, setDay } = window.prairie;
+      window.held = true;
+      stage.gl.drawArraysInstanced = () => {}; // all but the graphics card's own part
+      for (let day = 1; day <= 365; day += 7) {
+        setDay(day);
+        for (let k = 0; k < 60; k++) life.step(0.1), k % 6 || stage.draw(0.1);
+        state.act = ['high', 'low', 'burn'][day % 3];
+        document.querySelector('.go').click();
+        for (let k = 0; k < 150; k++) life.step(0.1), stage.draw(0.1);
+        if (!stage.finished) throw new Error(`day ${day}: it never ends`);
+      }
+    });
+    await page.locator('.home').click();
+    await settled(page, 'portrait');
+    if ((await page.evaluate(() => location.search)) !== here) throw new Error('it came back to another place');
+  }],
   // every drawing says what it was drawn from, and a picture that cannot be fetched is drawn by our own pen
   drawn: ['chromium', PHONE, `${MADISON}&insect=japanese-beetle`, async (page) => {
     await settled(page, 'portrait');
@@ -1166,7 +1208,7 @@ const checks = {
 // Chromium draws without a graphics card on GitHub, so its checks take 20 minutes or more: four jobs share them. Two are the `fine` jobs. The
 // other two are the desktop jobs of Firefox and WebKit, done in 2 minutes by themselves: `npm run desktop` ends with `spare`, which gives them
 // their part in Chromium and does nothing anywhere else.
-const COST = { label: 136, back: 88, enough: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
+const COST = { label: 136, counted: 120, prairie: 110, shrink: 80, back: 88, enough: 84, link: 77, creature: 73, access: 67, wheel: 66, night: 63, patience: 60 }; // seconds there; the rest take about 40
 const HEAD_START = [330, 330, 80, 80]; // what each job has already done by then
 const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number);
 const wanted = process.argv[3];

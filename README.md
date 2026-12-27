@@ -6,6 +6,8 @@
 
 The home page is a field journal in pencil and ink: tap your town, and see which insects should be out there today (pencil) and which people have photographed lately (ink). It lives in `index.html` and `src/journal/`. **The forecast map** described below is one tap away, at [forecast.html](https://neevliberman.github.io/hatch/forecast.html) (`src/main.ts`): the nightly forecast, all 1,945 Atlas species and the radar replays. Links made to it at its old address still open it.
 
+**[Before you mow or burn a prairie](https://neevliberman.github.io/hatch/prairie.html)** (`prairie.html`, `src/prairie/`) is a prairie cut open, with 20 kinds of insects in it. Pick a day, and it says which of them a mower or a fire would catch, and which weeks cost least. The rule is in `rules.ts`, the dates and their sources in `cast.ts`.
+
 TypeScript, deck.gl (WebGL) and Python. Tested in Chrome, Firefox and Safari engines and on phone sizes on every pull request.
 
 ![A season of luna moths sweeping north across the Midwest, from mid-May to mid-July](docs/media/season.gif)

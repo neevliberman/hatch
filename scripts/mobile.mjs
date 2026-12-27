@@ -138,6 +138,9 @@ for (const [phone, engine, pw0, ph0, dpr] of phones) {
           for (const y of [mid + off, mid - off]) if (document.elementFromPoint(x, y)?.closest('#drawer p')) return y;
         return mid;
       }, [x, Math.round(box.y + box.height * 0.6)]);
+      // The browser sends a finger to what it last drew, and a busy machine can be a frame behind: the finger then went to the bare page
+      // (every event at HTML, in the message below). A screenshot waits for that frame.
+      await page.screenshot({ timeout: 60000 });
       const touch = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy, id: 1 }] });
       const full = await page.locator('#drawer.full').count();
       // What the page saw of the finger and where it landed, for the failure message: this check has failed on CI and never on a desk.

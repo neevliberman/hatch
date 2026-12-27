@@ -8,7 +8,7 @@ import { cap, grass, GRASSY, SHOOTS } from './grasses.ts';
 import { earth, log, trunk, type TreeKind } from './trunks.ts';
 
 type Line = (u: number) => V3;
-export type Whole = Bloom & { top: V3 };
+export type Whole = Bloom & { top: V3; heads?: V3[] };
 interface LeafLook {
   long: number;
   /** half its width, mm, after u of it */
@@ -67,12 +67,16 @@ export const dried = (low: string, high: string) => (parts: readonly Part[]): Pa
   });
 };
 const STEM = ['#8fa562', '#7b9150'] as const;
-class Plant {
+/** What flowers() draws: `green` leaves them out, as before a plant blooms; `size`: how large, against the meadow's; without `rays` the first part, a daisy's petals, has dropped (scripts/prairie/). */
+export const mood = { green: false, size: 1, rays: true };
+export class Plant {
   readonly parts: Part[] = [];
   readonly wood = new Mesh();
   readonly r: () => number;
   /** where its highest flower is, or its highest leaf */
   top: V3 = [0, 0, 0];
+  /** and all of them */
+  heads: V3[] = [];
   constructor(seed: number) {
     this.r = chance(seed);
   }
@@ -86,12 +90,15 @@ class Plant {
   }
   flowers(kind: Built, at: readonly { p: V3; size: number; turn?: number; nod?: number; light?: number; axis?: V3 }[], change = (parts: readonly Part[]) => parts): void {
     const { parts } = BLOOMS[kind]();
+    if (mood.size !== 1) at = at.map((q) => ({ ...q, size: q.size * mood.size }));
     this.top = at.reduce((a, b) => (b.p[1] > a[1] ? b.p : a), this.top);
+    this.heads.push(...at.map(({ p }) => p));
+    if (mood.green) return;
     const places = at.map(({ p, size, turn = 0, nod = 0, light = 1, axis }) => {
       const y = axis ?? norm([Math.sin(turn) * nod, 1, Math.cos(turn) * nod]);
       return face(p, y, norm(cross(y, [Math.sin(turn), 0, Math.cos(turn)])), size, light);
     });
-    this.parts.push(...each([...change(parts.filter((q) => !q.foot))], places));
+    this.parts.push(...each([...change(parts.filter((q, k) => !q.foot && (k > 0 || mood.rays)))], places));
   }
   /** `at`: where on which stem, which way round, how large. */
   leaves(look: LeafLook, at: readonly { p: V3; a: number; size?: number; light?: number; flat?: V3 }[]): void {
@@ -131,11 +138,11 @@ class Plant {
     }
   }
   whole(): Whole {
-    return { parts: [...this.parts, { mesh: this.wood, at: [STILL] }], middle: [0, 50, 0], reach: 66, wide: 84, seat: [0, 50, 0], top: this.top, ball: 0 };
+    return { parts: [...this.parts, { mesh: this.wood, at: [STILL] }], middle: [0, 50, 0], reach: 66, wide: 84, seat: [0, 50, 0], top: this.top, ball: 0, heads: this.heads };
   }
 }
-const oval = (w: number, round = 0.7) => (u: number) => w * hump(0.03 + 0.95 * u) ** round;
-const lance = (w: number) => (u: number) => w * hump(0.04 + 0.94 * u ** 0.72) ** 0.8;
+export const oval = (w: number, round = 0.7) => (u: number) => w * hump(0.03 + 0.95 * u) ** round;
+export const lance = (w: number) => (u: number) => w * hump(0.04 + 0.94 * u ** 0.72) ** 0.8;
 
 /** Stems that spread from one foot: where each ends. */
 const TOPS: readonly (readonly V3[])[] = [
