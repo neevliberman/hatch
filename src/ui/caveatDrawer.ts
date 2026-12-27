@@ -17,7 +17,7 @@ const recordHtml = (r: NonNullable<CaveatCard['record']>) => `<div class="cav-re
 /** A published count trend (CaveatCard.trend): one line, then what it is not and whose counts, as small print. */
 const trendHtml = (t: NonNullable<CaveatCard['trend']>) => `<div class="cav-trend" data-trend>
   <p class="trend-line"><b>${esc(t.label)}:</b> ${esc(t.value)}</p>
-  <p class="rec-note">${esc(t.note)} <a href="${esc(t.href)}" target="_blank" rel="noopener noreferrer">${esc(t.credit)}<span class="sr"> (opens in a new tab)</span></a></p></div>`;
+  <p class="rec-note">${t.note ? `${esc(t.note)} ` : ''}<a href="${esc(t.href)}" target="_blank" rel="noopener noreferrer">${esc(t.credit)}<span class="sr"> (opens in a new tab)</span></a></p></div>`;
 
 export interface Drawer {
   /** Open or close. On a phone held upright it opens as a sheet at its middle stop, or at the tall one with `full`. */
