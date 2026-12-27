@@ -11,10 +11,10 @@ export const IN_PRAIRIE: Readonly<Record<string, string>> = {
 /** Where its dates hold: they come from photos taken here (pipeline/prairie/windows.py). */
 const FITS = { south: 40.3, north: 43.6, west: -91.2, east: -86 };
 
-/** Its address, opened at an insect and a day (60 to 424, as the journal counts them), or null where it has nothing to say. */
-export function prairieFor(name: string, spot: Point, day: number): string | null {
+/** Its address, opened at an insect and a date ("07-24"), or null where it has nothing to say. */
+export function prairieFor(name: string, spot: Point, date: string): string | null {
   const id = IN_PRAIRIE[name];
   const [lat, lng] = [latOf(spot.z), lngOf(spot.x)];
   if (!id || lat < FITS.south || lat > FITS.north || lng < FITS.west || lng > FITS.east) return null;
-  return `prairie.html?insect=${id}&day=${((Math.round(day) - 1) % 365) + 1}`;
+  return `prairie.html?insect=${id}&day=${date}`;
 }

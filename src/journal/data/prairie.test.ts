@@ -13,8 +13,7 @@ test('both pages have these insects', () => {
   }
 });
 test('the prairie opens at the insect and the day, where its dates hold', () => {
-  assert.equal(prairieFor('Monarch', at(41.88, -87.65), 205), 'prairie.html?insect=monarch&day=205');
-  assert.equal(prairieFor('Monarch', at(41.88, -87.65), 380), 'prairie.html?insect=monarch&day=15'); // January, counted on from last March
-  assert.equal(prairieFor('Monarch', at(46.8, -92.1), 205), null);
-  assert.equal(prairieFor('Luna Moth', at(41.88, -87.65), 205), null);
+  assert.equal(prairieFor('Monarch', at(41.88, -87.65), '07-24'), 'prairie.html?insect=monarch&day=07-24');
+  assert.equal(prairieFor('Monarch', at(46.8, -92.1), '07-24'), null);
+  assert.equal(prairieFor('Luna Moth', at(41.88, -87.65), '07-24'), null);
 });

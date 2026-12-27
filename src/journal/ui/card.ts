@@ -9,7 +9,7 @@ import type { Kept } from '../kept.ts';
 import { bestHere } from '../meadow/best.ts';
 import type { Scene } from '../meadow/scene.ts';
 import { odds } from '../rules/meadow.ts';
-import { COLD, dateOf } from '../rules/season.ts';
+import { COLD, dateOf, isoOf } from '../rules/season.ts';
 import { calledOn, wakes } from '../rules/winter.ts';
 import { formFor, tellsYours, yourWords } from '../rules/yours.ts';
 import { $, say } from './dom.ts';
@@ -135,7 +135,7 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   $('c-wake').hidden = day < COLD || (mine !== undefined && !more); // one row of buttons
   $('b-page').hidden = !more || !scene.unseen(s, day) || day >= COLD;
   $('card').classList.toggle('pencil', !scene.inked(s, day));
-  const prairie = prairieFor(sp.name, scene.open.spot, day);
+  const prairie = prairieFor(sp.name, scene.open.spot, isoOf(journal.meta.year, day).slice(5));
   $('c-prairie').hidden = prairie === null;
   if (prairie) $<HTMLAnchorElement>('c-prairie').href = prairie;
   $<HTMLAnchorElement>('c-taxon').href = `https://www.inaturalist.org/taxa/${facts.taxon}`;

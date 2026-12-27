@@ -37,7 +37,9 @@ const YOUNG: Record<string, Picture> = {
   'brownbelted nest': young('thatch', 150, 'foot'), 'impatiens nest': young('pots', 150, 'foot'),
 };
 const FEW = { cicada: young('cicada', 45, 'foot'), katydid: young('katydid', 40, 'foot') };
-export const picture = (kind: Kind, stage: Stage): Picture | null => (kind.exo && stage.form === 'adult' ? { sheet: 'insects', name: kind.id, size: enlarged(kind.mm) / kind.mm, held: 'foot' } : (YOUNG[`${kind.id} ${stage.form}`] ?? null));
+/** Eggs above the ground are drawn larger still, or a ring around them would seem to hold nothing. */
+const grown = (pic: Picture | undefined, stage: Stage): Picture | null => (pic ? (stage.form === 'egg' && stage.place !== 'soil' ? { ...pic, size: pic.size * 1.9 } : pic) : null);
+export const picture = (kind: Kind, stage: Stage): Picture | null => (kind.exo && stage.form === 'adult' ? { sheet: 'insects', name: kind.id, size: enlarged(kind.mm) / kind.mm, held: 'foot' } : grown(YOUNG[`${kind.id} ${stage.form}`], stage));
 export const prey = (which: 'cicada' | 'katydid'): Picture => FEW[which];
 /** [x, y, w, h] in its sheet, the body's middle in it, and pixels a millimetre */
 export const shot = (id: string, pose: string): Shot => SHOTS[`${id}-${pose}`]!;

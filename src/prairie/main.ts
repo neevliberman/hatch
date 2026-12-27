@@ -3,13 +3,13 @@ import { versioned } from '../core/files.ts';
 import { CAST, type Kind, SOURCES } from './cast.ts';
 import insects from './insects.json';
 import { growth, planting } from './plants.ts';
-import { type Act, best, fate, here, type Stretch, tally, verdict } from './rules.ts';
+import { type Act, best, dayOf, fate, here, type Stretch, tally, verdict } from './rules.ts';
 import { Life } from './sim.ts';
 import { ABOVE, BELOW, Stage } from './stage.ts';
-import { advised, afterLine, agreed, askedDay, bestLine, DOING, inAdvice, leaveLine, list, months, PROOF, spoken, sure, verdictLine } from './words.ts';
+import { advised, afterLine, agreed, askedDay, bestLine, goodWeeks, DOING, inAdvice, leaveLine, list, months, PROOF, spoken, sure, verdictLine } from './words.ts';
 
 const picture = (path: string) => versioned(`${import.meta.env.BASE_URL}${path}.webp`);
-const LEAVES: readonly (readonly [string, number, string])[] = [['none', 0, 'Leave nothing standing'], ['⅓', 1 / 3, 'Leave a third standing'], ['½', 0.5, 'Leave half standing'], ['⅔', 2 / 3, 'Leave two thirds standing'], ['¾', 0.75, 'Leave three quarters standing']];
+const LEAVES: readonly (readonly [string, number, string])[] = [['none', 0, 'Leave nothing'], ['⅓', 1 / 3, 'Leave a third'], ['½', 0.5, 'Leave half'], ['⅔', 2 / 3, 'Leave two thirds'], ['¾', 0.75, 'Leave three quarters']];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, set: Partial<Record<string, string>> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -19,7 +19,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, set: Partial<Record<s
 };
 const app = document.getElementById('app')!;
 const now = new Date();
-const today = Math.min(365, Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 864e5));
+const today = dayOf(`${String(now.getMonth() + 1).padStart(2, '0')}-${String(Math.min(now.getDate(), now.getMonth() === 1 ? 28 : 31)).padStart(2, '0')}`);
 const asked = new URLSearchParams(location.search);
 const ACTS: readonly Act[] = ['high', 'low', 'burn'];
 const state = {
@@ -57,18 +57,19 @@ const earlier = el('button', { type: 'button', class: 'step', 'aria-label': 'A d
 const later = el('button', { type: 'button', class: 'step', 'aria-label': 'A day later' }, '›');
 const back = el('button', { type: 'button', class: 'today' }, 'Today');
 const acts = el('div', { class: 'choice', role: 'radiogroup', 'aria-label': 'What to do' });
-const leaves = el('div', { class: 'choice small', role: 'radiogroup', 'aria-label': 'How much to leave standing' });
+const leaves = el('div', { class: 'choice small', role: 'radiogroup', 'aria-label': 'How much to leave' });
 const go = el('button', { type: 'button', class: 'go' });
 const says = el('p', { class: 'says', 'aria-live': 'polite' });
 const weeks = el('p', { class: 'weeks' });
-const left = el('p', { class: 'left' });
+const left = el('p', { class: 'left', 'aria-live': 'polite' });
+const unmown = el('span');
 const proof = el('p', { class: 'proof' });
-const card = el('section', { class: 'card', 'aria-live': 'polite' });
+const card = el('section', { class: 'card' });
 const chart = el('canvas', { 'aria-hidden': 'true' });
 const slider = el('input', { type: 'range', min: '1', max: '365', step: '1', 'aria-label': 'Day of the year' });
 const names = el('div', { class: 'names' });
 const year = el('div', { class: 'year' }, el('div', { class: 'plot' }, chart, names));
-const key = el('p', { class: 'key' }, ...([['all', 'all its young caught'], ['some', 'some caught'], ['none', 'out of reach'], ['away', 'not here'], ['best', 'best weeks']] as const).map(([c, t]) => el('span', {}, el('i', { class: `k ${c}` }), t)));
+const key = el('p', { class: 'key' }, ...([['all', 'all its young killed'], ['some', 'some killed'], ['none', 'out of reach'], ['best', 'fewest killed'], ['told', 'guidelines']] as const).map(([c, t]) => el('span', {}, el('i', { class: `k ${c}` }), t)));
 const site = el('div', { class: 'site' });
 const more = el('div');
 app.append(
@@ -78,7 +79,7 @@ app.append(
       el('h1', {}, 'Before you mow or burn a prairie'),
       el('div', { class: 'when' }, earlier, date, later, back),
       slider, acts, says, weeks,
-      el('div', { class: 'leave' }, el('span', {}, 'Leave standing'), leaves),
+      el('div', { class: 'leave' }, unmown, leaves),
       left, go, proof),
     card,
     el('div', { class: 'chart' }, el('h2', {}, 'Every day of the year'), year, key,
@@ -142,7 +143,7 @@ const bestNow = (): Stretch => {
   stretches.set(at, known);
   return known;
 };
-const inBest = (day: number) => { const { from, to } = bestNow(); return from <= to ? day >= from && day <= to : day >= from || day <= to; };
+const inBest = (day: number) => { const good = goodWeeks(bestNow(), cast); if (!good) return false; const { from, to } = good; return from <= to ? day >= from && day <= to : day >= from || day <= to; };
 function show(): void {
   const { day, act, leave, run, chosen } = state;
   date.textContent = spoken(day);
@@ -153,22 +154,29 @@ function show(): void {
   for (const b of acts.querySelectorAll('button')) { // the three side by side, for this day
     const a = b.dataset.v as Act;
     const n = tally(day, a, cast).all.length;
-    b.replaceChildren(ACT_FACES[a][0], el('small', {}, `catches ${n} of ${cast.length}`));
-    b.setAttribute('aria-label', `${ACT_FACES[a][1]}: catches all the young of ${n} of ${cast.length} insects`);
+    b.replaceChildren(ACT_FACES[a][0], el('small', {}, `${n} of ${cast.length}`, el('span', {}, ' kinds')));
+    b.setAttribute('aria-label', `${ACT_FACES[a][1]}: kills all the young of ${n} of ${cast.length} kinds`);
   }
   press(leaves, String(leave));
   const verb = act === 'burn' ? 'Burn' : 'Mow';
   const part = LEAVES.find(([, v]) => v === leave)!;
   go.textContent = run === 'before' ? `${verb} ${leave ? `and leave ${part[0]}` : 'all of it'}` : run === 'during' ? (act === 'burn' ? 'Burning' : 'Mowing') : 'Start again';
   go.disabled = run === 'during';
-  says.textContent = run === 'after' ? afterLine(day, act, leave, cast) : verdictLine(day, act, cast);
-  left.textContent = leaveLine(day, act, leave);
-  const tip = bestLine(act, bestNow(), cast);
-  const jump = el('button', { type: 'button' }, 'Go there');
-  jump.addEventListener('click', () => setDay(tip.go));
-  weeks.replaceChildren(tip.text, ...(inBest(day) || run !== 'before' ? [] : [' ', jump]));
-  const p = PROOF[act === 'burn' ? 'burn' : 'mow'];
-  proof.replaceChildren(...(run === 'after' ? [`${p.says} `, el('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.who)] : []));
+  says.textContent = verdictLine(day, act, cast);
+  unmown.textContent = act === 'burn' ? 'Leave unburned' : 'Leave unmown';
+  // the result comes where the eye is, by the button
+  left.classList.toggle('result', run === 'after');
+  left.textContent = run === 'after' ? afterLine(day, act, leave, cast) : leaveLine(day, act, leave);
+  const { text, go: to } = bestLine(act, bestNow(), cast);
+  weeks.replaceChildren(text);
+  if (to !== null && !inBest(day) && run === 'before') {
+    const jump = el('button', { type: 'button' }, 'Show that date');
+    jump.addEventListener('click', () => { setDay(to); slider.focus({ preventScroll: true }); });
+    weeks.append(' ', jump);
+  }
+  // a study beside what was just done, where it speaks of the same thing
+  const study = run !== 'after' ? null : act === 'burn' ? (leave > 0.6 ? PROOF.burn : null) : leave ? null : PROOF.mow;
+  proof.replaceChildren(...(study ? [`${study.says} `, el('a', { href: study.url, target: '_blank', rel: 'noopener' }, study.who)] : []));
   if (stage) { stage.marks = run === 'before' ? act : null; stage.chosen = chosen; }
   tell();
   plot();
@@ -183,14 +191,14 @@ function tell(): void {
     const rare = cast.filter((k) => k.rare && (all.includes(k) || some.includes(k)));
     card.dataset.id = '';
     card.replaceChildren(
-      ...(rare.length ? [el('p', { class: 'rare' }, `Threatened in Illinois, and caught on this date: ${list(rare.map((k) => k.name))}. If ${[...new Set(rare.map((k) => (k.id === 'borer' ? 'rattlesnake master' : 'prairie dropseed')))].join(' or ')} grows on your site, find out whether ${rare.length > 1 ? 'they are' : 'it is'} there first.`)] : []),
-      ...group('All its young caught', all), ...group('Some caught', some),
-      el('p', { class: 'hint' }, 'Young means eggs, caterpillars, cocoons and nests, and adults that cannot fly. Tap an insect to see why it is caught.'));
+      ...(rare.length ? [el('p', { class: 'rare' }, `Threatened in Illinois, and killed on this date: ${list(rare.map((k) => k.name))}. If ${[...new Set(rare.map((k) => (k.id === 'borer' ? 'rattlesnake master' : 'prairie dropseed')))].join(' or ')} grows on your site, find out whether ${rare.length > 1 ? 'they are' : 'it is'} there before you start. Wisconsin and Indiana have lists of their own.`)] : []),
+      ...group('Lose all their young', all), ...group('Lose some', some),
+      el('p', { class: 'hint' }, 'Young means eggs, caterpillars, cocoons and nests, and adults that cannot fly. Tap an insect to see why.'));
     return;
   }
-  const rows = here(kind, state.day).map((s) => { const f = fate(s.place, state.act); return el('li', { class: f }, el('b', {}, { caught: 'Caught', leaves: 'Flies off', safe: 'Out of reach' }[f]), ` ${s.is.charAt(0).toUpperCase()}${s.is.slice(1)}. `, el('i', {}, sure(s))); });
+  const rows = here(kind, state.day).map((s) => { const f = fate(s.place, state.act); return el('li', { class: f }, el('b', {}, { caught: 'Killed', leaves: 'Flies off', safe: 'Out of reach' }[f]), ` ${s.is.charAt(0).toUpperCase()}${s.is.slice(1)}. `, el('i', {}, sure(s))); });
   const close = el('button', { type: 'button', class: 'close', 'aria-label': 'Back to the list' }, '×');
-  close.addEventListener('click', () => { state.chosen = null; show(); });
+  close.addEventListener('click', () => { const was = kind.id; choose(null); (card.querySelector<HTMLElement>(`[data-id='${was}']`) ?? names.children[cast.findIndex((k) => k.id === was)] as HTMLElement | undefined)?.focus({ preventScroll: true }); });
   const text = el('div', { class: 'text' },
     el('h2', {}, kind.name), el('p', { class: 'latin' }, kind.latin),
     el('ul', {}, ...(rows.length ? rows : [el('li', {}, `Not here on ${spoken(state.day)}.`)])),
@@ -204,7 +212,7 @@ function tell(): void {
 function group(title: string, kinds: readonly Kind[]): HTMLElement[] {
   if (!kinds.length) return [];
   const ul = el('div', { class: 'tags' });
-  for (const k of kinds) { const b = el('button', { type: 'button' }, k.name); b.addEventListener('click', () => choose(k.id)); ul.append(b); }
+  for (const k of kinds) { const b = el('button', { type: 'button', 'data-id': k.id }, k.name); b.addEventListener('click', () => choose(k.id)); ul.append(b); }
   return [el('h2', {}, title), ul];
 }
 function portrait(kind: Kind): HTMLElement {
@@ -216,6 +224,7 @@ function portrait(kind: Kind): HTMLElement {
 function choose(id: string | null): void {
   state.chosen = id;
   show();
+  if (id) card.querySelector<HTMLElement>('.close')?.focus({ preventScroll: true });
   if (id && innerWidth < 1080) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
@@ -238,7 +247,7 @@ function plot(): void {
   const w = chart.parentElement!.clientWidth;
   if (!w) return;
   const sharp = Math.min(devicePixelRatio || 1, 2.5);
-  const tips = advised(state.act);
+  const tips = advised(state.act, cast);
   const { high: ROW, bar, thick } = row();
   const tip = narrow() ? 38 : 24;
   const under = TOP + cast.length * ROW + 30;
@@ -267,7 +276,7 @@ function plot(): void {
       g.fillStyle = v === 'all' ? RED : v === 'some' ? PALE : '#d9d2bb';
       g.fillRect(x, TOP + j * ROW + bar, wide, thick);
     }));
-    g.fillStyle = '#5b7a4a';
+    g.fillStyle = '#3d6b8c';
     runs((d) => String(inBest(d)), (is, x, wide) => { if (is === 'true') g.fillRect(x, TOP - 5, wide, 4); });
     g.fillStyle = '#29262c';
     g.fillRect(0, TOP - 6, w, 1);
@@ -286,12 +295,12 @@ function plot(): void {
     names.querySelectorAll('.tip').forEach((e) => e.remove());
     tips.forEach((t, j) => names.append(el('a', { class: 'tip', href: t.url, target: '_blank', rel: 'noopener', title: `Advice for ${t.who.toLowerCase()}: ${t.says}`, style: `top:${under - TOP + j * tip}px` }, t.who)));
     more.replaceChildren(
-      el('h2', {}, 'What managers are told'),
-      el('p', {}, `The lower green bars. Each is about one animal. ${agreed(state.act)}`),
+      el('h2', {}, 'What the guidelines say'),
+      el('p', {}, `The green bars. Each guideline is about one animal. ${agreed(state.act, cast)}`),
       el('ul', {}, ...tips.map((t) => el('li', {}, el('a', { href: t.url, target: '_blank', rel: 'noopener' }, t.who), `: ${t.says}.`))),
       el('h2', {}, 'How sure this is'),
       el('p', {}, 'Dates come from photos where there are enough of them, from published studies, or are worked out from when the adults fly. Each insect says which.'),
-      el('p', {}, 'Who is caught is reasoned from where each stage lives. Nobody has measured it for these insects. A fire that skips patches, wet ground or raking all change it.'),
+      el('p', {}, 'Who is killed is reasoned from where each stage lives. Nobody has measured it for these insects. A fire that skips patches, wet ground or raking all change it.'),
       el('p', {}, 'The prairie is imagined, and the insects in it are not a count. They are drawn larger than life. This is a way to think about a plan, not a permit.'));
   }
   chart.width = w * sharp;
@@ -303,7 +312,10 @@ function plot(): void {
   if (state.chosen) { const j = cast.findIndex((k) => k.id === state.chosen); g.strokeStyle = '#29262c'; g.lineWidth = 1.2; g.strokeRect(0.6, TOP + j * ROW + 1, w - 1.2, ROW - 2); }
   g.fillStyle = '#29262c';
   const x = Math.min(w - 2, X(state.day));
-  g.fillRect(x - 0.75, 8, 1.5, under - 14);
+  if (narrow()) { // the names stand over the bars there: the line keeps off them
+    g.fillRect(x - 0.75, 8, 1.5, TOP - 12);
+    cast.forEach((_, j) => g.fillRect(x - 0.75, TOP + j * ROW + bar - 3, 1.5, thick + 6));
+  } else g.fillRect(x - 0.75, 8, 1.5, under - 34);
   g.beginPath(); g.arc(x, 8, 7, 0, 7); g.fill();
   names.querySelectorAll('button').forEach((b, j) => { b.className = `${verdict(cast[j]!, state.day, state.act)}${cast[j]!.id === state.chosen ? ' on' : ''}`; });
 }
@@ -335,19 +347,25 @@ back.addEventListener('click', () => setDay(today));
     const box = el('input', { type: 'checkbox' });
     box.checked = !without.has(k.id);
     box.addEventListener('change', () => {
-      if (!box.checked && cast.length === 1) return void (box.checked = true); // one has to stay
       if (box.checked) without.delete(k.id); else without.add(k.id);
       try { localStorage.setItem(KEPT, JSON.stringify([...without])); } catch { /* private browsing: for this visit only */ }
       cast = CAST.filter((q) => !without.has(q.id));
       if (state.chosen && without.has(state.chosen)) state.chosen = null;
       count();
+      one();
       rows();
       settle();
     });
     return el('label', {}, box, k.name);
   });
+  const note = el('p', { hidden: '' }, 'One insect has to stay.');
+  const one = () => { // the last one cannot go
+    note.hidden = cast.length > 1;
+    for (const box of site.querySelectorAll('input')) box.disabled = cast.length === 1 && box.checked;
+  };
   count();
-  site.append(el('h2', {}, 'Does this fit your site?'), el('p', {}, 'The dates fit northern Illinois, southern Wisconsin and northwest Indiana. Farther north or south they shift.'), el('details', {}, say, el('div', { class: 'ticks' }, ...ticks)));
+  site.append(el('h2', {}, 'Does this fit your site?'), el('p', {}, 'The dates fit northern Illinois, southern Wisconsin and northwest Indiana. Farther north or south they shift.'), el('details', {}, say, el('div', { class: 'ticks' }, ...ticks), note));
+  one();
 }
 function settle(): void { // the scene again, with the insects that are left
   life.cast = cast;
@@ -365,7 +383,7 @@ go.addEventListener('click', () => {
   state.run = 'during';
   life.begin(state.act, state.leave);
   if (stage.view.wide < 470) stage.left = 0;
-  if (scene.getBoundingClientRect().top < -60) scene.scrollIntoView({ behavior: 'smooth' });
+  if (scene.getBoundingClientRect().top < -20) scene.scrollIntoView({ behavior: 'smooth' });
   show();
 });
 function light(): void {
@@ -419,14 +437,20 @@ function tick(dt: number): void {
 }
 
 async function start(): Promise<void> {
+  setDay(state.day);
+  addEventListener('resize', () => { stage?.resize(); plot(); });
+  void document.fonts.ready.then(() => { drawn = ''; plot(); });
+  const plain = (why: string, e: unknown) => { // the words and the chart do without the picture
+    scene.classList.add('failed');
+    scene.append(el('p', {}, why));
+    lamp.hidden = go.hidden = true;
+    console.warn(e);
+    if (state.chosen) choose(state.chosen);
+  };
   try {
     stage = new Stage(canvas, life);
   } catch (e) {
-    scene.classList.add('failed');
-    scene.append(el('p', {}, 'The picture needs WebGL 2, which this browser does not have. The chart below works without it.'));
-    console.warn(e);
-    setDay(state.day);
-    return;
+    return plain('The picture needs WebGL 2, which this browser does not have. Everything below works without it.', e);
   }
   stage.insectsHigh = (insects.size as [number, number])[1];
   light();
@@ -436,18 +460,22 @@ async function start(): Promise<void> {
   // what this day shows comes first, the plants of other seasons after it
   const states = new Set<string>(life.plants.map((p) => growth(p.kind, state.day).state));
   const first = (['soil', 'ground', 'insects', 'young', 'green', 'bloom', 'dry'] as const).filter((s) => !['green', 'bloom', 'dry'].includes(s) || states.has(s) || (s === 'dry' && state.day < 166));
-  await Promise.all([
+  try {
+    await Promise.all([
     stage.load('view', view(state.day)),
     ...first.map((s) => stage.load(s, file(s))),
-  ]);
+    ]);
+  } catch (e) {
+    return plain('The picture did not load. Everything below works without it. Reload to try again.', e);
+  }
   scene.classList.add('ready');
   for (const s of ['green', 'bloom', 'dry'] as const) if (!first.includes(s)) void stage.load(s, file(s)).catch(() => {});
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => location.reload()); // a phone took the picture's memory while the page was away
-  addEventListener('resize', () => { stage.resize(); show(); });
   requestAnimationFrame(frame);
   if (state.chosen) choose(state.chosen);
-  void document.fonts.ready.then(() => { drawn = ''; plot(); });
 }
 Object.assign(window, { prairie: { state, life, get stage() { return stage; }, setDay, tick, choose, show, ABOVE, BELOW, DOING } });
 void start();
+// offline too, once it has been open (src/sw.js)
+if (__HATCH_SW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

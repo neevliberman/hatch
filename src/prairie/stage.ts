@@ -45,19 +45,21 @@ void main(){vec2 a=dFdx(vU),b=dFdy(vU);vec4 t;
   float line=abs(fract(X*.42+soft(vec2(X*.2,y*3.-T))*1.4)-.5)*2.;c*=1.-.22*(1.-smoothstep(.0,.34,line))*smoothstep(.02,.2,f);
   colour=vec4(c,1.)*in_*vMore.y;return;}
  else if(vTex==${GLOW}){float d=length(vC-.5)*2.;float g=pow(max(0.,1.-d),2.2)*vMore.y;colour=vec4(vec3(.93,.98,.42)*g,g*.35);return;}
- else if(vTex==${RING}){float d=length(vC-.5)*2.,f=fwidth(d);float r=(1.-smoothstep(.93,.93+f,d))*smoothstep(.93-3.*f,.93-2.*f,d);colour=vec4(vec3(.76,.17,.10),1.)*r*vMore.y;return;}
+ else if(vTex==${RING}){float d=length(vC-.5)*2.,f=fwidth(d);float r=(1.-smoothstep(.93,.93+f,d))*smoothstep(.93-3.*f,.93-2.*f,d);colour=vec4(mix(vec3(.76,.17,.10),vec3(.16,.15,.17),vCut.w),1.)*r*vMore.y;return;}
  else if(vTex==${SPARK}){float d=length(vC-.5)*2.;if(d>1.)discard;colour=vec4(1.,.62,.2,1.)*(1.-d*d)*vMore.y;return;}
  else if(vTex==${FLOOR}){float n=soft(vC*vec2(240.,5.)),m=soft(vC*vec2(900.,16.)+7.);vec3 c=mix(vec3(.50,.52,.31),vec3(.70,.63,.41),uWarm)*(.72+.4*n)*(.86+.28*m);
-  float x=vC.x*${WIDE}.,burnt=(1.-smoothstep(uFront-10.,uFront+6.*n+.1,x))*vCut.z;c=mix(c,mix(vec3(.10,.09,.09),vec3(.42,.40,.38),pow(m,3.)),burnt*.93);colour=vec4(dusk(c),1.)*(1.-smoothstep(.72,1.,vC.y));return;}
+  float x=(vC.x-.5)*${WIDE * 1.08}+${WIDE / 2}.,burnt=(1.-smoothstep(uFront-34.,uFront+4.,x+26.*(n-.5)+22.*(soft(vC*vec2(60.,9.))-.5)))*vCut.z;
+  float ash=soft(vC*vec2(150.,22.)+3.),pen=smoothstep(.55,.8,abs(fract(vC.y*17.+.8*soft(vC*vec2(46.,3.)))-.5)*2.);vec3 k=mix(vec3(.20,.18,.17),vec3(.60,.57,.53),smoothstep(.35,.85,ash))*(1.-.3*pen);
+  c=mix(c,k,burnt*.95);float top=mix(.86,.40+.22*soft(vC*vec2(70.,1.))+.10*soft(vC*vec2(420.,1.)),burnt);colour=vec4(dusk(c),1.)*(1.-smoothstep(top-mix(.14,.05,burnt),top+mix(.14,.03,burnt),vC.y))*mix(1.,smoothstep(0.,.5,burnt),vCut.z);return;}
  else if(vTex==${SMOKE}){float d=length(vC-.5)*2.,n=soft(vC*4.+vCut.w*20.-vec2(0.,uT*.5));float g=(1.-smoothstep(.1,1.,d+.5*(n-.5)))*.55*vMore.y;float l=.5+.5*sin((vC.y+n*.25)*70.);colour=vec4(mix(vec3(.62,.60,.58),vec3(.84,.82,.78),l),1.)*g;return;}
  else{float d=fract(vC.x*${WIDE / 5}.);if(d>.55)discard;t=vec4(.13,.11,.13,1.)*vMore.y;colour=t;return;}
  if(vTex==0){vec3 c=mix(t.rgb,uSky,.24);colour=vec4(dusk(c),1.);return;}
  float edge=(h(vec2(floor(vU.x*1700.),vCut.w))-.5)*2.6;
  if(vH<vCut.x||vH>vCut.y+edge)discard;
  float B=vCut.z;vec3 c=t.rgb;float A=t.a;
- if(B>0.){float up=vC.y,n=soft(vC*vec2(26.,34.)+vCut.w*40.);float left=1.-1.02*smoothstep(.12,1.,B)+.13*(n-.5)*step(B,.999);if(up>max(left,.035+.05*n))discard;
-  vec3 k=vec3(.10,.085,.08)*A*(.8+.7*n);c=mix(c,k,smoothstep(0.,.35,B+.3*(n-.5)));float e=(1.-smoothstep(0.,.07,left-up))*step(B,.97)*step(.12,B);c=mix(c,vec3(1.,.55,.16)*A,e*.85);}
- c=mix(c,uSky*A,vMore.x);
+ if(B>0.){float up=vC.y,n=soft(vC*vec2(26.,34.)+vCut.w*40.);float left=1.-1.02*smoothstep(.12,1.,B)+.13*(n-.5)*step(B,.999);float stub=soft(vec2(vC.x*vLast.w*2.2+vCut.w*40.,vCut.w*9.));if(up>max(left,.008+.075*stub*stub))discard;
+  vec3 k=(vec3(.09,.08,.075)+dot(t.rgb,vec3(.33))*vec3(.40,.37,.34))*A*(.75+.5*n);c=mix(c,k,smoothstep(0.,.35,B+.3*(n-.5)));float e=(1.-smoothstep(0.,.07,left-up))*step(B,.97)*step(.12,B);c=mix(c,vec3(1.,.55,.16)*A,e*.85);}
+ c=mix(c,uSky*A,vMore.x*(1.-.75*step(.001,B)));
  if(vMore.z<0.)c*=vec3(.62,.80,.50);else c=mix(c,vec3(dot(c,vec3(.33)))*.55+vec3(.50,.47,.45)*A*.45,vMore.z);
  colour=vec4(vTex==1?c*mix(1.,.62,uNight):dusk(c),A);
  if(vTex!=1)colour.rgb=mix(colour.rgb,min(colour.rgb,vec3(A)),1.);
@@ -66,7 +68,8 @@ void main(){vec2 a=dFdx(vU),b=dFdy(vU);vec4 t;
 const HAZE = 0.42;
 interface Fall { p: Standing; at: number; way: number }
 
-interface Ring { x: number; y: number; r: number }
+/** red where it is caught, in ink where it is only the one asked about */
+interface Ring { x: number; y: number; r: number; caught: boolean }
 /** Rings that would overlap become one around both, so a crowded plant has one ring and not ten. */
 export function together(rings: readonly Ring[]): readonly Ring[] {
   const out = [...rings];
@@ -74,11 +77,11 @@ export function together(rings: readonly Ring[]): readonly Ring[] {
     for (let j = i + 1; j < out.length; j++) {
       const [a, b] = [out[i]!, out[j]!];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d > (a.r + b.r) * 0.92) continue;
+      if (a.caught !== b.caught || d > (a.r + b.r) * 0.92) continue;
       const [big, less] = a.r >= b.r ? [a, b] : [b, a];
       const r = Math.max(big.r, (d + a.r + b.r) / 2);
       const u = d ? (r - big.r) / d : 0;
-      out[i] = { x: big.x + (less.x - big.x) * u, y: big.y + (less.y - big.y) * u, r };
+      out[i] = { x: big.x + (less.x - big.x) * u, y: big.y + (less.y - big.y) * u, r, caught: a.caught };
       out.splice(j, 1);
       j = i; // the new ring may reach others
     }
@@ -204,7 +207,7 @@ export class Stage {
       show(state, high, cutTo, burnt, from, fall);
     };
     if (p.x > reached || !act) return both(999, 0);
-    if (act === 'burn') return both(999, this.done ? 1 : clamp((reached - p.x) / 72));
+    if (act === 'burn') return both(999, this.done ? 1 : clamp((reached + this.rest * 24 - p.x) / 72));
     let fall = this.falls.find((q) => q.p === p);
     if (!fall && !this.done) this.falls.push((fall = { p, at: t, way: Math.sin(p.phase * 7) > 0 ? 1 : -1 }));
     const low = CUT[act];
@@ -237,16 +240,17 @@ export class Stage {
     // the land behind, moving a little less than what is near
     const { wide, high } = this.view;
     const viewHigh = WIDE * 0.92 * (1700 / 3300);
-    this.put(this.left + wide / 2 + (WIDE / 2 - this.left - wide / 2) * 0.35, 17, Math.max(WIDE * 0.92, wide * 1.02), viewHigh, 0, [0, 0.06, 1, 0.62]);
+    this.put(this.left + wide / 2 + (WIDE / 2 - this.left - wide / 2) * 0.35, 14, Math.max(WIDE * 0.92, wide * 1.02), viewHigh, 0, [0, 0.06, 1, 0.62]);
     const f = life.front ?? this.done;
-    this.put(WIDE / 2, -1, WIDE * 1.08, 21, FLOOR, [0, 0, 1, 1], { burnt: f?.act === 'burn' ? 1 : 0 });
+    this.put(WIDE / 2, -1, WIDE * 1.08, 21, FLOOR, [0, 0, 1, 1]);
+    if (f?.act === 'burn') this.put(WIDE / 2, -1, WIDE * 1.08, 21, FLOOR, [0, 0, 1, 1], { burnt: 1 }); // lower and ragged: the ground beyond it shows behind
     const reached = f ? ('x' in f ? f.x : f.to) : -99;
     type Thing = [z: number, draw: () => void];
     const things: Thing[] = life.plants.map((p) => [p.z, () => this.plant(p, day, t)]);
     for (const s of this.straw) things.push([s.z + 0.002, () => {
       const c = this.cut('ground', `straw-${s.v}`);
       const cm = s.s / 6;
-      const b = f?.act === 'burn' && s.x < reached ? (this.done ? 1 : clamp((reached - s.x) / 50)) : 0;
+      const b = f?.act === 'burn' && s.x < reached ? (this.done ? 1 : clamp((reached + this.rest * 24 - s.x) / 50)) : 0;
       this.put(s.x, 0.2, c.w * cm, c.h * cm * 0.8, 5, c.uv, { foot: c.foot, z: s.z, haze: 0.24 * s.z, flip: s.f, burnt: b, seed: s.q });
     }]);
     if (f && f.act !== 'burn') { // the clippings, green at first
@@ -275,7 +279,7 @@ export class Stage {
         if (this.chosen ? a.kind.id === this.chosen : caught) {
           const middle = a.pic.held === 'top' ? -long / 2 : a.pic.sheet === 'insects' ? 0 : a.pic.held === 'along' ? 0 : long * 0.35;
           const x = a.x + (a.on ? sway(a.on, a.h, t) : 0);
-          rings.push({ x: 240 + (x - 240) * (1 - 0.06 * a.z), y: (a.y + middle) * (1 - 0.17 * a.z) + a.z * 15, r: Math.max(3.5, long * 0.56) });
+          rings.push({ x: 240 + (x - 240) * (1 - 0.06 * a.z), y: (a.y + middle) * (1 - 0.17 * a.z) + a.z * 15, r: Math.max(3.5, long * 0.56), caught: !!caught });
         }
       };
       (a.underground ? below : things).push([a.z - 0.001, show]);
@@ -302,7 +306,7 @@ export class Stage {
       this.put(p.x, -c.h * (s / 6) + 0.6, c.w * (s / 6), c.h * (s / 6), 5, c.uv, { foot: c.foot, flip: p.flip, alpha: 0.86 });
     }
     for (const [, d] of below) d();
-    for (const { x, y, r } of together(rings)) this.put(x, y, r * 2, r * 2, RING, [0, 0, 1, 1], { up: 0.5 });
+    for (const { x, y, r, caught } of together(rings)) this.put(x, y, r * 2, r * 2, RING, [0, 0, 1, 1], { up: 0.5, seed: caught ? 0 : 1 });
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.enable(gl.BLEND);

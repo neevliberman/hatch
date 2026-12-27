@@ -60,10 +60,13 @@ const ERRANDS: Record<string, readonly Errand[]> = {
   brownbelted: ['flower', 'flower', 'flower', 'nest'], impatiens: ['flower', 'flower', 'flower', 'dig'], digger: ['flower', 'hunt', 'dig'], cicadakiller: ['hunt', 'dig', 'rest'], paperwasp: ['hunt', 'off'], firefly: ['rest', 'rest'],
 };
 const NIGHT = new Set(['tussock', 'cycnia', 'isabella', 'borer', 'firefly']);
-const SPEED: Record<Kind['group'], number> = { butterfly: 42, moth: 38, bee: 52, wasp: 60, hopper: 0, beetle: 20 };
-const BEAT: Record<Kind['group'], number> = { butterfly: 3.1, moth: 6, bee: 11, wasp: 11, hopper: 0, beetle: 8 };
+const SPEED: Record<Kind['group'], number> = { butterfly: 42, moth: 38, bee: 52, wasp: 60, hopper: 70, beetle: 20 };
+const BEAT: Record<Kind['group'], number> = { butterfly: 3.1, moth: 6, bee: 11, wasp: 11, hopper: 0, beetle: 8 }; // 0: no pictures of it on the wing, it keeps the shape it sits in
 /** cm above the ground that a cut leaves */
 export const CUT: Record<Act, number> = { high: 25, low: 10, burn: 3 };
+
+/** how large it is in the picture, cm */
+const across = (a: Actor): number => (a.pic.sheet === 'insects' ? enlarged(a.kind.mm) : a.size);
 
 export class Life {
   readonly actors: Own[] = [];
@@ -87,7 +90,7 @@ export class Life {
       for (const stage of here(kind, day)) {
         const pic = picture(kind, stage);
         if (!pic) continue;
-        const many = stage.form === 'nest' ? 1 : stage.form === 'adult' ? (kind.id === 'firefly' ? 14 : kind.group === 'bee' ? 3 : 2) : 2;
+        const many = stage.form === 'nest' ? 1 : stage.form === 'adult' ? (kind.id === 'firefly' ? 9 : kind.group === 'bee' ? 3 : 2) : 2;
         for (let j = 0; j < many; j++) this.actors.push(this.born(kind, stage, pic, 1000 * k + 37 * n++ + 5));
       }
     }
@@ -152,7 +155,7 @@ export class Life {
     for (const b of this.actors) {
       if (b === a || b.gone || b.underground) continue;
       const at = b.goal ?? b;
-      least = Math.min(least, Math.hypot(at.x - x, at.y - y) - (a.size + b.size) * 0.42);
+      least = Math.min(least, Math.hypot(at.x - x, at.y - y) - (across(a) + across(b)) * 0.45);
     }
     return least;
   }
@@ -173,7 +176,7 @@ export class Life {
     a.turn = a.pic.held === 'along' ? (a.r() < 0.7 ? 1.4 : -1.4) + 0.2 * (a.r() - 0.5) : 0;
   }
   private perch(a: Own, place: 'high' | 'low'): Pick<Own, 'on' | 'h' | 'x' | 'y' | 'z'> {
-    const p = this.host(a.kind, a.r);
+    const p = this.host(a.kind, a.r, a.r() < 0.5 ? 0.2 : 0.5);
     const top = p ? this.high(p) : 30;
     const h = place === 'low' ? Math.min(top * 0.8, 12 + 9 * a.r()) : clamp(lerp(29, Math.max(32, top * 0.62), a.r()), 4, top * 0.85);
     const grass = p && !HEADS[`${p.kind}-${p.v}`]?.length;
@@ -199,7 +202,7 @@ export class Life {
     return !this.front || p.x > this.front.x;
   }
   private pick(a: Own, errand: Errand): Goal {
-    return errand === 'rest' || errand === 'flower' ? this.free(a, () => this.place(a, errand)) : this.place(a, errand);
+    return ['rest', 'flower', 'host'].includes(errand) ? this.free(a, () => this.place(a, errand)) : this.place(a, errand);
   }
   private place(a: Own, errand: Errand): Goal {
     const { r } = a;
@@ -220,7 +223,7 @@ export class Life {
 
   /** Mow or burn from the left, as far as `to` of the way across. */
   begin(act: Act, leave: number): void {
-    this.front = { act, x: -20, to: WIDE * (1 - leave) };
+    this.front = { act, x: -20, to: leave ? WIDE * (1 - leave) : WIDE + 90 };
     for (const a of this.actors) { a.fate = fate(a.stage.place, act); a.hit = false; }
   }
 
@@ -240,6 +243,7 @@ export class Life {
         a.goal = { x: stay ? lerp(f.to + 12, WIDE - 8, a.r()) : WIDE + 60, y: 50 + 50 * a.r(), z: 0.2 * a.r(), on: null, h: 0, stay: 1, ...(stay ? {} : { then: 'off' as const }) };
         a.wait = 0;
         a.on = null;
+        a.underground = false;
       }
     }
     if (a.hit && a.fate === 'caught') {
@@ -248,8 +252,8 @@ export class Life {
       if (a.lost === 1) a.gone = true;
       return;
     }
-    if (a.stage.place === 'air') return this.fly(a, dt);
     const { group, id } = a.kind;
+    if (a.stage.place === 'air' && (group !== 'hopper' || a.hit)) return this.fly(a, dt); // a grasshopper only jumps, until the mower comes
     if (a.underground) {
       if (id === 'firefly' && a.stage.form === 'young') { a.way = 0.5 + 0.48 * Math.sin(a.t * 0.06 + a.r.length); const d = DIGS.filter((q) => q.of === 'firefly')[a.flip ? 0 : 1]!; this.along(a, d.way, a.way); }
       return;
@@ -284,7 +288,7 @@ export class Life {
     const awake = NIGHT.has(kind.id) === this.night;
     const fleeing = a.hit && a.fate === 'leaves';
     if (kind.id === 'firefly') a.glow = this.night ? ease(0, 0.12, a.t % 5.8) * (1 - ease(0.4, 1.3, a.t % 5.8)) : 0;
-    if (!a.pic || kind.id === 'borer') return;
+    if (kind.id === 'borer' && !fleeing) return;
     if (a.goal) {
       const g = a.goal;
       a.on = null;
@@ -301,7 +305,7 @@ export class Life {
       a.x += a.vx * dt;
       a.y = Math.max(2, a.y + a.vy * dt);
       a.z += (g.z - a.z) * (1 - Math.exp(-1.6 * dt));
-      a.beat = (a.t * BEAT[kind.group]) % 1;
+      a.beat = BEAT[kind.group] ? (a.t * BEAT[kind.group]) % 1 : -1;
       if (Math.abs(a.vx) > 5) a.flip = a.vx < 0;
       a.turn = clamp(a.vy / 130, -0.45, 0.45);
       if (d < 3.2 || (d < 12 && near < 0.2 && a.t % 9 < dt)) this.land(a, g);

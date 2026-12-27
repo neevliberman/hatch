@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAST, SOURCES } from './cast.ts';
 import { best, dayOf, fate, here, tally, verdict } from './rules.ts';
-import { bestLine, list, spoken, verdictLine } from './words.ts';
+import { bestLine, goodWeeks, list, spoken, verdictLine } from './words.ts';
 
 const kind = (id: string) => CAST.find((k) => k.id === id)!;
 const on = (id: string, date: string, act: 'high' | 'low' | 'burn') => verdict(kind(id), dayOf(date), act);
@@ -52,14 +52,21 @@ test('the best weeks: nothing costs less, and they follow the insects a site has
   const high = best('high');
   assert.equal(`${spoken(high.from)} to ${spoken(high.to)}`, 'October 11 to May 11');
   assert.match(bestLine('high', high).text, /black swallowtail and viceroy/);
-  assert.match(bestLine('burn', best('burn')).text, /^No date is good/);
+  assert.match(bestLine('burn', best('burn')).text, /^No time of year is good for a fire\. It kills all the young of at least twelve of them/);
   const monarch = [kind('monarch')];
   const only = best('high', monarch);
   assert.equal(only.cost, 0);
   assert.equal(tally(only.from, 'high', monarch).away.length, 1);
 });
+test('taking insects off the list never points to a summer fire', () => {
+  const fewer = CAST.filter((k) => !['monarch', 'swallowtail', 'viceroy', 'grasshopper'].includes(k.id));
+  assert.equal(goodWeeks(best('burn', fewer), fewer), null);
+});
 test('sentences', () => {
-  assert.equal(verdictLine(dayOf('07-24'), 'high'), 'On July 24, mowing at 10 inches would catch all the young of seven of these 20 insects.');
+  assert.equal(verdictLine(dayOf('07-24'), 'high', [kind('monarch')]), 'On July 24, mowing at 10 inches would kill all the young of the monarch.');
+  assert.equal(verdictLine(dayOf('07-24'), 'high', [kind('monarch'), kind('firefly')]), 'On July 24, mowing at 10 inches would kill all the young of the monarch.');
+  assert.equal(verdictLine(dayOf('01-24'), 'high', [kind('monarch')]), 'On January 24, mowing at 10 inches would not reach the monarch.');
+  assert.equal(verdictLine(dayOf('07-24'), 'high'), 'On July 24, mowing at 10 inches would kill all the young of seven of these 20 kinds.');
   assert.equal(list(['Isabella tiger moth', 'Monarch', "Peck's skipper"]), "the Isabella tiger moth, monarch and Peck's skipper");
   assert.equal(list(["Peck's skipper"]), "Peck's skipper");
 });

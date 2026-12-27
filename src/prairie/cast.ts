@@ -199,7 +199,7 @@ export const CAST: readonly Kind[] = [
       s('pupa', 'chrysalis in the root or soil', '08-15', '09-20', 'soil', 'source'),
       s('adult', 'moths, at night', '09-15', '10-20', 'air', 'source'),
     ],
-    note: 'Listed as threatened in Illinois. From late June to mid-September it is underground; the rest of the year a fire takes it. Mowing at 6 to 10 inches in fall and winter should not harm it.',
+    note: 'Listed as threatened in Illinois. From late June to mid-September it is underground. The rest of the year a fire kills it. Mowing at 6 to 10 inches in fall and winter should not harm it.',
     sources: ['borer'],
   },
   {
