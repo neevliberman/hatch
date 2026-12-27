@@ -71,9 +71,17 @@ const mix3 = (a, b, t) => a.map((x, i) => lerp(x, b[i], t));
 const table = (T, t) => { let k = 0; while (k < T.length - 2 && T[k + 1][0] < t) k++; const [a, b] = [T[k], T[k + 1]]; return lerp(a[1], b[1], Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))) };
 // A stroke's shade is 0 ink, 1 the pale hair colour, 2 and up a limb; below 0 it is a colour of its own, packed five bits a channel.
 const own = c => { const q = c.map(x => Math.max(0, Math.min(31, Math.round(x * 31)))); return -1 - q[0] * 1024 - q[1] * 32 - q[2] };
+// F.dome: { drop, near, push }: a furry moth's head sits low and small under the blunt front of its thorax. drop: how far down; near: how close the eyes stand; push: how far forward the thorax keeps its width
+export const dome = F => {
+  if (!F.dome) return F;
+  const { drop = 0, near = 1 } = F.dome, low = (p, x = 1) => p && [p[0] * x, p[1] - drop, ...p.slice(2)], P = F.palp;
+  return { ...F, eye: { ...F.eye, at: low(F.eye.at, near) }, face: [F.face[0] - drop, F.face[1]], antenna: { ...F.antenna, low: drop }, palp: { ...P, foot: low(P.foot, near), tip: low(P.tip, near) } };
+};
 export function creature(F, tones) {
   const palpAt = (s, t) => { const { foot, tip, bulge, reach = 0 } = F.palp; return [s * lerp(foot[0], tip[0], t), lerp(foot[1], tip[1], t), foot[2] + bulge * Math.sin(t * 2.2) + reach * t] };
-  function ring(z) {
+  const DOME = F.dome, step = z => { const t = Math.min(1, Math.max(0, (z - 5) / .75)); return t * t * (3 - 2 * t) };
+  const ring = z => { if (!DOME || z < 2.4) return ring_(z); const h = step(z), q = ring_(z), p = ring_(z - (DOME.push ?? 1) * Math.min(1, (z - 2.4) / 1.4)); return [0, 1, 2].map(i => lerp(p[i], q[i] * (i < 2 ? DOME.near ?? 1 : 1), h) - (i === 2 ? DOME.drop * h : 0)) };
+  function ring_(z) {
     let k = 0; while (k < F.rings.length - 2 && F.rings[k + 1][0] > z) k++;
     const P = [F.rings[Math.max(0, k - 1)], F.rings[k], F.rings[k + 1], F.rings[Math.min(F.rings.length - 1, k + 2)]], t = Math.min(1, Math.max(0, (P[1][0] - z) / (P[1][0] - P[2][0])));
     return [1, 2, 3].map(j => { const [a, b, c, d] = P.map(p => p[j]); return Math.max(.01 * (j < 3), .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)) * (j < 3 ? 1 : 1) + (j === 3 ? 0 : 0) });
@@ -147,13 +155,16 @@ export function creature(F, tones) {
   function hairs(paleAt, crown, dyeAt) {
     if (dyeAt) coatAt = (z, a) => own(dyeAt(z, a)); else coatAt = (z, a) => paleAt && paleAt(z, a) > .5 ? 1 : 0;
     const S = new Strokes(), round = a => .86 + .19 * Math.max(0, Math.cos(a * .85)) ** .8; let id = 100;      // round: fur is darker down the sides, or a coated body looks flat
+    // F.coat: { long, out, many, thin } combs a coat down as on the living animal: shorter hairs, more of them, finer, lying back along the body instead of standing out
+    const { long = 1, out = 1, many = 1, thin = 1 } = F.coat || 0, stray = F.coat ? .5 : 1;
     const tuft = (n, z0, z1, a0, a1, len, back, wide, pale = 0) => {
+      len *= long; wide *= thin; n *= many;
       for (let k = 0; k < n; k++) {
         const r = q => hash(id * 1.37 + q * 11.3); id++;
         const z = lerp(z0, z1, r(1)), a = lerp(a0, a1, r(2)) * (r(3) < .5 ? -1 : 1), p = surf(z, a), [, , cy] = ring(z);
         let n0 = [p[0], (p[1] - cy), 0]; const l = Math.hypot(...n0) || 1; n0 = n0.map(x => x / l);
-        const L = len * (.55 + .8 * r(4)), dir = [n0[0] * .75 + (r(5) - .5) * .5, n0[1] * .75 + (r(6) - .5) * .4, -back + (r(7) - .5) * .5], droop = .35 * r(8), pts = [];
-        for (let j = 0; j <= 5; j++) { const t = j / 5; pts.push([p[0] + dir[0] * L * t, p[1] + dir[1] * L * t * (1 - droop * t), p[2] + (dir[2] * t - back * .35 * t * t) * L]) }
+        const L = len * (.55 + .8 * r(4)), N = F.coat ? 3 : 5, dir = [n0[0] * .75 * out + (r(5) - .5) * .5 * stray, n0[1] * .75 * out + (r(6) - .5) * .4 * stray, -back + (r(7) - .5) * .5 * stray], droop = .35 * r(8), pts = [];
+        for (let j = 0; j <= N; j++) { const t = j / N; pts.push([p[0] + dir[0] * L * t, p[1] + dir[1] * L * t * (1 - droop * t), p[2] + (dir[2] * t - back * .35 * t * t) * L]) }
         if (F.hug && pts.some(q => Math.hypot(...q.map((x, i) => ((i ? x : Math.abs(x)) - F.eye.at[i]) / (F.eye.r[i] * 1.15))) < 1)) continue;      // no hair across a moth's eyes
         (crown && z > 3.3 && Math.cos(a) > -.1 ? crown : S).add(pts, t => wide * (1 - t) ** .7 + .012, 0, r(9), dyeAt ? own(dyeAt(z, a).map(x => x * round(a) * (F.join ? 1 - .5 * Math.exp(-(((z - 4.4) / .4) ** 2)) : 1))) : r(10) < (paleAt ? paleAt(z, a) : pale) ? 1 : 0);
       }
@@ -203,6 +214,7 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
       }
     }
   }
+  const SPLAY = { 0: [[6.4, 4.9], [9.4, 5.9], [12, 5.6]], 2: [[3.4, 8.2], [5.4, 11.4], [6.5, 14]] };      // resting flat on a leaf or a trunk, a moth reaches out with its front and middle legs: across and along the body, for knee, ankle, toe
   const GRIP = [[.95, .85], [.8, .62], [.55, .48]];      // knee, ankle, toe: how far each is drawn in, across and along the body
   function limbs(st) {
     const six = F.legs.walking === 6, A = F.antenna;
@@ -219,6 +231,8 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
       (six ? [...LEGS, FRONT] : LEGS).forEach((L0, k) => {
         const fused = k === 2 && F.legs.front === 'fused';   // a male gossamer-wing's front foot: one piece, no claws, still walked on
         const dz = F.legs.move?.[(k + 1) % 3] || 0, mv = (p, f = 1) => [p[0] * big, p[1] * big, (p[2] + dz * f) * big], L = { hip: mv(L0.hip).map(x => slim ? x / big : x), fly: L0.fly.map(p => mv(p).map((x, i) => slim && i < 2 ? x / big : x)), stand: L0.stand.map((p, j) => { const q = mv(p, slim ? 1 : .6 - .3 * j); return F.rest?.pose ? [q[0] * GRIP[j][0] * (slim || 1), q[1] - (!j && slim ? 2.6 : 0), -.4 + (q[2] + .4) * GRIP[j][1] * (k === 2 && F.hug ? [.32, .85, 1][j] : 1)] : q }) };      // six feet have to share one fingertip
+        const W = SPLAY[k]; if (st.splay && W) L.stand = L.stand.map((p, j) => mix3(p, [W[j][0] * big * (1 + .07 * Math.sin(s * 5 + k * 3)), j ? p[1] * (j > 1 ? 1 : .86) : -2.4, W[j][1] * big + s * k * .25], st.splay));
+        const D = F.legs.plant?.[k]; if (D) L.stand = L.stand.map((p, j) => p.map((x, i) => x + D[i] * [.35, .8, 1][j]));      // legs.plant: where a kind sets its middle, hind and front feet, beside the monarch's
         const g = st.stand, q = [0, 1, 2].map(j => mix3(L.fly[j], L.stand[j], g)); const tr = st.tremble * Math.sin(st.t * 31 + k * 2 + s) * .1; q[2][0] += tr;
         const J = [L.hip, ...q].map(m); if (st.tread) {      // a planted foot stays put while the body moves over it; the joints above follow, and no leg grows longer than it can stretch
           let to = st.tread(J[3]); const far = Math.hypot(...to.map((x, i) => x - J[0][i])), most = 1.22 * Math.hypot(...L.stand[2].map((x, i) => x - L.hip[i])); if (far > most) to = mix3(J[0], to, most / far);
@@ -252,7 +266,7 @@ for (const s of [-1, 1]) for (let k = 0; k < (F.palp.snout ? 0 : F.palp.hairs); 
   if (!F.palp.snout) limb(F.palp.kind, Array.from({ length: 5 * fine + 1 }, (_, k) => palpAt(s, k / (5 * fine))), t => F.palp.width * Math.sin(Math.PI * (t * .8 + .18)) ** .6 * (1 - (F.palp.taper || 0) * t) * Math.min(1, t * 9 + .02) ** .5, .78);
       if (F.eye.rim) { const { width, notch: [n0, nw, nd] } = F.eye.rim, N = 12 * fine; limb(9, Array.from({ length: N + 1 }, (_, k) => { const a = k / N * 2 * Math.PI, d = Math.atan2(Math.sin(a - n0), Math.cos(a - n0)) / nw, h = 1.82 - nd * Math.exp(-d * d); return [Math.cos(h), Math.sin(h) * Math.cos(a), Math.sin(h) * Math.sin(a)].map((x, i) => (i ? 1 : s) * (F.eye.at[i] + x * F.eye.r[i] * 1.03)) }), width, .79) }   // white scales around the eye, dipping into it beside the antenna
       // antennae: whip-thin, lagging behind every turn; about 40 segments, the last ones widening into a club that may curl up
-      const b = m([A.base, 1.05, A.at ?? 6.6]), sw = st.ant, up = lerp(A.rise, 1.2, flat), sp = A.spread + st.antOpen;
+      const b = m([A.base, 1.05 - (A.low || 0), A.at ?? 6.6]), sw = st.ant, up = lerp(A.rise, 1.2, flat), sp = A.spread + st.antOpen;
       const tip = [s * sp + sw[0] * 5, up + sw[1] * 5 + 1.05, (A.at ?? 6.6) + A.reach + sw[2] * 3], [v1, v2] = A.via || [11, 16], c1 = [s * (.2 * sp + .1), 1.6 + up * .25, v1], c2 = [s * (sp * .62) + sw[0] * 1.6, up * .8 + sw[1] * 1.6 + 1, v2];      // via: how far forward the curve's two inner handles sit; closer in for short antennae held out sideways
       const feeler = bez(b, c1, c2, tip, near ? 126 : 42).map((p, k, P) => { const t = Math.max(0, k / (P.length - 1) - .72); return [p[0], p[1] + A.curl * t * t * (1 - .7 * flat), p[2]] });
       if (A.hook) { const n = feeler.length - 1, k0 = Math.round(n * (A.hookAt || .86)); for (let k = k0; k < n; k++) { const p = feeler[k], q = feeler[k + 1], h = A.hook / (n - k0) * s, d = k === k0 ? [q[0] - p[0], q[1] - p[1], q[2] - p[2]] : feeler.d, c = Math.cos(h), z = Math.sin(h); feeler.d = [d[0] * c + d[2] * z, d[1], d[2] * c - d[0] * z]; feeler[k + 1] = p.map((x, i) => x + feeler.d[i]) } }   // a skipper's tip bends outward and back

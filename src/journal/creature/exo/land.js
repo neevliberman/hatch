@@ -31,7 +31,7 @@ WAYS.tussock = WAYS.tiger;
 const cut = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (a, b, x) => { const t = cut((x - a) / (b - a)); return t * t * (3 - 2 * t) }, chase = (a, b, r, dt) => b + (a - b) * Math.exp(-r * dt);
 
 export function landing(fam) {
-  const w = WAYS[fam.name] || (fam.plan === 'beetle' ? WAYS.beetle : flutter);
+  const w = WAYS[fam.name] || WAYS[fam.kin] || (fam.plan === 'beetle' ? WAYS.beetle : flutter);
   const L = { w, state: 'air', feet: [0, 0, 0], v: [0, 0, 0], off: [0, 0, 0], offv: [0, 0, 0], at: [0, 0], atv: [0, 0], gap: 99, turn: 0, turnv: 0, pitch: 0, pitchv: 0, reach: 0, hung: 0, down: 0, go: -1, away: 9, shiver: 0, effort: 1, size: 0 };
   // Feet and body part company, or meet: exo.js calls this with where the feet are now, so the change of state cannot be seen.
   L.meet = (feet, vel) => { L.state = 'near'; L.feet = [...feet]; L.v = [...vel]; L.hung = 0; L.go = -1; L.fresh = true };

@@ -8,6 +8,8 @@ export interface Evidence {
   sex: string;
   form: string;
   living: string[];
+  /** for one at risk, in place of `living`: how many photos there were. Their pages say where it was seen */
+  unlinked?: number;
   parts: { what: string; basis: 'sourced' | 'estimated' | 'simplified'; links?: string[]; level?: 'species' | 'genus' | 'family' | 'order'; fact?: string }[];
   notes?: string[];
 }
@@ -19,10 +21,12 @@ interface Shot {
 }
 /** What a drawing without a body in three dimensions rests on: public/journal/drawn/credits.json, by the picture's name. */
 export interface DrawnFrom {
-  /** a museum specimen, a photo of a living one, or its field marks alone; the young have `photos` in its place */
-  from_?: 'museum' | 'photo' | 'marks';
+  /** a museum specimen, a photo of a living one, its field marks alone, or many photos of living ones (`seen`; `credit` is then the specimen that lent its wings); the young have `photos` in its place */
+  from_?: 'museum' | 'photo' | 'marks' | 'life';
   credit?: string;
   link?: string;
+  /** some of the photos of living ones it was drawn and checked beside */
+  seen?: Shot[];
   sex?: string;
   /** whose veins its wings follow */
   wings?: string;

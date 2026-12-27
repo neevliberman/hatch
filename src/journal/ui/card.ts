@@ -2,6 +2,7 @@
 import { hasLife } from '../art/life.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
+import { sayCount } from '../data/counts.ts';
 import type { Journal } from '../data/journal.ts';
 import type { Kept } from '../kept.ts';
 import { bestHere } from '../meadow/best.ts';
@@ -105,6 +106,7 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   }
   say($('c-expect'), mates !== null ? '' : told && !grown ? told.expect : words.expect);
   say($('c-best'), words.best);
+  say($('c-count'), sayCount(sp.i));
   say($('c-log'), told && !found.has(s) ? '' : words.log);
   const teach = hint ? `${hint[0]!.toUpperCase()}${hint.slice(1)}.` : hasLife(sp.name) && !kept.lived ? 'Drag the timeline to see its life cycle.' : '';
   say($('c-life'), teach);

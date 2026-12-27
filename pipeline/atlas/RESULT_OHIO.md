@@ -30,6 +30,9 @@ So nothing from this fit reaches `species.json` or the app.
   species clear zero here against 41 of 81 in the paper. Directions agree wherever both are confident.
 
 ## What ships instead
+*Since 27 December 2026 the card shows newer published Midwest trends (1992-2023, `midwest_published.py`) instead; the
+Ohio ones below, and `ohio_published.py`, are gone.*
+
 The card ships the paper's own per-species trends from the deposit's `speciesTrends.csv` (`ohio_published.py`), not
 this refit. This refit stays in the repo as research; the app never reads it.
 

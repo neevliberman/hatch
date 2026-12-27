@@ -634,11 +634,11 @@ export function createAtlasLayer(atlas: Atlas, sp: AtlasSpecies, initial: Mode, 
           'Calendar: just the weeks it’s usually photographed, 2° of latitude at a time (2015-2025).',
         ],
       };
-      // A published long-term count trend, where one exists (species.json "trend", pipeline/atlas/ohio_published.py):
-      // a past baseline from one state, never today's numbers. Its words and credit live in TREND_SOURCES.
+      // A published long-term count trend, where one exists (species.json "trend", pipeline/atlas/midwest_published.py):
+      // falling, or that the counts can't tell. Its words and credit live in TREND_SOURCES.
       const src = sp.trend && TREND_SOURCES[sp.trend[0]];
       const trend = sp.trend && src
-        ? { label: src.label, value: trendWords(sp.trend), note: src.note, credit: src.credit, href: src.href }
+        ? { label: src.label, value: trendWords(sp.trend), note: sp.trend[4] ? '' : src.note, credit: src.credit, href: src.href }
         : undefined;
       return {
         title: `${name}: fine print`,
