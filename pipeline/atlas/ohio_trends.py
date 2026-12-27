@@ -1,6 +1,6 @@
 """Ohio butterfly trends, 1996-2016: our own refit (method: PREREG_OHIO.md). RESEARCH ONLY: it failed its
 validation against the paper (RESULT_OHIO.md), and the app never reads it. The card's line ships the paper's own
-per-species trends (ohio_published.py).
+per-species trends (midwest_published.py).
 
 Per species: annual % change in the Ohio Lepidopterists' effort-corrected population index (Wepprich et al. 2019,
 PLoS ONE, doi:10.1371/journal.pone.0216270; data doi:10.5061/dryad.cf78420, CC0), its 95% two-way (site × year)
@@ -225,7 +225,7 @@ def gate(total: dict, m: pd.DataFrame) -> tuple[bool, list[str]]:
 
 def main():
     """Research only: the refit and its gate, written to results/ohio/. The app ships the paper's own per-species
-    trends instead (ohio_published.py). Exits non-zero while the gate fails."""
+    trends instead (midwest_published.py). Exits non-zero while the gate fails."""
     d, sp, tot, total, cache = run()
     paper = pd.read_csv(cache / "speciesTrends.csv")
     names = pd.read_csv(cache / "species_names.csv")

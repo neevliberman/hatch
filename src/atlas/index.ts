@@ -26,9 +26,10 @@ export interface AtlasSpecies {
    * Minnesota 2026 (states it never saw), their photos]. Each result 1 beat, 0 tied, -1 lost, null not tested (its
    * count then 0). Absent when neither was tested. */
   rec?: [Result, number, Result, number];
-  /** A published long-term count trend (pipeline/atlas/ohio_published.py): [source, % per year, its 95% interval low
-   * and high, sites, years]. Source "oh": Ohio butterfly monitoring 1996-2016 (TREND_SOURCES). Absent for most. */
-  trend?: [string, number, number, number, number, number];
+  /** A published long-term count trend (pipeline/atlas/midwest_published.py): [source, % per year, its 95% interval low
+   * and high, 1 if falling, the species it was counted together with]. Source "mw": Midwest butterfly counts 1992-2023
+   * (TREND_SOURCES). Absent for most. */
+  trend?: [string, number, number, number, 0 | 1, string?];
   /** GBIF's name for the records, when the Atlas shows iNaturalist's instead (pipeline/atlas/reconcile.py). A link
    * made with the old name's key still opens it. */
   gbif?: string;
@@ -48,27 +49,22 @@ export const unlistedIn = (species: readonly Pick<AtlasSpecies, 'into'>[] | null
 
 /** Where a species' `trend` comes from: the line's label, its credit and the link. */
 export const TREND_SOURCES: Record<string, { label: string; note: string; credit: string; creditLine: string; href: string }> = {
-  oh: {
-    label: 'Ohio trend, 1996–2016',
-    note: 'Past, Ohio only; not today’s status.',
-    credit: 'Ohio Lepidopterists / Wepprich et al. 2019',
-    creditLine: 'Ohio butterfly trends, 1996–2016: Ohio Lepidopterists’ volunteer monitoring, trends from Wepprich et al. 2019, PLoS ONE (data CC0).',
-    href: 'https://doi.org/10.1371/journal.pone.0216270',
+  mw: {
+    label: 'Midwest counts, 1992–2023',
+    note: '“Can’t tell” does not mean it is doing well.',
+    credit: 'Volunteers in five programs / Leuenberger et al. 2025',
+    creditLine: 'Midwest butterfly counts, 1992–2023: volunteers in five monitoring programs, trends from Leuenberger et al. 2025, PNAS.',
+    href: 'https://doi.org/10.1073/pnas.2501340122',
   },
 };
 
-/** A trend's % per year as written: whole numbers, one decimal under 1 (never a bare 0), a true minus sign. species.json
- * stores each value already rounded this way (ohio_published.py shown()), so this never rounds twice. */
-export const pctWord = (v: number) => {
-  const a = Math.abs(v);
-  const t = a >= 1 ? String(Math.round(a)) : a.toFixed(a >= 0.05 ? 1 : 2);
-  return `${v < 0 ? '−' : '+'}${t}`;
-};
+/** A trend's % per year with a true sign, to the one decimal it was published with. */
+const pctWord = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v)}`;
 
-/** A species' trend in a few words: "−7%/yr (likely −11 to −2)" when its interval keeps clear of 0, else "no clear
- * trend". */
-export const trendWords = ([, pct, lo, hi]: NonNullable<AtlasSpecies['trend']>) =>
-  lo > 0 || hi < 0 ? `${pctWord(pct)}%/yr (likely ${pctWord(lo)} to ${pctWord(hi)})` : 'no clear trend';
+/** A species' trend in a few words: "falling, −1.4%/yr (likely −2.3 to −0.3)", or that the counts can't tell. */
+export const trendWords = ([, pct, lo, hi, falling, together]: NonNullable<AtlasSpecies['trend']>) =>
+  (falling ? `falling, ${pctWord(pct)}%/yr (likely ${pctWord(lo)} to ${pctWord(hi)})` : 'can’t tell if it’s falling') +
+  (together ? `, counted with ${together}` : '');
 
 /**
  * The year whose real warmth ships (ahead-YEAR.bin), and whose photos are set against the network (seen-YEAR). main's

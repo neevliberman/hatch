@@ -786,6 +786,22 @@ const checks = {
     await page.touchscreen.tap(tag.x + tag.width / 2, tag.y + 8);
     await settled(page, 'portrait');
   }],
+  // a butterfly says whether it is falling, or that nobody can tell; another insect says nothing of it
+  counted: ['chromium', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    for (const [slug, want] of [['monarch', /^Falling about 1\.4% a year/], ['tiger-swallowtail', /can’t tell if it is falling\.$/], ['luna-moth', /^$/]]) {
+      await page.goto(`${home}${MADISON}&insect=${slug}`);
+      await settled(page, 'portrait');
+      await page.locator('#c-more').click();
+      const got = await page.locator('#c-count').innerText();
+      if (!want.test(got)) throw new Error(`${slug}: its count reads "${got}"`);
+      await page.screenshot({ path: `${out}/counted-${slug}.png` });
+      if (slug === 'luna-moth') continue;
+      await page.locator('#c-proof').click();
+      await until(page, 'how it was counted', () => document.querySelector('#proof-l a[href="https://doi.org/10.1073/pnas.2501340122"]'));
+      await page.locator('#proof-l a[href="https://doi.org/10.1073/pnas.2501340122"]').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${out}/counted-${slug}-sources.png` });
+    }
+  }],
   // every drawing says what it was drawn from, and a picture that cannot be fetched is drawn by our own pen
   drawn: ['chromium', PHONE, `${MADISON}&insect=japanese-beetle`, async (page) => {
     await settled(page, 'portrait');

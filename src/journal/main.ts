@@ -1395,8 +1395,8 @@ async function start(): Promise<void> {
     const look = scene.life.look ?? b.look;
     const body = creature.sheetOf(b.s, look);
     const picture = pictureOf(b.sp.i, look);
-    if (body) void openProof(body.name, body.folder);
-    else if (picture) void openDrawn(b.sp.name, picture, look !== 'itself');
+    if (body) void openProof(body.name, b.sp.i, body.folder);
+    else if (picture) void openDrawn(b.sp.name, b.sp.i, picture, look !== 'itself');
   };
   $('c-proof').onclick = sources;
   $('b-page').onclick = $('firsts').onclick = () => openMissing(journal, CAST, scene, choose);
