@@ -77,7 +77,7 @@ app.append(
   el('div', { class: 'paper' },
     el('div', { class: 'desk' },
       el('h1', {}, 'Before you mow or burn a prairie'),
-      el('p', { class: 'lead' }, 'Pick a day. Red circles mark the young it would kill.'),
+      el('p', { class: 'lead' }, 'Pick a day. The young circled in red would be killed.'),
       el('div', { class: 'when' }, earlier, date, later, back),
       slider, acts, says, weeks,
       el('div', { class: 'leave' }, unmown, leaves),

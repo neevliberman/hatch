@@ -773,7 +773,7 @@ async function start(): Promise<void> {
       if (now.spot) void openMeadow(now.spot);
     }
     if (now.insect !== null && now.insect !== was.insect) pause();
-    if (now.insect !== null) kept.met = true;
+    if (now.insect !== null || was.insect !== null) kept.met = true; // `was`: it came with the link
     // most insects cannot be followed into winter: their meadow goes to sleep around them
     if (now.insect !== null && !waking && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
     if (now.follow !== was.follow && now.follow !== null) wantMap(now.follow);
