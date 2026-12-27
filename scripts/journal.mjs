@@ -1007,7 +1007,7 @@ const checks = {
     await reads('Monarch', '^Midwest$'); // its whole map
     await settled(page, 'map');
     await until(page, 'the note says where it is likeliest', () => /^Most likely .*Go there/.test(document.getElementById('tip').textContent));
-    await page.locator('#tip .act').click();
+    await page.locator('#tip .act', { hasText: 'Go there' }).click();
     await settled(page, 'portrait');
     await reads('Monarch', '^(near|\\d+ mi)');
     await page.locator('#back').click(); // one step at a time
