@@ -89,7 +89,7 @@ export function acts(X) {
       case 'tuck': S.tuck = swell(t, .3, 7, 1.1); if (t > 8.6) stop(); break;
       case 'salute': S.salute = swell(t, .3, 2.6, .5); if (t > 3.6) stop(); break;      // a leg goes up: back off. Bees lift any of them; the middle one shows best
       case 'hop': if (!on.done) { on.done = true; S.hop = 34 } if (t > 3.4 && !on.back) { on.back = true; S.hop = 'home' } if (t > 5) stop(); break;
-      case 'shiver': { const w = on.w, k = cut(t / w.secs); A.rest = pose(X.rest, w.shut ? { flap: [1.30, 1.36], sweep: [-.5, .1] } : SPREAD, (w.shut ? 1 : .45) * swell(t, .9, w.secs - 1.2, .6)); on.k = k; if (t > w.secs + .5) stop(); break }
+      case 'shiver': { if (!sits) { stop(); break } const w = on.w, k = cut(t / w.secs); A.rest = pose(X.rest, w.shut ? { flap: [1.30, 1.36], sweep: [-.5, .1] } : SPREAD, (w.shut ? 1 : .45) * swell(t, .9, w.secs - 1.2, .6)); on.k = k; if (t > w.secs + .5) stop(); break }
       default: if (on.what === 'quiver' ? S.sip < .5 : t > (on.hold || 1)) stop();
     }
   };

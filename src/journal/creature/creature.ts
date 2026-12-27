@@ -218,6 +218,11 @@ export class Creature {
     this.side.dived(deep);
   }
 
+  /** 0-1: with its wings shut over its back it stands up from the middle of the page, so the page makes room above it. */
+  get standing(): number {
+    return this.up && this.exo?.site && this.exo.site.n[1]! > 0.5 ? this.exo.S.life : 0;
+  }
+
   /** From its scales back to the whole animal. False when it is not that close. */
   back(): boolean {
     if (!this.deep) return false;
@@ -264,6 +269,7 @@ export class Creature {
     if (does.slept && !now?.asleep) does.shiver = now?.shivers ? this.time + SHIVER : 0; // it has just woken
     does.slept = now?.asleep ?? false;
     if (does.slept) does.shiver = 0;
+    if (exo!.S.perch < 0.5) does.basks = false; // it flew up, and stops of itself
     if (this.time - does.asked < 0.5) return;
     const { bask = null, temp } = now ?? {};
     const warmth = temp === undefined ? {} : { temp };

@@ -228,6 +228,7 @@ async function start(): Promise<void> {
   let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
   let [gold, mist, rain, cloud] = [0, 0, 0, 0]; // the light and the weather of the hour (view.ts)
+  let stands = 0; // the open insect stands tall on its perch (creature.standing)
   let airNow: () => Air | null = () => null;
   let showHour = (): void => {};
   let running = false; // the evening on the label runs by itself
@@ -1658,7 +1659,8 @@ async function start(): Promise<void> {
     else if (aim && !pinch) focus = between(focus, aim, still ? 1 : follow(3, dt));
     else if (!pinch && !intro && rest === fit) focus = nearest([home], focus.x, focus.z).distance < 0.002 ? home : between(focus, home, still ? 1 : follow(3, dt));
     const b = scene.find(s.insect);
-    const at = pose(R, focus, spot, b ? { ...b.aim, distance: portrait(b), high: ease(0, 1, mates.near) } : null, screen, scene.open && { ...beds.at, pull: beds.pull });
+    stands = near(stands, creature.standing * (1 - mates.near));
+    const at = pose(R, focus, spot, b ? { ...b.aim, distance: portrait(b), high: ease(0, 1, mates.near) - 1.8 * stands } : null, screen, scene.open && { ...beds.at, pull: beds.pull });
     v = {
       camera: cameraMatrix(FOV, screen.w / screen.h, 0.008, 120, at), ratio, ...screen, foot, R, tilt: p.tilt, dive: p.dive, rise: p.rise, focus, time, day: s.day,
       night, gold: gold * (1 - 0.85 * cloud), mist: mist * (1 - rain), rain, cloud, side: s.hour !== null && s.spot && isMorning(s.hour, s.day, s.spot) ? -1 : 1, following, horizon: lerp(40, 7, p.tilt), spot: spot ?? focus, pigment: pigment(s.day),

@@ -407,7 +407,8 @@ export class Scene {
   doing(b: Insect, day: number): Doing | null {
     const { hour, open } = this;
     if (hour === null || !open || this.inBed) return null;
-    return doing(b.sp, this.awakeAt(hour, day)(b.s), sunHeight(hour, day, open.spot), isMorning(hour, day, open.spot), this.air);
+    const now = doing(b.sp, this.awakeAt(hour, day)(b.s), sunHeight(hour, day, open.spot), isMorning(hour, day, open.spot), this.air);
+    return this.still ? { ...now, shivers: false } : now; // the quickest of its movements
   }
   /** The wind in the plant under the open insect. Only a body can lean with it, so a flat drawing keeps still, and its plant too. */
   private leaning(b: Insect, v: View): number {
