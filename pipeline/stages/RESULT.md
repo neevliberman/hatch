@@ -1,6 +1,6 @@
 # Young stages from photos: what came out (2026-12-27)
 
-Rules were fixed first, in `PREREG.md`. Dates: `dates.json` ("chi" = near Chicago, "band" = same latitudes, 97.0 to 80.5 W).
+Rules were fixed first, in `PREREG.md`. `dates.py` prints the dates. "Band" below = same latitudes, 97.0 to 80.5 W.
 
 **Checked again later the same day, confirmed identifications only** (`dates.py`; the rules above also let in photos still waiting for one). Five kinds stand on those alone: monarch, black swallowtail, tussock moth, cycnia, Isabella. The other two lean on unconfirmed photos: fritillary caterpillars drop below 30, and grasshopper nymphs fall from 271 to 70 with a start of 17 June, known to 20 days only. Young grasshoppers are hard to tell apart, so the early ones may be another kind. Both keep their worked-out dates in the prairie tool.
 
