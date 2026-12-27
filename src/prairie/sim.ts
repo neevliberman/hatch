@@ -2,8 +2,7 @@
 //
 // Everyone runs on the same few steps: pick a place that its kind goes to next, go there, do what it does there, pick again. What differs is the
 // list of places (ERRANDS). How many are shown is the same for every kind, and says nothing about how many live there.
-import { chance } from '../journal/bloom/grow.ts';
-import { clamp, ease, lerp } from '../journal/rules/maths.ts';
+import { chance, clamp, ease, lerp } from '../journal/rules/maths.ts';
 import { enlarged, type Picture, picture, prey } from './actors.ts';
 import { CAST, type Kind, type Stage } from './cast.ts';
 import { DIGS, type P2, WIDE } from './ground.ts';
@@ -73,6 +72,8 @@ export class Life {
   t = 0;
   /** where the blade or the flames have come to, cm, and where they stop; null when nothing is being done */
   front: { act: Act; x: number; to: number } | null = null;
+  /** the insects of this site */
+  cast: readonly Kind[] = CAST;
   constructor(readonly plants: readonly Standing[]) {}
 
   /** Everyone who is here on this day. */
@@ -81,6 +82,7 @@ export class Life {
     this.front = null;
     this.actors.length = 0;
     for (const [k, kind] of CAST.entries()) {
+      if (!this.cast.includes(kind)) continue;
       let n = 0;
       for (const stage of here(kind, day)) {
         const pic = picture(kind, stage);
@@ -144,18 +146,38 @@ export class Life {
   high(p: Standing): number {
     return PLANTS[p.kind]!.tall * p.size * growth(p.kind, this.day).high;
   }
+  /** How much room there is around a place, in cm; below 0 it would sit on another insect. */
+  private room(a: Own, x: number, y: number): number {
+    let least = 99;
+    for (const b of this.actors) {
+      if (b === a || b.gone || b.underground) continue;
+      const at = b.goal ?? b;
+      least = Math.min(least, Math.hypot(at.x - x, at.y - y) - (a.size + b.size) * 0.42);
+    }
+    return least;
+  }
+  /** Of a few places, the first with nobody on it, or else the roomiest. */
+  private free<T extends { x: number; y: number }>(a: Own, place: () => T): T {
+    let found = place();
+    let most = this.room(a, found.x, found.y);
+    for (let k = 0; k < 12 && most < 0; k++) {
+      const next = place();
+      const room = this.room(a, next.x, next.y);
+      if (room > most) [found, most] = [next, room];
+    }
+    return found;
+  }
   /** A place on its plant, above or below the height of a high cut. */
   private settle(a: Own, place: 'high' | 'low'): void {
-    const p = this.host(a.kind, a.r);
-    a.on = p;
-    const top = p ? this.high(p) : 30;
-    a.h = place === 'low' ? Math.min(top * 0.8, 12 + 9 * a.r()) : clamp(lerp(29, Math.max(32, top * 0.62), a.r()), 4, top * 0.85);
-    a.z = (p?.z ?? 0.1) - 0.004;
-    const grass = p && !HEADS[`${p.kind}-${p.v}`]?.length;
-    const lean = this.stemAt(p, a.h);
-    a.x = (p?.x ?? 200) + (grass ? (a.r() - 0.5) * 10 : lean);
-    a.y = a.h;
+    Object.assign(a, this.free(a, () => this.perch(a, place)));
     a.turn = a.pic.held === 'along' ? (a.r() < 0.7 ? 1.4 : -1.4) + 0.2 * (a.r() - 0.5) : 0;
+  }
+  private perch(a: Own, place: 'high' | 'low'): Pick<Own, 'on' | 'h' | 'x' | 'y' | 'z'> {
+    const p = this.host(a.kind, a.r);
+    const top = p ? this.high(p) : 30;
+    const h = place === 'low' ? Math.min(top * 0.8, 12 + 9 * a.r()) : clamp(lerp(29, Math.max(32, top * 0.62), a.r()), 4, top * 0.85);
+    const grass = p && !HEADS[`${p.kind}-${p.v}`]?.length;
+    return { on: p, h, x: (p?.x ?? 200) + (grass ? (a.r() - 0.5) * 10 : this.stemAt(p, h)), y: h, z: (p?.z ?? 0.1) - 0.004 };
   }
   /** How far the stem is to the side of its foot, `h` up. */
   private stemAt(p: Standing | null, h: number): number {
@@ -177,6 +199,9 @@ export class Life {
     return !this.front || p.x > this.front.x;
   }
   private pick(a: Own, errand: Errand): Goal {
+    return errand === 'rest' || errand === 'flower' ? this.free(a, () => this.place(a, errand)) : this.place(a, errand);
+  }
+  private place(a: Own, errand: Errand): Goal {
     const { r } = a;
     if (errand === 'flower') { const g = this.open(r); if (g) return g; }
     if (errand === 'nest') return { x: 160 + 6 * (r() - 0.5), y: 7, z: 0.05, on: null, h: 0, stay: 4 + 4 * r(), then: 'nest' };

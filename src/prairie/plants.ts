@@ -1,6 +1,5 @@
 // The plants of this prairie: how tall, when they flower, and where each stands along the cut.
-import { chance } from '../journal/bloom/grow.ts';
-import { clamp, ease, lerp } from '../journal/rules/maths.ts';
+import { chance, clamp, ease, lerp } from '../journal/rules/maths.ts';
 import { WIDE } from './ground.ts';
 import { dayOf } from './rules.ts';
 

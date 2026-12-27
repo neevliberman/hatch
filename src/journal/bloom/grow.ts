@@ -1,18 +1,10 @@
 // How plants grow, for those that are built: the angle between leaves, chance that is the same every time, petals that bend, heads of a hundred florets.
-import { clamp, lerp } from '../rules/maths.ts';
+import { chance, clamp, lerp } from '../rules/maths.ts';
 import { about, add, cross, mix, type Mesh, mul, norm, type Part, type Placed, put, type Skin, type V3 } from './mesh.ts';
 
+export { chance };
 export const GOLDEN = 2.39996; // the angle from one leaf, or flower, to the next
-/** The same every time: a plant must not change from one visit to the next. */
-export function chance(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+
 /** Follow a direction that changes on the way: how far out and how far up after u of `long`. */
 export function bent(u: number, long: number, [x, y]: readonly [number, number], angle: (q: number) => number): [out: number, up: number] {
   const n = 12;

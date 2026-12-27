@@ -30,16 +30,16 @@ function serviceWorker(): Plugin {
       // Not the nightly live forecast: the worker fetches it network-first, so a new night needn't replace the whole cache.
       for (const f of files.filter((f) => !f.startsWith('live/'))) hash.update(f).update(readFileSync(join(outDir, f)));
       // Two shells. The home page's is kept for everyone. The forecast map's (forecast.html, ~500 KB more) only once someone opens it.
-      // Neither has the radar replay's code, the 3D creature's or the page's own drawing code: few need them, so they are
+      // Neither has the prairie, the radar replay's code, the 3D creature's or the page's own drawing code: few need them, so they are
       // cached when they are fetched, like their data.
-      const isLater = (f: string) => /^assets\/(radar|journal-exo|byhand|creature|shaders)/.test(f);
+      const isLater = (f: string) => /^assets\/(prairie|radar|journal-exo|byhand|creature|shaders)/.test(f);
       const code = files.filter((f) => /^assets\//.test(f) && !isLater(f));
       const ofHome = (f: string) => /^assets\/(index|journal|shared|InstrumentSerif)/.test(f);
       const home = ['./', ...files.filter((f) => /^(manifest\.webmanifest|favicon[^/]*)$/.test(f)), ...code.filter(ofHome)];
       const forecast = ['forecast.html', ...code.filter((f) => !ofHome(f))];
       const version = hash.digest('hex').slice(0, 12);
       // Each page's own build, which it asks for its data files by (src/core/files.ts).
-      for (const name of ['index.html', 'forecast.html']) {
+      for (const name of ['index.html', 'forecast.html', 'prairie.html']) {
         const page = join(outDir, name);
         const html = readFileSync(page, 'utf8');
         if (!html.includes('<meta name="hatch-build" content=""')) throw new Error(`${name} has no hatch-build meta to stamp`);
@@ -70,6 +70,8 @@ const chunkOf = (id: string): string | undefined => {
   // The few lines both pages need, in a file of their own: left to itself the bundler puts them in with deck.gl, and the
   // pencil-and-ink page would download all of that for them.
   if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill') || id.endsWith('/src/core/files.ts')) return 'shared';
+  // A few lines the journal and the prairie (prairie.html) both draw with, so that the prairie does not fetch the whole journal.
+  if (/\/src\/journal\/(rules\/maths|gl\/gl)\.ts$/.test(id)) return 'shared-draw';
   // The pencil-and-ink page, and its 3D creature, which loads when one is picked up.
   const plan = /\/src\/journal\/creature\/exo\/(jointed|bodies|flies|beetle|crawler|jumper)\.js$/.exec(id); // bodies other than a butterfly's, each for a few species
   if (plan) return `journal-exo-${plan[1] === 'bodies' ? 'jointed' : plan[1]}`; // bodies.js holds the shapes jointed.js builds, flies.js those of flies
@@ -136,7 +138,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     minify: 'terser',
     terserOptions: TERSER,
-    rollupOptions: { input: ['index.html', 'forecast.html'], output: { manualChunks: chunkOf } },
+    rollupOptions: { input: ['index.html', 'forecast.html', 'prairie.html'], output: { manualChunks: chunkOf } },
   },
   worker: {
     format: 'es',

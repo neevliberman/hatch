@@ -1,4 +1,4 @@
-"""Trim and pack the insects' pictures: packinsects.py <folder> <out folder> <json>. The json keeps, for each picture, its place in the sheet,
+"""Trim and pack the insects' pictures, with a half-size sheet for phones and a portrait of each: packinsects.py <folder> <out folder> <json>. The json keeps, for each picture, its place in the sheet,
 where the middle of the body is in it, and how many pixels a millimetre of the insect is."""
 import glob, json, os, sys
 from PIL import Image
@@ -35,5 +35,14 @@ full = Image.new('RGBA', (W, (y + row + 7) // 8 * 8))
 for name, im, _ in ims:
     full.paste(im, tuple(at[name][:2]))
 full.save(f'{out}/insects.webp', quality=86, method=4, alpha_quality=88)
+full.resize((full.width // 2, full.height // 2), Image.LANCZOS).save(f'{out}/insects-half.webp', quality=86, method=4, alpha_quality=88)
+# a larger one, sitting, for the card that tells about it
+os.makedirs(f'{out}/faces', exist_ok=True)
+for (name, kind), shots in by.items():
+    for pose, im, box, _ in shots:
+        if pose == 'sit1':
+            face = im.crop(box)
+            face.thumbnail((440, 336), Image.LANCZOS)
+            face.save(f'{out}/faces/{name}.webp', quality=88, method=4)
 json.dump({'size': list(full.size), 'at': at}, open(table, 'w'), separators=(',', ':'))
 print(full.size, os.path.getsize(f'{out}/insects.webp') // 1024, 'KB')

@@ -35,17 +35,17 @@ export interface Kind {
   /** the one thing worth knowing about it for a mower or a fire */
   note: string;
   sources: readonly (keyof typeof SOURCES)[];
-  /** its plant grows here, but nobody has published a record of it from this prairie */
-  unseen?: boolean;
+  /** listed as threatened in Illinois: the page never says where it lives */
+  rare?: boolean;
 }
 
 export const SOURCES = {
   photos: { name: 'iNaturalist, research-grade photos with the life stage marked', url: 'https://www.inaturalist.org' },
-  mjv: { name: 'Monarch Joint Venture, Mowing for monarchs', url: 'https://monarchjointventure.org/resources' },
+  mjv: { name: 'Monarch Joint Venture, Mowing for monarchs', url: 'https://icap.sustainability.illinois.edu/files/project/3316/MowingForMonarchs%281%29.pdf' },
   knight: { name: 'Knight and others 2019, Strategic mowing of roadside milkweeds', url: 'https://doi.org/10.1016/j.gecco.2019.e00678' },
-  isu: { name: 'Iowa State University, how butterflies spend the winter', url: 'https://www.extension.iastate.edu' },
+  isu: { name: 'Iowa State University, How butterflies overwinter', url: 'https://yardandgarden.extension.iastate.edu/article/2010/3-17/butterfly.html' },
   borer: { name: 'US Fish and Wildlife Service, Rattlesnake-master borer moth report, 2020', url: 'https://www.fws.gov/carp/sites/default/files/documents/Rattlesnake-masterBorerMoth_SSAFinalReport_V1.1_March2020_FINAL.pdf' },
-  rusty: { name: 'US Fish and Wildlife Service, Rusty patched bumble bee guidance', url: 'https://www.fws.gov/species/rusty-patched-bumble-bee-bombus-affinis' },
+  rusty: { name: 'US Fish and Wildlife Service, Rusty patched bumble bee conservation measures, 2026', url: 'https://www.fws.gov/sites/default/files/documents/2026-07/20260630_minimum-rpbb-conservation-measures.pdf' },
   panzer: { name: 'Panzer 2002, Compatibility of prescribed burning with the conservation of insects', url: 'https://doi.org/10.1046/j.1523-1739.2002.01077.x' },
   humbert: { name: 'Humbert and others 2012, Uncut grass refuges and grasshoppers', url: 'https://doi.org/10.1016/j.biocon.2012.03.015' },
   msu: { name: 'Michigan State University, Milkweed tussock moth', url: 'https://www.canr.msu.edu/news/milkweed_tussock_moth_larvae_feed_on_common_milkweed' },
@@ -54,10 +54,10 @@ export const SOURCES = {
   bamona: { name: "Butterflies and Moths of North America, Peck's skipper", url: 'https://www.butterfliesandmoths.org/species/Polites-peckius' },
   cycnia: { name: 'Minnesota Seasons, Delicate cycnia', url: 'https://www.minnesotaseasons.com/Insects/delicate_cycnia.html' },
   cosewic: { name: 'COSEWIC 2018, Red-tailed leafhopper report', url: 'https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/red-tailed-leafhopper-2018.html' },
-  idnr: { name: 'Illinois Department of Natural Resources, Brown-belted bumble bee', url: 'https://dnr.illinois.gov' },
+  idnr: { name: 'Illinois Department of Natural Resources, Brown-belted bumble bee', url: 'https://dnr.illinois.gov/education/wildaboutpages/wildaboutinvertebrates/wildaboutnativebees/family-apidae/wabwbrownbeltedbumblebee.html' },
   xerces: { name: 'Xerces Society, Firefly guidelines', url: 'https://xerces.org/sites/default/files/publications/19-049_01_Firefly guidelines_web_1.pdf' },
   digger: { name: 'Missouri Department of Conservation, Great golden digger wasp', url: 'https://mdc.mo.gov/discover-nature/field-guide/great-golden-digger-wasp' },
-  killer: { name: 'University of Illinois Extension, Cicada killers', url: 'https://extension.illinois.edu' },
+  killer: { name: 'University of Illinois Extension, Cicada killers', url: 'https://extension.illinois.edu/blogs/good-growing/2026-07-24-cicada-killers-summers-misunderstood-giants' },
   polistes: { name: 'Baker and Potter 2020, Paper wasps and monarchs in urban gardens', url: 'https://doi.org/10.1038/s41598-020-66621-6' },
 } as const;
 
@@ -69,7 +69,7 @@ export const CAST: readonly Kind[] = [
     stages: [
       s('egg', 'eggs on milkweed leaves', '05-16', '08-26', 'high', 'photos', 429),
       s('young', 'caterpillars on milkweed', '06-01', '09-22', 'high', 'photos', 5598),
-      s('pupa', 'chrysalis hung from a leaf or stem', '06-12', '10-16', 'high', 'photos', 367),
+      s('pupa', 'chrysalis hung from a leaf or stem', '06-12', '10-07', 'high', 'photos', 367),
       s('adult', 'butterflies', '05-27', '10-07', 'air', 'photos', 3000),
     ],
     note: 'Milkweed cut in July grows back soft, and more of the smallest caterpillars live on it. The caterpillars there on the day are lost.',
@@ -113,7 +113,7 @@ export const CAST: readonly Kind[] = [
   {
     id: 'peck', name: "Peck's skipper", latin: 'Polites peckius', exo: 'pecks-skipper', mm: 25, group: 'butterfly', eats: 'dropseed',
     stages: [
-      s('egg', 'eggs on grass', '06-05', '09-25', 'low', 'worked'),
+      s('egg', 'eggs on grass', '06-01', '09-25', 'low', 'worked'),
       s('young', 'caterpillars in tied grass blades', '06-10', '10-15', 'low', 'worked'),
       s('pupa', 'caterpillars and chrysalids in dead grass, all winter', '10-01', '05-31', 'litter', 'source'),
       s('adult', 'butterflies', '05-28', '09-30', 'air', 'photos', 2177),
@@ -154,7 +154,7 @@ export const CAST: readonly Kind[] = [
       s('pupa', 'chrysalis near the ground', '05-20', '06-25', 'low', 'worked'),
       s('adult', 'butterflies', '06-07', '09-18', 'air', 'photos', 1359),
     ],
-    note: 'It winters in dead leaves near violets. Mowers miss it, fire does not.',
+    note: 'It winters in dead leaves near violets. A high mower misses it, a fire does not.',
     sources: ['photos', 'isu', 'panzer'],
   },
   {
@@ -191,25 +191,25 @@ export const CAST: readonly Kind[] = [
     sources: ['photos', 'mdcIsabella'],
   },
   {
-    id: 'borer', name: 'Rattlesnake-master borer moth', latin: 'Papaipema eryngii', mm: 42, group: 'moth', eats: 'rattlesnake', unseen: true,
+    id: 'borer', name: 'Rattlesnake-master borer moth', latin: 'Papaipema eryngii', mm: 42, group: 'moth', eats: 'rattlesnake', rare: true,
     stages: [
-      s('egg', 'eggs on dead leaves on the ground, all winter', '09-20', '06-05', 'litter', 'source'),
+      s('egg', 'eggs in the creases of rattlesnake master leaves, all winter', '09-20', '06-05', 'low', 'source'),
       s('young', 'caterpillar in the stem, moving down', '05-25', '06-25', 'high', 'source'),
       s('young', 'caterpillar in the root', '06-20', '08-20', 'soil', 'source'),
       s('pupa', 'chrysalis in the root or soil', '08-15', '09-20', 'soil', 'source'),
       s('adult', 'moths, at night', '09-15', '10-20', 'air', 'source'),
     ],
-    note: 'Rare, and listed as threatened in Illinois. From late June to mid-September it is underground; the rest of the year a fire takes it.',
+    note: 'Listed as threatened in Illinois. From late June to mid-September it is underground; the rest of the year a fire takes it. Mowing at 6 to 10 inches in fall and winter should not harm it.',
     sources: ['borer'],
   },
   {
-    id: 'leafhopper', name: 'Red-tailed prairie leafhopper', latin: 'Aflexia rubranura', mm: 4, group: 'hopper', eats: 'dropseed', unseen: true,
+    id: 'leafhopper', name: 'Red-tailed prairie leafhopper', latin: 'Aflexia rubranura', mm: 4, group: 'hopper', eats: 'dropseed', rare: true,
     stages: [
       s('egg', 'eggs inside prairie dropseed, all winter', '09-01', '05-20', 'low', 'source'),
       s('young', 'young on dropseed', '05-15', '08-31', 'low', 'worked'),
       s('adult', 'adults on dropseed; most cannot fly', '06-15', '10-10', 'low', 'worked'),
     ],
-    note: 'It lives on one grass, prairie dropseed, and most cannot fly back after a fire.',
+    note: 'Listed as threatened in Illinois. It lives on one grass, prairie dropseed, and most cannot fly back after a fire.',
     sources: ['cosewic', 'panzer'],
   },
   {
@@ -244,7 +244,7 @@ export const CAST: readonly Kind[] = [
   {
     id: 'cicadakiller', name: 'Eastern cicada killer', latin: 'Sphecius speciosus', exo: 'eastern-cicada-killer', mm: 35, group: 'wasp', eats: 'cicadas',
     stages: [
-      s('young', 'young in burrows, up to 12 inches down', '07-15', '07-10', 'soil', 'source'),
+      s('young', 'young in burrows, 6 to 10 inches down', '07-15', '07-10', 'soil', 'source'),
       s('adult', 'wasps at their burrows', '07-03', '09-12', 'air', 'photos', 309),
     ],
     note: 'It digs in bare soil. A patch opened by fire suits it.',
@@ -263,13 +263,13 @@ export const CAST: readonly Kind[] = [
     stages: [
       s('egg', 'egg pods in the soil, all winter', '08-20', '06-10', 'soil', 'source'),
       s('young', 'young on tall plants', '06-01', '08-27', 'high', 'worked'),
-      s('adult', 'adults on tall plants', '08-01', '11-05', 'high', 'photos', 351),
+      s('adult', 'adults on tall plants, strong fliers', '08-01', '11-05', 'air', 'photos', 351),
     ],
-    note: 'In hay meadows, cutting left about a quarter of the grasshoppers. A strip left uncut kept more of them.',
+    note: 'The young cannot fly. In Swiss hay meadows about a quarter of all grasshoppers were left after mowing, more where a strip stood uncut.',
     sources: ['photos', 'mdcHopper', 'humbert'],
   },
   {
-    id: 'firefly', name: 'Common eastern firefly', latin: 'Photinus pyralis', exo: 'photinus-pyralis', mm: 13, group: 'beetle', eats: 'worms',
+    id: 'firefly', name: 'Big dipper firefly', latin: 'Photinus pyralis', exo: 'photinus-pyralis', mm: 13, group: 'beetle', eats: 'worms',
     stages: [
       s('egg', 'eggs in damp soil', '06-20', '08-31', 'soil', 'source'),
       s('young', 'larvae in the soil, hunting worms', '07-10', '06-05', 'soil', 'source'),

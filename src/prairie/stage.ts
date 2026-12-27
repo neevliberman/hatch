@@ -1,7 +1,6 @@
 // Draws the prairie: every plant, insect, tuft and flame is one square with a picture on it, sent to the graphics card in one list, the farthest first.
 import { bind, program } from '../journal/gl/gl.ts';
-import { chance } from '../journal/bloom/grow.ts';
-import { clamp, ease } from '../journal/rules/maths.ts';
+import { chance, clamp, ease } from '../journal/rules/maths.ts';
 import { type Picture, shot } from './actors.ts';
 import { WIDE } from './ground.ts';
 import pictures from './pictures.json';
@@ -46,7 +45,7 @@ void main(){vec2 a=dFdx(vU),b=dFdy(vU);vec4 t;
   float line=abs(fract(X*.42+soft(vec2(X*.2,y*3.-T))*1.4)-.5)*2.;c*=1.-.22*(1.-smoothstep(.0,.34,line))*smoothstep(.02,.2,f);
   colour=vec4(c,1.)*in_*vMore.y;return;}
  else if(vTex==${GLOW}){float d=length(vC-.5)*2.;float g=pow(max(0.,1.-d),2.2)*vMore.y;colour=vec4(vec3(.93,.98,.42)*g,g*.35);return;}
- else if(vTex==${RING}){float d=length(vC-.5)*2.,f=fwidth(d);float r=(1.-smoothstep(.93,.93+f,d))*smoothstep(.93-3.6*f,.93-2.6*f,d);colour=vec4(vec3(.76,.17,.10),1.)*r*vMore.y;return;}
+ else if(vTex==${RING}){float d=length(vC-.5)*2.,f=fwidth(d);float r=(1.-smoothstep(.93,.93+f,d))*smoothstep(.93-3.*f,.93-2.*f,d);colour=vec4(vec3(.76,.17,.10),1.)*r*vMore.y;return;}
  else if(vTex==${SPARK}){float d=length(vC-.5)*2.;if(d>1.)discard;colour=vec4(1.,.62,.2,1.)*(1.-d*d)*vMore.y;return;}
  else if(vTex==${FLOOR}){float n=soft(vC*vec2(240.,5.)),m=soft(vC*vec2(900.,16.)+7.);vec3 c=mix(vec3(.50,.52,.31),vec3(.70,.63,.41),uWarm)*(.72+.4*n)*(.86+.28*m);
   float x=vC.x*${WIDE}.,burnt=(1.-smoothstep(uFront-10.,uFront+6.*n+.1,x))*vCut.z;c=mix(c,mix(vec3(.10,.09,.09),vec3(.42,.40,.38),pow(m,3.)),burnt*.93);colour=vec4(dusk(c),1.)*(1.-smoothstep(.72,1.,vC.y));return;}
@@ -67,6 +66,24 @@ void main(){vec2 a=dFdx(vU),b=dFdy(vU);vec4 t;
 const HAZE = 0.42;
 interface Fall { p: Standing; at: number; way: number }
 
+interface Ring { x: number; y: number; r: number }
+/** Rings that would overlap become one around both, so a crowded plant has one ring and not ten. */
+export function together(rings: readonly Ring[]): readonly Ring[] {
+  const out = [...rings];
+  for (let i = 0; i < out.length; i++)
+    for (let j = i + 1; j < out.length; j++) {
+      const [a, b] = [out[i]!, out[j]!];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d > (a.r + b.r) * 0.92) continue;
+      const [big, less] = a.r >= b.r ? [a, b] : [b, a];
+      const r = Math.max(big.r, (d + a.r + b.r) / 2);
+      const u = d ? (r - big.r) / d : 0;
+      out[i] = { x: big.x + (less.x - big.x) * u, y: big.y + (less.y - big.y) * u, r };
+      out.splice(j, 1);
+      j = i; // the new ring may reach others
+    }
+  return out;
+}
 export class Stage {
   private readonly gl: WebGL2RenderingContext;
   private readonly draws: ReturnType<typeof program>;
@@ -132,10 +149,12 @@ export class Stage {
   }
 
   /** Fit the canvas to its place on the page; true when the whole width fits. */
+  /** how finely it is drawn, of all this screen can show: less where the graphics card cannot keep up */
+  fine = 1;
   resize(): boolean {
     const c = this.canvas;
     const [w, h] = [c.clientWidth, c.clientHeight];
-    const sharp = Math.min(devicePixelRatio || 1, 2.5);
+    const sharp = Math.max(Math.min(1, devicePixelRatio || 1), Math.min(devicePixelRatio || 1, 2.5) * this.fine);
     if (c.width !== Math.round(w * sharp) || c.height !== Math.round(h * sharp)) { c.width = Math.round(w * sharp); c.height = Math.round(h * sharp); }
     const px = Math.max(h / (ABOVE + BELOW), w / WIDE); // CSS pixels a cm
     this.view = { px, wide: w / px, high: h / px };
@@ -153,6 +172,7 @@ export class Stage {
   }
 
   private put(x: number, y: number, w: number, h: number, tex: number, uv: readonly [number, number, number, number], { foot = 0.5, up = 0, turn = 0, wind = -1, lift = 0, z = 0, from = -99, to = 999, burnt = 0, seed = 0, haze = 0, alpha = 1, gray = 0, flip = false, fresh = 0 } = {}): void {
+    if (tex < SHEETS.length && !this.tex.has(SHEETS[tex]!)) return; // still on its way
     if ((this.n + 1) * FLOATS > this.data.length) { const more = new Float32Array(this.data.length * 2); more.set(this.data); this.data = more; }
     this.data.set([x, y, w, h, ...uv, foot, turn, wind, z, from, to, burnt, seed, haze, alpha, fresh ? -fresh : gray, tex, up, lift, flip ? -1 : 1, w], this.n++ * FLOATS);
   }
@@ -241,7 +261,7 @@ export class Stage {
       }
     }
     const below: Thing[] = [];
-    const rings: (() => void)[] = [];
+    const rings: Ring[] = [];
     for (const a of life.each()) {
       const pose = a.beat >= 0 ? `fly${Math.floor(a.beat * 8) % 8}` : `sit${Math.floor(a.t * 0.4) % 2}`;
       const wind = a.on ? a.on.phase : -1;
@@ -252,10 +272,10 @@ export class Stage {
         const long = this.picture(a.pic, pose, a.x, a.y, a.z, at);
         if (a.glow > 0.02) this.put(a.x, a.y - 1, 26, 26, GLOW, [0, 0, 1, 1], { up: 0.5, z: a.z, alpha: a.glow * this.night });
         const caught = this.marks && !f && fate(a.stage.place, this.marks) === 'caught';
-        if (caught || a.kind.id === this.chosen) {
+        if (this.chosen ? a.kind.id === this.chosen : caught) {
           const middle = a.pic.held === 'top' ? -long / 2 : a.pic.sheet === 'insects' ? 0 : a.pic.held === 'along' ? 0 : long * 0.35;
-          const d = Math.max(7, long * 1.12);
-          rings.push(() => this.put(a.x, a.y + middle, d, d, RING, [0, 0, 1, 1], { up: 0.5, z: a.z, wind, lift: a.on ? a.h : 0, alpha: !this.chosen || a.kind.id === this.chosen ? 1 : 0.25 }));
+          const x = a.x + (a.on ? sway(a.on, a.h, t) : 0);
+          rings.push({ x: 240 + (x - 240) * (1 - 0.06 * a.z), y: (a.y + middle) * (1 - 0.17 * a.z) + a.z * 15, r: Math.max(3.5, long * 0.56) });
         }
       };
       (a.underground ? below : things).push([a.z - 0.001, show]);
@@ -282,7 +302,7 @@ export class Stage {
       this.put(p.x, -c.h * (s / 6) + 0.6, c.w * (s / 6), c.h * (s / 6), 5, c.uv, { foot: c.foot, flip: p.flip, alpha: 0.86 });
     }
     for (const [, d] of below) d();
-    for (const d of rings) d();
+    for (const { x, y, r } of together(rings)) this.put(x, y, r * 2, r * 2, RING, [0, 0, 1, 1], { up: 0.5 });
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.enable(gl.BLEND);

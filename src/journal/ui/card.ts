@@ -3,6 +3,7 @@ import { hasLife } from '../art/life.ts';
 import type { Species } from '../art/species.ts';
 import { WINTER } from '../art/winter.ts';
 import { sayCount } from '../data/counts.ts';
+import { prairieFor } from '../data/prairie.ts';
 import type { Journal } from '../data/journal.ts';
 import type { Kept } from '../kept.ts';
 import { bestHere } from '../meadow/best.ts';
@@ -134,5 +135,8 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   $('c-wake').hidden = day < COLD || (mine !== undefined && !more); // one row of buttons
   $('b-page').hidden = !more || !scene.unseen(s, day) || day >= COLD;
   $('card').classList.toggle('pencil', !scene.inked(s, day));
+  const prairie = prairieFor(sp.name, scene.open.spot, day);
+  $('c-prairie').hidden = prairie === null;
+  if (prairie) $<HTMLAnchorElement>('c-prairie').href = prairie;
   $<HTMLAnchorElement>('c-taxon').href = `https://www.inaturalist.org/taxa/${facts.taxon}`;
 }

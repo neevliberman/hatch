@@ -802,6 +802,34 @@ const checks = {
       await page.screenshot({ path: `${out}/counted-${slug}-sources.png` });
     }
   }],
+  // from an insect to when a mower catches it: the prairie opens at it, on that day, answers, and leads back
+  prairie: ['chromium', PHONE, '?at=41.88,-87.65&date=2026-07-24&insect=monarch', async (page) => {
+    await settled(page, 'portrait');
+    const here = await page.evaluate(() => location.search);
+    await page.locator('#c-more').click();
+    await page.locator('#c-prairie').click();
+    await page.waitForURL(/prairie\.html/, { waitUntil: 'commit' });
+    await page.locator('.scene.ready').waitFor({ timeout: 90000 });
+    await until(page, 'the insect it came for', () => document.querySelector('.card.open h2')?.textContent === 'Monarch' && document.querySelector('.date').textContent === 'July 24');
+    const says = await page.locator('.says').innerText();
+    if (!/all the young of seven of these 20 insects/.test(says)) throw new Error(`it says "${says}"`);
+    await page.locator('.weeks button').click();
+    await until(page, 'the best weeks', () => /two of these 20/.test(document.querySelector('.says').textContent));
+    await page.locator('.site summary').click();
+    await page.locator('.ticks label', { hasText: 'Viceroy' }).click();
+    await until(page, 'a site without viceroys', () => /all the young of one of these 19/.test(document.querySelector('.says').textContent));
+    await page.locator('.go').click();
+    await until(page, 'it is mown', () => window.prairie.state.run === 'after');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) throw new Error(`the page is ${wide} px too wide`);
+    await page.evaluate(axe);
+    const wrong = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 90)}`)));
+    if (wrong.length) throw new Error(wrong.join(' | '));
+    await page.screenshot({ path: `${out}/prairie-phone.png` });
+    await page.locator('.home').click();
+    await settled(page, 'portrait');
+    if ((await page.evaluate(() => location.search)) !== here) throw new Error('it came back to another place');
+  }],
   // every drawing says what it was drawn from, and a picture that cannot be fetched is drawn by our own pen
   drawn: ['chromium', PHONE, `${MADISON}&insect=japanese-beetle`, async (page) => {
     await settled(page, 'portrait');
