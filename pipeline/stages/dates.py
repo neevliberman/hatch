@@ -26,12 +26,16 @@ def pull(path):
         while True:
             for wait in (0, 10, 20, 40, 80, 160):
                 time.sleep(1.15 + wait)
-                r = requests.get('https://api.inaturalist.org/v2/observations', timeout=60, params=dict(
-                    BOX, taxon_id=','.join(map(str, KINDS)), term_id=1, term_value_id='4,5,6,7,8', quality_grade='research,needs_id', photos='true',
-                    per_page=200, order_by='id', order='asc', id_above=above, fields=FIELDS))
+                try:
+                    r = requests.get('https://api.inaturalist.org/v2/observations', timeout=60, params=dict(
+                        BOX, taxon_id=','.join(map(str, KINDS)), term_id=1, term_value_id='4,5,6,7,8', quality_grade='research,needs_id', photos='true',
+                        per_page=200, order_by='id', order='asc', id_above=above, fields=FIELDS))
+                except requests.RequestException:
+                    continue
                 if r.ok:
                     break
-            r.raise_for_status()
+            else:
+                raise SystemExit('iNaturalist is not answering')
             rows = r.json()['results']
             f.writelines(json.dumps(o) + '\n' for o in rows)
             n += len(rows)
@@ -87,8 +91,10 @@ if __name__ == '__main__':
         for kind in KINDS.values():
             for stage in ('egg', 'young', 'pupa'):
                 rows = [r for r in here if r[:2] == (kind, stage)]
-                if (kind, stage) == ('isabella', 'young'):  # out twice: before the cocoon in spring, and the next brood from summer
-                    print(kind, stage, 'spring', window([r for r in rows if 60 <= r[2] <= 166]))
-                    rows = [r for r in rows if r[2] > 166]
+                if (kind, stage) == ('isabella', 'young'):  # seen nearly all year, so first and last days would only show where the year was cut
+                    weeks = collections.Counter((r[2] - 1) // 7 for r in rows)
+                    print(kind, stage, 'by week, from', ', '.join(f"{(D.date(2025, 1, 1) + D.timedelta(7 * w)).strftime('%m-%d')} {weeks[w]}" for w in range(52)))
+                    print(kind, stage, '26 April to 31 May:', sum(116 <= r[2] <= 151 for r in rows))
+                    continue
                 if len(rows) >= 30:
                     print(kind, stage, window(rows))

@@ -2,7 +2,8 @@
 //
 // A date window is one of three things, and says which:
 //   photos  the middle 96 of every 100 dated photos of that stage on iNaturalist, 40.3-43.6 N, 91.2-86.0 W (pipeline/prairie/windows.py); `n` is how many.
-//           The woolly bear's spring is from pipeline/stages/dates.py: photos of 1 March to 15 June, one per observer per day
+//           The woolly bear's spring is different: it fills the weeks between its winter and summer rows, because photos show it out
+//           all through them; `n` is the photos of those weeks (pipeline/stages/dates.py)
 //   source  a published date or life history
 //   worked  worked out here from the adults' dates and a published life history
 // No numbers of insects anywhere: nobody has counted them here.
@@ -184,7 +185,7 @@ export const CAST: readonly Kind[] = [
     id: 'isabella', name: 'Isabella tiger moth', latin: 'Pyrrharctia isabella', exo: 'isabella-tiger-moth', mm: 52, group: 'moth', eats: 'anything',
     stages: [
       s('young', 'woolly bear under dead grass, all winter', '10-10', '04-25', 'litter', 'source'),
-      s('young', 'woolly bears out again in spring, on the ground', '03-04', '05-31', 'litter', 'photos', 524),
+      s('young', 'woolly bears out again in spring, on the ground', '04-26', '05-31', 'litter', 'photos', 109),
       s('pupa', 'cocoon of its own hairs, on the ground', '04-15', '06-01', 'litter', 'source'),
       s('young', 'woolly bears on low plants', '06-01', '11-05', 'low', 'worked'),
       s('adult', 'moths, at night', '05-09', '09-09', 'air', 'photos', 830),

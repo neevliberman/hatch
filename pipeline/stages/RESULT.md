@@ -1,40 +1,36 @@
 # Young stages from photos: what came out (2026-12-27)
 
-Rules were fixed first, in `PREREG.md`. `dates.py` prints the dates. "Band" below = same latitudes, 97.0 to 80.5 W.
+Rules were fixed first, in `PREREG.md`. They let in photos still waiting for a confirmed identification. A second look the same day showed that two kinds rested on those, so **the numbers below use confirmed identifications only**; `dates.py` prints them.
 
-**Checked again later the same day, confirmed identifications only** (`dates.py`; the rules above also let in photos still waiting for one). Five kinds stand on those alone: monarch, black swallowtail, tussock moth, cycnia, Isabella. The other two lean on unconfirmed photos: fritillary caterpillars drop below 30, and grasshopper nymphs fall from 271 to 70 with a start of 17 June, known to 20 days only. Young grasshoppers are hard to tell apart, so the early ones may be another kind. Both keep their worked-out dates in the prairie tool.
+**Short answer.** Photos can date the caterpillars of five of the 20 kinds. Eggs and chrysalids: the monarch, and the black swallowtail roughly. Untagged photos add almost nothing.
 
-**Used.** The woolly bear's spring, 4 March to 31 May (524 confirmed photos near Chicago, 1 March to 15 June, one per observer per day), is now in `src/prairie/cast.ts`. No answer for mowing or burning changes on any day. Its summer start stays at 1 June: photos begin on 12 July, but the moths fly from 9 May and small caterpillars go unseen, so the later date would call June safe when it is not.
-
-**Short answer.** Seven of the 20 kinds have a caterpillar or nymph season that photos can date. Eggs and chrysalids: only the monarch, and the black swallowtail roughly. Untagged photos add almost nothing.
-
-| Kind | Young found (2nd to 98th of 100) | Photos | The tool says |
+| Kind | Young found near Chicago (2nd to 98th of 100) | Photos | The tool says |
 |---|---|---|---|
-| Monarch | 1 Jun to 22 Sep | 4,826 | same, measured already |
-| Black swallowtail | 31 May to 19 Oct | 2,738 | same, measured already |
-| Milkweed tussock moth | 11 Jul to 15 Sep | 2,151 | same, measured already |
-| Delicate cycnia | 30 Jun to 1 Oct | 67 | 25 Jun to 6 Oct, measured already |
-| Isabella tiger moth | 11 Jul to 7 Dec, then 10 Jan to 29 May | 4,071 | worked out: 1 Jun to 5 Nov on plants; published: 10 Oct to 25 Apr in litter |
-| Great spangled fritillary | 25 Apr to 26 Jun (band) | 34 | worked out: 15 Apr to 15 Jun |
-| Differential grasshopper | 28 May to 2 Sep (band) | 271 | worked out: 1 Jun to 27 Aug |
-| Viceroy (roughly) | 29 Apr to 7 Sep | 129 | same, measured already |
+| Monarch | 1 Jun to 22 Sep | 4,825 | same |
+| Black swallowtail | 31 May to 19 Oct | 2,738 | same |
+| Milkweed tussock moth | 11 Jul to 15 Sep | 2,142 | same |
+| Delicate cycnia | 25 Jun to 4 Oct | 44 | 25 Jun to 6 Oct |
+| Isabella tiger moth | in every week of the year, fewest in mid-June | 4,034 | no caterpillars from 26 April to 31 May |
+| Viceroy (roughly: the last day could be out by 43 days) | 29 Apr to 5 Sep | 66 | 29 Apr to 7 Sep |
 
-Monarch eggs 15 May to 27 Aug (340), chrysalids 10 Jun to 27 Oct (346; the late ones are mostly empty or dead). Swallowtail eggs roughly 19 May to 8 Sep (36); its chrysalids are found in every season but too unevenly for an end date (87).
+Monarch eggs 15 May to 27 Aug (337); chrysalids 10 Jun to 27 Oct (345), the late ones mostly empty or dead. Swallowtail eggs roughly 19 May to 8 Sep (36). Its chrysalids turn up in every season, too unevenly for an end date (87).
 
-**How far off the tool is.** Three of its worked-out young stages can now be checked. Fritillary: 10 and 11 days early. Grasshopper: 4 days late, 6 days early. Both inside the 14-day line. Isabella: outside it. Photos begin 40 days after the tool's June start, which is likely small caterpillars going unnoticed, since the moths fly from 9 May. In spring they are still found to 29 May, a month past the tool's 25 April; the tool has its cocoons in the same litter then, so its burning advice does not change. Worth moving that one date.
-Stages with too few photos to date still sit mostly inside the tool's windows: viceroy chrysalis 19 of 20, viceroy eggs 6 of 9, tussock eggs 8 of 11, tailed-blue caterpillars 5 of 5, crescent caterpillars 3 of 4. Isabella cocoons do not: 11 of 25.
+**Changed in the prairie tool.** The woolly bear now has a row for 26 April to 31 May: 109 photos show it out all through those weeks. Its first and last days there are those of the rows on either side, not measured ends, because broods overlap and any cut of the year would make its own ends. No answer for mowing or burning changes on any day. The summer row still starts on 1 June: photos pick up only in July, but the moths fly from 9 May and small caterpillars go unseen, so a later start would call June safe when it is not.
 
-**What photos do not show.** Wood-nymph, Peck's skipper, tailed-blue, crescent: 0 to 5 usable young in the whole band; 13, 2, 33 and 81 tagged caterpillars on all of iNaturalist. Borer moth, both bumble bees, the three wasps, the leafhopper: none here (in stems, roots, soil, burrows or nests, or 4 mm long). Firefly: 66 tagged young, but 57 have no agreed species, and firefly larvae of several kinds look alike, so they are not used.
+**Not changed.**
 
-**The reader** (BioCLIP ViT-B/16, frozen, logistic model on 5,528 tagged photos, cut 0.8)
+- Differential grasshopper: with unconfirmed photos and the same latitudes from Nebraska to Ohio, 28 May to 2 Sep (271), close to the tool's 1 Jun to 27 Aug. Confirmed ones give 70, from 17 June, with the start uncertain by 20 days. Young grasshoppers are hard to tell apart, so the early ones may be another kind.
+- Great spangled fritillary: 34 in the same wide area, 25 Apr to 26 Jun, after wrong tags were taken out and five caterpillars found by eye were added. Only 20 are confirmed. The tool has 15 Apr to 15 Jun.
+- Both stay marked as worked out. The wide-area photos do not contradict them.
 
-1. Observers never seen: eggs 90% found, 100% right; chrysalids 82%, 96%; young 85%, 87% at a 5% share. Young misses the 95% mark. Two tagged "adults" it was surest about were caterpillars wrongly tagged.
-2. Kinds never seen: FAILED. Found 94% of tussock caterpillars but 6% of cycnia, 1% of grasshopper nymphs.
-3. By eye, untagged photos of four common kinds: young 99 of 100 right, PASSED. Eggs about 28 of 35, chrysalids about 25 of 50, both FAILED.
+**What photos do not show.** Wood-nymph, Peck's skipper, tailed-blue, crescent: 0 to 5 usable young in the wide area; 13, 2, 33 and 81 tagged caterpillars on all of iNaturalist. Borer moth, both bumble bees, the three wasps, the leafhopper: none here (in stems, roots, soil, burrows or nests, or 4 mm long). Firefly: 66 tagged young, but 57 have no agreed species, so they are not used.
 
-So machine-read caterpillars could be used for kinds it was trained on, which already have thousands of tags. For the six butterflies that needed help it read 9,920 untagged photos. Every one it thought might be young (242) was looked at, plus 101 taken outside the adults' season: 5 caterpillars, all fritillary. 55 cycnia caterpillars were also confirmed by eye. These 60 are in the dates. The reader could have missed some, given mark 2, but the off-season check found only one.
-Grasshopper nymphs, with a reader of their own: about 8 of 13 right, FAILED, not used.
+**The photo reader** (BioCLIP ViT-B/16, frozen, a logistic model on 5,528 tagged photos, cut 0.8)
 
-**Limits.** Dates are when a stage was *found*. Small and hidden young are found late or never. The band is wider than Chicago's box east and west. By-eye checks were made by Claude from small pictures, not by an entomologist. The common kinds' untagged photos were sampled, not all read.
+1. Observers never seen: eggs 90% found, 100% right; chrysalids 82%, 96%; young 85%, 87% if one photo in 20 is of young. Young missed the 95% mark. Two tagged "adults" it was surest about were caterpillars wrongly tagged.
+2. Kinds never seen: FAILED. It found 94% of tussock caterpillars but 6% of cycnia's and 1% of grasshopper nymphs.
+3. By eye, untagged photos of four common kinds: young 99 of 100 right, PASSED. Eggs about 28 of 35 and chrysalids about 25 of 50, both FAILED.
 
-`dates.py` pulls the tagged records and prints the dates. The photo reader failed most of its marks and is not kept in the repository.
+For the six butterflies that needed help it read 9,920 untagged photos. The 242 it thought might be young were all looked at, plus 101 of those taken outside the adults' season: 5 caterpillars, all fritillary. Given mark 2 it could have missed some, but the off-season look found only one. None of its readings are in the table or the tool, and it is not kept in the repository.
+
+**Limits.** Dates are when a stage was *found*. Small and hidden young are found late or never. The by-eye checks were made by Claude from small pictures, not by an entomologist.
