@@ -1,0 +1,3 @@
+SP={'monarch':'Danaus plexippus','swallowtail':'Papilio polyxenes','viceroy':'Limenitis archippus','woodnymph':'Cercyonis pegala','peck':'Polites peckius','tailedblue':'Cupido comyntas','crescent':'Phyciodes tharos','fritillary':'Speyeria cybele','tussock':'Euchaetes egle','cycnia':'Cycnia tenera','isabella':'Pyrrharctia isabella','borer':'Papaipema eryngii','leafhopper':'Aflexia rubranura','brownbelted':'Bombus griseocollis','impatiens':'Bombus impatiens','digger':'Sphex ichneumoneus','cicadakiller':'Sphecius speciosus','paperwasp':'Polistes dominula','grasshopper':'Melanoplus differentialis','firefly':'Photinus pyralis'}
+CHI=dict(swlat=40.3,swlng=-91.2,nelat=43.6,nelng=-86.0)
+MID=dict(swlat=40.3,swlng=-97.0,nelat=43.6,nelng=-80.5)
