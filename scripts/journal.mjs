@@ -187,7 +187,7 @@ const checks = {
     await until(page, 'it stops on an evening of fireflies', () => window.journal.store.get().night && document.getElementById('tip').textContent .includes('firefly season'));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/opening.png` });
-    await until(page, 'and runs on to today', (today) => document.getElementById('date').textContent === today && /^\d+ species overwinter here\. .*Set your place$/.test(document.getElementById('tip').textContent), TODAY);
+    await until(page, 'and runs on to today', (today) => document.getElementById('date').textContent === today && /^Which insects are near you\?Choose your town$/.test(document.getElementById('tip').textContent), TODAY);
     // How many insects pass by as the year runs depends on the machine: some 20 to 30.
     // The rest hardly varies, so it has a limit of its own.
     const [kb, pictures] = [sent / 1024, drawn / 1024];
@@ -196,7 +196,7 @@ const checks = {
     await page.touchscreen.tap(...(await middle(page, '#tip .act')));
     await until(page, 'the guess can be put right', () => document.getElementById('sheet').open);
     await page.locator('#towns button', { hasText: 'Chicago' }).tap();
-    await until(page, 'and is no longer a guess', () => document.getElementById('w-where').textContent.trim().startsWith('near Chicago, IL') && !document.querySelector('#tip .act') && document.getElementById('tip').textContent);
+    await until(page, 'and is no longer a guess', () => document.getElementById('w-where').textContent.trim().startsWith('near Chicago, IL') && !document.querySelector('#tip .act') && /^\d+ species overwinter here\. Tap one to see it up close\.$/.test(document.getElementById('tip').textContent));
     return `${kb.toFixed(0)} KB, ${pictures.toFixed(0)} of it pictures, with the whole year played`;
   }],
   // every way out of the opening: a tap, an insect of the evening, Back; and the second visit
@@ -442,7 +442,7 @@ const checks = {
     await page.reload();
     await settled(page, 'meadow');
     const tip = await page.locator('#tip').textContent();
-    if (!/^\d+ species overwinter here\. Drag to look around\.$/.test(tip)) throw new Error(tip);
+    if (!/^\d+ species overwinter here\. Tap one to see it up close\.$/.test(tip)) throw new Error(tip);
     await until(page, 'the scene has come to rest', () => window.journal.scene.beds.at && !window.journal.scene.beds.sink);
     await until(page, 'the typeface is here', () => document.fonts.status === 'loaded' && [...document.fonts].some((f) => f.status === 'loaded'));
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));

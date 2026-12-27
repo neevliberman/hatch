@@ -1,4 +1,5 @@
-// Every drawn insect, to write on the label. The ones the visitor saw come first, then those out now, then the rest.
+// Every drawn insect, to write on the label. The ones the visitor saw come first, then those out now, then the rest;
+// in winter, when nobody is out, those photographed nearby come before the others.
 // In ink: photographed lately (here, or anywhere in the seven states from the map), or seen by the visitor.
 import type { Species } from '../art/species.ts';
 import type { Journal } from '../data/journal.ts';
@@ -49,7 +50,7 @@ export function openWhat(journal: Journal, cast: readonly Species[], kept: Kept,
   say($('cast-n'), `You have seen ${seen} of ${cast.length}.${due ? ` ${due} not posted.` : ''}`);
   const all = cast
     .map((sp, s) => ({ sp, s, seen: mine.get(sp.i), out: now.out(s), words: `${sp.name} ${journal.species[s]!.latin}`.toLowerCase() }))
-    .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || a.sp.name.localeCompare(b.sp.name));
+    .sort((a, b) => Number(!!b.seen) - Number(!!a.seen) || b.out - a.out || (now.cold ? Number(now.inked(b.s)) - Number(now.inked(a.s)) : 0) || a.sp.name.localeCompare(b.sp.name));
 
   const box = $<HTMLInputElement>('w');
   let risky = false; // the at-risk ones instead of all

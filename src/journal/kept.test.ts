@@ -46,11 +46,13 @@ test('what was seen is still there next time, within reach of the place', () => 
   kept.toggle(7, MADISON, REACH, DAY);
   kept.home = MADISON;
   kept.lived = true;
+  kept.met = true;
   const later = b.tab();
   assert.equal(later.mine(7, MADISON, REACH)?.on, '2026-12-23', 'the date where the visitor is');
   assert.equal(later.mine(7, CHICAGO, REACH), undefined);
   assert.equal(later.mine(8, MADISON, REACH), undefined);
   assert.equal(later.lived, true);
+  assert.equal(later.met, true);
   assert.ok(Math.abs(later.home!.x - MADISON.x) < 0.01);
 });
 
