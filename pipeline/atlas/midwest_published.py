@@ -2,7 +2,7 @@
 
 Source: Leuenberger et al. 2025, "Three decades of declines restructure butterfly communities in the Midwestern United
 States", PNAS (doi:10.1073/pnas.2501340122), Table S4, from the authors' own files (doi:10.5281/zenodo.15270052, MIT
-License, (c) 2024 Wendy Leuenberger), copied unchanged to results/midwest/. Five programs of volunteer counts, 1992-2023.
+License, (c) 2024 Wendy Leuenberger), copied unchanged to results/midwest/ with its license. Five programs of volunteer counts, 1992-2023.
 It takes the place of the Ohio trends (1996-2016, one state) shown until December 2026.
 
 Falling: the study is at least 97.5% sure of it, which gives the 59 species its text counts. None rose. For every other
