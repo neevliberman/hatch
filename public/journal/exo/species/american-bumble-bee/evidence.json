@@ -8,15 +8,7 @@
  "sex": "female",
  "sexFrom": "Black tail. Males are yellow nearly to the tip.",
  "form": "Worker or queen, with a black back behind the yellow collar. Some have a second yellow band there.",
- "living": [
-  "https://www.inaturalist.org/observations/32943199",
-  "https://www.inaturalist.org/observations/18656953",
-  "https://www.inaturalist.org/observations/88027739",
-  "https://www.inaturalist.org/observations/63997208",
-  "https://www.inaturalist.org/observations/407627113",
-  "https://www.inaturalist.org/observations/188968941",
-  "https://www.inaturalist.org/observations/307795463"
- ],
+ "living": [],
  "parts": [
   {
    "what": "coat: where each colour starts and stops",
@@ -31,12 +23,7 @@
    "what": "coat: the colours themselves, by eye from living bees",
    "basis": "sourced",
    "level": "species",
-   "links": [
-    "https://www.inaturalist.org/observations/32943199",
-    "https://www.inaturalist.org/observations/18656953",
-    "https://www.inaturalist.org/observations/88027739",
-    "https://www.inaturalist.org/observations/63997208"
-   ]
+   "links": []
   },
   {
    "what": "face length and hair length, against its relatives",
@@ -57,10 +44,7 @@
   {
    "what": "darkness of the wings",
    "basis": "estimated",
-   "links": [
-    "https://www.inaturalist.org/observations/32943199",
-    "https://www.inaturalist.org/observations/18656953"
-   ]
+   "links": []
   },
   {
    "what": "eye lens width",
@@ -189,5 +173,6 @@
  ],
  "checked": "2026-12-26",
  "pass": true,
- "drawing": "ed046b30a64f01e8"
+ "drawing": "ed046b30a64f01e8",
+ "unlinked": 7
 }

@@ -8,6 +8,8 @@ export interface Evidence {
   sex: string;
   form: string;
   living: string[];
+  /** for one at risk, in place of `living`: how many photos there were. Their pages say where it was seen */
+  unlinked?: number;
   parts: { what: string; basis: 'sourced' | 'estimated' | 'simplified'; links?: string[]; level?: 'species' | 'genus' | 'family' | 'order'; fact?: string }[];
   notes?: string[];
 }

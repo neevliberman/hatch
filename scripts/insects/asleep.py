@@ -7,8 +7,8 @@ from pages import *; import pages as PG
 O=os.environ.get('NEW',HERE_+'/o/'); REDRAWN=[307,191,350,111,27,98,182,120,61]
 for i in REDRAWN+[3,59,86,39]: h,w=np.load(f'{O}{i}.npz')['pen'].shape; P.DR[str(i)]=[h,[[0,0,w,h,0,0,w,h]],0]
 was=PG.own
-# the bees and wasps, body and wings apart, as the app has them (swarm.py)
-APP=os.environ.get('APP','/home/user/life'); import json as _j; CUTS=_j.load(open(APP+'/src/journal/art/pictures.json'))['cuts']; BEES=[1,5,19,183,92,521,40,72,73,47,2,8]
+# the ladybird, bees and wasps, body and wings apart, as the app has them (swarm.py)
+APP=os.environ.get('APP','/home/user/life'); import json as _j; CUTS=_j.load(open(APP+'/src/journal/art/pictures.json'))['cuts']; BEES=[64,1,5,19,183,92,521,40,72,73,47,2,8]
 P.F='/tmp/lv/app/'; os.makedirs(P.F,exist_ok=True)
 if not os.path.exists(P.F+'drawn'): os.symlink(APP+'/public/journal/drawn',P.F+'drawn')
 for i in BEES: h,*c=CUTS[str(i)]; P.DR[str(i)]=[h,c,0]
