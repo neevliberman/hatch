@@ -74,7 +74,7 @@ function understand(text: string | null): Contents {
   const home: unknown[] = Array.isArray(raw.home) ? raw.home : [];
   if (isPlace(home[0], home[1])) out.home = [coarse(home[0] as number), coarse(home[1] as number)];
   if (raw.guess && out.home) out.guess = 1;
-  if (raw.met || raw.lived || mine.length) out.met = 1; // the others are only to be had from an open insect
+  if (raw.met) out.met = 1;
   if (raw.lived) out.lived = 1;
   if (raw.sunned) out.sunned = 1;
   const wait = Array.isArray(raw.wait) ? (raw.wait as unknown[]).filter((i): i is number => Number.isInteger(i)) : [];
@@ -214,9 +214,9 @@ export class Kept {
     this.change((c) => ({ ...c, lived: yes ? 1 : undefined }));
   }
 
-  /** Has the visitor opened an insect? */
+  /** Has the visitor opened an insect? Its year and "I saw one" are only to be had from an open one. */
   get met(): boolean {
-    return this.now.met === 1;
+    return this.now.met === 1 || this.lived || this.now.mine.length > 0;
   }
   set met(yes: boolean) {
     if (yes !== this.met) this.change((c) => ({ ...c, met: yes ? 1 : undefined }));
