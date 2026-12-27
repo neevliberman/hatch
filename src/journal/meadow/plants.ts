@@ -10,15 +10,16 @@ import { bind, placeMatrix, program, type Program, unitSquare } from '../gl/gl.t
 import { pictureTexture } from '../gl/picture.ts';
 import { clamp, ease, lerp } from '../rules/maths.ts';
 import type { Point } from '../rules/space.ts';
-import { hold, plantFor, type Seat, type Stage } from '../rules/stage.ts';
+import { hold, plantFor, tableFor, type Seat, type Stage } from '../rules/stage.ts';
 import { EYE, R_MEADOW, S, type Screen } from '../rules/zoom.ts';
 import type { View } from '../view.ts';
 import { VERTEX } from './painter.ts';
 
 // grass blades stand in front of a plant's foot, so that it grows out of the meadow and not out of thin air
-const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed,uVeil;in vec2 vU;
+const PLANT = `uniform sampler2D uInkT;uniform float uNight,uA,uSeed,uVeil,uPencil;in vec2 vU;
 float tuft(float x,float n){float i=floor(x*n),f=abs(fract(x*n)-.5)*2.;return (.25+.75*fract(sin(dot(vec2(i,uSeed),vec2(127.1,311.7)))*43758.5453))*max(0.,1.-f);}
 void main(){vec4 k=texture(uInkT,vec2(vU.x,1.-vU.y));if(k.a<.004)discard;
+ if(uPencil>0.){float l=dot(k.rgb,vec3(.3,.55,.15))/k.a;k.rgb=mix(k.rgb,mix(vec3(.36,.35,.39),vec3(.95,.94,.90),smoothstep(.12,.72,l))*k.a,uPencil);}
  k.rgb=mix(k.rgb,vec3(.965,.953,.886)*k.a,uVeil*(1.-uNight)); // paper over it, so that the insects stand out
  if(uNight>0.){ /* by night they are dark shapes, with the moon along their upper edges */
   float lit=max(0.,k.a-texture(uInkT,vec2(vU.x+.007,1.-vU.y-.010)).a);vec3 grey=vec3(dot(k.rgb,vec3(.3,.55,.15)));
@@ -55,6 +56,15 @@ interface Plant extends Place {
   /** the one that takes its place: until that one's picture is here, it stays */
   next: Plant | null;
 }
+/** One plant of an insect's table. */
+export interface Laid {
+  kind: PlantKind;
+  /** the picture that stands for it on this day */
+  looks: PlantKind;
+  has: boolean;
+}
+/** The same plant under another name in the meadow's year. */
+const SAME: Partial<Record<PlantKind, PlantKind>> = { palecone: 'coneflower', pods: 'milkweed', milkleaf: 'milkweed' };
 export const VARIANTS = 3;
 const AT_ONCE = 6; // pictures on order: the season may have moved on before a longer list is done
 const KEEP = Math.min(innerWidth, innerHeight) < 600 ? 30 : 48; // pictures, 2 MB each: a whole year in one meadow would come to 84
@@ -109,6 +119,10 @@ export class Garden {
   variants = VARIANTS;
   /** while the hour is turned, plants change places faster than anything grows: they fade instead */
   fading = false;
+  /** "Could it live here?": the plants one insect needs on this day, and whether each was photographed nearby. Nothing else grows then. */
+  table: readonly Laid[] | null = null;
+  /** 0-1: how far the rest has gone */
+  private bare = 0;
   private plants: Plant[] = [];
   private places: Place[][] = [];
   private kinds: (PlantKind | null)[] = [];
@@ -161,16 +175,18 @@ export class Garden {
   /** The plants the insects sit on: one for every seat that is not in the air. `who`: who sits there. Says how high each holds its flower. */
   seat(day: number, leaf: number, stage: Stage, who: ReadonlyMap<Seat, Species>): ReadonlyMap<Seat, number> {
     const highs = new Map<Seat, number>();
+    const places = this.table && tableFor(stage.seats, this.table.map((o) => o.looks));
     stage.seats.forEach((seat, n) => {
       if (seat.on === 'air') return;
-      const { kind, variant: best } = plantFor(day, leaf, n, seat.on, who.get(seat) ?? null, this.hosts.get(seat)?.kind ?? null);
+      const { kind, variant: best } = places ? { kind: places.get(seat) ?? 'grass', variant: n } : plantFor(day, leaf, n, seat.on, who.get(seat) ?? null, this.hosts.get(seat)?.kind ?? null);
       const variant = best % this.variants;
       const mirror = n % 2 ? -1 : 1;
       const [x, y] = stage.slot(seat);
       const at = hold(kind, variant, mirror, y, stage.floor, seat.on, stage.size);
       highs.set(seat, at.y);
       const old = this.hosts.get(seat);
-      if (old?.kind === kind && old.variant === variant) return;
+      const same = old?.kind === kind && old.variant === variant;
+      if (same) return;
       const plant: Plant = {
         n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.2 : 0.08, base: at.base, seat, next: null, up: 0, going: false,
       };
@@ -190,12 +206,25 @@ export class Garden {
   private grassy = (p: Plant) => p.drift < 3 || p.drift === 8;
 
   step(dt: number): void {
+    this.bare = this.still ? Number(this.table !== null) : clamp(this.bare + (this.table ? dt : -dt) * 1.4);
     for (const p of this.plants) {
       if (!p.going && !this.art.has(p.kind + p.variant)) continue; // not drawn yet
       if (p.next && !p.next.going && !this.art.has(p.next.kind + p.next.variant)) continue;
       p.up = this.still ? Number(!p.going) : clamp(p.up + (p.going ? -dt * 1.8 : dt * 1.3) * (this.fading ? 2 : 1));
     }
     this.plants = this.plants.filter((p) => !p.going || p.up > 0);
+  }
+
+  /** How a plant stands at the table: how much of it shows, and how far it is only pencil. */
+  private laid(p: Plant): { shows: number; pencil: number } {
+    if (!this.table) return { shows: 1, pencil: 0 };
+    const own = this.table.find((o) => o.kind === (SAME[p.kind] ?? p.kind));
+    if (own) return own.has ? { shows: 1, pencil: 0 } : { shows: 0.85, pencil: 1 };
+    return { shows: this.grassy(p) && p.drift >= 0 ? 0.3 : 0, pencil: 1 };
+  }
+  /** Where the plants of the table hold up their flowers, for their names. */
+  *onTable(): Iterable<{ seat: Seat; kind: PlantKind }> {
+    if (this.table) for (const [seat, p] of this.hosts) if (p.up > 0.6 && this.table.some((o) => o.looks === p.kind)) yield { seat, kind: SAME[p.kind] ?? p.kind };
   }
 
   /** The plant's picture; null until it is here. */
@@ -243,9 +272,13 @@ export class Garden {
       const up = ease(0, 1, p.up);
       const rise = clamp(v.rise * 1.5 - (p.n % 7) * 0.07) * (this.fading ? Number(up > 0) : up);
       if (!t || rise <= 0) continue;
+      const { shows, pencil } = this.laid(p);
+      const left = lerp(1, shows, this.bare);
+      if (left <= 0) continue;
       bind(gl, 0, t);
       prog.set({
-        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: (this.fading ? up : 1) * p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here, uSeed: p.n, uVeil: p.veil,
+        uPencil: pencil * this.bare,
+        uModel: placeMatrix(spot.x + p.x * S, p.base * S, spot.z + p.z * S, 0, 0, 0, p.height * S, p.mirror), uRise: rise, uA: (this.fading ? up : 1) * p.alpha * (1 - (p.seat || !this.grassy(p) ? 1 : 0.7) * fade) * here * left, uSeed: p.n, uVeil: p.veil,
       });
       this.square.draw();
     }

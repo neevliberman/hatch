@@ -9,6 +9,7 @@ export type PlantKind =
   | 'tuft' | 'drytuft'
   | 'bluestem' | 'snowcap' | 'twigs'
   // not flowers, but places: a dead trunk, a fallen one, a bare patch, a young wild cherry
+  | 'milkleaf' // milkweed before it flowers, only where the page is about what an insect needs (rules/needs.ts)
   | 'snag' | 'log' | 'earth' | 'cherry'
   // dead trunks of the trees some insects keep to
   | 'birch' | 'hackberry' | 'pine' | 'boxelder' | 'locust';
@@ -30,7 +31,7 @@ export const TALL: Record<PlantKind, number> = {
   tuft: 0.42, drytuft: 0.42,
   bluestem: 0.84, snowcap: 0.82, twigs: 1.05,
   birch: 1.12, hackberry: 1.12, pine: 1.12, boxelder: 1.12, locust: 1.12,
-  snag: 1.12, log: 0.68, earth: 0.74, cherry: 1.12,
+  milkleaf: 0.84, snag: 1.12, log: 0.68, earth: 0.74, cherry: 1.12,
 };
 
 /**

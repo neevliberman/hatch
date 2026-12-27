@@ -5,7 +5,9 @@ import { anyDay, between, calendar, COLD } from '../rules/season.ts';
 import { lerp } from '../rules/maths.ts';
 import { shareOf } from '../rules/meadow.ts';
 import { landing, latOf, lngOf, nearest, type Point, xOf, zOf } from '../rules/space.ts';
+import type { Needs } from '../rules/needs.ts';
 import { type Box, openBox } from './box.ts';
+import { Country } from './needs.ts';
 
 interface MapMeta {
   year: number;
@@ -146,6 +148,11 @@ export class Journal {
       if (this.kept.size > 60) this.kept.delete(this.kept.keys().next().value!);
     }
     return p;
+  }
+
+  /** What the insect on that line of the cast needs, across the map (data/needs.ts). */
+  async needs(s: number, needs: Needs): Promise<Country> {
+    return new Country(await this.file(`needs/${this.species[s]!.row}.bin`), needs);
   }
 
   /** Per cell, 0-255: of the insects most expected there (by day: hardly any fly at night; by night: only those), the part photographed

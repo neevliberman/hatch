@@ -61,6 +61,32 @@ export class TownLabels {
   }
 }
 
+/** The names of the plants one insect needs, each with how often it was photographed nearby. */
+export class PlantLabels {
+  private readonly made = new Map<string, HTMLElement>();
+  /** `told`: a plant's name, and how many photos; null when the meadow is not about that. */
+  place(scene: Scene, v: View, told: ReadonlyMap<string, { name: string; photos: number }> | null): void {
+    const here = new Set<string>();
+    if (told && scene.stage && scene.open && v.dive > 0.92)
+      for (const { kind, seat, x, y } of scene.plantNames()) {
+        const say = told.get(kind);
+        if (!say) continue;
+        here.add(kind);
+        let el = this.made.get(kind);
+        if (!el) {
+          this.made.set(kind, (el = make('span', say.name, 'tag plant')));
+          $('tags').append(el);
+        }
+        el.dataset.n = say.photos ? `${say.photos.toLocaleString('en-US')} photo${say.photos > 1 ? 's' : ''}` : 'no photos';
+        el.classList.toggle('pencil', !say.photos);
+        el.style.maxWidth = `${seat.label}px`;
+        const p = scene.onScreen(x, y, 0, v);
+        move(el, p.x, p.y - 8, ' translate(-50%,-100%)');
+      }
+    for (const [kind, el] of this.made) el.classList.toggle('on', here.has(kind));
+  }
+}
+
 export class InsectLabels {
   private readonly box = $('tags');
   /** the insect whose name takes the keyboard's place once it is back: the one just put down */

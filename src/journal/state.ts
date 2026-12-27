@@ -31,13 +31,15 @@ export interface State {
   guide: number | null;
   /** the map is about the insects the visitor waits for */
   waiting: boolean;
+  /** the map and the meadow are about what this insect needs (rules/needs.ts; its line in the cast), or null */
+  needs: number | null;
   /** the branch of the family tree that covers everything (kin/kin.json), or null */
   tree: string | null;
   /** the open insect has its company with it: "Flies with" */
   mates: boolean;
 }
 /** Nothing on the label but the place and the day. */
-export const PLAIN = { insect: null, follow: null, night: false, hour: null, evening: null, risk: null, guide: null, waiting: false, tree: null, mates: false } as const satisfies Partial<State>;
+export const PLAIN = { insect: null, follow: null, night: false, hour: null, evening: null, risk: null, guide: null, waiting: false, needs: null, tree: null, mates: false } as const satisfies Partial<State>;
 
 export const levelOf = (s: State): Level => (s.insect !== null ? 'portrait' : s.spot ? 'meadow' : 'map');
 
@@ -53,6 +55,7 @@ export interface Store {
 export function settleState(s: State): State {
   const out = { ...s, day: clampDay(s.day) };
   if (out.tree !== null) out.insect = null;
+  if (out.needs !== null && (out.tree !== null || (out.spot ? out.insect !== null && out.insect !== out.needs : out.follow !== out.needs))) out.needs = null;
   if (!out.spot || out.day >= COLD) out.hour = null; // asleep, they keep no hours
   if (out.spot && out.hour !== null) {
     out.hour = clamp(out.hour, DAWN, NEXT_DAWN);
@@ -106,6 +109,7 @@ export function toLink(s: State, year: number, slugs: readonly string[]): string
   else if (s.night) q.set('night', '1');
   if (s.insect !== null) q.set('insect', slugs[s.insect]!);
   if (s.follow !== null) q.set('follow', slugs[s.follow]!);
+  if (s.needs !== null) q.set('needs', slugs[s.needs]!);
   if (s.evening !== null) q.set('evening', s.evening);
   if (s.tree !== null) q.set('tree', s.tree);
   return `?${q.toString().replace('%2C', ',')}`;
@@ -124,6 +128,7 @@ export function fromLink(search: string, slugs: readonly string[]): Partial<Stat
   const named = (key: string) => slugs.indexOf(q.get(key) ?? '');
   if (named('insect') >= 0) out.insect = named('insect');
   if (named('follow') >= 0) out.follow = named('follow');
+  if (named('needs') >= 0) out.needs = named('needs');
   const evening = EVENINGS.find((e) => e.id === q.get('evening'));
   if (evening) [out.evening, out.night] = [evening.id, true];
   const tree = q.get('tree');

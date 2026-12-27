@@ -127,6 +127,15 @@ export function plantFor(day: number, leaf: number, nth: number, on: 'tall' | 'l
   return pick(some[(nth + leaf) % some.length]!);
 }
 
+/** "Could it live here?": a place for each plant the insect needs, the first in the middle; the low ones only when the tall are taken. */
+export function tableFor(seats: readonly Seat[], kinds: readonly PlantKind[]): ReadonlyMap<Seat, PlantKind> {
+  const tall = seats.filter((o) => o.on === 'tall');
+  const middle = tall.reduce((t, o) => t + o.x, 0) / Math.max(1, tall.length);
+  const far = (o: Seat) => Math.abs(o.x - middle);
+  const line = [...tall.sort((a, b) => far(a) - far(b)), ...seats.filter((o) => o.on === 'low').sort((a, b) => far(a) - far(b))];
+  return new Map(kinds.slice(0, line.length).map((kind, k) => [line[k]!, kind]));
+}
+
 /** How large that plant has to be to hold its flower up to `y` metres, from the floor; and where its stem then stands, left or right of its
  *  flower. A low plant is not blown up for it: it seats its insect lower. */
 export function hold(kind: PlantKind, variant: number, mirror: 1 | -1, y: number, floor: number, on: 'tall' | 'low', scale: number): { height: number; y: number; dx: number; base: number } {
