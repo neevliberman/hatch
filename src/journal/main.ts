@@ -773,6 +773,7 @@ async function start(): Promise<void> {
       if (now.spot) void openMeadow(now.spot);
     }
     if (now.insect !== null && now.insect !== was.insect) pause();
+    if (now.insect !== null || was.insect !== null) kept.met = true; // `was`: it came with the link
     // most insects cannot be followed into winter: their meadow goes to sleep around them
     if (now.insect !== null && !waking && now.insect === was.insect && now.day >= COLD !== was.day >= COLD && !hasLife(CAST[now.insect]!.name)) store.set({ insect: null });
     if (now.follow !== was.follow && now.follow !== null) wantMap(now.follow);
@@ -1045,7 +1046,7 @@ async function start(): Promise<void> {
   /** The one thing worth knowing on this screen. */
   const tip = (s: State): Tip | null => {
     if (intro) {
-      if (leanIn(intro.t, intro).hint && !intro.down) return { text: `${TAP} to skip` };
+      if (leanIn(intro.t, intro).hint && !intro.down) return { text: `See which insects are near you, on any day. ${TAP} to skip.` };
       if (!intro.down || intro.back || intro.run !== null || R > DOWN) return null;
       return { text: `${dateOf(meta.year, s.day)}, ${intro.fire ? 'firefly season' : 'evening'}` };
     }
@@ -1073,14 +1074,17 @@ async function start(): Promise<void> {
       if (!open) return { text: 'Loading' };
       const spring = `First butterflies ${soon(firstWings(CAST, open.data.seen, open.data.share, meta.days, meta.weeks))}.`;
       const guess = kept.guessed && kept.home !== null && Math.hypot(kept.home.x - open.spot.x, kept.home.z - open.spot.z) < 0.02;
-      const acts = guess ? [{ text: 'Set your place', go: () => $('w-where').click() }] : [];
+      // The first thing to do here is to say where you are; the next, to open an insect. Until then the page asks for nothing else.
+      const acts: Act[] = guess ? [{ text: 'Choose your town', main: true, go: () => $('w-where').click() }] : [];
       const fresh =
         since !== null && Math.abs(s.day - today) < 1.5
           ? dueSince(since) || news({ names: CAST.map((sp) => sp.name), seen: open.data.seen, from: since, today, cold: COLD, year: meta.year, spring })
           : '';
       if (fresh) return { text: fresh, acts };
-      if (cold) return { text: here.length ? `${here.length} species overwinter here. ${scene.wintry && !beds.moved ? 'Drag to look around.' : spring}` : 'Loading', acts };
+      if (guess && here.length) return { text: 'Which insects are near you?', acts };
+      if (cold) return { text: here.length ? `${here.length} species overwinter here. ${!kept.met ? `${TAP} one to see it up close.` : scene.wintry && !beds.moved ? 'Drag to look around.' : spring}` : 'Loading', acts };
       if (!here.length) return { text: s.hour !== null ? 'Few insects are awake at this hour.' : s.night ? 'No night insects yet.' : 'Few insects are out yet.', acts };
+      if (!kept.met) return { text: `${TAP} an insect to see it up close.`, acts };
       const k = scene.pick(s.day);
       return { acts, ...(k === null ? {} : { pick: { why: 'Never recorded here', name: CAST[k]!.name, go: () => seek(k) } }) };
     }

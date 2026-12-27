@@ -1,5 +1,6 @@
 // What this visitor keeps between visits, in this browser only: the insects they saw themselves and those they wait for, their searches for
-// at-risk insects, their last meadow, the day of their last visit, and whether they have lived an insect's year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
+// at-risk insects, their last meadow, the day of their last visit, and whether they have opened an insect
+// and lived its year yet. The browser may refuse to store it, or hold something odd; then it lasts for this visit.
 import { isoOf } from './rules/season.ts';
 import { latOf, lngOf, type Point, xOf, zOf } from './rules/space.ts';
 
@@ -35,6 +36,8 @@ interface Contents {
   home?: [lng: number, lat: number];
   /** `home` is the page's guess: the visitor has not chosen a place */
   guess?: 1;
+  /** the visitor has opened an insect */
+  met?: 1;
   lived?: 1;
   /** the visitor has moved the sun over a meadow */
   sunned?: 1;
@@ -71,6 +74,7 @@ function understand(text: string | null): Contents {
   const home: unknown[] = Array.isArray(raw.home) ? raw.home : [];
   if (isPlace(home[0], home[1])) out.home = [coarse(home[0] as number), coarse(home[1] as number)];
   if (raw.guess && out.home) out.guess = 1;
+  if (raw.met) out.met = 1;
   if (raw.lived) out.lived = 1;
   if (raw.sunned) out.sunned = 1;
   const wait = Array.isArray(raw.wait) ? (raw.wait as unknown[]).filter((i): i is number => Number.isInteger(i)) : [];
@@ -208,6 +212,14 @@ export class Kept {
   set lived(yes: boolean) {
     if (yes === this.lived) return; // set on every step of the season
     this.change((c) => ({ ...c, lived: yes ? 1 : undefined }));
+  }
+
+  /** Has the visitor opened an insect? Its year and "I saw one" are only to be had from an open one. */
+  get met(): boolean {
+    return this.now.met === 1 || this.lived || this.now.mine.length > 0;
+  }
+  set met(yes: boolean) {
+    if (yes !== this.met) this.change((c) => ({ ...c, met: yes ? 1 : undefined }));
   }
 
   /** Has the visitor moved the sun over a meadow? */

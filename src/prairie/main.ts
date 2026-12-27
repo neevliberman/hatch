@@ -44,7 +44,7 @@ let cast = CAST.filter((k) => !without.has(k.id));
 const canvas = el('canvas', { 'aria-label': 'The prairie cut open: plants, insects and the soil under them', role: 'img' });
 const lamp = el('button', { class: 'lamp', type: 'button', 'aria-pressed': 'false' });
 const home = el('a', { class: 'home', href: './', 'aria-label': 'Back to Hatch' });
-home.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500"/></svg>';
+home.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.500 5.500C12.500 8.500 10.500 10.500 8 12c2.500 1.500 4.500 3.500 6.500 6.500"/></svg>Hatch';
 try {
   const from = sessionStorage.getItem('hatch-from');
   if (from?.startsWith('?')) home.href = `./${from}`; // to the very insect or place they came from
@@ -77,6 +77,7 @@ app.append(
   el('div', { class: 'paper' },
     el('div', { class: 'desk' },
       el('h1', {}, 'Before you mow or burn a prairie'),
+      el('p', { class: 'lead' }, 'Pick a day. The young circled in red would be killed.'),
       el('div', { class: 'when' }, earlier, date, later, back),
       slider, acts, says, weeks,
       el('div', { class: 'leave' }, unmown, leaves),

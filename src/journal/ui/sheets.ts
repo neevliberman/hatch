@@ -44,7 +44,7 @@ export function wireSheets(on: Places): void {
   const q = $<HTMLInputElement>('q');
   const list = () => {
     const want = q.value.trim().toLowerCase();
-    $('find-more').hidden = want !== '';
+    $('find-more').hidden = $('find-odd').hidden = want !== '';
     const found = TOWNS.filter(([name]) => name.toLowerCase().includes(want)).sort((a, b) => a[0].localeCompare(b[0]));
     $('towns').replaceChildren(
       ...found.map(([name, lng, lat]) => {
