@@ -30,7 +30,7 @@ TypeScript, deck.gl (WebGL) and Python. Tested in Chrome, Firefox and Safari eng
 - **The league.** Challenger models forecast every night from the bench, sealed and dated, and take the map only between seasons by a rule written beforehand. Soil temperature and phenology-network data did not help, and that is recorded too.
 - **South.** A nightly Christmas beetle forecast for the Australian spring, as a shadow track ([pipeline/south](pipeline/south/SOUTH_2026.md)).
 - **Dark mode**, a live-season hex split, and a CI that now checks accessibility, cut-off text and share links across every species, in both themes.
-- **Exo (side project, not in the app).** A pen-sketch, watercolour 3D monarch whose body heat is simulated: it basks, warms and flies by air temperature, with anatomy checked against the literature. Kept separate until it is finished.
+- **Exo.** 101 insects and three caterpillars as pen-and-ink bodies in 3D. Each is checked against photos of living ones, sits where its kind sits, and has a sheet that says what is sourced and what is estimated.
 
 ![The species picker: a radial tree of life of every Atlas insect, with the Midwest forecast behind it](docs/media/atlas-tree-picker.jpg)
 

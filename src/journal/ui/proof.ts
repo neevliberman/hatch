@@ -98,7 +98,7 @@ export const openProof = (name: string, row: number, folder: string): Promise<vo
     const who = photo?.[2] ?? credit;
     part(photo ? `Drawn from a ${photo[1]}` : record ? 'Drawn from a museum specimen' : 'Drawn from scans', record?.startsWith('https://') ? link(who, record) : who, from ? `. ${sentence(from)} ` : '. ', e.sex === 'unknown' ? 'Sex unknown. ' : new RegExp(`\\b${e.sex}\\b`, 'i').test(e.form) ? '' : `${sentence(e.sex)} `, sentence(e.form));
     const living = [...new Set(e.living)];
-    part('Colors checked', `Against ${living.length} photos of living ones. `, numbered(living, 'Photo'));
+    part('Colors checked', `Against ${e.unlinked ?? living.length} photos of living ones. `, e.unlinked ? 'They are not linked here, because it is at risk and they show where it lives.' : numbered(living, 'Photo'));
     const facts = factsOf(e);
     if (facts.length) {
       const told = facts.flatMap((p) => {

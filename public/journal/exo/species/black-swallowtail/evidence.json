@@ -174,8 +174,11 @@
    "basis": "estimated"
   }
  ],
- "notes": [],
- "checked": "2026-12-23",
+ "notes": [
+  "Body refitted to living insects on 2026-12-26: a pinned body dries thin and short.",
+  "Hair, legs, stance and outline were compared side by side with photos of living insects (December 2026)."
+ ],
+ "checked": "2026-12-26",
  "pass": true,
- "drawing": "050efe9a62f0d02c"
+ "drawing": "6996ba18c0edec10"
 }

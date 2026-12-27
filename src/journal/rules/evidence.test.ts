@@ -2,21 +2,29 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
+import { LOW, SIZES, YOUNG } from '../creature/sizes.ts';
 import { byline, collected, type DrawnFrom, type Evidence, factsOf, sentence } from './evidence.ts';
 
 const SPECIES = new URL('../../../public/journal/exo/species/', import.meta.url);
 
 test('every 3D insect says what it was drawn from, with links that lead somewhere safe', async () => {
-  const index = JSON.parse(String(await readFile(new URL('../creature/exo/index.json', import.meta.url)))) as { folder: string; pass?: boolean }[];
+  const index = JSON.parse(String(await readFile(new URL('../creature/exo/index.json', import.meta.url)))) as { folder: string; latin: string; atlas: number | null; stage?: string; pass?: boolean }[];
+  const rare = JSON.parse(String(await readFile(new URL('../../../public/journal/data/rare.json', import.meta.url)))) as { species: { latin: string }[] };
+  const atRisk = new Set(rare.species.map((r) => r.latin));
+  assert.ok(index.some((a) => atRisk.has(a.latin)));
   assert.equal((await readdir(SPECIES)).length, index.length);
-  for (const { folder, pass } of index) {
-    const e = JSON.parse(String(await readFile(new URL(`../${folder}evidence.json`, SPECIES))));
+  for (const { folder, latin, atlas, stage, pass } of index) {
+    const text = String(await readFile(new URL(`../${folder}evidence.json`, SPECIES)));
+    const e = JSON.parse(text);
+    if (pass) assert.ok(stage ? Object.keys(YOUNG).length === index.filter((a) => a.stage).length : atlas! in SIZES && atlas! in LOW, `${folder} has no number in creature/sizes.ts, so it stays a drawing`);
+    // The page of a photo leads to where the insect was seen: never for one at risk.
+    if (atRisk.has(latin)) assert.doesNotMatch(text, /inaturalist\.org\/(observations|photos)|gbif\.org\/occurrence/, folder);
     assert.ok(e.specimen.credit && e.sex && e.form, folder);
     assert.equal(e.pass, pass, `${folder}: its check and the index disagree`);
-    assert.ok(e.living.length >= 5, `${folder}: compared with too few living insects`);
+    assert.ok((e.unlinked ?? e.living.length) >= 5, `${folder}: compared with too few living insects`);
     for (const p of e.parts) {
       assert.match(p.basis, /^(sourced|estimated|simplified)$/);
-      if (p.basis === 'sourced') assert.ok(p.links?.length, `${folder}: ${p.what} is called sourced, with no source`);
+      if (p.basis === 'sourced' && !atRisk.has(latin)) assert.ok(p.links?.length, `${folder}: ${p.what} is called sourced, with no source`);
     }
     for (const url of [e.specimen.record, ...e.living, ...e.parts.flatMap((p: { links?: string[] }) => p.links ?? [])]) if (url) assert.match(url, /^https:\/\//);
   }

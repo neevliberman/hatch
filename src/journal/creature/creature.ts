@@ -6,6 +6,7 @@ import { fileUrl } from '../../core/files.ts';
 import { CAST } from '../art/species.ts';
 import type { Look } from '../art/shelf.ts';
 import type { Insect } from '../meadow/insect.ts';
+import type { Doing } from '../rules/doing.ts';
 import type { Exo, Resting, Site } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
@@ -34,6 +35,7 @@ const BODIES = new Map<string, Body>((ready as Row[]).flatMap((r) => {
 const SHOW = 0.16; // s, each a little over #creature's in journal.css
 const HIDE = 0.24;
 const LIE = 180; // ms, for the drawing to spread its wings
+const [WAKES, SHIVER] = [4.2, 9]; // s, after it is told to wake: when it is awake, and when it is too late to shiver
 const AGAIN = 5; // s, before a download that failed is tried once more
 
 /** fetch: on its way. in: laid over the drawing. up: alive, the drawing hidden. down: folding flat. out: fading off the drawing. */
@@ -45,6 +47,8 @@ export interface Meadowside {
   inked(b: Insect): boolean;
   /** what the meadow has drawn under it to sit on */
   under(b: Insect, look: Look): Site | null;
+  /** what it does at the hour that was chosen, if one was */
+  doing(b: Insect): Doing | null;
   /** is it still in the meadow? */
   here(b: Insect): boolean;
   /** close the insect. `wheel`: a wheel did it, and may still be turning */
@@ -76,6 +80,7 @@ export class Creature {
   private look: Look = 'itself';
   private failed: Insect | null = null;
   private since = 0;
+  private time = 0;
   private wait = 0;
   /** the visitor knows that an insect turns */
   private turned = false;
@@ -138,6 +143,7 @@ export class Creature {
       jumper: () => import('./exo/jumper.js'),
       walker: () => import('./exo/walker.js'),
       settle: () => import('./exo/settle.js'), // how each sits on a plant
+      act: () => import('./exo/act.js'), // what it does there
     };
     Object.assign(globalThis, { EXO_PLANS });
     const { mount } = await import('./exo/exo.js');
@@ -212,6 +218,11 @@ export class Creature {
     this.side.dived(deep);
   }
 
+  /** 0-1: with its wings shut over its back it stands up from the middle of the page, so the page makes room above it. */
+  get standing(): number {
+    return this.up && this.exo?.site && this.exo.site.n[1]! > 0.5 ? this.exo.S.life : 0;
+  }
+
   /** From its scales back to the whole animal. False when it is not that close. */
   back(): boolean {
     if (!this.deep) return false;
@@ -250,6 +261,30 @@ export class Creature {
     this.exo!.perch(site).catch(() => setTimeout(() => said === this.sits && (this.sits = ''), AGAIN * 1000)); // meanwhile it hovers
   }
 
+  /** What it is doing: asked for again until it can, since it must have landed and be awake. */
+  private does = { slept: false, basks: false, flashes: false, shiver: 0, asked: 0 };
+  private act(b: Insect): void {
+    const { does, exo } = this;
+    const now = this.side.doing(b);
+    if (does.slept && !now?.asleep) does.shiver = now?.shivers ? this.time + SHIVER : 0; // it has just woken
+    does.slept = now?.asleep ?? false;
+    if (does.slept) does.shiver = 0;
+    if (exo!.S.perch < 0.5) does.basks = false; // it flew up, and stops of itself
+    if (this.time - does.asked < 0.5) return;
+    const { bask = null, temp } = now ?? {};
+    const warmth = temp === undefined ? {} : { temp };
+    const ask = (what: string, how: object, done: () => void) => {
+      does.asked = this.time;
+      exo!.act(what, how).then((began) => began && this.held === b && done(), () => {});
+    };
+    if (does.shiver) {
+      if (this.time > does.shiver) does.shiver = 0;
+      else if (this.time > does.shiver - SHIVER + WAKES) ask('shiver', {}, () => (does.shiver = 0));
+    } else if (now?.flashes && !does.flashes) ask('flash', warmth, () => (does.flashes = true));
+    else if (bask !== null && !does.basks) ask('bask', { sun: bask, ...warmth }, () => (does.basks = true));
+    else if (bask === null && does.basks) ask('bask', { off: true }, () => (does.basks = false));
+  }
+
   private measure(): void {
     if (this.deep || performance.now() / 1000 - this.room.measured < 0.3) return;
     if (document.getElementById('card')!.hidden) return;
@@ -281,6 +316,7 @@ export class Creature {
       this.sit(b);
       exo.draw();
       this.awake = null;
+      this.does = { slept: false, basks: false, flashes: false, shiver: 0, asked: 0 };
       this.go('in');
     } catch (e) {
       console.warn(e);
@@ -309,6 +345,8 @@ export class Creature {
     this.measure();
     exo.place(this.resting(held));
     this.sit(held);
+    this.time += dt;
+    if (this.stage === 'up') this.act(held);
     // once turned, no insect asks for it again
     if (this.turned) exo.S.done.turn = true;
     this.turned = exo.S.done.turn === true;

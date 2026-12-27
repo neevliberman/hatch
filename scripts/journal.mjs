@@ -779,7 +779,7 @@ const checks = {
     await page.locator('#back').click();
     await until(page, 'back to the whole animal', () => !document.body.classList.contains('deep') && !history.state.deep && window.journal.store.get().insect !== null);
     await alive(page);
-    await page.touchscreen.tap(30, 400);
+    await page.touchscreen.tap(25, 110); // open sky, well clear of it
     await settled(page, 'meadow');
     await until(page, 'the drawing is back', () => !document.querySelector('#creature.on') && window.journal.scene.insects.every((b) => !b.covered));
     const tag = await page.locator('.tag.on').first().boundingBox();
