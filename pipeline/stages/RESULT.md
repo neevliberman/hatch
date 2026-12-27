@@ -2,6 +2,10 @@
 
 Rules were fixed first, in `PREREG.md`. Dates: `dates.json` ("chi" = near Chicago, "band" = same latitudes, 97.0 to 80.5 W).
 
+**Checked again later the same day, confirmed identifications only** (`dates.py`; the rules above also let in photos still waiting for one). Five kinds stand on those alone: monarch, black swallowtail, tussock moth, cycnia, Isabella. The other two lean on unconfirmed photos: fritillary caterpillars drop below 30, and grasshopper nymphs fall from 271 to 70 with a start of 17 June, known to 20 days only. Young grasshoppers are hard to tell apart, so the early ones may be another kind. Both keep their worked-out dates in the prairie tool.
+
+**Used.** The woolly bear's spring, 4 March to 31 May (524 confirmed photos near Chicago, 1 March to 15 June, one per observer per day), is now in `src/prairie/cast.ts`. No answer for mowing or burning changes on any day. Its summer start stays at 1 June: photos begin on 12 July, but the moths fly from 9 May and small caterpillars go unseen, so the later date would call June safe when it is not.
+
 **Short answer.** Seven of the 20 kinds have a caterpillar or nymph season that photos can date. Eggs and chrysalids: only the monarch, and the black swallowtail roughly. Untagged photos add almost nothing.
 
 | Kind | Young found (2nd to 98th of 100) | Photos | The tool says |
@@ -33,4 +37,4 @@ Grasshopper nymphs, with a reader of their own: about 8 of 13 right, FAILED, not
 
 **Limits.** Dates are when a stage was *found*. Small and hidden young are found late or never. The band is wider than Chicago's box east and west. By-eye checks were made by Claude from small pictures, not by an entomologist. The common kinds' untagged photos were sampled, not all read.
 
-Run order: pull.py, train.py, emb.py, evalr.py, score.py, win.py. `ulist` steps that picked which untagged photos to read were one-offs: a random sample, seeds 2 to 4. `dates.py` needs the by-eye lists, which are not kept here.
+`dates.py` pulls the tagged records and prints the dates. The photo reader failed most of its marks and is not kept in the repository.
