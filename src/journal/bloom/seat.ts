@@ -34,6 +34,8 @@ const FEET = [[0.85, 0.52], [0.05, 0.6], [-0.92, 0.53]].flatMap(([a, s]) => [[a!
 /** How high something stands over a flat place, by squares. */
 class Heights {
   private readonly cells: Float32Array;
+  /** where in its square the highest point is */
+  private readonly spots: Float32Array;
   readonly many: number;
   private readonly side: number;
   private readonly half: number;
@@ -42,17 +44,29 @@ class Heights {
     this.side = side;
     this.many = Math.ceil((2 * half) / side);
     this.cells = new Float32Array(this.many * this.many).fill(-Infinity);
+    this.spots = new Float32Array(this.many * this.many * 2);
   }
   middle = (k: number): number => (k + 0.5) * this.side - this.half;
   put(x: number, y: number, h: number): void {
     const [i, j] = [Math.floor((x + this.half) / this.side), Math.floor((y + this.half) / this.side)];
     if (i < 0 || j < 0 || i >= this.many || j >= this.many) return;
     const k = i * this.many + j;
-    if (h > this.cells[k]!) this.cells[k] = h;
+    if (h <= this.cells[k]!) return;
+    this.cells[k] = h;
+    this.spots[2 * k] = x;
+    this.spots[2 * k + 1] = y;
+  }
+  private square(x: number, y: number): number {
+    const [i, j] = [Math.floor((x + this.half) / this.side), Math.floor((y + this.half) / this.side)];
+    return i < 0 || j < 0 || i >= this.many || j >= this.many ? -1 : i * this.many + j;
   }
   at(x: number, y: number): number {
-    const [i, j] = [Math.floor((x + this.half) / this.side), Math.floor((y + this.half) / this.side)];
-    return i < 0 || j < 0 || i >= this.many || j >= this.many ? -Infinity : this.cells[i * this.many + j]!;
+    return this.cells[this.square(x, y)] ?? -Infinity;
+  }
+  /** that very point */
+  spot(x: number, y: number): V3 | null {
+    const k = this.square(x, y);
+    return k < 0 || this.cells[k] === -Infinity ? null : [this.spots[2 * k]!, this.spots[2 * k + 1]!, this.cells[k]!];
   }
   /** the highest within r */
   near(x: number, y: number, r: number): number {
@@ -199,15 +213,18 @@ export function seatOn(bloom: Bloom, { on, up, head, eye, low, wide }: Stance): 
   const half = 3.8 * low;
   const side = low / 9;
   const map = closely(bloom, at, facing, ahead, half, side, on === 'leaf' ? low : 0.8 * low);
-  /** what a foot has to do to touch it: the nearest thing it can reach, when the insect's own feet are `ground` high */
+  /** the nearest point of the plant that a foot can hold, when the insect's own feet are `ground` high */
   const reach = (a: number, s: number, ground: number): { cost: number; to: V3 } => {
-    const best: { cost: number; to: V3 } = { cost: 0.8 * low, to: [0, 0, -0.3 * low] };
+    const best: { cost: number; to: V3 } = { cost: 0.8 * low, to: [a, s, ground - 0.3 * low] };
     for (let da = -7; da <= 7; da++)
       for (let ds = -7; ds <= 7; ds++) {
-        const h = map.at(a + da * side, s + ds * side) - ground;
-        if (h === -Infinity) continue;
-        const cost = Math.hypot(da, ds) * side + (h > 0 ? 1.6 : 1) * Math.abs(h);
-        if (cost < best.cost) [best.cost, best.to] = [cost, [da * side, ds * side, clamp(h, -0.6 * low, (wide ? 0.06 : 0.45) * low)]];
+        const p = map.spot(a + da * side, s + ds * side);
+        if (!p) continue;
+        const h = p[2] - ground;
+        let cost = Math.hypot(p[0] - a, p[1] - s) + (h > 0 ? 1.6 : 1) * Math.abs(h);
+        if (cost >= best.cost) continue;
+        for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (Math.abs(map.at(p[0] + x * side, p[1] + y * side) - p[2]) > 0.2 * low) cost += 0.09 * low; // not on the very tip of a petal
+        if (cost < best.cost) [best.cost, best.to] = [cost, [p[0], p[1], ground + clamp(h, -0.6 * low, (wide ? 0.06 : 0.45) * low)]];
       }
     return best;
   };
@@ -229,10 +246,10 @@ export function seatOn(bloom: Bloom, { on, up, head, eye, low, wide }: Stance): 
   return {
     at: add(add(at, mul(facing, ground)), add(mul(ahead, ma), mul(cross(facing, ahead), ms))), low, up: facing,
     hold: (a, s) => {
-      const place = `${Math.round(a / side)} ${Math.round(s / side)}`;
+      const place = `${Math.round(a / side / 2)} ${Math.round(s / side / 2)}`; // a foot that shifts a little keeps its hold
       let to = known.get(place);
       if (!to) known.set(place, (to = reach(a + ma, s + ms, ground).to));
-      return to;
+      return [to[0] - a - ma, to[1] - s - ms, to[2] - ground - 0.03 * low];
     },
   };
 }

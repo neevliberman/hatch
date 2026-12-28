@@ -54,10 +54,16 @@ export interface Space {
   site: Standing | null;
   life: number;
   sits: number;
+  /** from that space to the picture's, by columns */
+  cam: ArrayLike<number>;
+  /** where the insect's body is */
+  mid: readonly number[];
+  /** draws the insect alone into whatever is bound, through another camera, its own place changed by `move`: for its shadow, and to find it */
+  cast(cam: Float32Array, move?: (place: Float32Array) => Float32Array): void;
 }
 export interface Exo {
   /** draws what it sits on behind and among its legs; `key`: all that depends on */
-  set scenery(it: { key(v: Space): string; draw(v: Space): void } | null);
+  set scenery(it: { key(v: Space): string; draw(v: Space): void; over?(v: Space): void; focus?(v: Space, wide: number, tall: number): readonly number[] | null } | null);
   /** how far one has walked round it: a quaternion */
   readonly round: readonly [number, number, number, number];
   perch(site: Site | null): Promise<void>;

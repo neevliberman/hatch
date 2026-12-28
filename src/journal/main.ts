@@ -1849,8 +1849,8 @@ async function start(): Promise<void> {
   const tick = (ms: number) => {
     requestAnimationFrame(tick);
     const passed = (ms - last) / 1000 || 0;
-    // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it
-    if (creature.deep && !wiped) {
+    // a living insect comes first: the meadow behind it moves at half speed, and rests while the insect covers it and one does not go round it
+    if (creature.deep && !wiped && !(creature.turning && (odd = !odd))) {
       last = ms;
       creature.step(passed, embodied(), scene.life.look ?? 'itself');
       if (changed) refresh();

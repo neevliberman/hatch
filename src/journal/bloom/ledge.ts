@@ -1,13 +1,14 @@
-// The plant under an open insect, drawn in the insect's own space (Exo's canvas), so that a petal in front of a foot hides it and a wing in
-// front of a petal hides that. The meadow's copy (stand.ts) lies exactly under it when it begins, and rests while this one is up.
+// The plant under an open insect, drawn straight into the insect's own picture (Exo's canvas), so that a petal in front of a foot hides it and a
+// wing in front of a petal hides that. The insect throws its real shadow on it, and whatever of the plant would stand between it and the reader
+// thins out to a trace: from underneath, or with a spray of flowers in the way, one still sees the insect. The sun stays where it is while one
+// walks round. The meadow's copy (stand.ts) lies exactly under this one when it begins, and rests while it is up.
 import type { Site, Space, Standing } from '../creature/exo/exo.js';
-import { bind, program, type Program, unitSquare } from '../gl/gl.ts';
+import { bind, multiply, program, type Program, unitSquare } from '../gl/gl.ts';
 import { clamp, ease, lerp } from '../rules/maths.ts';
-import { Desk, Ink } from './ink.ts';
+import { Desk, Ink, rows, type Scene } from './ink.ts';
 import { type Built, BLOOMS, grown } from './kinds.ts';
-import { cross, dot, mix, type V3 } from './mesh.ts';
+import { add, cross, dot, mix, mul, norm, sub, type V3 } from './mesh.ts';
 import { type Seat, seatOn } from './seat.ts';
-import { VERTEX } from './stand.ts';
 import { back, between, blend, flat, leaned, NONE, onto, then, type Turn, turned } from './turns.ts';
 
 /** The meadow's plant, as it is drawn there now. */
@@ -30,15 +31,38 @@ export interface Under {
   foot: number;
 }
 
-// what is at least half there hides what is behind it. Exo tells distances apart from 150 mm before the page to 150 behind it
-const FRAGMENT = `uniform sampler2D uG,uFar;uniform float uA,uNight,uVeil,uEye,uMm,uAway;uniform vec2 uRange;in vec2 vU;
-void main(){vec4 c=texture(uG,vU);if(c.a<.004)discard;c.rgb=mix(c.rgb,vec3(.965,.953,.905)*c.a,uVeil*(1.-uNight));
- c.rgb=mix(c.rgb,c.rgb*vec3(.34,.40,.62)+vec3(.02,.03,.07)*c.a,uNight);colour=c*uA;
- float n=uRange.x,f=uRange.y,d=2.*f*n/(f+n-(f-n)*(2.*texture(uFar,vU).r-1.)),z=uEye-d*uMm-uAway;
- gl_FragDepth=c.a<.5||uA<.99?1.:clamp((150./uEye-z/150.)/(1.-z/uEye)*.5+.5,0.,1.);}`;
+// reads how far off the insect is out of a depth map, for a program that can only read colours
+const VERTEX = 'layout(location=0) in vec2 at;void main(){gl_Position=vec4(at*2.-1.,0.,1.);}';
+const FRAGMENT = 'uniform sampler2D uFar;void main(){float d=texelFetch(uFar,ivec2(gl_FragCoord.xy),0).r;vec3 e=fract(d*vec3(1.,255.,65025.));e.xy-=e.yz/255.;colour=vec4(e,step(d,.9999));}';
 const VEIL = 0.06;
 const FADE = 0.2; // seconds
 const FACE: V3 = [0, 0, 1];
+const MAP = 768; // pixels a side, the insect's shadow
+const HALF = 64; // mm, half of what fits on it
+const REACH = 48; // mm, from the insect's middle to its wingtips
+
+/** By columns: a place in the plant, turned about its seat, scaled, put where the insect stands. */
+const placed = (turn: Turn, seat: V3, mm: number, to: V3): Float32Array => {
+  const R = rows(turn);
+  const at = [0, 1, 2].map((i) => to[i]! - mm * dot(R[i]!, seat));
+  return new Float32Array([...[0, 1, 2].flatMap((c) => [R[0][c]! * mm, R[1][c]! * mm, R[2][c]! * mm, 0]), ...at, 1]);
+};
+
+/** A picture of how far off things are, and nothing else. */
+function depthMap(gl: WebGL2RenderingContext, w: number, h: number, compare: boolean): { frame: WebGLFramebuffer; map: WebGLTexture } {
+  const map = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, map);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+  const smooth = compare ? gl.LINEAR : gl.NEAREST;
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, smooth], [gl.TEXTURE_MAG_FILTER, smooth], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  if (compare) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  const frame = gl.createFramebuffer()!;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, map, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return { frame, map };
+}
 
 interface Layer {
   kind: Built;
@@ -55,14 +79,16 @@ export class Ledge {
   full = false;
   under: Under | null = null;
   private readonly gl: WebGL2RenderingContext;
-  private readonly prog: Program;
   private readonly desk: Desk;
+  private reader: { prog: Program; far: ReturnType<typeof depthMap>; frame: WebGLFramebuffer; colour: WebGLRenderbuffer; w: number; h: number } | null = null;
+  private shade: ReturnType<typeof depthMap> | null = null;
+  /** what was drawn last, for what is laid over the insect */
+  private drawn: { ink: Ink; scene: Scene }[] = [];
   private readonly square: { draw(): void };
   private layers: Layer[] = [];
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.prog = program(gl, VERTEX, FRAGMENT);
     this.square = unitSquare(gl);
     this.desk = new Desk(gl);
   }
@@ -122,53 +148,143 @@ export class Ledge {
 
   draw(v: Space): void {
     const u = this.under;
+    this.drawn = [];
     if (!u || u.alpha <= 0.002) return;
-    const { gl, prog } = this;
+    const { gl } = this;
     const mm = u.mm / u.insect;
+    const sits = ease(0, 1, v.sits);
+    const eye: V3 = [0, 0, v.eye];
+    const n = (v.site ? turned(v.q as Turn, v.site.n as unknown as V3) : FACE) as V3;
+    const mid = add(v.mid as unknown as V3, mul(n, 6));
+    // how much of its underside one sees, and so how much of what it stands on is in the way
+    const below = ease(-0.12, 0.35, -dot(n, norm(sub(eye, mid))));
+    const light = turned(v.q as Turn, norm(u.light));
+    const fall = sits > 0 && v.site ? this.fall(v, light, mid) : null;
     const foot = Math.min(1, lerp(u.foot + 4, v.h / v.px, ease(1.1, 1.4, v.zoom)) / (v.h / v.px));
-    const k = Math.min(v.px, 2);
-    const [w, h] = [Math.round((v.w / v.px) * k), Math.round((v.h / v.px) * foot * k)];
     for (const l of this.layers) {
       if (l.k <= 0) continue;
       l.ink ??= new Ink(gl, grown(l.kind), this.desk);
-      const { bloom } = l.ink;
       const lean = leaned(u.lean);
-      let [turn, seat, awake] = [lean, bloom.seat, 0];
+      let [turn, seat, awake] = [lean, l.ink.bloom.seat, 0];
       if (l.seat) {
         awake = v.life;
         seat = mix(seat, l.seat.at, awake);
         if (v.site?.on === 'leaf' && l === this.layers.at(-1)) { // laid under its feet
-          const n = v.site.n as unknown as V3;
-          turn = blend(lean, between(l.up, l.ahead, n, flat(turned(v.site.q as Turn, FACE), n)), awake);
+          const up = v.site.n as unknown as V3;
+          turn = blend(lean, between(l.up, l.ahead, up, flat(turned(v.site.q as Turn, FACE), up)), awake);
         }
       }
-      const sits = Math.round(v.sits * 10) / 10;
-      const picture = l.ink.draw({
-        w, h, x: (v.x + (u.x - v.x) * (1 - awake)) * k, y: (v.y + (u.y - v.y) * (1 - awake)) * k, scale: mm * v.mm * k,
-        turn: then(v.q as Turn, turn), seat, light: u.light, eye: v.eye / mm, deep: true, edge: Math.max(0.8, Math.min(w, 1.8 * h) / 900), over: (u.over / u.mm) * lerp(1, 0.4 + 0.6 * sits, awake),
-      });
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, v.w, v.h);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.ALWAYS);
-      prog.use();
-      prog.set({
-        uBox: [-1, 1 - 2 * foot, 2, 2 * foot], uA: ease(0, 1, l.k) * u.alpha, uNight: u.night, uVeil: VEIL, uEye: v.eye, uMm: mm, uAway: 300 * (1 - ease(0, 1, v.sits)), uRange: l.ink.range,
-        uG: bind(gl, 0, picture), uFar: bind(gl, 1, l.ink.far!),
-      });
-      this.square.draw();
-      gl.depthFunc(gl.LEQUAL);
+      turn = then(v.q as Turn, turn);
+      const to: V3 = [((u.x - v.x) * (1 - awake)) / v.mm, ((v.y - u.y) * (1 - awake)) / v.mm, 0];
+      const model = placed(turn, seat, mm, to);
+      const own = (p: V3): V3 => add(seat, mul(turned(back(turn), sub(p, to)), 1 / mm));
+      const over = lerp(1, 0.4 + 0.6 * v.sits, awake) * (u.over / u.mm);
+      const scene: Scene = {
+        w: v.w, h: v.h, cam: multiply(v.cam as Float32Array, model), from: fall ? multiply(fall, model) : model, cast: fall && this.shade!.map, real: fall ? sits : 0,
+        over: [...own([to[0], to[1], (2 + over * 0.2) * mm]), over / 2 || 0.001], eye: own(eye), light: norm(turned(back(turn), light)), edge: Math.max(0.8, Math.min(v.w, 1.8 * v.h) / 900) * (0.8 + 0.2 * v.zoom ** 0.5),
+        night: u.night, veil: VEIL, gone: 1 - ease(0, 1, l.k) * u.alpha, mid: [...own(mid), REACH / mm], cut: [lerp(22, 3, below) / mm, 9 / mm, awake * lerp(0.85, 1, below)], floor: [...turned(back(turn), n), below],
+      };
+      // while the insect is in the air, all of the plant is behind it
+      gl.depthRange(lerp(0.9, 0, sits), 1);
+      gl.scissor(0, Math.round(v.h * (1 - foot)), v.w, v.h);
+      l.ink.into(scene);
+      this.drawn.push({ ink: l.ink, scene });
     }
-    bind(gl, 1, null as unknown as WebGLTexture);
-    bind(gl, 0, null as unknown as WebGLTexture);
+    gl.depthRange(0, 1);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /** What stands before the insect, as a trace over it. */
+  over(): void {
+    const { gl, drawn } = this;
+    if (!drawn.length) return;
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    for (const { ink, scene } of drawn) if (scene.cut[2] > 0.02) ink.into(scene, true);
+  }
+
+  /** The insect's own shadow, as the sun sees it. @returns from the insect's space to that map's */
+  private fall(v: Space, light: V3, mid: V3): Float32Array {
+    const { gl } = this;
+    this.shade ??= depthMap(gl, MAP, MAP, true);
+    const x = norm(cross(Math.abs(light[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], light));
+    const y = cross(light, x);
+    const turn = new Float32Array([x[0], y[0], light[0], 0, x[1], y[1], light[1], 0, x[2], y[2], light[2], 0, -dot(x, mid), -dot(y, mid), -dot(light, mid), 1]);
+    const flatly = new Float32Array([1 / HALF, 0, 0, 0, 0, 1 / HALF, 0, 0, 0, 0, -1 / HALF / 2, 0, 0, 0, 0, 1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shade.frame);
+    gl.viewport(0, 0, MAP, MAP);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    v.cast(flatly, (m) => multiply(turn, m));
+    return multiply(flatly, turn);
+  }
+
+  /** What one goes round: what of the insect lies nearest the middle of the screen, seen from where one started, in millimetres. */
+  focus(v: Space, wide: number, tall: number): V3 | null {
+    const { gl } = this;
+    if (!v.cam) return null;
+    const [w, h] = [72, Math.round((72 * tall) / wide)];
+    if (this.reader?.h !== h) {
+      if (this.reader) this.unread();
+      const frame = gl.createFramebuffer()!;
+      const b = gl.createRenderbuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b);
+      this.reader = { prog: program(gl, VERTEX, FRAGMENT), far: depthMap(gl, w, h, false), frame, colour: b, w, h };
+    }
+    const { prog, far, frame } = this.reader!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, far.frame);
+    gl.viewport(0, 0, w, h);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    v.cast(v.cam as Float32Array);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    prog.use();
+    prog.set({ uFar: bind(gl, 0, far.map) });
+    this.square.draw();
+    const seen = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, v.w, v.h);
+    let [best, least] = [-1, Infinity];
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const away = Math.hypot(i + 0.5 - w / 2, j + 0.5 - h / 2);
+        if (seen[(j * w + i) * 4 + 3]! > 128 && away < least) [best, least] = [j * w + i, away];
+      }
+    if (best < 0) return null;
+    const [r, g, b] = [0, 1, 2].map((k) => seen[best * 4 + k]! / 255) as [number, number, number];
+    const d = 2 * (r + g / 255 + b / 65025) - 1;
+    const c = v.cam;
+    // back through the camera, whose matrix is known to be a plain one
+    const z = (d - c[14]!) / (c[10]! - c[11]! * d);
+    const one = 1 + c[11]! * z;
+    const x = ((2 * ((best % w) + 0.5)) / w - 1) * one - c[8]! * z - c[12]!;
+    const y = ((2 * (Math.floor(best / w) + 0.5)) / h - 1) * one - c[9]! * z - c[13]!;
+    // from a little way off one goes round its body; up close, round the very thing one looks at
+    return turned(back(v.q as Turn), mix(v.mid as unknown as V3, [x / c[0]!, y / c[5]!, z], ease(2.4, 7, v.zoom)));
+  }
+  private unread(): void {
+    const { gl, reader } = this;
+    gl.deleteFramebuffer(reader!.frame);
+    gl.deleteRenderbuffer(reader!.colour);
+    gl.deleteFramebuffer(reader!.far.frame);
+    gl.deleteTexture(reader!.far.map);
+    this.reader = null;
   }
 
   /** The insect is a drawing again. */
   rest(): void {
     for (const l of this.layers) l.ink?.drop();
     this.layers = [];
+    this.drawn = [];
     this.under = null;
     this.full = false;
   }

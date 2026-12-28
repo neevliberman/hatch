@@ -31,9 +31,9 @@ function pose(head, back) {
 }
 const FLAT = pose([0, 1, 0], [0, 0, 1]), FLY = pose([.34, .80, -.50], [-.16, .52, .84]), PERCH = pose([-.80, .30, .52], [.22, .94, -.20]);
 const ROOF = pose([-.85, .20, .40], [.20, .94, .25]), RAISED = [.72, 1.02];      // how a moth stands on a finger: from the side, like a butterfly, its weight over its feet. ROOF: the kinds that fold their wings back over the body. The kinds that rest with spread wings (rest.flap near 0) take PERCH, and hold them RAISED, as they do when they have just come down
-const FOOT = [0, -8.4, -.4], EYE = 330, TIP = 24;                                  // the camera is EYE mm above the page. TIP: how far a fingertip shows above the point it touches, px
+const FOOT = [0, -8.4, -.4], EYE = 330, TO_Z = (-2 - 500 / EYE) / 900, AT_Z = 200 / EYE - 1 - 200 * TO_Z, TIP = 24;                                  // the camera is EYE mm above the page, and tells distances apart from 200 mm in front of it to 700 behind (TO_Z, AT_Z). TIP: how far a fingertip shows above the point it touches, px
 
-export function mount({ canvas, manual = false, species = 'species/monarch/', start, root = document, embedded = false, over = false, onLeave, onOut, onTap, hover = true, base = new URL('.', import.meta.url).href, url: here = f => new URL(f, new URL(base, document.baseURI)).href } = {}) {
+export function mount({ canvas, manual = false, species = 'species/monarch/', start, root = document, embedded = false, over = false, onLeave, onOut, onTap, hover = true, pageOf, base = new URL('.', import.meta.url).href, url: here = f => new URL(f, new URL(base, document.baseURI)).href } = {}) {
   let cancel = null;      // stops the downloads of the species being loaded
   const get = f => fetch(here(f), { signal: cancel?.signal });
   const json = async f => { const p = packed(f); if (p) return p; const r = await get(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json() };
@@ -136,7 +136,9 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   let scenery = null;      // the page's: draws what it sits on, in this same space 
   const lows = () => Math.max(1.2, Math.abs(art.foot ? art.foot[1] : FOOT[1] * (fam().legs?.size || 1) * unit()) * bulk() || 7);      // how high it stands, mm
   const round = () => !!soon && !S.leaving && S.life >= .5;
-  const orbit = (a, e) => { if (soon) V.q = qmul(qrot([1, 0, 0], (settle.walk(V, a, e, soon), V.el)), qrot(soon.on === 'ground' ? [0, 0, 1] : [0, 1, 0], V.az)) };
+  const spot_ = (p, q) => { const v = apply(q, p), k = fit * S.Z / (1 - v[2] / EYE); return [v[0] * k, -v[1] * k] }, away = (p, a, b) => { const u = spot_(p, a), v = spot_(p, b); return [u[0] - v[0], u[1] - v[1]] };
+  const core = () => soon.n.map(x => x * (lows() + 22 * Math.sin(Math.max(0, held_()?.flap?.[0] || 0)))), rests = () => soon ? away(core(), [0, 0, 0, 1], V.q) : [0, 0];      // the middle of all of it, wings too; and how far its feet are from their place while that stays in its own
+  const orbit = (a, e) => { if (!soon) return; const was = V.q; settle.walk(V, a, e, soon); V.q = qmul(qrot([1, 0, 0], V.el), qrot(soon.on === 'ground' ? [0, 0, 1] : [0, 1, 0], V.az)); const by = away(V.on || core(), was, V.q); S.o = S.o.map((o, i) => o + by[i]) };      // V.on: the point one is looking at up close. What one goes round keeps its place on the screen
   const act = async (n, o) => { A ||= (await part('act')).acts(X); return n ? A.do(n, o) : A.names() };
   const fat = p => p.fat ?? p.r / fit;      // half the thickness of a stem, mm
   function slice(dt) {
@@ -149,7 +151,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
 
     // turning: the drawing keeps the spin your finger gave it
     const sp = Math.hypot(...S.spin);
-    if (round()) orbit(S.spin[1] * dt, S.spin[0] * dt); if (sp > 1e-4) { if (!round()) S.q = norm(qmul(qrot(S.spin, sp * dt), S.q)); if (!ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-1.9 * dt)) }
+    if (round()) orbit(ptr.turning ? 0 : S.spin[1] * dt, ptr.turning ? 0 : S.spin[0] * dt); if (sp > 1e-4) { if (!round()) S.q = norm(qmul(qrot(S.spin, sp * dt), S.q)); if (!ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-2.6 * dt)) }
     if (ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-14 * dt));
     if ((S.life < .5 || S.leaving) && (V.az || V.el)) { V.az = Math.atan2(Math.sin(V.az), Math.cos(V.az)); const k = Math.exp(-7 * dt) - 1; orbit(V.az * k, V.el * k) }
     if (soon) S.q = norm(qmul(V.q, V.own)); else V.own = qmul(conj(V.q), S.q);
@@ -232,8 +234,8 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     S.settle = Math.min(1, S.settle + dt / 1.4); const home = lerp(2.2, 7, ease(.3, 1, S.settle));
     if (S.goal) { const g = S.goal, z = Math.exp(chase(Math.log(S.Z), Math.log(g.z), g.rate || 7, dt)); zoomAt(g.x, g.y, z); if (Math.abs(Math.log(S.Z / g.z)) < .002) S.goal = null }
     if (ptr.map.size < 2) {
-      if ((S.Z < 1.12 || S.settle < 1 && !S.goal) && !(S.goal && S.goal.z > 1.12)) { S.Z = chase(S.Z, 1, home, dt); S.o = S.o.map(o => chase(o, 0, home, dt)) }
-      else { const m = [54, 42].map(v => v * fit * unit() * S.Z); S.o = S.o.map((o, i) => Math.abs(o) > m[i] ? chase(o, Math.sign(o) * m[i], 8, dt) : o); if (!ptr.map.size) { S.o[0] += glideV[0] * dt; S.o[1] += glideV[1] * dt; glideV[0] *= Math.exp(-4 * dt); glideV[1] *= Math.exp(-4 * dt) } }
+      const c = rests(); if ((S.Z < 1.12 || S.settle < 1 && !S.goal) && !(S.goal && S.goal.z > 1.12)) { S.Z = chase(S.Z, 1, home, dt); S.o = S.o.map((o, i) => chase(o, c[i], home, dt)) }
+      else { const m = [54, 44].map((v, i) => Math.max(.1 * (i ? H : W), v * fit * unit() * S.Z - .32 * (i ? H : W))); S.o = S.o.map((o, i) => Math.abs(o - c[i]) > m[i] ? chase(o, c[i] + Math.sign(o - c[i]) * m[i], 8, dt) : o); if (!ptr.map.size) { S.o[0] += glideV[0] * dt; S.o[1] += glideV[1] * dt; glideV[0] *= Math.exp(-4 * dt); glideV[1] *= Math.exp(-4 * dt) } }
     }
   }
   let glideV = [0, 0];
@@ -241,41 +243,41 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   // ---------- drawing ----------
   const stats = { frames: 0, limbs: 0 }, paper = [.984, .965, .918], ink = [.125, .108, .130], lead = [.43, .41, .43];
   const geo_ = () => art.geo.tones || {};      // the species' own look, from tones.json
-  let bare_ = false;      // drawn without its perch, to find out where the animal itself is
-  const view = () => ({ gl, w: canvas.width, h: canvas.height, px: canvas.width / W, x: cx + S.o[0], y: cy + S.o[1], mm: fit * S.Z, zoom: S.Z, eye: EYE, q: V.q, site: site || soon, life: ease(0, 1, S.life), sits: S.sits || 0 });
+  let VP, cast, bare_ = false;      // drawn without its perch, to find out where the animal itself is
+  const view = () => ({ gl, w: canvas.width, h: canvas.height, px: canvas.width / W, x: cx + S.o[0], y: cy + S.o[1], mm: fit * S.Z, zoom: S.Z, eye: EYE, q: V.q, cam: VP, cast, mid: P.map(x => x * unit()), site: site || soon, life: ease(0, 1, S.life), sits: S.sits || 0 });
   function draw() {
     if (!art || gl.isContextLost()) return;
     const s = fit * S.Z, now = [...P, ...R.map(x => x * 40), ...wings.map(x => x * 40), S.wag * 20, S.ant[0] * 20, S.ant[1] * 5, S.ant[2] * 5, S.antOpen, S.sip * 8, S.stand * 8, S.life * 40, page, size * 40, ...(art.key?.() || [])].map(x => Math.round(x * s * 4)).join() + [S.draw, S.ink, S.o.map(x => Math.round(x * 4)), Math.round(cx * 4), Math.round(cy * 4), S.Z, canvas.width, canvas.height, S.tremble ? S.t : 0, scenery && !bare_ ? scenery.key(view()) : 0];
     if (now === drawn && !manual) return; drawn = now; stats.frames++;   // nothing has moved: the picture on screen is still right
     const w = canvas.width, h = canvas.height, sx = 2 * s / W, sy = 2 * s / H, ox = 2 * (S.o[0] + cx) / W - 1, oy = 1 - 2 * (S.o[1] + cy) / H, e = 1 / EYE;
-    const VP = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, -ox * e, -oy * e, -1 / 150, -e, ox, oy, 150 / EYE, 1]);
+    VP = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, -ox * e, -oy * e, TO_Z, -e, ox, oy, AT_Z, 1]);
     const c = cols(R), M = new Float32Array([...c[0].map(x => x * size), 0, ...c[1].map(x => x * size), 0, ...c[2].map(x => x * size), 0, ...P.map(x => x * unit()), 1]);
-    const life = ease(0, 1, S.life), all = { uVP: VP, uM: M, uHinge: art.hinge, uBend: S.wag, uSway: clamp(S.ant[0] * .3, -.2, .2), uRes: [w, h], uPx: px, uTime: 0, uInk: S.ink, uDraw: S.draw, uPage: page * unit(), uEye: [0, 0, EYE], uSun: SUN, uGlow: 1, uPat: 0, uTint: 1, cPaper: paper, cInk: ink, cLead: lead, uMinW: .5, uAlpha: 1, uLay: 1, uSpot: SPOTS.flat(), uBody: art.bulk, uSeat: 1.1 * (art.fam.seat === 'body' ? art.bulk : 1), uWild: art.skin ? 1 : 0, uSkinTex: 2, uPale: art.pale, uSeg: art.fam.seg, uLine: 1 / art.near, uToned: art.tones ? 1 : 0, uCrisp: +(geo_().crisp || 0), uFur: geo_().fur ? 1 : 0, uLock: art.fam?.coat ? .3 : 1, uRoot: geo_().root ?? 1, uLook: [art.tones ? +(geo_().far ?? .88) : 0, geo_().bands || 0], uShine: (geo_().shine || [0, 0, 0, 0]).slice(0, 4).map((x, i) => i < 3 ? x / 255 : x), uSmoke: geo_().shine?.[4] || 0, uRise: art.fam.lift || .16, uTile: art.fam.fine.scale || [.088, .066], uPits: art.fam.fine.pits || .075, uLens: (art.fam.fine.lens || 24) / 1000 / ((art.fam.eye?.r?.[1] + art.fam.eye?.r?.[2]) / 2 * art.bulk || 1), uPupils: geo_().pupils || 0, uGloss: (geo_().gloss || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uAnt: [art.fam.antenna?.plume?.segments || art.fam.fine.joints || 42, art.fam.fine.grooves || 0, art.fam.fine.scaled ? 1 : 0, geo_().tip?.[3] || 40.9], uJoin: art.fam.join ? 1 : 0, uTone: art.tones || [0, 0, 0], uRings: art.fam.antenna?.rings || 0, uHue: art.fam.hue || 0, uBand: (art.fam.legs?.bands || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uPlume: (art.fam.fine.thigh || art.fam.antenna?.plume?.rgb)?.map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0]).slice(3, 6), uTip: geo_().tip?.slice(0, 3).map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(6, 9), uShadow: 0 };
+    const life = ease(0, 1, S.life), all = { uVP: VP, uM: M, uHinge: art.hinge, uBend: S.wag, uSway: clamp(S.ant[0] * .3, -.2, .2), uRes: [w, h], uPx: px, uTime: 0, uInk: S.ink, uDraw: S.draw, uPage: page * unit(), uEye: [0, 0, EYE], uSun: scenery ? norm(apply(V.q, SUN).map((x, i) => x + .6 * SUN[i])) : SUN, uGlow: 1, uPat: 0, uTint: 1, cPaper: paper, cInk: ink, cLead: lead, uMinW: .5, uAlpha: 1, uLay: 1, uSpot: SPOTS.flat(), uBody: art.bulk, uSeat: 1.1 * (art.fam.seat === 'body' ? art.bulk : 1), uWild: art.skin ? 1 : 0, uSkinTex: 2, uPale: art.pale, uSeg: art.fam.seg, uLine: 1 / art.near, uToned: art.tones ? 1 : 0, uCrisp: +(geo_().crisp || 0), uFur: geo_().fur ? 1 : 0, uLock: art.fam?.coat ? .3 : 1, uRoot: geo_().root ?? 1, uLook: [art.tones ? +(geo_().far ?? .88) : 0, geo_().bands || 0], uShine: (geo_().shine || [0, 0, 0, 0]).slice(0, 4).map((x, i) => i < 3 ? x / 255 : x), uSmoke: geo_().shine?.[4] || 0, uRise: art.fam.lift || .16, uTile: art.fam.fine.scale || [.088, .066], uPits: art.fam.fine.pits || .075, uLens: (art.fam.fine.lens || 24) / 1000 / ((art.fam.eye?.r?.[1] + art.fam.eye?.r?.[2]) / 2 * art.bulk || 1), uPupils: geo_().pupils || 0, uGloss: (geo_().gloss || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uAnt: [art.fam.antenna?.plume?.segments || art.fam.fine.joints || 42, art.fam.fine.grooves || 0, art.fam.fine.scaled ? 1 : 0, geo_().tip?.[3] || 40.9], uJoin: art.fam.join ? 1 : 0, uTone: art.tones || [0, 0, 0], uRings: art.fam.antenna?.rings || 0, uHue: art.fam.hue || 0, uBand: (art.fam.legs?.bands || [0, 0, 0, 0]).map((x, i) => i < 3 ? x / 255 : x), uPlume: (art.fam.fine.thigh || art.fam.antenna?.plume?.rgb)?.map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0]).slice(3, 6), uTip: geo_().tip?.slice(0, 3).map(x => x / 255) || (art.tones || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(6, 9), uShadow: 0 };
     const hold = rest_(), down = S.perch > 0 && hold ? ease(0, 1, S.perch) * (1 - S.beat) : 0; all.uFan = (hold?.fan || 0) * down; all.uRide = (hold?.lift || 0) * art.bulk * down; all.uFore = (hold?.fore || 0) * art.bulk * down;      // rest.fan: how much of the hindwing's spread is pleated away under the forewing; rest.lift: how far the wings ride up over the abdomen, in body units; rest.fore: how far their roots are drawn forward, over the sides of the thorax
-    const use = (p, extra) => { gl.useProgram(p.p); set(p, all); if (extra) set(p, extra) };
+    const use = (p, extra) => { gl.useProgram(p.p); set(p, all); if (extra) set(p, extra) }, thin = geo_().clear ? 1 : 0, sides = [[1, 0], [-1, 1]], each = (p, f) => sides.forEach(([m, i]) => { set(p, { uSide: m, uWing: wings.subarray(i * 8, i * 8 + 8) }); f(m) });
+    const skins = () => { [[gl.TEXTURE2, art.skin], [gl.TEXTURE1, art.tint], [gl.TEXTURE0, art.pat]].forEach(([k, t]) => { gl.activeTexture(k); if (t) gl.bindTexture(gl.TEXTURE_2D, t) }); gl.depthMask(true) };
+    const solid = () => { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      use(art.P.wing, { uTime: 0, uThin: thin }); each(art.P.wing, () => art.wings.forEach((m, k) => { set(art.P.wing, { uK: k, uLift: k ? 0 : art.fam.lift || .16 }); show(m) })); use(art.P.body, { uSide: 1 }); show(art.body) };
+    const paint = dark => { gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); art.paint({ all, use, S, px, zoom: s * px, size: [w, h], dark, spot, over }) }, last = () => { if (scenery?.over && !bare_) scenery.over(view()); gl.bindVertexArray(null); gl.depthMask(true) };
+    // its shape alone, into whatever the page has bound: seen through uVP, turned by the matrix m about its perch
+    cast = (uVP, m) => { const { uVP: v, uM } = all; all.uVP = uVP; if (m) all.uM = m(uM); skins(); if (art.paint) paint(0); else { solid(); use(art.P.pen, { uSide: 1, uAlpha: 1, uSkin: 1 }); show(art.limb) } all.uVP = v; all.uM = uM };
     gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     if (over) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) } else { use(art.P.paper); gl.bindVertexArray(art.none); gl.drawArrays(gl.TRIANGLES, 0, 3) }
     if (scenery && !bare_) { scenery.draw(view()); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(true, true, true, true) }
-    if (art.skin) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, art.skin) }
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, art.tint); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.pat);
-    const thin = geo_().clear ? 1 : 0, sides = [[1, 0], [-1, 1]], each = (p, f) => sides.forEach(([m, i]) => { set(p, { uSide: m, uWing: wings.subarray(i * 8, i * 8 + 8) }); f(m) });
-
-    gl.enable(gl.BLEND);
+    skins(); gl.enable(gl.BLEND);
     if (!over && (life < 1 || S.ink < 1)) { // pencil construction lines belong to the page, not to the animal
       mix(); const f = cols(FLAT);
       use(art.P.pen, { uM: new Float32Array([...f[0], 0, ...f[1], 0, ...f[2], 0, 0, 3 * unit(), page * unit(), 1]), uSide: 1, uWing: wings.subarray(0, 8), uInk: 0, uBody: unit() / art.near, uDraw: S.draw * 1.6, uAlpha: .55 * (1 - .75 * life) }); show(art.guide);
     }
     // the shadow on the page: MIN blending, so overlapping wings never darken twice
     const dark = !over && ease(.02, .5, S.life) * (1 - .25 * life) * (1 - .45 * S.perch);
-    if (art.paint) return art.paint({ all, use, S, px, zoom: s * px, size: [w, h], dark, spot, over });
+    if (art.paint) { paint(dark); return last() }
     if (dark > .01) {
       gl.blendEquation(gl.MIN); gl.blendFunc(gl.ONE, gl.ONE);
       use(art.P.shade, { uShadow: 1, uDark: dark, uSoft: lerp(.06, .72, life), uThin: thin }); each(art.P.shade, () => art.wings.forEach((m, k) => { set(art.P.shade, { uK: k, uLift: 0 }); show(m) }));
       use(art.P.body, { uShadow: 1, uDark: dark, uSide: 1 }); show(art.body); gl.blendEquation(gl.FUNC_ADD);
     }
-    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    use(art.P.wing, { uTime: 0, uThin: thin }); each(art.P.wing, () => art.wings.forEach((m, k) => { set(art.P.wing, { uK: k, uLift: k ? 0 : art.fam.lift || .16 }); show(m) }));
-    use(art.P.body, { uSide: 1 }); show(art.body);
+    solid();
     if (thin) {      // tones.clear: the see-through parts of all four wings, laid over everything behind them, farthest first
       gl.enable(gl.BLEND); mix(); gl.depthMask(false); use(art.P.wing, { uTime: 0, uThin: 2 });
       for (const [m, i] of c[0][2] > 0 ? [sides[1], sides[0]] : sides) for (const k of c[1][2] * Math.cos(wings[i * 8]) - m * c[0][2] * Math.sin(wings[i * 8]) > 0 ? [1, 0] : [0, 1]) { set(art.P.wing, { uSide: m, uWing: wings.subarray(i * 8, i * 8 + 8), uK: k, uLift: k ? 0 : art.fam.lift || .16 }); show(art.wings[k]) }
@@ -286,7 +288,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     // legs, antennae and tongue are rebuilt only when one of them has moved by a third of a pixel or more
     const m = art.limb, key = [life * 8, S.stand * 8, S.sip * 8, S.antOpen, ...S.ant.map(x => x * 5), ...(S.tread?.([4, -8.4, 0]) || [0, 0, 0]), ...(S.tread?.([4, -8.4, -8]) || [0, 0, 0]), S.tremble * Math.sin(S.t * 31) * .1, S.Z > 5 ? 99 : 0, art.fam.hug ? S.wag * 9 : 0], step_ = .33 / s;
     if (!limbKey || key.some((x, i) => Math.abs(x - limbKey[i]) > step_)) { limbKey = key; stats.limbs++; const L = art.limbs({ ...S, life, bulk: art.bulk, splay: held_()?.splay }); gl.bindVertexArray(m.a); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L.v), gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(L.i), gl.DYNAMIC_DRAW); m.n = L.i.length }
-    gl.depthMask(true); show(m); gl.bindVertexArray(null);
+    gl.depthMask(true); show(m); last();
   }
   const SUN = norm([-.42, .62, .66]);
 
@@ -313,7 +315,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   if (hover) on(canvas, 'pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.map.size) drop() });
   on(canvas, 'pointerdown', e => {
     try { canvas.setPointerCapture(e.pointerId) } catch { } ptr.map.set(e.pointerId, xy(e)); feel(e); S.idle = 0; S.goal = null; glideV = [0, 0]; canvas.classList.add('held');
-    if (ptr.map.size === 1) { ptr.moved = 0; ptr.turning = S.Z < 2.4; clearTimeout(ptr.timer); const p = xy(e); const hold = () => { if (ptr.map.size !== 1 || ptr.moved > 8) return; if (S.life <= .6) return ptr.timer = setTimeout(hold, 120); drop(); ptr.call = [...ptr.map.values()][0]; ptr.turning = false; S.spin = [0, 0, 0] }; if (S.Z < 1.1) ptr.timer = setTimeout(hold, 480) }      // held before it is awake: it comes once it is
+    if (ptr.map.size === 1) { ptr.moved = 0; ptr.turning = e.button !== 2 && !e.shiftKey; V.on = S.Z > 1.15 && scenery?.focus?.(view(), W, H) || null; clearTimeout(ptr.timer); const p = xy(e); const hold = () => { if (ptr.map.size !== 1 || ptr.moved > 8) return; if (S.life <= .6) return ptr.timer = setTimeout(hold, 120); drop(); ptr.call = [...ptr.map.values()][0]; ptr.turning = false; S.spin = [0, 0, 0] }; if (S.Z < 1.1) ptr.timer = setTimeout(hold, 480) }      // held before it is awake: it comes once it is
     else { drop(); ptr.turning = false; S.spin = [0, 0, 0]; pinch = ptr.map.size === 2 ? two() : null }
   });
   on(canvas, 'pointermove', e => {
@@ -325,12 +327,12 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
       if (S.Z < 2.4) { let r = n.a - pinch.a; r = Math.atan2(Math.sin(r), Math.cos(r)); if (!soon) S.q = norm(qmul(qrot([0, 0, 1], -r), S.q)) } pinch = n; if (S.Z > 2) did('zoom'); return }
     if (ptr.map.size !== 1) return;
     if (ptr.call && !ptr.hover) { ptr.call = b; return } if (ptr.hover && ptr.moved > 5) drop();
-    if (ptr.turning) { if (ptr.moved < 5) return; const g = 1 / (Math.min(W, H) * .36), w = [dy * g, dx * g, 0], l = Math.hypot(...w); if (l > 1e-6) { if (soon) orbit(w[1], w[0]); else S.q = norm(qmul(qrot(w, l), S.q)); const v = w.map(x => clamp(x / dt, -14, 14)); S.spin = S.spin.map((x, i) => lerp(x, v[i], .45)); turned = now } if (ptr.moved > 130) did('turn') }
+    if (ptr.turning) { if (ptr.moved < 4) return; const g = Math.pow(S.Z, -.6) / (Math.min(W, H) * .36), w = [dy * g, dx * g, 0], l = Math.hypot(...w); if (l > 1e-6) { if (soon) orbit(w[1], w[0]); else S.q = norm(qmul(qrot(w, l), S.q)); const v = w.map(x => clamp(x / dt, -8, 8)); S.spin = S.spin.map((x, i) => lerp(x, v[i], .45)); turned = now } if (ptr.moved > 130) did('turn') }
     else { S.o[0] += dx; S.o[1] += dy; glideV = [lerp(glideV[0], dx / dt, .4), lerp(glideV[1], dy / dt, .4)] }
   });
   let turned = 0, out = 0;
   // the point of the animal nearest a tap, going in towards its middle: a tap between the wings must not lead into thin air
-  const onIt = p => { drawn = ''; bare_ = true; draw(); bare_ = false; drawn = ''; const a = new Uint8Array(4), k = canvas.width / W; for (let t = 0; t < 1; t += .04) { const q = [lerp(p[0], cx, t), lerp(p[1], cy, t)]; gl.readPixels(Math.round(q[0] * k), Math.round((H - q[1]) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); if (a[3] > 200) return q } return p };
+  const onIt = p => { drawn = ''; bare_ = true; draw(); bare_ = false; drawn = ''; const a = new Uint8Array(4), k = canvas.width / W; for (let t = 0; t < 1; t += .04) { const m = spot([0, 0, 0]), q = p.map((x, i) => lerp(x, m[i], t)); gl.readPixels(Math.round(q[0] * k), Math.round((H - q[1]) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); if (a[3] > 200) return q } return p };
   const closer = (x = cx, y = cy, z = 9 / deep()) => { S.goal = { x, y, z: Math.max(1, z), rate: 4 }; if (z > 2) did('zoom') };
   const up = e => {
     if (!ptr.map.has(e.pointerId)) return; const p = ptr.map.get(e.pointerId); ptr.map.delete(e.pointerId); if (over) { if (pinch && lent) onOut?.(spare, pinch.x, pinch.y, true); spare = 1; lent = false } else if (pinch && S.Z < .8) leave(); pinch = null;
@@ -351,30 +353,11 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   for (const n of ['contextmenu', 'gesturestart', 'touchmove', 'selectstart']) on(over ? canvas : document, n, e => { if (!e.target.closest?.('dialog')) e.preventDefault() }, { passive: false });
 
   // ---------- Hatch: the year near one place ----------
-  let near = null, auto = !still, said = '', months = 'JFMAMJJASOND';
-  const year = $('year'), yc = year && year.getContext('2d'), LATELY = 21;
+  let near = null, auto = !still;
+  const LATELY = 21;
   const seenOn = d => { if (!near) return false; for (let i = Math.ceil(d) - LATELY + 1; i <= d; i++) if (i > 0 ? near.per[i] : near.before?.at(i - 1)) return true; return false };
   function setDay(d) { S.day = clamp(d, 1, 365); S.seen = seenOn(S.day); label() }
-  const dateOf = d => new Date(Date.UTC(near.year, 0, Math.round(d))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  function label() {
-    if (!near || !$('date')) return; const a = dateOf(S.day), future = S.day > near.last, b = future ? 'still to come' : S.seen ? `${near.who || 'photographed'} ${near.where || 'near ' + near.place} lately` : `no photos ${near.where || 'near ' + near.place} lately`;
-    if (a + b === said) return; said = a + b; $('date').textContent = a; $('what').textContent = b; year.setAttribute('aria-valuenow', Math.round(S.day)); year.setAttribute('aria-valuetext', `${a}, ${b}`); ribbon();
-  }
-  function ribbon() {
-    if (!near || !yc) return; const r = Math.min(devicePixelRatio || 1, 3), w = year.clientWidth, h = year.clientHeight; if (year.width !== Math.round(w * r)) { year.width = Math.round(w * r); year.height = Math.round(h * r) }
-    const g = yc, X = d => 6 + (w - 12) * (d - 1) / 364, y = h - 19; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = 'round';
-    g.strokeStyle = '#8d8788'; g.lineWidth = 1; g.beginPath(); for (let x = 6; x <= w - 6; x += 6) g.lineTo(x, y + Math.sin(x * .13) * .5 + Math.sin(x * .041) * .6); g.stroke();
-    g.font = '500 15px Caveat, cursive'; g.textAlign = 'center'; g.fillStyle = '#6d676b';
-    for (let m = 0; m < 12; m++) { const a = Date.UTC(near.year, m, 1), d = (a - Date.UTC(near.year, 0, 1)) / 864e5 + 1; g.fillText(months[m], X(d + 15), h - 3) }
-    g.strokeStyle = '#29262c'; const most = Math.max(...near.per);
-    near.per.forEach((n, d) => { if (!n) return; const x = X(d), l = 5 + 15 * Math.sqrt(n / most); g.lineWidth = 1.15; g.beginPath(); g.moveTo(x + Math.sin(d * 7) * .5, y + 1); g.lineTo(x + Math.sin(d * 3) * .7, y - l); g.stroke() });
-    const x = X(S.day); g.strokeStyle = '#d9691a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 3); g.lineTo(x + .5, y + 5); g.stroke(); g.fillStyle = '#d9691a'; g.beginPath(); g.arc(x, 5, 4.2, 0, 7); g.fill();
-  }
-  if (year) {
-    const slide = e => { const r = year.getBoundingClientRect(); auto = false; setDay(1 + 364 * clamp((e.clientX - r.left - 6) / (r.width - 12))) };
-    on(year, 'pointerdown', e => { year.setPointerCapture(e.pointerId); year.held = true; slide(e) }); on(year, 'pointermove', e => { if (year.held) slide(e) }); for (const n of ['pointerup', 'pointercancel']) on(year, n, () => { year.held = false });
-    on(year, 'keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1, PageDown: -30, PageUp: 30 }[e.key]; if (k) { auto = false; setDay(S.day + k); e.preventDefault() } });
-  }
+  const { label, ribbon } = pageOf?.({ $, on, S, near: () => near, setDay, hold: () => { auto = false } }) || { label() { }, ribbon() { } };      // year.js, on a page of its own
 
   // ---------- the few words on the page ----------
   const touch = matchMedia('(pointer: coarse)').matches, HINTS = [['turn', 'drag to turn it'], ['hold', touch ? 'now hold one finger still' : 'now rest the pointer'], ['zoom', touch ? 'pinch in, and keep going' : 'scroll or pinch in, and keep going']];
@@ -398,9 +381,9 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const want = h.species || species; await load(want); if (made !== want || species !== want) return false;      // someone left, or asked for another, before it arrived
     if (over) { near = null; auto = false; resize(); place(h.screen) }
     else {
-    near = { ...h, per: h.per }; auto = false; said = ''; resize() }
+    near = { ...h, per: h.per }; auto = false; resize() }
     const z = over ? 1 : clamp(h.screen.length / (104 * fit), .1, 6), o = over ? [0, 0] : [h.screen.x - W / 2, h.screen.y - H / 2];
-    Object.assign(S, { draw: 1, life: 0, beat: 0, beatTo: 1, next: 2.5, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: z, o: [...o], home: { z, o }, goal: null, leaving: false, settle: +over }); Object.assign(V, { az: 0, el: 0, q: [0, 0, 0, 1], own: [0, 0, 0, 1] }); S.sits = 0;
+    Object.assign(S, { draw: 1, life: 0, beat: 0, beatTo: 1, next: 2.5, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: z, o: [...o], home: { z, o }, goal: null, leaving: false, settle: +over }); Object.assign(V, { az: 0, el: 0, q: [0, 0, 0, 1], own: [0, 0, 0, 1], on: null }); S.sits = 0;
     if (over) S.seen = h.seen; else setDay(h.day); S.ink = S.seen ? 1 : 0; ptr.map.clear(); ptr.call = null; ptr.turning = false; pinch = null; spare = 1; lent = false; out = 0; if (!live && !manual) { live = true; last = 0; requestAnimationFrame(frame) } step(0); draw();
   }
   function leave() { if (!embedded || S.leaving) return; S.leaving = true; S.goal = null; drop(); if (!over) { ptr.map.clear(); onLeave?.(S.day) } ptr.turning = false }
@@ -422,7 +405,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   const spot = p => { const v = apply(R, p).map((x, i) => x * size + P[i] * unit()), k = fit * S.Z * EYE / (EYE - v[2]); return [cx + S.o[0] + v[0] * k, cy + S.o[1] - v[1] * k] };
   async function open(next, day = S.day) {
     const [, d] = await Promise.all([load(next), embedded ? null : json(next + 'near.json')]); if (species !== next) return;
-    drop(); if (d) near = d; said = ''; Object.assign(S, { draw: 0, ink: 0, life: 0, beat: 0, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: 1, o: [0, 0], goal: null }); resize(); auto = false; setDay(day);
+    drop(); if (d) near = d; Object.assign(S, { draw: 0, ink: 0, life: 0, beat: 0, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: 1, o: [0, 0], goal: null }); resize(); auto = false; setDay(day);
   }
   const best = () => { let b = 0, at = 200; for (let d = 1; d < near.per.length; d++) { let n = 0; for (let i = Math.max(1, d - 20); i <= d; i++) n += near.per[i] || 0; if (n > b) { b = n; at = d } } return at };   // the day with the most photos behind it
   const face = (head, back) => { S.q = qmul(pose(head, back), (art?.fly || FLY).map((x, i) => i < 3 ? -x : x)); S.spin = [0, 0, 0] };   // turn it to a chosen view

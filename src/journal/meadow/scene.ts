@@ -527,7 +527,7 @@ export class Scene {
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;
-    this.land.draw(v, aside, turn);
+    this.land.draw(v, aside, turn, stance !== null && !stance.round);
     const inside = this.beds.pull > 0.5; // snow falls behind the trunks, not in the wood or the soil
     if (inside) this.outdoors.drawAir(v, aside);
     this.beds.draw(v);

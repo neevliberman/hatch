@@ -126,7 +126,7 @@ export class Creature {
     if (!site || !this.held || (site.on !== 'bark' && site.on !== 'ground')) return null;
     const at = this.resting(this.held);
     const lay = this.resting(this.held, 0);
-    return { n: site.n as Stance['n'], round: site.on === 'bark', turn: this.turn!, x: at.x, y: at.y, mm: at.length / 104, from: { x: lay.x, y: lay.y, mm: lay.length / 104 }, awake: ease(0, 1, exo!.S.life) };
+    return { n: site.n as Stance['n'], round: site.on === 'bark', turn: this.turn!, x: at.x + exo!.S.o[0]!, y: at.y + exo!.S.o[1]!, mm: (at.length / 104) * exo!.S.Z, from: { x: lay.x, y: lay.y, mm: lay.length / 104 }, awake: ease(0, 1, exo!.S.life) };
   }
   /** draws the plant it sits on, if that has a body */
   private ledge: Ledge | null = null;
@@ -207,6 +207,8 @@ export class Creature {
       const ledge = (this.ledge = new Ledge(gl));
       exo.scenery = {
         key: (v) => ledge.key(v),
+        over: () => ledge.over(),
+        focus: (v, wide, tall) => ledge.focus(v, wide, tall),
         draw: (v) => {
           try {
             ledge.draw(v);
@@ -409,7 +411,7 @@ export class Creature {
       this.ledge.under = this.plant(held);
       this.ledge.step(dt, this.stage === 'up' || this.stage === 'down');
     }
-    const seen = exo.round.map((x) => x.toFixed(4)).join();
+    const seen = [...exo.round, ...(this.stance ? [exo.S.Z, exo.S.o[0]! / 200, exo.S.o[1]! / 200] : [])].map((x) => x.toFixed(3)).join();
     this.turning = seen !== this.seen;
     this.seen = seen;
     this.time += dt;

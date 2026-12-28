@@ -66,10 +66,9 @@ function stand({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
 
 const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), blend = (a, b, t) => { const o = { ...a }; for (const k of ['flap', 'sweep']) o[k] = a[k].map((x, i) => mix(x, b[k][i], t)); for (const k of ['fan', 'under', 'lift', 'fore']) o[k] = mix(a[k] || 0, b[k] || 0, t); return o };
 
-/** Walking round it: V.az about the plant's upright (or, over open ground, about the ground's), V.el up or down, radians. Not to where its perch would hide it. */
-export function walk(V, a, e, { on, n }) {
-  const [lo, hi] = on === 'ground' ? [-1.05, .35] : on === 'bark' ? [-.6, .6] : [-.45, 1.05], within = (x, a, b) => Math.max(a, Math.min(b, x)); V.az += a; V.el = within(V.el + e, lo, hi);
-  const most = on === 'bark' ? 1.3 : on !== 'ground' && on !== 'stem' && Math.abs(n[1]) < .5 ? on === 'leaf' ? .85 : 1.75 : 0, f = Math.atan2(n[0], n[2]); if (most) V.az = within(V.az, -most - f, most - f);
+/** Walking round it, all the way and over the top or underneath: V.az about the plant's upright (over open ground, the ground's), V.el up or down, radians. Near the end of the tilt it gets stiffer */
+export function walk(V, a, e, { on }) {
+  const [lo, hi] = on === 'ground' ? [-3.05, 1.2] : on === 'bark' ? [-1.1, 1.1] : [-1.5, 1.5], left = e > 0 ? hi - V.el : V.el - lo; V.az += a; V.el = Math.max(lo, Math.min(hi, V.el + e * Math.min(1, left * 3)));
 }
 
 /** Where a foot goes that would be at v on a flat floor, h above it: round a stem of half-thickness w, or wherever the page's hold() says there is something. unit: mm to one of its own */
