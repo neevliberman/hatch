@@ -51,7 +51,7 @@ import { Perch } from './meadow/perch.ts';
 import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
-import { answer, type Around, firstNeed, inUse, looksOn, type Needs, needsOf, nextGap, useOn } from './rules/needs.ts';
+import { answer, type Around, FEW, firstNeed, inUse, looksOn, meals, needsOf, useOn } from './rules/needs.ts';
 import { matesOf, matesTitle } from './rules/mates.ts';
 import { darkness, isMorning, keepYear, sunHeight } from './rules/hour.ts';
 import { clamp, ease, follow, lerp } from './rules/maths.ts';
@@ -68,7 +68,7 @@ import { singersHere } from './sound/singers.ts';
 import { fromLink, levelOf, makeStore, PLAIN, slugOf, type State, toLink } from './state.ts';
 import { Areas } from './ui/areas.ts';
 import { fillCard } from './ui/card.ts';
-import { $, make, say, TAP } from './ui/dom.ts';
+import { $, say, TAP } from './ui/dom.ts';
 import { Ear } from './ui/ear.ts';
 import type { SearchGuide } from './ui/guide.ts';
 import { sayWhatWasFound, searchesOf } from './ui/searches.ts';
@@ -512,7 +512,7 @@ async function start(): Promise<void> {
   /** Show what an insect needs, here or across the map. */
   const askNeeds = (s: number): void => {
     takeOver();
-    fromCard = store.get().spot !== null;
+    fromCard = store.get().spot !== null && store.get().needs === null; // a second time, from the Monarch in its own meadow, the arrow goes up
     const n = needsOf(CAST[s]!.i)!;
     const { day } = store.get();
     store.set({ needs: s, insect: null, night: false, hour: null, mates: false, ...(inUse(n, day).length ? {} : { day: n.plants[0]!.nectar[0] + 24 }) });
@@ -998,14 +998,11 @@ async function start(): Promise<void> {
     const branch = s.tree !== null ? tree?.branch : null;
     const out = branch ? tree!.out : 0;
     const ringed = cold && !inMeadow && s.tree === null && s.follow === null && !s.night && journal.found.some((f) => f.by(s.day)); // in winter the rings are the map's only marks
-    $('key').hidden = n ? inMeadow || !inUse(n, s.day).length : branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold && !ringed);
+    $('key').hidden = n ? true : branch ? false : s.tree !== null || s.waiting || intro !== null || level === 'portrait' || one !== undefined || s.risk !== null || (inMeadow ? cold || !open || !scene.here.length : cold && !ringed);
     $('k-ring').hidden = !ringed;
-    for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed || n !== null;
-    $('k-table').hidden = !n;
-    if (n) sayTable(n, s.day);
-    say($('k-dots'), n ? CAST[s.needs!]!.name : 'photos');
+    for (const id of ['k-expected', 'k-photographed']) $(id).parentElement!.hidden = ringed;
     say($('k-expected'), branch ? `${branch.all.length - out} not out` : inMeadow ? `${scene.here.length - inked} expected` : 'expected');
-    $('k-dot').hidden = branch !== null || inMeadow || (s.follow !== null && !n) || s.night || ringed;
+    $('k-dot').hidden = branch !== null || inMeadow || s.follow !== null || s.night || ringed;
     say($('k-photographed'), branch ? `${out} out` : inMeadow ? `${inked} seen nearby` : s.follow !== null ? 'photos' : 'seen nearby');
 
     const played = evening();
@@ -1015,7 +1012,7 @@ async function start(): Promise<void> {
     say($('more-n'), `${s.leaf + 1} of ${scene.leaves}`);
     ear.refresh();
     const waiting = kept.awaited.length;
-    const what = branch ? branch.name : s.waiting ? (waiting ? `Waiting for ${waiting}` : 'Waiting list') : one ? 'Mayflies' : s.risk !== null ? atRisk()[s.risk]!.name : s.insect !== null ? calledOn(CAST[s.insect]!.name, s.day) : (s.follow ?? s.needs) !== null ? CAST[(s.follow ?? s.needs)!]!.name : s.night ? 'Night insects' : 'All insects';
+    const what = branch ? branch.name : s.waiting ? (waiting ? `Waiting for ${waiting}` : 'Waiting list') : one ? 'Mayflies' : s.risk !== null ? atRisk()[s.risk]!.name : s.insect !== null ? calledOn(CAST[s.insect]!.name, s.day) : n ? `${inMeadow ? 'Could a' : 'Where could a'} ${CAST[s.needs!]!.name} live${inMeadow ? ' here' : ''}?` : (s.follow ?? s.needs) !== null ? CAST[(s.follow ?? s.needs)!]!.name : s.night ? 'Night insects' : 'All insects';
     const credit = creature.deep && creature.credit;
     setLabel(what, credit ? `Drawn from ${credit}` : one ? `near ${one.near}` : s.guide !== null && guide ? guide.where : s.spot ? placeName(TOWNS, s.spot.x, s.spot.z) : s.waiting ? placeName(TOWNS, ownPlace().at.x, ownPlace().at.z) : 'Midwest');
     say($('w-where-does'), credit ? '. Show the sources' : '. Change the place');
@@ -1026,7 +1023,7 @@ async function start(): Promise<void> {
     if (card) {
       const k = s.insect!;
       const title = s.day < COLD && scene.life.moment?.stage !== 'egg' && company(k).length > 2 ? matesTitle(CAST[k]!) : '';
-      fillCard(journal, CAST, scene, kept, k, s.day, { more, hint: creature.hint, mates: s.mates ? mates.say : null, matesTitle: title, out: about(k) });
+      fillCard(journal, CAST, scene, kept, k, s.day, { more, hint: creature.hint, mates: s.mates ? mates.say : null, matesTitle: title, out: about(k), asked: n !== null });
     }
     if (card && $('card').hidden) {
       $('card').hidden = false;
@@ -1042,33 +1039,35 @@ async function start(): Promise<void> {
     if (!l.length) return '';
     return `${l.length > 2 ? `${l.length} of your waiting list` : l.map(({ s }) => CAST[s]!.name).join(' and ')} ${l.length > 1 ? 'are' : 'is'} due here by now.`;
   };
-  /** The map's key: each plant it needs on this day, in its color on the map. */
-  let keyed = '';
-  const sayTable = (n: Needs, day: number) => {
-    const use = inUse(n, day).map((k) => n.plants[k]!);
-    const now = use.map((p) => p.kind).join();
-    if (now === keyed) return;
-    keyed = now;
-    $('k-table').replaceChildren(
-      ...use.map((p) => {
-        const el = make('span', p.name);
-        el.style.setProperty('--own', cssColour(p.colour));
-        return el;
-      }),
-    );
-  };
   /** What it needs on this day, and which of that is missing. */
   const needed = (k: number, s: State): Tip => {
     const n = needsOf(CAST[k]!.i)!;
+    const { name } = CAST[k]!;
     if (country?.s !== k) return { text: 'Loading' };
     if (!inUse(n, s.day).length) {
       const first = firstNeed(n);
-      return { text: lifeAt(CAST[k]!.name, s.day)?.say ?? 'Not here on this day.', acts: [{ text: `Go to ${dateOf(meta.year, first)}`, go: () => glide(first) }] };
+      return { head: `Not on ${dateOf(meta.year, s.day)}.`, text: lifeAt(name, s.day)?.say ?? 'It is not here then.', acts: [{ text: `Go to ${dateOf(meta.year, first)}`, main: true, go: () => glide(first) }] };
     }
     const near = aroundHere();
-    if (!near) return { text: `What it needs on this day, where it has been photographed. ${TAP} a place.` };
-    const gap = nextGap(n, s.day, near);
-    return { text: answer(n, CAST[k]!.name, s.day, near), acts: gap ? [{ text: `Next gap: ${gap.name}, ${dateOf(meta.year, gap.day)}`, go: () => glide(gap.day) }] : [] };
+    const rows = meals(n, s.day).map(({ of, plants }) => ({
+      of: of[0]!.toUpperCase() + of.slice(1),
+      items: plants.map((p) => ({ name: n.plants[p]!.name, ...(near ? { have: near.plants[p]! > 0 } : { colour: cssColour(n.plants[p]!.colour) }) })),
+    }));
+    if (!near) {
+      const { at } = ownPlace();
+      return {
+        text: `Dots: where its plants were photographed. ${TAP} a place.`,
+        rows: [...rows.slice(0, -1), { of: 'Seen', items: [{ name, colour: 'var(--photo)' }] }, ...rows.slice(-1)],
+        acts: [{ text: `Check ${placeName(TOWNS, at.x, at.z)}`, main: true, go: () => land(at.x, at.z) }],
+      };
+    }
+    const said = answer(n, s.day, near)!;
+    return {
+      head: said.head,
+      text: said.why,
+      rows: near.looked < FEW && !near.plants.some(Boolean) ? [] : rows,
+      acts: [{ text: 'Try another place', main: true, go: rise }],
+    };
   };
   /** The season of the insect on the map: when it arrives, and what to do about it. */
   const followed = (k: number, day: number): Tip | null => {

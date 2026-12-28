@@ -19,6 +19,8 @@ export interface Need {
 export interface Needs {
   /** what its young are called */
   young: string;
+  /** and the grown ones */
+  grown: string;
   /** they eat nothing but the first plant */
   plants: readonly Need[];
 }
@@ -29,6 +31,7 @@ export interface Needs {
 const TABLE: Readonly<Record<number, Needs>> = {
   0: {
     young: 'caterpillars',
+    grown: 'butterflies',
     plants: [
       { kind: 'milkweed', name: 'milkweed', leaf: [132, 250], nectar: [160, 215], colour: [0.33, 0.58, 0.29] },
       { kind: 'coneflower', name: 'coneflower', nectar: [166, 264], colour: [0.86, 0.33, 0.55] },
@@ -68,27 +71,25 @@ export interface Around {
 export const FEW = 30;
 export const RADIUS = 3; // miles
 
-const list = (l: readonly string[]) => (l.length < 3 ? l.join(' or ') : `${l.slice(0, -1).join(', ')} or ${l.at(-1)}`);
-
-/** The next plant it needs later in the season that was not photographed here, and from when; null if there is none. */
-export function nextGap(n: Needs, day: number, a: Around): { name: string; day: number } | null {
-  if (a.looked < FEW) return null;
-  const now = new Set(inUse(n, day));
-  const gaps = n.plants.flatMap((p, k) => (a.plants[k] || now.has(k) ? [] : [{ name: p.name, day: Math.min(p.leaf?.[0] ?? 999, p.nectar[0]) + TURN }]));
-  return gaps.filter((g) => g.day > day).sort((x, y) => x.day - y.day)[0] ?? null;
-}
 /** The first day it needs anything here. */
 export const firstNeed = (n: Needs): number => Math.min(...n.plants.map((p) => Math.min(p.leaf?.[0] ?? 999, p.nectar[0]))) + TURN;
 
-/** The answer for a place and a day; '' when the insect needs nothing here then. */
-export function answer(n: Needs, name: string, day: number, a: Around): string {
-  const use = inUse(n, day);
-  if (!use.length) return '';
-  if (a.looked < FEW) return `Nobody can say: ${a.looked ? `only ${a.looked} plant photo${a.looked > 1 ? 's' : ''}` : 'no plant photos'} within ${RADIUS} miles.`;
-  const names = (some: number[]) => list(some.map((k) => n.plants[k]!.name));
-  const not = use.filter((k) => !a.plants[k]);
-  const among = `in ${a.looked.toLocaleString('en-US')} plant photos within ${RADIUS} miles`;
-  if (not.includes(0) && within(n.plants[0]!.leaf, day)) return `Not yet, by the photos: no milkweed ${among}. The ${n.young} eat nothing else.`;
-  if (not.length) return `In part: no ${names(not)} ${among}.`;
-  return `It could: what it needs on this day has been photographed within ${RADIUS} miles${a.insect ? `, and so has the ${name}` : `. The ${name} has not`}.`;
+/** What it lives on that day, by who eats it: the places of the plants in the list. */
+export const meals = (n: Needs, day: number): { of: string; plants: number[] }[] =>
+  [
+    { of: `${n.young} eat`, plants: n.plants.flatMap((p, k) => (within(p.leaf, day) ? [k] : [])) },
+    { of: 'adults drink', plants: n.plants.flatMap((p, k) => (within(p.nectar, day) ? [k] : [])) },
+  ].filter((m) => m.plants.length);
+
+/** The answer for a place and a day, in a few words and then why; null when the insect needs nothing here then. It rests on the plant its
+ *  young cannot do without. Which flowers were photographed settles nothing: the grown ones drink from many more than are on the list. */
+export function answer(n: Needs, day: number, a: Around): { head: string; why: string } | null {
+  if (!inUse(n, day).length) return null;
+  const { name, leaf } = n.plants[0]!;
+  const near = `within ${RADIUS} miles`;
+  if (!within(leaf, day)) return { head: 'It only needs flowers now.', why: `The ${n.grown} drink from many kinds, these among them.` };
+  const [photos, looked] = [a.plants[0]!, a.looked].map((v) => v.toLocaleString('en-US'));
+  if (a.plants[0]) return { head: `${photos} ${name} photo${a.plants[0] > 1 ? 's' : ''} ${near}.`, why: `Its ${n.young} eat nothing else.` };
+  if (a.looked < FEW) return { head: 'Nobody can say.', why: `${a.looked ? `Only ${looked} plant photo${a.looked > 1 ? 's' : ''}` : 'No plant photos'} ${near}.` };
+  return { head: `No ${name} photos.`, why: `None among ${looked} plant photos ${near}, and its ${n.young} eat nothing else.` };
 }
