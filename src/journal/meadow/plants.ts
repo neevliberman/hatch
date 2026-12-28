@@ -56,6 +56,8 @@ interface Plant extends Place {
   /** the one that takes its place: until that one's picture is here, it stays */
   next: Plant | null;
 }
+/** The table's answer and its list take more of the screen's foot than a caption: its plants stand this much higher, pixels. */
+const LIST = 66;
 /** One plant of an insect's table. */
 export interface Laid {
   kind: PlantKind;
@@ -182,10 +184,11 @@ export class Garden {
       const variant = best % this.variants;
       const mirror = n % 2 ? -1 : 1;
       const [x, y] = stage.slot(seat);
-      const at = hold(kind, variant, mirror, y, stage.floor, seat.on, stage.size);
+      const up = places ? LIST / stage.px : 0;
+      const at = hold(kind, variant, mirror, y + up, stage.floor + up, seat.on, stage.size);
       highs.set(seat, at.y);
       const old = this.hosts.get(seat);
-      const same = old?.kind === kind && old.variant === variant;
+      const same = old?.kind === kind && old.variant === variant && Math.abs(old.base - at.base) < 1e-6;
       if (same) return;
       const plant: Plant = {
         n: 400 + n, x: x + at.dx, z: 0, grown: 1, near: true, mirror, kind, variant, drift: -1, height: at.height, alpha: 1, veil: seat.on === 'tall' ? 0.2 : 0.08, base: at.base, seat, next: null, up: 0, going: false,

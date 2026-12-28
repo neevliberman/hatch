@@ -327,7 +327,7 @@ export class Scene {
   }
   /** Where the names of those plants go, metres. */
   *plantNames(): Iterable<{ kind: PlantKind; seat: Seat; x: number; y: number }> {
-    if (this.stage) for (const { seat, kind } of this.garden.onTable()) yield { kind, seat, x: this.stage.slot(seat)[0], y: this.highs.get(seat) ?? 0 };
+    if (this.stage) for (const { seat, kind } of this.garden.onTable()) if (!this.insects.some((b) => b.seat === seat)) yield { kind, seat, x: this.stage.slot(seat)[0], y: this.highs.get(seat) ?? 0 };
   }
 
   /** Winter, in the scene of beds.ts: everyone who sleeps here has a place in it, and keeps it. */

@@ -401,8 +401,8 @@ const checks = {
     await page.locator('#back').tap();
     await settled(page, 'portrait');
     await page.goto(`${home}?follow=monarch&needs=monarch&date=2026-08-15`);
-    await until(page, 'the map names the plants of the day', () => document.getElementById('k-table').innerText.includes('goldenrod'));
-    await tip('and says what it shows', '^What it needs on this day');
+    await until(page, 'the map names the plants of the day', () => document.getElementById('tip').innerText.includes('goldenrod'));
+    await tip('and says what it shows', '^Dots: where');
     await page.screenshot({ path: `${out}/needs-map.png` });
   }],
   // without a finger: keys and a trackpad reach everything

@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
 import { Country } from '../data/needs.ts';
 import { fromLink, makeStore, PLAIN, slugOf, toLink } from '../state.ts';
-import { answer, type Around, FEW, firstNeed, inUse, looksOn, needsOf, nextGap, useOn } from './needs.ts';
+import { answer as told, type Around, FEW, firstNeed, inUse, looksOn, needsOf, nextGap, useOn } from './needs.ts';
 import { xOf, zOf } from './space.ts';
 import { makeStage, tableFor } from './stage.ts';
 
 const n = needsOf(0)!;
 const near = (looked: number, plants: number[], insect = 1): Around => ({ looked, plants, insect });
+const answer = (...a: Parameters<typeof told>): string => Object.values(told(...a) ?? {}).join(' ');
 const kinds = (day: number) => inUse(n, day).map((k) => n.plants[k]!.kind);
 
 test('what the Monarch needs through the year', () => {
@@ -23,11 +24,13 @@ test('what the Monarch needs through the year', () => {
 });
 
 test('the answer says what was photographed, never what is absent', () => {
-  assert.match(answer(n, 'Monarch', 200, near(FEW - 1, [1, 1, 1, 1, 1])), /^Nobody can say: only 29 plant photos/);
-  assert.match(answer(n, 'Monarch', 200, near(0, [0, 0, 0, 0, 0])), /^Nobody can say: no plant photos/);
-  assert.match(answer(n, 'Monarch', 150, near(1412, [0, 9, 9, 9, 9])), /no milkweed in 1,412 plant photos.*caterpillars eat nothing else/);
-  assert.match(answer(n, 'Monarch', 263, near(500, [0, 1, 0, 0, 0])), /^In part: no goldenrod or aster in 500/);
-  assert.match(answer(n, 'Monarch', 150, near(500, [2, 0, 0, 0, 0], 0)), /^It could.*The Monarch has not\.$/);
+  assert.match(answer(n, 'Monarch', 200, near(FEW - 1, [1, 1, 1, 1, 1])), /^Nobody can say\. Only 29 plant photos/);
+  assert.match(answer(n, 'Monarch', 200, near(0, [0, 0, 0, 0, 0])), /^Nobody can say\. No plant photos/);
+  assert.match(answer(n, 'Monarch', 150, near(1412, [0, 9, 9, 9, 9])), /^Not by.*No milkweed in 1,412 plant photos.*caterpillars eat nothing else/);
+  assert.match(answer(n, 'Monarch', 263, near(500, [0, 1, 0, 0, 0])), /^It could, with fewer flowers\. No goldenrod or aster in 500/);
+  assert.match(answer(n, 'Monarch', 263, near(500, [9, 0, 0, 0, 0])), /^Not by.*nothing for butterflies to drink/);
+  assert.match(answer(n, 'Monarch', 200, near(500, [9, 0, 0, 0, 0])), /^It could, with fewer/, 'milkweed feeds both');
+  assert.match(answer(n, 'Monarch', 150, near(500, [2, 0, 0, 0, 0], 0)), /^It could\. All photographed.*The Monarch has not\.$/);
   for (let d = 60; d <= 424; d++) for (const a of [near(5, [0, 0, 0, 0, 0]), near(50, [0, 0, 1, 0, 1]), near(50, [1, 1, 1, 1, 1])]) assert.doesNotMatch(answer(n, 'Monarch', d, a), /absent|missing|undefined/);
 });
 

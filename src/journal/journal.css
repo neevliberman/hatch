@@ -630,26 +630,6 @@ body.one #key .i {
   background: var(--photo);
   box-shadow: none;
 }
-/* "Could it live here?": each plant the insect needs that day, in its color on the map */
-#key:has(#k-table:not([hidden])) {
-  flex-wrap: wrap;
-  gap: 1px 12px;
-}
-#key > #k-table:not([hidden]) {
-  display: contents;
-}
-#k-table span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-#k-table span::before {
-  content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 9px;
-  background: var(--own);
-}
 .act {
   --fill: color-mix(in srgb, var(--ink) 10%, var(--foot));
   position: relative;
@@ -751,6 +731,53 @@ body.evening #date {
 }
 #tip .whole {
   flex: 0 0 100%;
+}
+#tip strong {
+  font-weight: 400;
+  font-size: var(--l);
+}
+/* "Could it live here?": who eats what, and each plant's dots on the map or whether it was photographed here */
+#tip .needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 10px;
+  font-size: var(--s);
+  margin: 0;
+}
+#tip .needs:has(+ .act) {
+  flex: 0 0 100%;
+}
+#tip .needs .of {
+  color: var(--soft);
+}
+#tip .needs > :not(.of) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#tip .needs > :not(.of)::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 9px;
+  background: var(--own);
+}
+#tip .needs > .have::before {
+  width: 6px;
+  height: 11px;
+  margin: -4px 2px 0 3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  background: none;
+  transform: rotate(40deg);
+}
+#tip .needs > .not {
+  color: var(--soft);
+}
+#tip .needs > .not::before {
+  border: 1.5px dashed currentColor;
+  background: none;
 }
 #tip .pick {
   padding: 2px 0;

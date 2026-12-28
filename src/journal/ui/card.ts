@@ -82,10 +82,12 @@ export interface CardLook {
   mates: string | null;
   /** its button for that; '' where there is none to show */
   matesTitle: string;
+  /** the meadow is about what it needs: the way back to that is what the card is for */
+  asked: boolean;
   /** it is out here on this day */
   out: boolean;
 }
-export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, { more, hint, mates, matesTitle, out }: CardLook): void {
+export function fillCard(journal: Journal, cast: readonly Species[], scene: Scene, kept: Kept, s: number, day: number, { more, hint, mates, matesTitle, out, asked }: CardLook): void {
   if (!scene.open) return;
   const sp = cast[s]!;
   const facts = journal.species[s]!;
@@ -127,7 +129,8 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   else $('c-mine').removeAttribute('aria-label');
   $('c-inat').hidden = !mine;
   // one of them is what this card is for
-  $('c-mine').classList.toggle('main', !mine && day < COLD);
+  $('c-mine').classList.toggle('main', !mine && day < COLD && !asked);
+  $('c-needs').classList.toggle('main', asked);
   $('c-wake').classList.toggle('main', !mine && day >= COLD);
   $('c-inat').classList.toggle('main', mine !== undefined && !yours?.sent);
   if (mine) {
