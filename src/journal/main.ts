@@ -189,6 +189,7 @@ async function start(): Promise<void> {
     place: (b, look) => ({ ...scene.onScreen(b.now.x, b.now.y, b.now.z, v), length: ((look === 'itself' ? b.length : b.frame * YOUNG) * S) / unitsPerPixel(screen, R) }),
     inked: (b) => scene.inked(b.s, store.get().day),
     under: (b, look) => (look === 'itself' && !store.get().mates ? scene.siteOf(b, store.get().day, v) : null),
+    plant: () => scene.shown,
     doing: (b) => (scene.life.look ?? 'itself') === 'itself' ? scene.doing(b, store.get().day) : null,
     here: (b) => scene.insects.includes(b),
     close(wheel) {
@@ -1732,7 +1733,8 @@ async function start(): Promise<void> {
     if (s.evening === null && s.risk === null) dots.draw(v, dt);
     else dots.rest();
     if (s.follow === null) nights.draw(v, n); // on one insect's map it would look like that insect
-    scene.draw(v, s.insect, ease(0, 1, mates.near), creature.turn);
+    scene.taken = creature.holds;
+    scene.draw(v, s.insect, ease(0, 1, mates.near), creature.turn, creature.stance);
     creature.step(clock, embodied(), scene.life.look ?? 'itself');
     parade.draw(painter, screen, time, night);
   };
@@ -1760,7 +1762,7 @@ async function start(): Promise<void> {
       if (changed) refresh();
       return;
     }
-    if (creature.up && R === goal() && !changed && !(creature.turning && scene.bodied) && !wiped && (odd = !odd)) return;
+    if (creature.up && R === goal() && !changed && !creature.turning && !wiped && (odd = !odd)) return;
     if (!creature.up) watchPace(ms - last);
     const real = Math.min(0.25, passed);
     wiped = false;

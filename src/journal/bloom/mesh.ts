@@ -108,6 +108,8 @@ export interface Bloom {
   reach: number;
   /** where its insect's feet come */
   seat: V3;
+  /** a stem to sit along: its middle at each height between two, and half its thickness */
+  stalk?: { line: (y: number) => V3; thick: number; from: number; to: number };
   /** it is one ball, darker as a whole on the side away from the sun: 0-1 */
   ball: number;
 }

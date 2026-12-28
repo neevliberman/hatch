@@ -6,13 +6,14 @@ import { pictureTexture } from '../gl/picture.ts';
 import { ease, follow, lerp } from '../rules/maths.ts';
 import { BACK, LAND, type Look, looksOn, MIDDLE, nextLook, standsAt, stripFor } from '../rules/landscape.ts';
 import { S } from '../rules/zoom.ts';
+import type { Turn } from '../bloom/turns.ts';
 import type { View } from '../view.ts';
 
 const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;uniform vec3 uAt;uniform vec2 uSize;out vec2 vU;
 void main(){vU=vec2(at.x,at.y*2.);gl_Position=uCam*vec4(uAt+vec3((at.x-.5)*uSize.x,(vU.y-.5)*uSize.y,0.),1.);}`; // twice as high as it is: above the drawing the sky is bare paper
-const FRAGMENT = `uniform sampler2D uP,uQ;uniform float uMix,uSoft,uNight,uA,uVeil,uFlip,uGold,uMist,uT,uSide,uRain,uCloud;in vec2 vU;${NOISE}
+const FRAGMENT = `uniform sampler2D uP,uQ;uniform float uMix,uSoft,uNight,uA,uVeil,uFlip,uGold,uMist,uT,uSide,uRain,uCloud,uPan;in vec2 vU;${NOISE}
 void main(){
- vec2 v=vec2(mix(vU.x,1.-vU.x,uFlip),1.-min(vU.y,1.));vec3 c;
+ float x=1.-abs(1.-mod(vU.x+uPan,2.));vec2 v=vec2(mix(x,1.-x,uFlip),1.-min(vU.y,1.));vec3 c;
  /* from one season to the next in patches */
  if(uMix<=0.)c=texture(uP,v).rgb;else if(uMix>=1.)c=texture(uQ,v).rgb;
  else{float n=.6*vn(v*vec2(60.,46.))+.4*vn(v*vec2(300.,230.));c=mix(texture(uP,v).rgb,texture(uQ,v).rgb,smoothstep(-uSoft,uSoft,uMix*(1.+2.*uSoft)-uSoft-n));}
@@ -128,8 +129,9 @@ export class Landscape {
   }
   private alpha = (v: View) => this.here * ease(0.1, 0.6, v.rise);
 
-  /** `aside`: how far the view has moved along, metres; the picture goes with it, a little slower. */
-  draw(v: View, aside: number): void {
+  /** `aside`: how far the view has moved along, metres; the picture goes with it, a little slower. `turn`: how far one has walked round the
+   *  open insect. The land goes by behind it, there and back again in its mirror image, so that a whole round ends where it began. */
+  draw(v: View, aside: number, turn: Turn | null = null): void {
     const a = this.alpha(v);
     if (!this.shown || a <= 0.002) return;
     const { gl, prog } = this;
@@ -141,9 +143,10 @@ export class Landscape {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
     prog.use();
+    const pan = turn ? -(2 * Math.atan2(turn[1], turn[3])) / Math.PI : 0;
     prog.set({
       uCam: v.camera, uAt: [v.spot.x + 0.92 * aside * S, middle * S, v.spot.z - BACK * S], uSize: [wide * S, tall * S], uNight: v.night, uA: a, uMix: mix, uSoft: soft,
-      uVeil: this.veil, uFlip: Number(v.seed > 3), uGold: v.gold, uMist: v.mist, uSide: v.side, uRain: v.rain, uCloud: v.cloud, uT: this.still ? 0 : v.time, uNoise: bind(gl, 0, this.noise), uP: bind(gl, 1, p), uQ: bind(gl, 2, q),
+      uVeil: this.veil, uFlip: Number(v.seed > 3), uGold: v.gold, uMist: v.mist, uSide: v.side, uRain: v.rain, uCloud: v.cloud, uPan: pan, uT: this.still ? 0 : v.time, uNoise: bind(gl, 0, this.noise), uP: bind(gl, 1, p), uQ: bind(gl, 2, q),
     });
     this.square.draw();
   }

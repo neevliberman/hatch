@@ -2,6 +2,7 @@
 // and swell with the dark, as an engraver's do. It goes into a picture of its own, which the meadow lays under the insect.
 import { type Bloom, type Colour, CORNER, cross, dot, norm, type V3 } from './mesh.ts';
 import { program, type Program } from '../gl/gl.ts';
+import type { Turn } from './turns.ts';
 
 const PLACED = 'layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 pen;layout(location=3) in vec3 col;layout(location=4) in vec2 dt;layout(location=5) in mat4x3 M;layout(location=9) in vec2 inst;';
 const SHADOW = `${PLACED}uniform mat4 uSun;void main(){gl_Position=uSun*vec4(M*vec4(p,1.),1.);}`;
@@ -38,7 +39,6 @@ void main(){
 
 const MAP = 1536; // pixels a side, the shadow's
 const AWAY = 330; // mm from the reader to the insect, as Exo has it
-export type Turn = readonly [x: number, y: number, z: number, w: number];
 export interface Look {
   /** canvas pixels: the picture, where in it the insect stands, and one millimetre */
   w: number;
@@ -54,6 +54,10 @@ export interface Look {
   /** mm from the reader, and pixels of ink round it, where a whole scene is drawn (scripts/plants/) */
   eye?: number;
   edge?: number;
+  /** the point it turns about and that comes to x, y, if not the bloom's own seat */
+  seat?: V3;
+  /** how far off each part is, to be kept too: `distance` says how to read it */
+  deep?: boolean;
 }
 
 /** The rows of a turn: what each axis of the screen is in the plant's own. */
@@ -93,7 +97,9 @@ export class Ink {
   readonly bloom: Bloom;
   private readonly parts: { array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; corners: number; many: number; fine: boolean; leaf: Colour | null }[];
   private readonly desk: Desk;
-  private canvas: { w: number; h: number; frame: WebGLFramebuffer; out: WebGLFramebuffer; colour: WebGLRenderbuffer; depth: WebGLRenderbuffer; picture: WebGLTexture } | null = null;
+  private canvas: { w: number; h: number; frame: WebGLFramebuffer; out: WebGLFramebuffer; colour: WebGLRenderbuffer; depth: WebGLRenderbuffer; picture: WebGLTexture; far: { frame: WebGLFramebuffer; map: WebGLTexture } | null } | null = null;
+  /** the nearest and the furthest that `far` tells apart, mm from the reader */
+  range: readonly [number, number] = [1, 2];
   private last = '';
   /** where the light came from when its shadow was drawn, and that shadow's own view */
   private lit: V3 = [0, 0, 0];
@@ -143,8 +149,8 @@ export class Ink {
   }
 
   /** Four samples a pixel, then one picture of them. */
-  private room(w: number, h: number): NonNullable<Ink['canvas']> {
-    if (this.canvas?.w === w && this.canvas.h === h) return this.canvas;
+  private room(w: number, h: number, deep: boolean): NonNullable<Ink['canvas']> {
+    if (this.canvas?.w === w && this.canvas.h === h && deep === (this.canvas.far !== null)) return this.canvas;
     this.clear();
     const { gl } = this;
     const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
@@ -165,16 +171,34 @@ export class Ink {
     gl.bindFramebuffer(gl.FRAMEBUFFER, out);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('no room to draw a plant');
-    return (this.canvas = { w, h, frame, out, colour, depth, picture });
+    let far = null;
+    if (deep) {
+      const map = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, map);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      far = { frame: gl.createFramebuffer()!, map };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, far.frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, map, 0);
+      gl.drawBuffers([gl.NONE]);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('no room for how far off a plant is');
+    }
+    return (this.canvas = { w, h, frame, out, colour, depth, picture, far });
+  }
+
+  /** How far off each part of the last picture is, if that was asked for. */
+  get far(): WebGLTexture | null {
+    return this.canvas?.far?.map ?? null;
   }
 
   /** The plant, premultiplied, its foot at the bottom of the picture. Drawn again only when something has moved. */
   draw(look: Look): WebGLTexture {
-    const { w, h, x, y, scale, turn, light, over, eye: EYE = AWAY, edge = Math.max(0.8, w / 900) } = look;
-    const room = this.room(w, h);
-    const said = [w, h, x.toFixed(1), y.toFixed(1), scale.toFixed(3), ...turn.map((t) => t.toFixed(4)), ...light.map((t) => t.toFixed(3)), over.toFixed(1)].join();
+    const { w, h, x, y, scale, turn, light, over, eye: EYE = AWAY, edge = Math.max(0.8, w / 900), deep = false } = look;
+    const room = this.room(w, h, deep);
+    const said = [w, h, x.toFixed(1), y.toFixed(1), scale.toFixed(3), ...turn.map((t) => t.toFixed(4)), ...light.map((t) => t.toFixed(3)), over.toFixed(1), EYE.toFixed(1), ...(look.seat ?? []).map((t) => t.toFixed(2))].join();
     if (said === this.last) return room.picture;
-    const { gl, bloom: { middle, reach, seat, ball } } = this;
+    const { gl, bloom: { middle, reach, ball } } = this;
+    const seat = look.seat ?? this.bloom.seat;
     const R = rows(turn);
     const own = (v: V3): V3 => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]];
     const L = norm(own(light));
@@ -199,7 +223,7 @@ export class Ink {
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const [NEAR, FAR] = [EYE - 270, EYE + 770];
+    const [NEAR, FAR] = (this.range = [Math.max(EYE - 270, EYE * 0.18), EYE + 770]);
     // the seat stays where it is, and everything turns about it
     const at = [0, 1, 2].map((i) => -dot(R[i]!, seat)) as [number, number, number];
     const [sx, sy] = [(2 * scale * EYE) / w, (2 * scale * EYE) / h];
@@ -221,6 +245,15 @@ export class Ink {
     this.show('edges');
     desk.pen.set({ uEdge: 0 });
     this.show('faces');
+    if (room.far) { // drawn again and not copied: a copy of four samples a pixel is not to be had on every phone
+      gl.bindFramebuffer(gl.FRAMEBUFFER, room.far.frame);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      desk.pen.set({ uEdge: edge });
+      this.show('edges');
+      desk.shade.use();
+      desk.shade.set({ uSun: uCam });
+      this.show();
+    }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, room.frame);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, room.out);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -239,6 +272,10 @@ export class Ink {
     for (const f of [c.frame, c.out]) gl.deleteFramebuffer(f);
     for (const b of [c.colour, c.depth]) gl.deleteRenderbuffer(b);
     gl.deleteTexture(c.picture);
+    if (c.far) {
+      gl.deleteFramebuffer(c.far.frame);
+      gl.deleteTexture(c.far.map);
+    }
     this.canvas = null;
     this.last = '';
   }

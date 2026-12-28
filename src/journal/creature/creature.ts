@@ -5,8 +5,12 @@
 import { fileUrl } from '../../core/files.ts';
 import { CAST } from '../art/species.ts';
 import type { Look } from '../art/shelf.ts';
+import type { Stance } from '../meadow/around.ts';
 import type { Insect } from '../meadow/insect.ts';
 import type { Doing } from '../rules/doing.ts';
+import { ease } from '../rules/maths.ts';
+import { turned } from '../bloom/turns.ts';
+import type { Ledge, Under } from '../bloom/ledge.ts';
 import type { Exo, Resting, Site } from './exo/exo.js';
 import ready from './exo/index.json';
 import shell from './shell.html?raw';
@@ -47,6 +51,8 @@ export interface Meadowside {
   inked(b: Insect): boolean;
   /** what the meadow has drawn under it to sit on */
   under(b: Insect, look: Look): Site | null;
+  /** the plant among that, as it is drawn there now; null: it has no body */
+  plant(b: Insect): Omit<Under, 'insect'> | null;
   /** what it does at the hour that was chosen, if one was */
   doing(b: Insect): Doing | null;
   /** is it still in the meadow? */
@@ -101,13 +107,32 @@ export class Creature {
     this.side = side;
     addEventListener('keydown', (e) => this.key(e), true);
   }
-  /** How far it has been turned from the way it rests, as a quaternion; none while it lies on the page as a drawing. */
+  /** How far one has walked round it and what it sits on, as a quaternion; none while it lies on the page as a drawing. */
   get turn(): readonly [number, number, number, number] | null {
-    return this.exo && (this.stage === 'up' || this.stage === 'down') ? this.exo.S.q : null;
+    return this.exo && (this.stage === 'up' || this.stage === 'down') ? this.exo.round : null;
   }
-  /** its plant turns with it, so the meadow keeps up */
-  get turning(): boolean {
-    return Math.abs(this.turn?.[3] ?? 1) < 0.99999;
+  /** walking round it now: what lies behind it goes by, so the meadow keeps up */
+  turning = false;
+  private seen = '';
+  /** it stands where one would look past the thing it holds: a trunk seen from its side, or the like */
+  private get edgeways(): boolean {
+    const { exo } = this;
+    return exo?.site ? turned(exo.round, exo.site.n as [number, number, number])[2] < 0.7 : false;
+  }
+  /** how it stands on bark or soil, for the page to draw that under it */
+  get stance(): Stance | null {
+    const { exo } = this;
+    const site = this.turn && exo!.site;
+    if (!site || !this.held || (site.on !== 'bark' && site.on !== 'ground')) return null;
+    const at = this.resting(this.held);
+    const lay = this.resting(this.held, 0);
+    return { n: site.n as Stance['n'], round: site.on === 'bark', turn: this.turn!, x: at.x, y: at.y, mm: at.length / 104, from: { x: lay.x, y: lay.y, mm: lay.length / 104 }, awake: ease(0, 1, exo!.S.life) };
+  }
+  /** draws the plant it sits on, if that has a body */
+  private ledge: Ledge | null = null;
+  /** so the meadow need not */
+  get holds(): boolean {
+    return this.ledge?.full ?? false;
   }
   has = (s: number, look: Look = 'itself') => !this.never && BODIES.has(key(s, look));
 
@@ -176,6 +201,24 @@ export class Creature {
       throw new Error('no second WebGL2');
     }
     this.exo = exo;
+    const gl = root.querySelector('canvas')!.getContext('webgl2')!;
+    import('../bloom/ledge.ts').then(({ Ledge }) => {
+      if (this.exo !== exo) return;
+      const ledge = (this.ledge = new Ledge(gl));
+      exo.scenery = {
+        key: (v) => ledge.key(v),
+        draw: (v) => {
+          try {
+            ledge.draw(v);
+          } catch (e) {
+            console.warn(e); // too much for this graphics card: the meadow goes on drawing it
+            exo.scenery = null;
+            ledge.rest();
+            this.ledge = null;
+          }
+        },
+      };
+    }, () => {}); // the meadow draws it
     return exo;
   }
 
@@ -190,13 +233,14 @@ export class Creature {
     this.exo?.close();
     this.host?.shadowRoot?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     this.host?.remove();
-    this.exo = this.host = this.mounting = null;
+    this.exo = this.host = this.mounting = this.ledge = null;
   }
   /** The drawing is a drawing again. */
   private rest(): void {
     if (this.held) this.held.covered = this.held.lying = false;
     this.held = null;
     this.exo?.sleep();
+    this.ledge?.rest();
     this.go('none');
     this.dive(false);
   }
@@ -231,7 +275,7 @@ export class Creature {
     return true;
   }
 
-  private resting(b: Insect): Resting {
+  private resting(b: Insect, awake = this.exo?.S.life ?? 0): Resting {
     const at = this.side.place(b, this.look);
     const { size, low, mm } = BODIES.get(key(b.s, this.look))!;
     const length = at.length * size;
@@ -239,7 +283,6 @@ export class Creature {
     const half = ((mm * length) / 104) * 0.55;
     // the larger it is, the more it shrinks as it wakes, to spread its wings between the title and the card
     const { top, bottom, width } = this.room;
-    const awake = this.exo?.S.life ?? 0;
     const fits = Math.min(1, width / 2 / half, (bottom - top) / 2 / half);
     // on a trunk or a stem one with its wings shut is seen from the side, all of it to one side of its feet
     const site = this.exo?.site;
@@ -251,10 +294,23 @@ export class Creature {
     return { x: at.x + aside, y: y + (clear - y) * awake, length: length * k, reach: half * k, roam, sway: Math.min(1, SIZES[0]! / size) };
   }
 
+  private plant(b: Insect): Under | null {
+    const plant = this.side.plant(b);
+    const { size } = BODIES.get(key(b.s, this.look))!;
+    return plant && { ...plant, insect: (this.side.place(b, this.look).length * size) / 104 };
+  }
+
   /** Tell it what it sits on, when that has changed. */
   private sits = '';
   private sit(b: Insect): void {
     const site = this.side.under(b, this.look);
+    const plant = this.plant(b);
+    const { ledge } = this;
+    if (site && plant && ledge) {
+      if (plant.kind !== site.kind) return; // not drawn yet
+      site.fit = (s) => ledge.fit(plant, site.on, s);
+      site.kind += ' here';
+    }
     const said = JSON.stringify(site);
     if (said === this.sits) return;
     this.sits = said;
@@ -314,6 +370,10 @@ export class Creature {
       exo.place(this.resting(b));
       this.sits = '';
       this.sit(b);
+      if (this.ledge) {
+        this.ledge.under = this.plant(b);
+        this.ledge.step(0, false);
+      }
       exo.draw();
       this.awake = null;
       this.does = { slept: false, basks: false, flashes: false, shiver: 0, asked: 0 };
@@ -345,6 +405,13 @@ export class Creature {
     this.measure();
     exo.place(this.resting(held));
     this.sit(held);
+    if (this.ledge) {
+      this.ledge.under = this.plant(held);
+      this.ledge.step(dt, this.stage === 'up' || this.stage === 'down');
+    }
+    const seen = exo.round.map((x) => x.toFixed(4)).join();
+    this.turning = seen !== this.seen;
+    this.seen = seen;
     this.time += dt;
     if (this.stage === 'up') this.act(held);
     // once turned, no insect asks for it again
@@ -366,7 +433,7 @@ export class Creature {
     }
     if (this.stage === 'out' && this.since > HIDE) return this.rest();
     // it cannot shade a page that is not its own, so the page does it: far off and faint in the air, close by once it has landed
-    const flat = this.stage === 'up' && !this.deep && (exo.site?.on === 'bark' || exo.site?.on === 'ground');
+    const flat = this.stage === 'up' && !this.deep && (exo.site?.on === 'bark' || exo.site?.on === 'ground') && !this.edgeways;
     this.host!.classList.toggle('shaded', flat);
     this.host!.classList.toggle('landed', flat && exo.S.perch > 0.75);
     if (this.stage !== 'up') return;

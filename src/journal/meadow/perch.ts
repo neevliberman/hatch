@@ -13,8 +13,9 @@ import type { Site } from '../creature/exo/exo.js';
 import type { View } from '../view.ts';
 import type { Insect } from './insect.ts';
 import { VERTEX } from './painter.ts';
-import type { Turn } from '../bloom/ink.ts';
-import type { Stand } from '../bloom/stand.ts';
+import type { Turn } from '../bloom/turns.ts';
+import type { Under } from '../bloom/ledge.ts';
+import type { Stand, Standing } from '../bloom/stand.ts';
 
 type Rest = 'neck' | 'neck-dry' | 'milkleaf' | 'milkleaf-dry' | 'cherry' | 'stem' | 'stem-dry' | 'stalk' | PlantKind;
 interface Shape {
@@ -92,6 +93,10 @@ export class Perch {
   }
   /** how far the visitor has turned the insect, and its plant with it; none: it has no body now */
   turn: Turn | null = null;
+  /** the one under the open insect, as it is drawn now, for the insect to take over (bloom/ledge.ts) */
+  shown: Omit<Under, 'insect'> | null = null;
+  /** it has: nothing to draw here */
+  taken = false;
   /** since it was last drawn, seconds */
   private dt = 0;
 
@@ -143,10 +148,12 @@ export class Perch {
     const rest = restOf(b.sp, day, onOf(b), stands);
     if (!rest || !this.ready(rest)) return null; // not before there is something to sit on
     const { tilt = 0, tall } = SHAPES[rest] ?? { tall: 1 };
+    const on = rest === 'stalk' || rest.startsWith('stem') ? 'stem' : rest.startsWith('milkleaf') || rest === 'cherry' ? 'leaf' : 'flower';
+    if (this.body()?.has(rest)) return { on, kind: rest, dir: Math.round((-tilt * (b.s % 2 ? 1 : -1) * 1800) / Math.PI) / 10 }; // too heavy for the wind
     const dir = Math.round((-(tilt * (b.s % 2 ? 1 : -1) + lean) * 1800) / Math.PI) / 10;
     if (rest === 'stalk') return { on: 'stem', dir };
     if (rest.startsWith('stem')) return { on: 'stem', dir, wide: Math.round((((2.3 * (b.high - b.low)) / tall) * STEM * metre) / 2) };
-    return { on: rest.startsWith('milkleaf') || rest === 'cherry' ? 'leaf' : 'flower', dir };
+    return { on, dir };
   }
 
   step(dt: number): void {
@@ -163,6 +170,7 @@ export class Perch {
 
   /** Says whether there is something under the insect, so that it can cast its shadow on it. `stands`: the plant it had in the meadow. */
   draw(v: View, b: Insect, alpha: number, stands: PlantKind | null, lean = 0): boolean {
+    this.shown = null;
     const { gl, prog } = this;
     const want = restOf(b.sp, v.day, onOf(b), stands);
     if (!want || alpha <= 0) return false;
@@ -203,7 +211,10 @@ export class Perch {
       const stand = this.body();
       if (stand?.has(l.rest)) {
         try {
-          stand.draw(v, { kind: l.rest, at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width, lean: tilt * side, turn: this.turn ?? [0, 0, 0, 1], over: !this.turn ? 0 : l.rest === 'cherry' || l.rest.startsWith('milkleaf') ? wide * 0.9 : Math.min(wide, long) * 0.6, alpha: alpha * l.k });
+          const standing: Standing = { kind: l.rest, at: [v.spot.x + x * S, (y + grip) * S, v.spot.z], width, lean: tilt * side, turn: this.turn ?? [0, 0, 0, 1], over: !this.turn ? 0 : l.rest === 'cherry' || l.rest.startsWith('milkleaf') ? wide * 0.9 : Math.min(wide, long) * 0.6, alpha: alpha * l.k };
+          if (l === top) this.shown = stand.where(v, standing, alpha);
+          if (this.taken) stand.pause();
+          else stand.draw(v, standing);
         } catch {
           this.stand = 'flat'; // too much for this graphics card
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);

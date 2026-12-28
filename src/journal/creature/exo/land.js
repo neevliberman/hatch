@@ -10,10 +10,7 @@
 //   over   how far above the finger it comes in     hover  [height, seconds] it hangs there before the last drop     flare  how far the head comes up to brake, radians
 //   reach  how far the legs stretch down ahead of contact     legs  [stiffness, damping] of the standing legs     still  how quickly the wings stop after contact
 //   warm   seconds of shivering or of opening the wing cases     crouch [seconds, depth]     push  [speed at which the feet let go, share that goes forward]     up: true  the first stroke starts with the wings held high
-// Measured: butterflies' middle and hind legs push before the first downstroke, and lift them more than the wings do (Bimbard et al. 2013, doi 10.1242/jeb.084699; Suzuki et al. 2022,
-// doi 10.1242/bio.059136); moths jump with the same two pairs of legs, within 10 to 25 ms, small ones quickest (Burrows & Dorosenko 2015, doi 10.1242/jeb.120741); bees hover close to the surface,
-// then stretch their hind legs down first (Evangelista et al. 2010, doi 10.1242/jeb.037465), bumble bees about a fifth of a second before contact (de Vries et al. 2020, doi 10.1242/bio.046730);
-// flies build up their stroke over about twelve beats and do not jump (Chen, Zhang & Sun 2013, doi 10.1098/rsif.2013.0808), which stands in here for the bee. The rest is an estimate from watching.
+// Measured numbers and their papers: README.md, "Landing and leaving". The rest is an estimate from watching.
 const flutter = { fast: 125, ease: 3.5, touch: 17, over: 13, flare: .42, reach: 1.9, legs: [150, 11], still: 3.6, warm: 0, crouch: [.15, 2.3], push: [118, .30], up: true };
 const WAYS = {
   milkweed: flutter, swallowtail: { ...flutter, fast: 135, still: 2.2 }, brushfoot: { ...flutter, fast: 150, ease: 4, crouch: [.11, 1.6], push: [135, .35] }, satyr: { ...flutter, fast: 105, still: 5 },

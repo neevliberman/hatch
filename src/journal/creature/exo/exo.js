@@ -128,13 +128,20 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   function step(dt) { dt = Math.min(dt, .1); const n = Math.max(1, Math.ceil(dt * 100)); for (let i = 0; i < n; i++) slice(dt / n); art?.move?.(S, dt); story(dt) }
   // a perch: what the page has asked for, and how this kind sits on it (settle.js). A finger comes first; it changes from one to the other in the air
   let ask = null, settle = null, site = null, soon = null, sat = null, to = '';
-  const perch = async o => { ask = o || null; sat = null; if (o) settle ||= (await part('settle')).settle }, held_ = () => to === 'site' && site ? site.rest : fam().rest, rest_ = () => A?.rest || held_();
+  const perch = async o => { ask = o || null; sat = null; if (o) settle ||= await part('settle') }, held_ = () => to === 'site' && site ? site.rest : fam().rest, rest_ = () => A?.rest || held_();
   // what it does: act.js, fetched when first asked for
   let A = null; const X = { S, wings, get art() { return art }, get name() { return made.split('/').at(-2) }, get rest() { return held_() }, get site() { return soon }, get landing() { return L }, get flight() { return F } };
+  // While it has a perch you do not turn the animal, you walk round it (settle.js, walk): az about its plant, el up or down. Both stay where you leave them.
+  const V = { az: 0, el: 0, q: [0, 0, 0, 1], own: [0, 0, 0, 1] }, conj = q => [-q[0], -q[1], -q[2], q[3]];      // own: how it stands or flies, seen from where you started
+  let scenery = null;      // the page's: draws what it sits on, in this same space 
+  const lows = () => Math.max(1.2, Math.abs(art.foot ? art.foot[1] : FOOT[1] * (fam().legs?.size || 1) * unit()) * bulk() || 7);      // how high it stands, mm
+  const round = () => !!soon && !S.leaving && S.life >= .5;
+  const orbit = (a, e) => { if (soon) V.q = qmul(qrot([1, 0, 0], (settle.walk(V, a, e, soon), V.el)), qrot(soon.on === 'ground' ? [0, 0, 1] : [0, 1, 0], V.az)) };
   const act = async (n, o) => { A ||= (await part('act')).acts(X); return n ? A.do(n, o) : A.names() };
+  const fat = p => p.fat ?? p.r / fit;      // half the thickness of a stem, mm
   function slice(dt) {
     if (F?.of !== art?.fam && art) { F = flight(art.fam); L = landing(art.fam); F.of = art.fam } if (!F) return;
-    S.t += dt; const t = S.t; if (sat !== art && (settle || !ask)) { sat = art; soon = ask && art && settle(ask, art.fam, made.split('/').at(-2), pose, soon) } soon?.step?.(dt, slerp); A?.step(dt);
+    S.t += dt; const t = S.t; if (sat !== art && (settle || !ask)) { sat = art; soon = ask && art && settle.settle({ ...ask, low: lows() }, art.fam, made.split('/').at(-2), pose, soon) } soon?.step?.(dt, slerp); A?.step(dt);
     S.draw = Math.min(1, S.draw + dt / 2.3);
     S.ink = clamp(S.ink + (S.seen && S.draw >= .85 ? dt / 2.1 : -dt / 1.3));
     const alive = S.seen && S.ink > .55 && !S.leaving; S.life = alive ? Math.min(1, S.life + dt / 1.7) : Math.max(0, S.life - dt / (over ? .55 : 1.5));
@@ -142,18 +149,20 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
 
     // turning: the drawing keeps the spin your finger gave it
     const sp = Math.hypot(...S.spin);
-    if (sp > 1e-4) { S.q = norm(qmul(qrot(S.spin, sp * dt), S.q)); if (!ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-1.9 * dt)) }
+    if (round()) orbit(S.spin[1] * dt, S.spin[0] * dt); if (sp > 1e-4) { if (!round()) S.q = norm(qmul(qrot(S.spin, sp * dt), S.q)); if (!ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-1.9 * dt)) }
     if (ptr.turning) S.spin = S.spin.map(x => x * Math.exp(-14 * dt));
+    if ((S.life < .5 || S.leaving) && (V.az || V.el)) { V.az = Math.atan2(Math.sin(V.az), Math.cos(V.az)); const k = Math.exp(-7 * dt) - 1; orbit(V.az * k, V.el * k) }
+    if (soon) S.q = norm(qmul(V.q, V.own)); else V.own = qmul(conj(V.q), S.q);
     if ((S.life < .5 || S.leaving) && !ptr.turning) S.q = slerp(S.q, [0, 0, 0, 1], 1 - Math.exp(-(over ? 7 : 2.6) * dt));
 
     if (art?.drive) {      // it walks or jumps instead: its module says where it is, in true mm (crawler.js)
       const c = touching(dt), ball = ptr.round, at = c && [(c[0] - cx) / fit, (cy - c[1] + ptr.rim - ball) / fit]; if (c && !S.faced && !ptr.turning) S.q = art.turned(S.q, qrot, apply, qmul); S.faced = !!c;      // called: it sets out the way you left it facing
-      const l = c || S.life < .5 ? null : soon, m = art.drive(S, dt, { at, life, calm, still: still || l && !l.roams, reach: clamp(ball / fit, 1.2, 10), wide: l && fam().plan === 'jumper' ? .01 : W / fit * .3, bow: soon?.on === 'stem' ? 0 : undefined, roam: l ? l.roams : (roam || Math.min(W, H) * .3) / fit }), g = !l || l.roams ? [0, 0, 0, 1] : qmul(l.q, pose(art.at('h').map((x, i) => i < 2 ? x - art.at('m')[i] : 0), [0, 0, 1]).map((x, i) => i < 3 ? -x : x)); if (c || l && !ptr.turning && !S.halt) S.q = slerp(S.q, g, 1 - Math.exp(-(c ? 6 : 3) * dt)); if (l) site = l; S.rise = chase(S.rise || 0, +!!l, 4, dt); R = S.q; P = m.map((x, i) => (x - apply(R, m)[i] + (site ? S.rise * (m[2] * (site.n[i] - (i === 2)) + site.n[i] * site.r / fit) : 0)) / unit()); size = 1; page = -.1 / unit(); zooming(dt); if (!ptr.map.size) S.idle += dt; return;
+      const l = c || S.life < .5 ? null : soon, m = art.drive(S, dt, { at, life, calm, still: still || l && !l.roams, reach: clamp(ball / fit, 1.2, 10), wide: l && fam().plan === 'jumper' ? .01 : W / fit * .3, bow: soon?.on === 'stem' ? 0 : undefined, roam: l ? l.roams : (roam || Math.min(W, H) * .3) / fit }), g = !l || l.roams ? [0, 0, 0, 1] : qmul(l.q, pose(art.at('h').map((x, i) => i < 2 ? x - art.at('m')[i] : 0), [0, 0, 1]).map((x, i) => i < 3 ? -x : x)); if (c || l && !S.halt) S.q = slerp(S.q, l ? qmul(V.q, g) : g, 1 - Math.exp(-(c ? 6 : 3) * dt)); V.own = qmul(conj(V.q), S.q); if (l) site = l; S.rise = chase(S.rise || 0, +!!l, 4, dt); R = S.q; const at_ = site && apply(V.q, site.n.map((x, i) => (i < 2 ? m[i] : 0) + x * (m[2] + fat(site)))), Rm = apply(R, m); P = m.map((x, i) => ((at_ ? lerp(x, at_[i], S.rise) : x) - Rm[i]) / unit()); S.sits = S.rise; size = 1; page = -.1 / unit(); zooming(dt); if (!ptr.map.size) S.idle += dt; return;
     }
 
     // flying to your finger, standing on it, leaving again
     const hand = touching(dt), aim = A?.away ? '' : hand ? 'hand' : soon !== site ? '' : site && S.life > .6 ? 'site' : to; if (L.state === 'air') { to = aim; site = soon } const here = to === 'site' ? site : null, call = to === aim && (hand || here), q = air_(), mm = 1 / fit / unit(), at = !call ? null : here ? [0, 0] : [(call[0] - cx) * mm, (cy - call[1] + ptr.rim) * mm + .3 * q], sole = (art?.foot?.map(x => x / unit()) || FOOT.map(x => x * (fam().legs?.size || 1))).map(x => x * bulk()), stance = here ? qmul(S.q, here.q) : (p => S.flip ? [p[0], -p[1], -p[2], p[3]] : p)(art?.perch || PERCH), stand = A ? qmul(stance, qrot([0, 0, 1], A.roll)) : stance;
-    S.held = hand ? S.held + dt : 0; if (here && !ptr.turning) S.q = slerp(S.q, [0, 0, 0, 1], 1 - Math.exp(-.9 * dt));
+    S.held = hand ? S.held + dt : 0; if (soon) { V.own = slerp(V.own, [0, 0, 0, 1], 1 - Math.exp(-5 * dt)); S.q = qmul(V.q, V.own) } S.sits = chase(S.sits || 0, here && L.state === 'down' ? 1 : 0, 8, dt);
     if (call && L.state === 'air' && L.away > .3) { const n = apply(R, [0, 0, 1])[0], p = apply(art?.perch || PERCH, [0, 0, 1])[0]; S.flip = Math.abs(S.q[3]) < .97 && n * p < -.2; }      // turned to face the other way, it lands facing that way
     if (call && L.state === 'air' && L.away > .3) L.meet(apply(R, sole).map((x, i) => P[i] + x * size - (i < 2 ? apply(R, [0, 1, 0])[i] * F.bob * q : 0)), S.vel.map(x => x * q));
     if (!call && L.state !== 'air') { if (S.life < .9 && L.state === 'down') L.part(); else L.leave() }
@@ -175,22 +184,22 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const bare = pose_?.show ? sit * ease(.70, .93, .5 - .5 * Math.cos(t * .62)) : 0, swept = i => pose_.show ? lerp(pose_.sweep[i], pose_.show[i], bare) : pose_.sweep[i];
     const glide = F.w.vee + .05 * Math.sin(t * 1.7), slow = .5 + .5 * Math.cos(L.down * 1.15), rest = lerp(...(!here && pose_?.pose && pose_.flap[0] > -.2 ? RAISED : pose_?.flap || [.42, 1.44]), ease(.12, .88, slow));
     const base = lerp(lerp(lerp(.0, glide, life), rest, sit), lerp(.06, .13, life), calm);
-    const th = lerp(base, wave(S.ph), S.beat) + (L.shiver ? .055 * L.shiver * Math.sin(t * 75) : 0), thh = lerp(base * .97, wave(S.ph - .42) * .95, S.beat);
+    const th = lerp(base, wave(S.ph), S.beat) + (L.shiver ? .055 * L.shiver * Math.sin(t * 75) : 0), thh = Math.min(th - .02 * S.beat, lerp(base * .97, wave(S.ph - .42) * .95, S.beat));      // the forewing presses the hindwing down with it
     const thv = clamp((th - S.th) / Math.max(dt, .004), -40, 40); S.th = th;
 
     // the wings are thin sheets: they bend against the air, and against you when you spin them
-    const cs = cols(R), roll = S.spin[0] * cs[2][0] + S.spin[1] * cs[2][1] + S.spin[2] * cs[2][2], nod = S.spin[0] * cs[0][0] + S.spin[1] * cs[0][1] + S.spin[2] * cs[0][2];
+    const cs = cols(R), twist = soon ? [0, 0, 0] : S.spin, dot3 = c => twist[0] * c[0] + twist[1] * c[1] + twist[2] * c[2], roll = dot3(cs[2]), nod = dot3(cs[0]);      // walking round it stirs no air
     const press = (S.vel[0] * cs[1][0] + S.vel[1] * cs[1][1]) * .0022 * life;
     [1, -1].forEach((s, i) => {
       const load = thv + s * roll * 3.2 * lerp(.45, 1, life), to = [-.019 * load - press, -.024 * load - press * 1.4 + nod * .05];
-      for (const j of [0, 1]) { const a = i * 2 + j; S.flexv[a] += dt * ((to[j] - S.flex[a]) * 1500 - S.flexv[a] * 44); S.flex[a] = clamp(S.flex[a] + dt * S.flexv[a], -.95, .95) }
+      for (const j of [0, 1]) { const a = i * 2 + j; S.flexv[a] += dt * ((to[j] - S.flex[a]) * 1500 - S.flexv[a] * 44); S.flex[a] = clamp(S.flex[a] + dt * S.flexv[a], -.65, .65) }
       const fold = sit * ease(.5, 1.4, th), o = i * 8, sweep = pose_ ? lerp(.05 * Math.sin(S.ph) * S.beat - .05 * life * (1 - calm), swept(0), sit * (1 - S.beat)) : lerp(.05 * Math.sin(S.ph) * S.beat - .05 * life * (1 - calm), -.50, fold);
-      const one = fam().join;      // hooked together, as moths' are, the hindwing beats with the forewing and not after it
-      wings.set([th, S.flex[i * 2], S.flex[i * 2 + 1], sweep, (one ? th : thh - .02) - (pose_?.under || 0) * sit * (1 - S.beat), S.flex[i * 2] * (one ? 1 : .7), S.flex[i * 2 + 1] * (one ? 1 : .8), pose_ ? lerp(0, swept(1), sit * (1 - S.beat)) : lerp(0, .10, fold)], o);
+      const one = fam().join, soft = x => x * (one || x < 0 ? 1 : .75);      // a moth's are hooked together: they beat as one
+      wings.set([th, S.flex[i * 2], S.flex[i * 2 + 1], sweep, (one ? th : thh - .02) - (pose_?.under || 0) * sit * (1 - S.beat), soft(S.flex[i * 2]), soft(S.flex[i * 2 + 1]), pose_ ? lerp(0, swept(1), sit * (1 - S.beat)) : lerp(0, .10, fold)], o);
     });
     // the abdomen swings against the beat; antennae trail behind any turn
     S.wagv += dt * ((-.16 * Math.sin(S.ph) * S.beat + .10 * life + (pose_?.flap[0] < -.2 ? -.14 : .16) * sit - S.wag - nod * .06) * 190 - S.wagv * 13); S.wag += dt * S.wagv;
-    const local = v => cs.map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]), drag = local([S.vel[0] * .006 + S.spin[1] * .16, S.vel[1] * .006 - S.spin[0] * .16, 0]);
+    const local = v => cs.map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]), drag = local([S.vel[0] * .006 + twist[1] * .16, S.vel[1] * .006 - twist[0] * .16, 0]);
     for (const i of [0, 1, 2]) S.ant[i] = chase(S.ant[i], clamp(-drag[i], -.9, .9) + .05 * noise(t * 1.4, i * 3) * life * hush, 11, dt);
     S.antOpen = 1.2 * noise(t * .5, 4) * life * hush; S.tremble = sit * ease(.6, 1, Math.sin(t * .7)); A?.wear(dt);
 
@@ -208,7 +217,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     S.hold = chase(S.hold || 0, L.state === 'down' ? 1 : L.state === 'near' ? ease(7, .5, L.gap) : 0, free ? 9 : 30, dt); const k_ = size * bulk() / (art?.foot ? unit() : 1), inv = [-R[0], -R[1], -R[2], R[3]], from = [L.at[0] - P[0], L.at[1] - P[1], -P[2]], heel = sole.map(x => x / bulk() * (art?.foot ? unit() : 1));
     // the end of a finger is round: each foot comes down to the edge you see, and those that would miss it are drawn in to hold its sides (strides: a long-legged kind keeps them apart)
     const rim = Math.max(ptr.round, 24) * mm, grip = (v, h) => { const w = Math.abs(v[0]) / rim, x = fam().strides ? Math.sign(v[0]) * rim * (w < .3 ? w : .3 + .62 * (1 - Math.exp(.3 - w)) + .10 * Math.tanh(v[2] / rim) * ease(.3, .8, w)) : clamp(v[0], -.74 * rim, .74 * rim); return [x, clamp(Math.sqrt(rim * rim - x * x) - rim + h, v[1] - 4.5 * k_, v[1] + 4.5 * k_), v[2]] };
-    const plant = (v, h) => { const { n, axis: a, r } = here, on = v.reduce((s, x, i) => s + x * n[i], 0), w = r * mm; let k = 0; if (w) { const al = v.reduce((s, x, i) => s + x * a[i], 0), si = v.map((x, i) => x - n[i] * on - a[i] * al), l = Math.hypot(...si) || 1e-6, x = Math.min(l, w * .96); v = v.map((_, i) => a[i] * al + n[i] * on + si[i] / l * x); k = Math.sqrt(w * w - x * x) - w } return apply(S.q, v.map((x, i) => x + n[i] * (h + k - on))) };
+    const plant = (v, h) => apply(S.q, settle.foot(here, v, h, fat(here) / unit(), unit()));
     S.tread = S.hold < .01 ? null : p => { const g = apply(inv, (here ? plant : grip)(apply(here ? here.q : stance, p.map((x, i) => (x - heel[i]) * k_)), Math.max(0, p[1] - heel[1]) * k_).map((x, i) => x + from[i])); return p.map((x, i) => lerp(x, g[i] / k_, S.hold)) };
     page = -lerp(.7, 46, ease(0, 1, S.life)) * Math.pow(art?.near || 1, -.7) + lerp(0, 14, sit);
 
@@ -232,9 +241,11 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   // ---------- drawing ----------
   const stats = { frames: 0, limbs: 0 }, paper = [.984, .965, .918], ink = [.125, .108, .130], lead = [.43, .41, .43];
   const geo_ = () => art.geo.tones || {};      // the species' own look, from tones.json
+  let bare_ = false;      // drawn without its perch, to find out where the animal itself is
+  const view = () => ({ gl, w: canvas.width, h: canvas.height, px: canvas.width / W, x: cx + S.o[0], y: cy + S.o[1], mm: fit * S.Z, zoom: S.Z, eye: EYE, q: V.q, site: site || soon, life: ease(0, 1, S.life), sits: S.sits || 0 });
   function draw() {
     if (!art || gl.isContextLost()) return;
-    const s = fit * S.Z, now = [...P, ...R.map(x => x * 40), ...wings.map(x => x * 40), S.wag * 20, S.ant[0] * 20, S.ant[1] * 5, S.ant[2] * 5, S.antOpen, S.sip * 8, S.stand * 8, S.life * 40, page, size * 40, ...(art.key?.() || [])].map(x => Math.round(x * s * 4)).join() + [S.draw, S.ink, S.o.map(x => Math.round(x * 4)), Math.round(cx * 4), Math.round(cy * 4), S.Z, canvas.width, canvas.height, S.tremble ? S.t : 0];
+    const s = fit * S.Z, now = [...P, ...R.map(x => x * 40), ...wings.map(x => x * 40), S.wag * 20, S.ant[0] * 20, S.ant[1] * 5, S.ant[2] * 5, S.antOpen, S.sip * 8, S.stand * 8, S.life * 40, page, size * 40, ...(art.key?.() || [])].map(x => Math.round(x * s * 4)).join() + [S.draw, S.ink, S.o.map(x => Math.round(x * 4)), Math.round(cx * 4), Math.round(cy * 4), S.Z, canvas.width, canvas.height, S.tremble ? S.t : 0, scenery && !bare_ ? scenery.key(view()) : 0];
     if (now === drawn && !manual) return; drawn = now; stats.frames++;   // nothing has moved: the picture on screen is still right
     const w = canvas.width, h = canvas.height, sx = 2 * s / W, sy = 2 * s / H, ox = 2 * (S.o[0] + cx) / W - 1, oy = 1 - 2 * (S.o[1] + cy) / H, e = 1 / EYE;
     const VP = new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, -ox * e, -oy * e, -1 / 150, -e, ox, oy, 150 / EYE, 1]);
@@ -244,6 +255,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     const use = (p, extra) => { gl.useProgram(p.p); set(p, all); if (extra) set(p, extra) };
     gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     if (over) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) } else { use(art.P.paper); gl.bindVertexArray(art.none); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+    if (scenery && !bare_) { scenery.draw(view()); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(true, true, true, true) }
     if (art.skin) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, art.skin) }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, art.tint); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, art.pat);
     const thin = geo_().clear ? 1 : 0, sides = [[1, 0], [-1, 1]], each = (p, f) => sides.forEach(([m, i]) => { set(p, { uSide: m, uWing: wings.subarray(i * 8, i * 8 + 8) }); f(m) });
@@ -310,15 +322,15 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     if (ptr.map.size === 2 && pinch) {
       const n = two(); if (!over || S.Z > 1) { S.o[0] += n.x - pinch.x; S.o[1] += n.y - pinch.y }
       if (over) { const all = S.Z * spare * n.d / pinch.d, was = spare; if (!S.leaving) zoomAt(n.x, n.y, Math.max(1, all)); spare = Math.min(1, all); if (all <= 1) S.o = S.o.map(x => x * .8); if (spare !== was) { lent = true; onOut?.(spare, n.x, n.y) } } else zoomAt(n.x, n.y, S.Z * n.d / pinch.d);
-      if (S.Z < 2.4) { let r = n.a - pinch.a; r = Math.atan2(Math.sin(r), Math.cos(r)); S.q = norm(qmul(qrot([0, 0, 1], -r), S.q)) } pinch = n; if (S.Z > 2) did('zoom'); return }
+      if (S.Z < 2.4) { let r = n.a - pinch.a; r = Math.atan2(Math.sin(r), Math.cos(r)); if (!soon) S.q = norm(qmul(qrot([0, 0, 1], -r), S.q)) } pinch = n; if (S.Z > 2) did('zoom'); return }
     if (ptr.map.size !== 1) return;
     if (ptr.call && !ptr.hover) { ptr.call = b; return } if (ptr.hover && ptr.moved > 5) drop();
-    if (ptr.turning) { if (ptr.moved < 5) return; const g = 1 / (Math.min(W, H) * .36), w = [dy * g, dx * g, 0], l = Math.hypot(...w); if (l > 1e-6) { S.q = norm(qmul(qrot(w, l), S.q)); const v = w.map(x => clamp(x / dt, -14, 14)); S.spin = S.spin.map((x, i) => lerp(x, v[i], .45)); turned = now } if (ptr.moved > 130) did('turn') }
+    if (ptr.turning) { if (ptr.moved < 5) return; const g = 1 / (Math.min(W, H) * .36), w = [dy * g, dx * g, 0], l = Math.hypot(...w); if (l > 1e-6) { if (soon) orbit(w[1], w[0]); else S.q = norm(qmul(qrot(w, l), S.q)); const v = w.map(x => clamp(x / dt, -14, 14)); S.spin = S.spin.map((x, i) => lerp(x, v[i], .45)); turned = now } if (ptr.moved > 130) did('turn') }
     else { S.o[0] += dx; S.o[1] += dy; glideV = [lerp(glideV[0], dx / dt, .4), lerp(glideV[1], dy / dt, .4)] }
   });
   let turned = 0, out = 0;
   // the point of the animal nearest a tap, going in towards its middle: a tap between the wings must not lead into thin air
-  const onIt = p => { drawn = ''; draw(); const a = new Uint8Array(4), k = canvas.width / W; for (let t = 0; t < 1; t += .04) { const q = [lerp(p[0], cx, t), lerp(p[1], cy, t)]; gl.readPixels(Math.round(q[0] * k), Math.round((H - q[1]) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); if (a[3] > 200) return q } return p };
+  const onIt = p => { drawn = ''; bare_ = true; draw(); bare_ = false; drawn = ''; const a = new Uint8Array(4), k = canvas.width / W; for (let t = 0; t < 1; t += .04) { const q = [lerp(p[0], cx, t), lerp(p[1], cy, t)]; gl.readPixels(Math.round(q[0] * k), Math.round((H - q[1]) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); if (a[3] > 200) return q } return p };
   const closer = (x = cx, y = cy, z = 9 / deep()) => { S.goal = { x, y, z: Math.max(1, z), rate: 4 }; if (z > 2) did('zoom') };
   const up = e => {
     if (!ptr.map.has(e.pointerId)) return; const p = ptr.map.get(e.pointerId); ptr.map.delete(e.pointerId); if (over) { if (pinch && lent) onOut?.(spare, pinch.x, pinch.y, true); spare = 1; lent = false } else if (pinch && S.Z < .8) leave(); pinch = null;
@@ -388,7 +400,7 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
     else {
     near = { ...h, per: h.per }; auto = false; said = ''; resize() }
     const z = over ? 1 : clamp(h.screen.length / (104 * fit), .1, 6), o = over ? [0, 0] : [h.screen.x - W / 2, h.screen.y - H / 2];
-    Object.assign(S, { draw: 1, life: 0, beat: 0, beatTo: 1, next: 2.5, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: z, o: [...o], home: { z, o }, goal: null, leaving: false, settle: +over });
+    Object.assign(S, { draw: 1, life: 0, beat: 0, beatTo: 1, next: 2.5, q: [0, 0, 0, 1], spin: [0, 0, 0], pos: [0, 0, 0], vel: [0, 0, 0], perch: 0, stand: 0, sip: 0, Z: z, o: [...o], home: { z, o }, goal: null, leaving: false, settle: +over }); Object.assign(V, { az: 0, el: 0, q: [0, 0, 0, 1], own: [0, 0, 0, 1] }); S.sits = 0;
     if (over) S.seen = h.seen; else setDay(h.day); S.ink = S.seen ? 1 : 0; ptr.map.clear(); ptr.call = null; ptr.turning = false; pinch = null; spare = 1; lent = false; out = 0; if (!live && !manual) { live = true; last = 0; requestAnimationFrame(frame) } step(0); draw();
   }
   function leave() { if (!embedded || S.leaving) return; S.leaving = true; S.goal = null; drop(); if (!over) { ptr.map.clear(); onLeave?.(S.day) } ptr.turning = false }
@@ -414,5 +426,5 @@ export function mount({ canvas, manual = false, species = 'species/monarch/', st
   }
   const best = () => { let b = 0, at = 200; for (let d = 1; d < near.per.length; d++) { let n = 0; for (let i = Math.max(1, d - 20); i <= d; i++) n += near.per[i] || 0; if (n > b) { b = n; at = d } } return at };   // the day with the most photos behind it
   const face = (head, back) => { S.q = qmul(pose(head, back), (art?.fly || FLY).map((x, i) => i < 3 ? -x : x)); S.spin = [0, 0, 0] };   // turn it to a chosen view
-  return { spot, face, open, perch, act, get site() { return soon }, get flight() { return F }, get crawl() { return art?.crawl }, get landing() { return L }, best, stats, get art() { return art }, ready, step, draw, S, ptr, setDay(d) { auto = false; setDay(d) }, resize, enter, leave, place, flat, closer, warm: () => { programs() }, sleep() { live = false; drop() }, load, stop() { this.sleep(); cancel?.abort(); making = null; scrap(art); art = null; made = drawn = '' }, close() { this.stop(); quit.abort() } };
+  return { spot, face, open, perch, act, get site() { return soon }, get round() { return V.q }, set scenery(x) { scenery = x; drawn = '' }, get flight() { return F }, get crawl() { return art?.crawl }, get landing() { return L }, best, stats, get art() { return art }, ready, step, draw, S, ptr, setDay(d) { auto = false; setDay(d) }, resize, enter, leave, place, flat, closer, warm: () => { programs() }, sleep() { live = false; drop() }, load, stop() { this.sleep(); cancel?.abort(); making = null; scrap(art); art = null; made = drawn = '' }, close() { this.stop(); quit.abort() } };
 }

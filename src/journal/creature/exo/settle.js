@@ -66,11 +66,27 @@ function stand({ on, dir = 0, wide = 5, asleep = false }, fam, name, pose) {
 
 const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), blend = (a, b, t) => { const o = { ...a }; for (const k of ['flap', 'sweep']) o[k] = a[k].map((x, i) => mix(x, b[k][i], t)); for (const k of ['fan', 'under', 'lift', 'fore']) o[k] = mix(a[k] || 0, b[k] || 0, t); return o };
 
+/** Walking round it: V.az about the plant's upright (or, over open ground, about the ground's), V.el up or down, radians. Not to where its perch would hide it. */
+export function walk(V, a, e, { on, n }) {
+  const [lo, hi] = on === 'ground' ? [-1.05, .35] : on === 'bark' ? [-.6, .6] : [-.45, 1.05], within = (x, a, b) => Math.max(a, Math.min(b, x)); V.az += a; V.el = within(V.el + e, lo, hi);
+  const most = on === 'bark' ? 1.3 : on !== 'ground' && on !== 'stem' && Math.abs(n[1]) < .5 ? 1.75 : 0, f = Math.atan2(n[0], n[2]); if (most) V.az = within(V.az, -most - f, most - f);
+}
+
+/** Where a foot goes that would be at v on a flat floor, h above it: round a stem of half-thickness w, or wherever the page's hold() says there is something. unit: mm to one of its own */
+export function foot(at, v, h, w, unit) {
+  const { n, axis: a, r } = at, on = dot(v, n); let k = 0, o = [0, 0, 0];
+  if (r) { const al = dot(v, a), si = v.map((x, i) => x - n[i] * on - a[i] * al), l = Math.hypot(...si) || 1e-6, x = Math.min(l, w * .96); v = v.map((_, i) => a[i] * al + n[i] * on + si[i] / l * x); k = Math.sqrt(w * w - x * x) - w } else if (at.hold) o = at.hold(v.map((x, i) => (x - n[i] * on) * unit), at);
+  return v.map((x, i) => x + n[i] * (h + k - on) + o[i] / unit);
+}
+
 /** was: the perch it has now. Returns that same object when it need not fly. */
 export function settle(ask, fam, name, pose, was) {
   const dir = ask.dir || 0, wide = ask.wide ?? 5, z = +!!ask.asleep, at = asleep => stand({ ...ask, asleep }, fam, name, pose), fresh = at(!!z);
-  if (was?.of === name && was.on === fresh.on && was.wide === wide && Math.abs(dir - was.dir) < 40) { was.want = { dir, z }; was.sip = fresh.sip; return was }
-  const a = at(false), b = at(true), s = { ...fresh, of: name, wide, dir, sway: 0, v: 0, z, want: { dir, z } };
+  if (was?.of === name && was.on === fresh.on && was.kind === ask.kind && was.wide === wide && Math.abs(dir - was.dir) < 40) { was.want = { dir, z }; was.sip = fresh.sip; return was }
+  const a = at(false), b = at(true), f = ask.fit?.({ ...a, low: ask.low, pose }) || {};
+  if (f.tip) for (const p of [a, b, fresh]) { const [x, y, w, o] = f.tip, v = p.q, t = u => { const c = [y * u[2] - w * u[1] + o * u[0], w * u[0] - x * u[2] + o * u[1], x * u[1] - y * u[0] + o * u[2]]; return [u[0] + 2 * (y * c[2] - w * c[1]), u[1] + 2 * (w * c[0] - x * c[2]), u[2] + 2 * (x * c[1] - y * c[0])] };
+    p.q = [o * v[0] + x * v[3] + y * v[2] - w * v[1], o * v[1] - x * v[2] + y * v[3] + w * v[0], o * v[2] + x * v[1] - y * v[0] + w * v[3], o * v[3] - x * v[0] - y * v[1] - w * v[2]]; p.n = t(p.n) }      // its perch is steeper there than its kind usually has it: it leans with it
+  const s = { ...fresh, ...f, of: name, kind: ask.kind, wide, dir, sway: 0, v: 0, z, want: { dir, z } };
   s.step = (dt, slerp) => {
     const w = s.want, off = w.dir - s.dir - s.sway; if (Math.abs(off) + Math.abs(s.v) < .01 && s.z === w.z) return;
     s.v += dt * (90 * off - 7 * s.v); s.sway += dt * s.v; s.z = s.z < w.z ? Math.min(w.z, s.z + dt / 4) : Math.max(w.z, s.z - dt / 4);

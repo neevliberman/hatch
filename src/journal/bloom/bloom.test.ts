@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BLOOMS } from './kinds.ts';
-import { CORNER } from './mesh.ts';
+import { CORNER, type V3 } from './mesh.ts';
+import { seatOn } from './seat.ts';
 
 test('every plant with a body is whole: no corner lost, none out of range, and small enough for a phone', () => {
   for (const [kind, build] of Object.entries(BLOOMS)) {
@@ -16,5 +17,18 @@ test('every plant with a body is whole: no corner lost, none out of range, and s
     }
     assert.ok(triangles > 1000 && triangles < 320_000, `${kind}: ${Math.round(triangles)} triangles`);
     assert.ok(seat.every(Number.isFinite) && wide > 0 && reach > 0, kind);
+  }
+});
+
+test('an insect finds a place on every plant, with something under each foot', () => {
+  const up: V3 = [-0.3, 0.8, 0.52];
+  for (const [kind, build] of Object.entries(BLOOMS)) {
+    const seat = seatOn(build(), { on: 'flower', up, head: [-0.8, -0.5, 0.33], eye: [0, 0, 1], low: 6, wide: false });
+    assert.ok([...seat.at, ...seat.up].every(Number.isFinite), `${kind}: nowhere to sit`);
+    assert.ok(Math.abs(Math.hypot(...seat.up) - 1) < 1e-6, `${kind}: its ground has no slope`);
+    for (const [a, s] of [[5, 3], [5, -3], [0, 3.5], [0, -3.5], [-5.5, 3], [-5.5, -3]] as const) {
+      const to = seat.hold(a, s);
+      assert.ok(to.every(Number.isFinite) && Math.hypot(...to) < 8, `${kind}: a foot is pulled off its leg`);
+    }
   }
 });

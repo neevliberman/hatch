@@ -12,7 +12,7 @@ import { isTrunk } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
 import { type Doing, doing, lean } from '../rules/doing.ts';
 import { awake, darkness, DROWSY, evenHour, flashing, isMorning, sunHeight } from '../rules/hour.ts';
-import type { Turn } from '../bloom/ink.ts';
+import type { Turn } from '../bloom/turns.ts';
 import { canFly } from '../rules/flight.ts';
 import { lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
@@ -29,6 +29,7 @@ import type { Landscape } from './landscape.ts';
 import { LifeStory } from './life.ts';
 import type { Outdoors } from './outdoors.ts';
 import type { Painter } from './painter.ts';
+import type { Stance } from './around.ts';
 import { onOf, type Perch, rests } from './perch.ts';
 import type { Site } from '../creature/exo/exo.js';
 import { type Garden, VARIANTS } from './plants.ts';
@@ -480,6 +481,13 @@ export class Scene {
   get bodied(): boolean {
     return this.perch.bodied;
   }
+  /** the plant under the open insect, for the insect's own canvas to draw; `taken` when it does */
+  get shown(): Perch['shown'] {
+    return this.perch.shown;
+  }
+  set taken(yes: boolean) {
+    this.perch.taken = yes;
+  }
 
   /** Get one thing ready before anyone goes down: the shaders, the trees, then the day's plants. False when there is nothing left to do. */
   warm(day: number): boolean {
@@ -495,17 +503,17 @@ export class Scene {
   }
 
   /** `held`: the insect in the portrait; the rest fade away. `company`: 0-1, how far those it flies with have come up under it. */
-  draw(v: View, held: number | null, company = 0, turn: Turn | null = null): void {
+  draw(v: View, held: number | null, company = 0, turn: Turn | null = null, stance: Stance | null = null): void {
     this.perch.turn = turn;
     const { open, painter } = this;
     if (!open || v.rise <= 0) return;
     const aside = this.beds.pull * this.beds.at.x;
-    this.land.draw(v, aside);
+    this.land.draw(v, aside, turn);
     const inside = this.beds.pull > 0.5; // snow falls behind the trunks, not in the wood or the soil
     if (inside) this.outdoors.drawAir(v, aside);
     this.beds.draw(v);
     if (this.beds.pull < 1) this.garden.draw(v, open.spot, this.apart, 1 - this.beds.pull); // the winter scene has its own
-    this.beds.around.draw(v, ease(0.15, 0.8, v.rise) * (1 - company));
+    this.beds.around.draw(v, ease(0.15, 0.8, v.rise) * (1 - company), stance);
     if (!inside) this.outdoors.drawAir(v, aside);
     if (held !== null) this.alone = held;
     if (!this.insects.some((b) => b.covered)) this.calm = v.time;

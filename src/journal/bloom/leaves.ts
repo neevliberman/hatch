@@ -106,7 +106,7 @@ const grass = (dry: boolean): Bloom => {
       { pens: 14, thin: 0.4, col: (_, v) => mix(green, pale, Math.abs(v - 0.5) < 0.07 ? 0.9 : 0.2), deep: (u) => 0.35 * (1 - ease(0, 0.08, u)) });
     shift(m, n, line(collar));
   });
-  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, 0, 0], reach: 120, wide: 80, seat: [line(0.5)[0], 0, thick], ball: 0 };
+  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, 0, 0], reach: 120, wide: 80, seat: [line(0.5)[0], 0, thick], ball: 0, stalk: { line: (y) => line((230 - y) / 460), thick, from: -70, to: 70 } };
 };
 export const stem = () => grass(false);
 export const stemDry = () => grass(true);
@@ -127,5 +127,5 @@ export function stick(): Bloom {
     const p = line(k);
     m.tube((u) => add(p, [Math.cos(g) * long * u * 0.75, long * u * (0.55 + 0.4 * u), Math.sin(g) * long * u * 0.5]), (u) => 0.6 * (1 - 0.5 * u), 10, 8, { pens: 9, col: (u) => mix(tan, grey, u) });
   }
-  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, -40, 0], reach: 70, wide: 9.2, seat: [0, -0.8, 1], ball: 0 };
+  return { parts: [{ mesh: m, at: [STILL] }], middle: [0, -40, 0], reach: 70, wide: 9.2, seat: [0, -0.8, 1], ball: 0, stalk: { line: (y) => line(-y / 190), thick: r, from: -14, to: -3 } };
 }

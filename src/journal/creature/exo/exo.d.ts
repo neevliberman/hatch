@@ -17,15 +17,54 @@ export interface Site {
   dir?: number;
   /** half the thickness of a stem, pixels */
   wide?: number;
+  /** the plant, if it has a body: another one is another place to go */
+  kind?: string;
+  /** finds its feet a place on that plant; asked once, when it is told to go there */
+  fit?(s: Standing): Partial<Site>;
+  /** what `fit` answers: how much steeper than usual it has to stand (a quaternion), half the thickness of a stem in millimetres, or
+   *  how far a foot there has to go to touch the plant (millimetres, seen from where you started) */
+  tip?: readonly number[];
+  fat?: number;
+  hold?(v: readonly number[], site: Standing): readonly number[];
   /** as it spends the night; asked for on the same plant, it changes over four seconds */
   asleep?: boolean;
 }
+/** How it stands: a quaternion, the way its back points, and how high its body is over its feet, mm. */
+export interface Standing {
+  on: string;
+  q: readonly number[];
+  n: readonly number[];
+  low: number;
+  /** its wings: `flap`, how high, 0 level */
+  rest?: { flap: readonly number[] };
+}
+/** The space it is drawn in: the canvas, pixels of it to one of the page's, where its seat is on the page, pixels to a millimetre there, how far
+ *  the reader's eye is in millimetres, how far one has walked round it, and how awake and how settled it is, 0-1. */
+export interface Space {
+  gl: WebGL2RenderingContext;
+  w: number;
+  h: number;
+  px: number;
+  x: number;
+  y: number;
+  mm: number;
+  zoom: number;
+  eye: number;
+  q: readonly number[];
+  site: Standing | null;
+  life: number;
+  sits: number;
+}
 export interface Exo {
+  /** draws what it sits on behind and among its legs; `key`: all that depends on */
+  set scenery(it: { key(v: Space): string; draw(v: Space): void } | null);
+  /** how far one has walked round it: a quaternion */
+  readonly round: readonly [number, number, number, number];
   perch(site: Site | null): Promise<void>;
   /** shiver, bask or flash (act.js); true if it began. What its kind does not do, it does not begin. */
   act(what: string, how: object): Promise<boolean>;
   /** how it sits there; `n`: the way its feet push it off, which is where its shut wings point */
-  readonly site: { on: string; n: readonly number[] } | null;
+  readonly site: Standing | null;
   /** done once the first picture is drawn; false when another was asked for before that */
   enter(e: { species: string; seen: boolean; screen: Resting }): Promise<unknown>;
   place(at: Resting): void;
@@ -53,8 +92,6 @@ export interface Exo {
     readonly o: number[];
     readonly goal: { z: number } | null;
     spin: number[];
-    /** how far it has been turned from the way it rests: a quaternion */
-    readonly q: readonly [number, number, number, number];
     /** what it has asked for, and got: a turn, a finger held still, a closer look */
     readonly done: { turn?: boolean };
   };
