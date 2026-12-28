@@ -9,12 +9,12 @@ const SHADOW = `${PLACED}uniform mat4 uSun;void main(){gl_Position=uSun*vec4(M*v
 const VERTEX = `${PLACED}invariant gl_Position;uniform mat4 uCam,uSun;uniform float uEdge,uBack;uniform vec2 uSize;out vec3 vP,vN,vC;out vec2 vPen,vD;out vec3 vS;
 void main(){vec4 w=vec4(M*vec4(p,1.),1.);vP=w.xyz;vN=normalize(mat3(M)*n);vC=col*inst.x;vPen=pen;vD=vec2(max(dt.x,inst.y),dt.y);vS=(uSun*w).xyz*.5+.5;gl_Position=uCam*w;
  if(uEdge>0.){vec4 q=uCam*vec4(w.xyz+vN,1.);vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*uSize;d/=max(length(d),1e-4);gl_Position.xy+=d*uEdge/uSize*2.*gl_Position.w;gl_Position.z+=uBack*gl_Position.w;}}`;
-const CUT = `uniform vec4 uMid,uFloor;uniform vec3 uCut;uniform float uGone;
-/* 0-1: how much of this place is taken away, so that the insect is seen past it. uMid: the insect's middle and how far it reaches; uCut: how far in front of
-   that it begins, over how many mm, how much; uFloor: which way is up there, and how much of what lies lower than its feet goes too */
-float cut(){if(uCut.z<=0.)return 0.;vec3 V=uEye-uMid.xyz;float L=length(V);V/=L;float f=dot(vP-uMid.xyz,V);vec3 q=uEye+(vP-uEye)*L/max(L-f,1.);
- float low=max(uFloor.w,smoothstep(-.12,.02,dot(vP-uMid.xyz,uFloor.xyz)/uMid.w+.27));
- return uCut.z*low*max((1.-smoothstep(uMid.w*.62,uMid.w*1.12,length(q-uMid.xyz)))*smoothstep(uCut.x,uCut.x+uCut.y,f),smoothstep(uMid.w,uMid.w*2.,f));}`;
+const CUT = `uniform vec4 uMid;uniform vec3 uCut;uniform float uGone;uniform vec2 uWide;uniform sampler2D uShape;
+/* 0-1: how much of this place is taken away, so that the insect is seen past it. uMid: the insect's middle and how far it reaches; uShape: its outline as it is on the screen now; uCut: how far in front of
+   that it begins, over how many mm, how much */
+float cut(){if(uCut.z<=0.)return 0.;vec3 V=uEye-uMid.xyz;float L=length(V);V/=L;float f=dot(vP-uMid.xyz,V);
+ float over=0.;vec2 at=gl_FragCoord.xy*uWide;for(int i=0;i<8;i++){float a=float(i)*.785;over+=textureLod(uShape,at+vec2(cos(a),sin(a))*vec2(.022,.022*uWide.y/uWide.x),1.).a;}over=max(over/8.,textureLod(uShape,at,1.).a);
+ return uCut.z*max(smoothstep(.2,.7,over)*smoothstep(uCut.x,uCut.x+uCut.y,f),smoothstep(uMid.w*1.6,uMid.w*2.6,f));}`;
 /** Only how far off it is, so that what lies behind is not shaded for nothing. */
 const FIRST = [`${PLACED}uniform mat4 uCam;invariant gl_Position;out vec3 vP;void main(){vec4 w=vec4(M*vec4(p,1.),1.);vP=w.xyz;gl_Position=uCam*w;}`,
  `in vec3 vP;uniform vec3 uEye;${CUT}float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -51,7 +51,7 @@ void main(){
  float ink=max(1.-(1.-a*.80)*(1.-b*.62),pow(1.-max(dot(N,E),0.),3.)*.35);
  c=mix(c,mix(INK,vC*.42,.55),ink*(uVein.a>0.?.62:.86))+vec3(.10,.098,.09)*pow(max(dot(N,normalize(uLight+E)),0.),24.)*sun;
  c=mix(c,vec3(.965,.953,.905),uVeil*(1.-uNight));c=mix(c,c*vec3(.34,.40,.62)+vec3(.02,.03,.07),uNight);
- float rim=pow(1.-abs(dot(N,E)),2.);colour=vec4(mix(c,mix(INK,vec3(.45),.6),gone*rim),uGhost>0.?mix(1.,.05+.30*rim,gone):1.);}`;
+ float rim=pow(1.-abs(dot(N,E)),2.);colour=vec4(mix(c,mix(INK,vec3(.45),.6),gone*rim),uGhost>0.?mix(1.,.05+.16*rim,gone):1.);}`;
 
 const MAP = 1536; // pixels a side, the shadow's
 const AWAY = 330; // mm from the reader to the insect, as Exo has it
@@ -95,7 +95,8 @@ export interface Scene {
   /** the insect's middle and how far it reaches; what stands in front of it is thinned from so far on, over so many mm, so much */
   mid: readonly number[];
   cut: V3;
-  floor: readonly number[];
+  /** the insect as it is on the screen, small: only what covers that is thinned */
+  shape: WebGLTexture;
 }
 
 /** The rows of a turn: what each axis of the screen is in the plant's own. */
@@ -302,17 +303,19 @@ export class Ink {
     desk.pen.use();
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, o.cast);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, o.shape);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, desk.map);
     desk.pen.set({
       uCam: o.cam, uSun: this.uSun, uLight: o.light, uEye: o.eye, uBall: ball, uSize: [o.w, o.h], uMap: 0, uTexel: 1 / MAP, uOver: o.over, uCast: 3, uFrom: o.from, uReal: o.real,
-      uNight: o.night, uVeil: o.veil, uGone: o.gone, uMid: o.mid, uCut: o.cut, uFloor: o.floor, uGhost: Number(ghosts), uEdge: ghosts ? 0 : o.edge,
+      uNight: o.night, uVeil: o.veil, uGone: o.gone, uMid: o.mid, uCut: o.cut, uShape: 1, uWide: [1 / o.w, 1 / o.h], uGhost: Number(ghosts), uEdge: ghosts ? 0 : o.edge,
     });
     if (!ghosts) {
       this.show('edges', 'many');
       desk.pen.set({ uEdge: 0 });
       desk.first.use();
-      desk.first.set({ uCam: o.cam, uEye: o.eye, uGone: o.gone, uMid: o.mid, uCut: o.cut, uFloor: o.floor });
+      desk.first.set({ uCam: o.cam, uEye: o.eye, uGone: o.gone, uMid: o.mid, uCut: o.cut, uShape: 1, uWide: [1 / o.w, 1 / o.h] });
       gl.colorMask(false, false, false, false);
       this.show(undefined, 'many');
       gl.colorMask(true, true, true, true);
@@ -321,7 +324,7 @@ export class Ink {
     }
     this.show('faces', ghosts ? 'before' : 'many');
     gl.depthFunc(gl.LEQUAL);
-    for (const k of [3, 0]) {
+    for (const k of [3, 1, 0]) {
       gl.activeTexture(gl.TEXTURE0 + k);
       gl.bindTexture(gl.TEXTURE_2D, null);
     }
@@ -363,7 +366,7 @@ export class Ink {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, desk.map);
     desk.pen.set({
-      uCam, uSun: this.uSun, uLight: L, uEye: [eye[0] + seat[0], eye[1] + seat[1], eye[2] + seat[2]], uBall: ball, uSize: [w, h], uMap: 0, uTexel: 1 / MAP,
+      uCam, uSun: this.uSun, uLight: L, uEye: [eye[0] + seat[0], eye[1] + seat[1], eye[2] + seat[2]], uBall: ball, uSize: [w, h], uMap: 0, uShape: 1, uTexel: 1 / MAP,
       uOver: [seat[0] + shadow[0], seat[1] + shadow[1], seat[2] + shadow[2], over / 2 || 0.001], uEdge: edge, uCast: 0,
     });
     this.show('edges');

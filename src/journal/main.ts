@@ -232,6 +232,7 @@ async function start(): Promise<void> {
   let lent = false; // its fingers are on the living insect, not on the drawing
   let night = 0;
   let [gold, mist, rain, cloud] = [0, 0, 0, 0]; // the light and the weather of the hour (view.ts)
+  let closing: Insect | null = null; // the insect one looks at, or last looked at
   let stands = 0; // the open insect stands tall on its perch (creature.standing)
   let airNow: () => Air | null = () => null;
   let showHour = (): void => {};
@@ -1758,7 +1759,8 @@ async function start(): Promise<void> {
     if (spot) focus = between(focus, spot, p.hold);
     else if (aim && !pinch) focus = between(focus, aim, still ? 1 : follow(3, dt));
     else if (!pinch && !intro && rest === fit) focus = nearest([home], focus.x, focus.z).distance < 0.002 ? home : between(focus, home, still ? 1 : follow(3, dt));
-    const b = scene.find(s.insect);
+    const b = scene.find(s.insect) ?? (closing && scene.open && scene.find(closing.s) === closing ? closing : null); // one just closed is left behind, not dropped
+    closing = b;
     stands = near(stands, creature.standing * (1 - mates.near));
     const at = pose(R, focus, spot, b ? { ...b.aim, distance: portrait(b), high: ease(0, 1, mates.near) - 1.8 * stands } : null, screen, scene.open && { ...beds.at, pull: beds.pull });
     v = {

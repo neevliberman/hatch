@@ -81,6 +81,7 @@ export class Ledge {
   private readonly gl: WebGL2RenderingContext;
   private readonly desk: Desk;
   private reader: { prog: Program; far: ReturnType<typeof depthMap>; frame: WebGLFramebuffer; colour: WebGLRenderbuffer; w: number; h: number } | null = null;
+  private shape: { map: WebGLTexture; frame: WebGLFramebuffer; depth: WebGLRenderbuffer; h: number } | null = null;
   private shade: ReturnType<typeof depthMap> | null = null;
   /** what was drawn last, for what is laid over the insect */
   private drawn: { ink: Ink; scene: Scene }[] = [];
@@ -160,6 +161,7 @@ export class Ledge {
     const below = ease(-0.12, 0.35, -dot(n, norm(sub(eye, mid))));
     const light = turned(v.q as Turn, norm(u.light));
     const fall = sits > 0 && v.site ? this.fall(v, light, mid) : null;
+    const shape = this.outline(v);
     const foot = Math.min(1, lerp(u.foot + 4, v.h / v.px, ease(1.1, 1.4, v.zoom)) / (v.h / v.px));
     for (const l of this.layers) {
       if (l.k <= 0) continue;
@@ -182,7 +184,7 @@ export class Ledge {
       const scene: Scene = {
         w: v.w, h: v.h, cam: multiply(v.cam as Float32Array, model), from: fall ? multiply(fall, model) : model, cast: fall && this.shade!.map, real: fall ? sits : 0,
         over: [...own([to[0], to[1], (2 + over * 0.2) * mm]), over / 2 || 0.001], eye: own(eye), light: norm(turned(back(turn), light)), edge: Math.max(0.8, Math.min(v.w, 1.8 * v.h) / 900) * (0.8 + 0.2 * v.zoom ** 0.5),
-        night: u.night, veil: VEIL, gone: 1 - ease(0, 1, l.k) * u.alpha, mid: [...own(mid), REACH / mm], cut: [lerp(22, 3, below) / mm, 9 / mm, awake * lerp(0.85, 1, below)], floor: [...turned(back(turn), n), below],
+        night: u.night, veil: VEIL, gone: 1 - ease(0, 1, l.k) * u.alpha, mid: [...own(mid), REACH / mm], cut: [lerp(22, 0.5, below) / mm, lerp(9, 3, below) / mm, awake * lerp(0.85, 1, below)], shape,
       };
       // while the insect is in the air, all of the plant is behind it
       gl.depthRange(lerp(0.9, 0, sits), 1);
@@ -219,6 +221,43 @@ export class Ledge {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     v.cast(flatly, (m) => multiply(turn, m));
     return multiply(flatly, turn);
+  }
+
+  /** The insect as it is on the screen now, small. */
+  private outline(v: Space): WebGLTexture {
+    const { gl } = this;
+    const [w, h] = [160, Math.round((160 * v.h) / v.w)];
+    if (this.shape?.h !== h) {
+      if (this.shape) this.unshape();
+      const map = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, map);
+      gl.texStorage2D(gl.TEXTURE_2D, 3, gl.RGBA8, w, h);
+      for (const [k, to] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, to);
+      const frame = gl.createFramebuffer()!;
+      const depth = gl.createRenderbuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      this.shape = { map, frame, depth, h };
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shape!.frame);
+    gl.viewport(0, 0, w, h);
+    gl.depthMask(true);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    v.cast(v.cam as Float32Array);
+    bind(gl, 1, this.shape!.map);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return this.shape!.map;
+  }
+  private unshape(): void {
+    const { gl, shape } = this;
+    gl.deleteFramebuffer(shape!.frame);
+    gl.deleteRenderbuffer(shape!.depth);
+    gl.deleteTexture(shape!.map);
+    this.shape = null;
   }
 
   /** What one goes round: what of the insect lies nearest the middle of the screen, seen from where one started, in millimetres. */

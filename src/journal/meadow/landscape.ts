@@ -12,11 +12,12 @@ import type { View } from '../view.ts';
 const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;uniform vec3 uAt;uniform vec2 uSize;out vec2 vU;
 void main(){vU=vec2(at.x,at.y*2.);gl_Position=uCam*vec4(uAt+vec3((at.x-.5)*uSize.x,(vU.y-.5)*uSize.y,0.),1.);}`; // twice as high as it is: above the drawing the sky is bare paper
 const FRAGMENT = `uniform sampler2D uP,uQ;uniform float uMix,uSoft,uNight,uA,uVeil,uFlip,uGold,uMist,uT,uSide,uRain,uCloud,uPan,uTilt;in vec2 vU;${NOISE}
-void main(){float Y=vU.y+uTilt;if(Y<0.)Y=.2-abs(mod(-Y,.4)-.2); /* from above there is only grass, from below only sky */if(uTilt>0.&&Y>.96)Y=.80+abs(mod(Y-.96,.32)-.16);
+void main(){float Y=vU.y+uTilt;float two=0.;if(Y<0.){Y=mod(Y,.22);two=abs(Y/.11-1.);two=smoothstep(.35,.85,two);}else if(uTilt<0.)two=1.-smoothstep(0.,.07,Y); /* from above there is only grass, from below only sky */if(uTilt>0.)Y=mix(Y,.915+abs(mod(Y-.935,.04)-.02),step(.935,Y));
  float x=1.-abs(1.-mod(vU.x+uPan,2.));vec2 v=vec2(mix(x,1.-x,uFlip),1.-min(Y,1.));vec3 c;
  /* from one season to the next in patches */
  if(uMix<=0.)c=texture(uP,v).rgb;else if(uMix>=1.)c=texture(uQ,v).rgb;
  else{float n=.6*vn(v*vec2(60.,46.))+.4*vn(v*vec2(300.,230.));c=mix(texture(uP,v).rgb,texture(uQ,v).rgb,smoothstep(-uSoft,uSoft,uMix*(1.+2.*uSoft)-uSoft-n));}
+ if(two>0.){vec2 o=vec2(fract(v.x*.83+.31),1.-mod(Y+.11,.22));c=mix(c,mix(texture(uP,o).rgb,texture(uQ,o).rgb,step(.5,uMix)),two);} /* one piece of it over the seams of the other */
  float up=Y-${(1 - LAND.horizon / LAND.h).toFixed(4)};c=mix(c,vec3(.972,.950,.902),clamp(uVeil*(.35+smoothstep(-.1,.42,Y))*(1.-1.2*max(uTilt,0.)),0.,1.));
  if(uCloud>0.){ /* a lid of cloud, ruled like the rest of the sky, and the colour gone out of the land */
   float g=dot(c,vec3(.3,.55,.15)),n=.5*vn(vec2(vU.x*2.2+uT*.010,vU.y*6.))+.32*vn(vec2(vU.x*6.+uT*.016,vU.y*15.))+.18*vn(vec2(vU.x*17.+uT*.02,vU.y*40.)),dim=.55*uCloud+.45*uRain;
@@ -146,7 +147,7 @@ export class Landscape {
     prog.use();
     const pan = turn ? -(2 * Math.atan2(turn[flat ? 2 : 1], turn[3])) / Math.PI : 0;
     const up = turn ? turned(turn, flat ? [0, 0, 1] : [0, 1, 0]) : [0, 1, 0];
-    const tilt = -0.55 * up[2]!; // the sine of how far down one looks
+    const tilt = (up[2]! > 0 ? -0.8 : -0.6) * up[2]!; // the sine of how far down one looks
     prog.set({
       uCam: v.camera, uAt: [v.spot.x + 0.92 * aside * S, middle * S, v.spot.z - BACK * S], uSize: [wide * S, tall * S], uNight: v.night, uA: a, uMix: mix, uSoft: soft,
       uVeil: this.veil, uFlip: Number(v.seed > 3), uGold: v.gold, uMist: v.mist, uSide: v.side, uRain: v.rain, uCloud: v.cloud, uPan: pan, uTilt: tilt, uT: this.still ? 0 : v.time, uNoise: bind(gl, 0, this.noise), uP: bind(gl, 1, p), uQ: bind(gl, 2, q),

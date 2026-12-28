@@ -136,8 +136,8 @@ export class Around {
     for (const { of, texture, k } of this.layers) {
       if (!texture || !k) continue;
       const lay = stance && of === this.layers.at(-1)!.of ? this.under(v, of, stance) : { uLen: 0 };
-      // seen from behind or beneath, it would hide its insect: it is not there then
-      const before = stance ? ease(-0.4, -0.02, turned(stance.turn, stance.n)[2]) : 1;
+      // seen from behind or beneath, it would hide its insect: only a trace of it is there then
+      const before = stance ? 0.22 + 0.78 * ease(-0.75, -0.2, turned(stance.turn, stance.n)[2]) : 1;
       prog.set({
         ...lay, uCam: v.camera, uAt: [v.spot.x + of.x * S, of.y * S, v.spot.z], uLong: of.long * S, uFrom: [of.x * 1.7, of.y * 2.3], uVeil: VEIL[groundOf(of)] + 0.24 * (of.pencil ?? 0),
         uA: ease(0, 1, k) * alpha * before, uNight: v.night, uG: bind(gl, 0, texture),
