@@ -169,6 +169,16 @@ const MAKE: Record<string, (v: number) => Whole> = {
     p.grass(9, 15, 40);
     return p.whole();
   },
+  /** milkweed in May, before its flowers: the caterpillars' food */
+  milkleaf(v) {
+    const p = new Plant(150 + v);
+    const leaf = { long: 30, half: oval(6.4, 0.8), from: 0.95, to: -0.3, veins: 11, col: ['#93b56f', '#80a35f'] as [string, string], stalk: 1.5 };
+    const line = p.stem([0, -2, 0], [2 - 2 * v, 78, 0], 1.5, ['#a5b47c', '#8f9f66'], 5);
+    p.leaves(leaf, p.along(line, 0.1, 0.9, 7, true, (h) => lerp(1.1, 0.6, h ** 2), 0.3 + v));
+    p.leaves({ ...leaf, from: 1.45, to: 0.9 }, p.along(line, 0.94, 1, 2, true, () => 0.36, v)); // the youngest, still upright
+    p.grass(9, 15, 40);
+    return p.whole();
+  },
   coneflower(v) {
     const p = new Plant(200 + v);
     const tops = TOPS[v]!;

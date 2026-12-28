@@ -630,6 +630,26 @@ body.one #key .i {
   background: var(--photo);
   box-shadow: none;
 }
+/* "Could it live here?": each plant the insect needs that day, in its color on the map */
+#key:has(#k-table:not([hidden])) {
+  flex-wrap: wrap;
+  gap: 1px 12px;
+}
+#key > #k-table:not([hidden]) {
+  display: contents;
+}
+#k-table span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#k-table span::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 9px;
+  background: var(--own);
+}
 .act {
   --fill: color-mix(in srgb, var(--ink) 10%, var(--foot));
   position: relative;

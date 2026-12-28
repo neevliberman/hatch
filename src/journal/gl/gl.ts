@@ -54,7 +54,8 @@ export function program(gl: WebGL2RenderingContext, vertex: string, fragment: st
         if (typeof v === 'number') {
           if (u.type === gl.FLOAT) gl.uniform1f(u.at, v);
           else gl.uniform1i(u.at, v);
-        } else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.at, v);
+        } else if (u.type === gl.FLOAT) gl.uniform1fv(u.at, v);
+        else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.at, v);
         else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.at, v);
         else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.at, v);
         else gl.uniformMatrix4fv(u.at, false, v);

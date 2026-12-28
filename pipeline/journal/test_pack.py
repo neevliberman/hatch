@@ -95,3 +95,13 @@ def test_regional_is_the_mean_share():
     q = np.array([[[255, 0]], [[0, 0]]], np.uint8)  # one species certain in one of two cells, one nowhere
     r = P.regional(q)
     assert abs(10 ** (r[0, 0] / 255 * 5 - 5) - 0.5) < 0.02 and r[1, 0] == 0
+
+
+def test_needs_counts_each_group_in_its_square():
+    from pipeline.journal import needs as N
+
+    group = np.array(["p", "0.0", "0.0", "0.x", "p"])
+    lat, lng = np.array([43.0, 43.0, 43.0, 43.0, 60.0]), np.array([-89.0] * 5)  # the last is off the map
+    meta, a = unpack(N.build(group, lat, lng, 0))
+    assert meta["across"] == N.ACROSS and a["rows"].sum() == 1
+    assert a["looked"].tolist() == [3] and a["milkweed"].tolist() == [2] and a["insect"].tolist() == [1] and a["aster"].tolist() == [0]

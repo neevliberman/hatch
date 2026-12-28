@@ -26,12 +26,23 @@ const VERTEX = `layout(location=0) in vec2 at;uniform mat4 uCam;out vec2 vW;
 void main(){vW=(at-.5)*${GROUND}.;gl_Position=uCam*vec4(vW.x,0.,vW.y,1.);}`;
 
 const FRAGMENT = `
-uniform sampler2D uLand,uField,uPenT,uF0,uF1,uF2,uF3,uF4,uF5;uniform vec3 uTile0,uTile1,uTile2,uTile3,uTile4,uTile5;uniform float uAtlas,uFine,uDive,uNight,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig,uHaze;in vec2 vW;${NOISE}
+uniform sampler2D uLand,uField,uPenT,uF0,uF1,uF2,uF3,uF4,uF5;uniform vec3 uTile0,uTile1,uTile2,uTile3,uTile4,uTile5;uniform sampler2D uTableA,uTableB;uniform float uNeed,uDots;uniform float uUse[5];uniform vec3 uFlower[5];uniform float uAtlas,uFine,uDive,uNight,uFollow,uFar,uSnow,uDraw;uniform vec2 uAt;uniform vec3 uPig,uHaze;in vec2 vW;${NOISE}
 /* pencil strokes a steady width on screen at any zoom: two spacings, one fading into the next */
 float hatch(vec2 p,float px){float per=px*7.,l=log2(per),f=fract(l),a=exp2(floor(l)),b=a*2.;
  float w=vn(p/a*.35)*.5;float u=p.x*.8+p.y*.6;
  float la=abs(fract(u/a+w*.3)-.5)*a,lb=abs(fract(u/b+w*.3)-.5)*b;
  return mix(1.-smoothstep(px*.35,px*1.1,la),1.-smoothstep(px*.35,px*1.1,lb),smoothstep(.55,.95,f));}
+/* What an insect needs (rules/needs.ts), one flower to each patch of country: of the patches where people have looked, as many bear a plant's
+   color as have that plant photographed near by. */
+vec4 strew(vec2 w,mat2 turn,float size,float dot_){
+ vec2 p=turn*w,cell=floor(p/size);vec4 r=fract(sin(vec4(dot(cell,vec2(127.1,311.7)),dot(cell,vec2(269.5,183.3)),dot(cell,vec2(419.2,371.9)),dot(cell,vec2(97.3,57.1))))*43758.5453);
+ vec2 at=(cell+.5+(r.xy-.5)*.7)*size;vec2 uv=at*turn/${MAP.toFixed(1)}+.5;float blur=max(0.,log2(size/.018));
+ vec4 a=textureLod(uTableA,uv,blur);vec2 b=textureLod(uTableB,uv,blur).rg;if(b.g<.12)return vec4(0.);
+ float has[5]=float[5](a.r,a.g,a.b,a.a,b.r),most=1e-4,so=0.;vec3 c=vec3(-1.);
+ for(int i=0;i<5;i++)most+=uUse[i];
+ for(int i=0;i<5;i++){float to=so+uUse[i]*min(1.,has[i]/b.g)/max(most,1.);if(r.z>=so&&r.z<to)c=uFlower[i];so=to;}
+ if(c.r<0.)return vec4(0.);
+ float wide=dot_*(1.15+.75*r.w),d=length(p-at);float o=1.-smoothstep(wide-dot_*.45,wide+dot_*.45,d);return vec4(mix(c,c*c,.35+.4*smoothstep(0.,wide,d)),1.)*o;}
 /* one sheet of the finer drawing: its place, and how far it is here (z) */
 void sheet(sampler2D t,vec3 at,vec2 q,inout vec3 e){if(at.z<=0.)return;vec2 p=q-at.xy;vec3 f=texture(t,p,-.6).rgb;e=mix(e,f,at.z*step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.));}
 void main(){
@@ -76,6 +87,13 @@ void main(){
    if(uFine>0.){vec2 q=uv*4.;vec3 g=e;sheet(uF0,uTile0,q,g);sheet(uF1,uTile1,q,g);sheet(uF2,uTile2,q,g);sheet(uF3,uTile3,q,g);sheet(uF4,uTile4,q,g);sheet(uF5,uTile5,q,g);e=mix(e,g,uFine);}
    float tree=smoothstep(.06,.16,e.b)*land,ever=tree*(1.-smoothstep(.33,.45,e.b)),leafy=tree-ever,own=clamp((e.b-.5)*2.,0.,1.);
    float here=smoothstep(.06,.62,ink+(n-.5)*.10),fall=smoothstep(.02,.30,uPig.r-uPig.g); /* autumn, by the color of the day */
+   /* what one insect needs: flowers strewn over a pencil map, and hardly a line where nobody has looked */
+   float follow=uFollow*(1.-uNeed),told=1.;vec4 flowers=vec4(0.);
+   if(uNeed>0.){
+    float l=log2(px*uDots*3.6),f=smoothstep(.3,.7,fract(l)),step_=exp2(floor(l));
+    flowers=strew(w,mat2(.91,.41,-.41,.91),step_,px*uDots)*(1.-f)+strew(w,mat2(.8,.6,-.6,.8),step_*2.,px*uDots)*f;flowers*=uNeed*land*(1.-uSnow);
+    told=mix(1.,smoothstep(.02,.4,textureLod(uTableB,uv+wob*.5,3.).g),uNeed);here*=1.-uNeed;ever*=1.-uNeed;leafy=tree-ever;
+   }
    vec3 pig=uPig*mix(vec3(1.16,1.02,.80),vec3(1.05,1.06,1.),fall),deep=pig*pig*vec3(.95,.86,.72);
    /* lakes: clear near the shore, blue lines that follow it */
    k=mix(k,vec3(.80,.875,.93),wet*wv*(.55+.25*n));k=mix(k,vec3(.90,.94,.97),wv*uSnow*.6);
@@ -87,12 +105,13 @@ void main(){
    k=mix(k,k*g0*mix(vec3(1.),gt,tree*(1.-uSnow*(1.-ever))),land*pencil);
    k=mix(k,vec3(.985,.988,.992),land*uSnow*pencil*(1.-.9*ever));
    /* one insect: the pencil shades the country where it is expected */
-   k=mix(k,k*vec3(.80,.79,.80),land*uFollow*pencil*smoothstep(.04,.9,F.g)*.75*(1.-uSnow));
+   k=mix(k,k*vec3(.80,.79,.80),land*follow*pencil*smoothstep(.04,.9,F.g)*.75*(1.-uSnow));
    float line=e.r*pencil*(1.-uDive);vec3 lead=mix(vec3(.40,.385,.40),mix(vec3(.16,.13,.11),deep*.40,.6),here);lead=mix(lead,vec3(.36,.39,.47),uSnow);
-   k=mix(k,lead,line*land*mix(mix(.66,.95,here),.18+.62*smoothstep(0.,.8,F.g),uFollow*(1.-uSnow)));
+   k=mix(k,lead,line*land*mix(mix(.66,.95,here),.18+.62*smoothstep(0.,.8,F.g),follow*(1.-uSnow))*mix(.34,1.,told));
    k=mix(k,vec3(.20,.35,.50),e.g*wv*wet*(1.-uDive)*mix(.95,.5,uSnow));
+   k=mix(k,flowers.rgb/max(flowers.a,1e-4),flowers.a*.92);
    /* by night the pen is chalk, warm where they have been photographed, on dark country and darker water */
-   chalk=(mix(vec3(.50,.58,.80),vec3(.98,.78,.42),here*.75)*line*land*mix(.42+.30*here,.14+.5*F.g,uFollow)+vec3(.34,.48,.78)*e.g*wv*wet*(1.-uDive)*.55)*uAtlas;
+   chalk=(mix(vec3(.50,.58,.80),vec3(.98,.78,.42),here*.75)*line*land*mix(.42+.30*here,.14+.5*F.g,follow)+vec3(.34,.48,.78)*e.g*wv*wet*(1.-uDive)*.55)*uAtlas;
    vec3 dark=mix(vec3(.105,.135,.25),vec3(.075,.105,.225),wv)*mix(1.,.86,tree)*(1.-.35*line*land);
    k=mix(k,(dark-vec3(.02,.03,.07))/vec3(.20,.25,.42),uNight*(1.-uDive));
    c=mix(d,k,uAtlas);lamp=mix(lamp,here*(.10+.28*leafy)*land*pencil*(1.-uSnow)*(1.-uDive),uAtlas);
@@ -151,6 +170,11 @@ export class Ground {
   private readonly land: WebGLTexture;
   private readonly field: WebGLTexture;
   private readonly noise: WebGLTexture;
+  /** what the followed insect needs, once it is asked for: where each was photographed (data/needs.ts), and its color */
+  private table: { a: WebGLTexture; b: WebGLTexture; flowers: number[] } | null = null;
+  /** 0-1: how far the map is about that; and how much each plant counts on the day */
+  need = 0;
+  use: readonly number[] = [0, 0, 0, 0, 0];
   private readonly texels = new Uint8Array(FIELD * FIELD * 2);
   /** each field texel's five nearest cells and their weights, or none far from all */
   private readonly near: { texel: number; cells: number[]; weights: number[] }[] = [];
@@ -200,6 +224,24 @@ export class Ground {
       }
   }
 
+  /** Lay the table: `one` and `two` are data/needs.ts pictures(), `across` squares wide. */
+  lay(across: number, one: Uint8Array, two: Uint8Array, flowers: readonly (readonly number[])[]): void {
+    const { gl } = this;
+    const picture = (texels: Uint8Array, inside: number, format: number) => {
+      const t = gl.createTexture();
+      bind(gl, 0, t);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, inside, across, across, 0, format, gl.UNSIGNED_BYTE, texels);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    };
+    for (const t of this.table ? [this.table.a, this.table.b] : []) gl.deleteTexture(t);
+    this.table = { a: picture(one, gl.RGBA8, gl.RGBA), b: picture(two, gl.RG8, gl.RG), flowers: flowers.flat() };
+  }
+
   /** The washes for a day. Per cell, 0-255: how much of what is expected was photographed, and how much of the followed insect is
    *  expected. */
   paint(seen: Float32Array, expected: Float32Array): void {
@@ -227,7 +269,9 @@ export class Ground {
       uCam: v.camera, uDive: v.dive, uNight: v.night, uFollow: v.following, uFar: v.horizon, uAt: [v.spot.x, v.spot.z], uPig: v.pigment,
       uSnow: v.snow, uDraw: v.drawn, uHaze: haze(v.night),
       uNoise: bind(gl, 0, this.noise), uLand: bind(gl, 1, this.land), uField: bind(gl, 2, this.field), ...sheets.uniforms(3),
+      uNeed: this.table ? this.need : 0,
     });
+    if (this.table && this.need > 0) this.prog.set({ uTableA: bind(gl, 10, this.table.a), uTableB: bind(gl, 11, this.table.b), uDots: v.ratio, 'uUse[0]': this.use, 'uFlower[0]': this.table.flowers });
     this.square.draw();
   }
 }

@@ -377,6 +377,7 @@ const checks = {
   // who an insect flies with, sitting under it, each a tap away
   mates: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
     await settled(page, 'portrait');
+    await page.locator('#c-more').tap(); // the Monarch's own row holds "Could it live here?"
     await page.locator('#c-with').tap();
     await until(page, 'five below it', () => document.querySelectorAll('#mate-names.on button').length === 5 && /^Often out with these five/.test(document.getElementById('c-seen').textContent));
     await page.waitForTimeout(900);
@@ -388,6 +389,21 @@ const checks = {
     await settled(page, 'portrait');
     await page.locator('#back').tap();
     await settled(page, 'meadow');
+  }],
+  // the map and the meadow as one insect's needs: what was photographed near, what was not, and the way back
+  needs: ['all', PHONE, `${MADISON}&insect=monarch`, async (page) => {
+    const tip = (what, has) => until(page, what, (t) => new RegExp(t).test(document.getElementById('tip').textContent), has);
+    await settled(page, 'portrait');
+    await page.locator('#c-needs').tap();
+    await settled(page, 'meadow');
+    await tip('Madison has what it needs', '^It could');
+    await page.screenshot({ path: `${out}/needs.png` });
+    await page.locator('#back').tap();
+    await settled(page, 'portrait');
+    await page.goto(`${home}?follow=monarch&needs=monarch&date=2026-08-15`);
+    await until(page, 'the map names the plants of the day', () => document.getElementById('k-table').innerText.includes('goldenrod'));
+    await tip('and says what it shows', '^What it needs on this day');
+    await page.screenshot({ path: `${out}/needs-map.png` });
   }],
   // without a finger: keys and a trackpad reach everything
   // from March the map of an insect with a nightly forecast shows that, and without the file the average dates
@@ -991,7 +1007,7 @@ const checks = {
     await reads('Monarch', '^Midwest$'); // its whole map
     await settled(page, 'map');
     await until(page, 'the note says where it is likeliest', () => /^Most likely .*Go there/.test(document.getElementById('tip').textContent));
-    await page.locator('#tip .act').click();
+    await page.locator('#tip .act', { hasText: 'Go there' }).click();
     await settled(page, 'portrait');
     await reads('Monarch', '^(near|\\d+ mi)');
     await page.locator('#back').click(); // one step at a time

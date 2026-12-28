@@ -9,6 +9,7 @@ import type { Kept } from '../kept.ts';
 import { bestHere } from '../meadow/best.ts';
 import type { Scene } from '../meadow/scene.ts';
 import { odds } from '../rules/meadow.ts';
+import { needsOf } from '../rules/needs.ts';
 import { COLD, dateOf, isoOf } from '../rules/season.ts';
 import { calledOn, wakes } from '../rules/winter.ts';
 import { formFor, tellsYours, yourWords } from '../rules/yours.ts';
@@ -113,8 +114,9 @@ export function fillCard(journal: Journal, cast: readonly Species[], scene: Scen
   say($('c-life'), teach);
   $('c-life').hidden = !teach || more || mine !== undefined || mates !== null;
   $('c-rest').hidden = !more;
+  $('c-needs').hidden = needsOf(sp.i) === null || mates !== null || mine !== undefined;
   say($('c-with'), matesTitle);
-  $('c-with').hidden = !matesTitle || mates !== null || (!out && !more); // out of season it has no company
+  $('c-with').hidden = !matesTitle || mates !== null || (!out && !more) || (needsOf(sp.i) !== null && !more); // out of season it has no company; and one row holds only so much
   const waits = kept.awaited.includes(sp.i);
   say($('c-wait'), waits ? 'Stop waiting' : 'Wait for it');
   $('c-wait').hidden = !more && (out || waits || day >= COLD);

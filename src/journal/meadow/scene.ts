@@ -8,16 +8,16 @@ import type { Air } from '../data/weather.ts';
 import { type CameTrue, countLately, type Meadow } from '../data/journal.ts';
 import { type Mat4, project } from '../gl/gl.ts';
 import { clamp, ease, follow, lerp } from '../rules/maths.ts';
-import { isTrunk } from '../art/flora.ts';
+import { isTrunk, type PlantKind } from '../art/flora.ts';
 import { GRASSES, headDown, homeOf, isAloft, treeOf } from '../rules/home.ts';
 import { type Doing, doing, lean } from '../rules/doing.ts';
 import { awake, darkness, DROWSY, evenHour, flashing, isMorning, sunHeight } from '../rules/hour.ts';
 import type { Turn } from '../bloom/turns.ts';
 import { canFly } from '../rules/flight.ts';
-import { lineup } from '../rules/meadow.ts';
+import { isOut, lineup } from '../rules/meadow.ts';
 import { COLD } from '../rules/season.ts';
 import type { Point } from '../rules/space.ts';
-import { makeStage, seat as seatsFor, type Stage } from '../rules/stage.ts';
+import { makeStage, type Seat, seat as seatsFor, type Stage } from '../rules/stage.ts';
 import { asleep } from '../rules/winter.ts';
 import { S, type Screen, unitsPerPixel } from '../rules/zoom.ts';
 import type { State } from '../state.ts';
@@ -32,7 +32,7 @@ import type { Painter } from './painter.ts';
 import type { Stance } from './around.ts';
 import { onOf, type Perch, rests } from './perch.ts';
 import type { Site } from '../creature/exo/exo.js';
-import { type Garden, VARIANTS } from './plants.ts';
+import { type Garden, type Laid, VARIANTS } from './plants.ts';
 
 export interface Open {
   spot: Point;
@@ -194,8 +194,16 @@ export class Scene {
     };
   }
 
-  /** Everyone here on the day, in the order they line up. */
+  /** Everyone here on the day, in the order they line up; or the one whose needs the meadow shows, if it is out. */
   private lineup(state: State, busy: number): { fliers: number[]; crawlers: number[] } {
+    if (state.needs !== null) {
+      const s = state.needs;
+      const now = state.day < COLD && isOut({ s, now: this.open!.data.share(s, state.day), peak: this.open!.data.peak[s]! });
+      return isAloft(this.cast[s]!) ? { fliers: now ? [s] : [], crawlers: [] } : { fliers: [], crawlers: now ? [s] : [] };
+    }
+    return this.everyone(state, busy);
+  }
+  private everyone(state: State, busy: number): { fliers: number[]; crawlers: number[] } {
     const { data, firsts, found } = this.open!;
     const { room } = this.stage!;
     let line: { fliers: number[]; crawlers: number[] };
@@ -300,7 +308,8 @@ export class Scene {
       fresh[k]!.seat = o ?? null;
     });
     this.garden.tend(state.day, open.spot, leaf, stage, screen);
-    const highs = this.garden.seat(state.day, leaf, stage, new Map(all.flatMap((b) => (b.seat ? [[b.seat, b.sp] as const] : []))));
+    this.highs = this.garden.seat(state.day, leaf, stage, new Map(all.flatMap((b) => (b.seat ? [[b.seat, b.sp] as const] : []))));
+    const { highs } = this;
     for (const b of all) {
       if (!b.seat) continue;
       const [x, y] = stage.slot(b.seat);
@@ -310,6 +319,16 @@ export class Scene {
       b.slot = [b.seat.on === 'air' ? clamp(x, -edge, edge) : x, b.seat.on === 'air' ? y - (b.low + b.high) / 2 : highs.get(b.seat)! - b.low * 0.6 - b.high * 0.4];
     }
     return leaf;
+  }
+
+  private highs: ReadonlyMap<Seat, number> = new Map();
+  /** What the insect on the label needs, or null for the whole meadow (rules/needs.ts). */
+  set table(laid: readonly Laid[] | null) {
+    this.garden.table = laid;
+  }
+  /** Where the names of those plants go, metres. */
+  *plantNames(): Iterable<{ kind: PlantKind; seat: Seat; x: number; y: number }> {
+    if (this.stage) for (const { seat, kind } of this.garden.onTable()) yield { kind, seat, x: this.stage.slot(seat)[0], y: this.highs.get(seat) ?? 0 };
   }
 
   /** Winter, in the scene of beds.ts: everyone who sleeps here has a place in it, and keeps it. */

@@ -101,7 +101,8 @@
           <button id="key">
             <span><i class="p"></i><span id="k-expected">expected</span></span
             ><span><i class="i"></i><span id="k-photographed">seen nearby</span></span
-            ><span id="k-dot"><i class="o"></i>photos</span
+            ><span id="k-table" hidden></span
+            ><span id="k-dot"><i class="o"></i><span id="k-dots">photos</span></span
             ><span id="k-ring" hidden><i class="n"></i>predicted, then seen</span
             ><span class="aside">. How to read this</span>
           </button>
@@ -132,6 +133,7 @@
             <button class="act" id="c-wake" hidden>See it in season</button><button class="act main" id="c-mine">I saw one</button
             ><a class="act" id="c-inat" href="https://www.inaturalist.org/observations/new" target="_blank" rel="noopener" hidden>Post on iNaturalist</a
             ><button class="act" id="b-page" hidden>Others not seen here</button><button class="act" id="c-with" hidden>Flies with</button
+            ><button class="act" id="c-needs" hidden>Could it live here?</button
             ><button class="act" id="c-wait" hidden>Wait for it</button
             ><button class="act" id="c-more" aria-expanded="false" aria-controls="c-rest">More</button>
           </div>
@@ -202,6 +204,8 @@
             <dd>On one insect’s map: where it is arriving on this date. Dashed lines are other dates. They are typically 5 days off, checked on 180 insects.</dd>
             <dt><i class="n"></i></dt>
             <dd>Never recorded at this place. On the map: a place where Hatch predicted an insect before anyone had photographed it. <span id="about-score"></span></dd>
+            <dt>Could it live here?</dt>
+            <dd>For the Monarch so far: the plants it needs on each day, and whether people have photographed them within 3 miles, in any year. Pencil means no photos, not that the plant is absent. Its caterpillars eat only milkweed; its flowers are those it is most often recorded at, all on the <a href="https://www.xerces.org/sites/default/files/publications/16-043_03_MNPL_Midwest_web-UA.pdf" target="_blank" rel="noopener">Xerces Society’s Midwest list</a>. On the map, each dot stands for the country around it: more dots of a color, more places with that plant.</dd>
             <dt>I saw one</dt>
             <dd>Saved in this browser only. To add it for everyone, post it on iNaturalist. Hatch picks up confirmed sightings on Mondays.</dd>
             <dt>Sun</dt>
