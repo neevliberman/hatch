@@ -396,7 +396,7 @@ const checks = {
     await settled(page, 'portrait');
     await page.locator('#c-needs').tap();
     await settled(page, 'meadow');
-    await tip('Madison has what it needs', '^It could');
+    await tip('Madison has what it needs', '^[\\d,]+ milkweed photos');
     await page.screenshot({ path: `${out}/needs.png` });
     await page.locator('#back').tap();
     await settled(page, 'portrait');

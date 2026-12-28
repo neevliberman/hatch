@@ -51,7 +51,7 @@ import { Perch } from './meadow/perch.ts';
 import { Garden } from './meadow/plants.ts';
 import { Scene } from './meadow/scene.ts';
 import { lay } from './rules/fronts.ts';
-import { answer, type Around, FEW, firstNeed, inUse, looksOn, meals, needsOf, nextGap, useOn } from './rules/needs.ts';
+import { answer, type Around, FEW, firstNeed, inUse, looksOn, meals, needsOf, useOn } from './rules/needs.ts';
 import { matesOf, matesTitle } from './rules/mates.ts';
 import { darkness, isMorning, keepYear, sunHeight } from './rules/hour.ts';
 import { clamp, ease, follow, lerp } from './rules/maths.ts';
@@ -1060,13 +1060,12 @@ async function start(): Promise<void> {
         acts: [{ text: `Check ${placeName(TOWNS, at.x, at.z)}`, main: true, go: () => land(at.x, at.z) }],
       };
     }
-    const said = answer(n, name, s.day, near)!;
-    const gap = nextGap(n, s.day, near);
+    const said = answer(n, s.day, near)!;
     return {
       head: said.head,
       text: said.why,
-      rows: near.looked < FEW ? [] : rows,
-      acts: [{ text: 'Try another place', main: true, go: rise }, ...(gap ? [{ text: `${dateOf(meta.year, gap.day)}: no ${gap.name}`, go: () => glide(gap.day) }] : [])],
+      rows: near.looked < FEW && !near.plants.some(Boolean) ? [] : rows,
+      acts: [{ text: 'Try another place', main: true, go: rise }],
     };
   };
   /** The season of the insect on the map: when it arrives, and what to do about it. */

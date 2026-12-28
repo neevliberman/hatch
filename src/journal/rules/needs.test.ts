@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CAST } from '../art/species.ts';
 import { Country } from '../data/needs.ts';
 import { fromLink, makeStore, PLAIN, slugOf, toLink } from '../state.ts';
-import { answer as told, type Around, FEW, firstNeed, inUse, looksOn, needsOf, nextGap, useOn } from './needs.ts';
+import { answer as told, type Around, FEW, firstNeed, inUse, looksOn, needsOf, useOn } from './needs.ts';
 import { xOf, zOf } from './space.ts';
 import { makeStage, tableFor } from './stage.ts';
 
@@ -23,21 +23,13 @@ test('what the Monarch needs through the year', () => {
   assert.ok(inUse(n, firstNeed(n)).length > 0);
 });
 
-test('the answer says what was photographed, never what is absent', () => {
-  assert.match(answer(n, 'Monarch', 200, near(FEW - 1, [1, 1, 1, 1, 1])), /^Nobody can say\. Only 29 plant photos/);
-  assert.match(answer(n, 'Monarch', 200, near(0, [0, 0, 0, 0, 0])), /^Nobody can say\. No plant photos/);
-  assert.match(answer(n, 'Monarch', 150, near(1412, [0, 9, 9, 9, 9])), /^Not by.*No milkweed in 1,412 plant photos.*caterpillars eat nothing else/);
-  assert.match(answer(n, 'Monarch', 263, near(500, [0, 1, 0, 0, 0])), /^It could, with fewer flowers\. No goldenrod or aster in 500/);
-  assert.match(answer(n, 'Monarch', 263, near(500, [9, 0, 0, 0, 0])), /^Not by.*nothing for butterflies to drink/);
-  assert.match(answer(n, 'Monarch', 200, near(500, [9, 0, 0, 0, 0])), /^It could, with fewer/, 'milkweed feeds both');
-  assert.match(answer(n, 'Monarch', 150, near(500, [2, 0, 0, 0, 0], 0)), /^It could\. All photographed.*The Monarch has not\.$/);
-  for (let d = 60; d <= 424; d++) for (const a of [near(5, [0, 0, 0, 0, 0]), near(50, [0, 0, 1, 0, 1]), near(50, [1, 1, 1, 1, 1])]) assert.doesNotMatch(answer(n, 'Monarch', d, a), /absent|missing|undefined/);
-});
-
-test('the next gap is later in the season, and not what is wanting already', () => {
-  assert.deepEqual(nextGap(n, 180, near(100, [1, 1, 1, 0, 0])), { name: 'goldenrod', day: 200 });
-  assert.equal(nextGap(n, 220, near(100, [1, 1, 1, 0, 1])), null);
-  assert.equal(nextGap(n, 180, near(3, [0, 0, 0, 0, 0])), null, 'nobody has looked');
+test('the answer says what was photographed, never what is absent, and rests on milkweed alone', () => {
+  assert.match(answer(n, 200, near(FEW - 1, [0, 1, 1, 1, 1])), /^Nobody can say\. Only 29 plant photos/);
+  assert.match(answer(n, 200, near(0, [0, 0, 0, 0, 0])), /^Nobody can say\. No plant photos/);
+  assert.match(answer(n, 150, near(1412, [0, 9, 9, 9, 9])), /^No milkweed photos\. None among 1,412 plant photos.*caterpillars eat nothing else/);
+  assert.equal(answer(n, 200, near(500, [5, 0, 0, 0, 0])), answer(n, 200, near(500, [5, 9, 9, 9, 9])), 'flowers settle nothing');
+  assert.match(answer(n, 263, near(500, [0, 0, 0, 0, 0])), /^It only needs flowers now/);
+  for (let d = 60; d <= 424; d++) for (const a of [near(5, [0, 0, 0, 0, 0]), near(50, [0, 0, 1, 0, 1]), near(50, [1, 1, 1, 1, 1])]) assert.doesNotMatch(answer(n, d, a), /absent|missing|could|undefined/);
 });
 
 test('the counts around a place, alone and for the whole map at once', async () => {
