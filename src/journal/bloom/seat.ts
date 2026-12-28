@@ -196,14 +196,14 @@ export function seatOn(bloom: Bloom, { on, up, head, eye, low, wide }: Stance): 
   }
   // and closely: the very surface under each foot
   const ahead = flat(ahead0, facing);
-  const half = 3.2 * low;
+  const half = 3.8 * low;
   const side = low / 9;
   const map = closely(bloom, at, facing, ahead, half, side, on === 'leaf' ? low : 0.8 * low);
   /** what a foot has to do to touch it: the nearest thing it can reach, when the insect's own feet are `ground` high */
   const reach = (a: number, s: number, ground: number): { cost: number; to: V3 } => {
     const best: { cost: number; to: V3 } = { cost: 0.8 * low, to: [0, 0, -0.3 * low] };
-    for (let da = -5; da <= 5; da++)
-      for (let ds = -5; ds <= 5; ds++) {
+    for (let da = -7; da <= 7; da++)
+      for (let ds = -7; ds <= 7; ds++) {
         const h = map.at(a + da * side, s + ds * side) - ground;
         if (h === -Infinity) continue;
         const cost = Math.hypot(da, ds) * side + (h > 0 ? 1.6 : 1) * Math.abs(h);
@@ -213,7 +213,7 @@ export function seatOn(bloom: Bloom, { on, up, head, eye, low, wide }: Stance): 
   };
   // it shifts about until all its feet hold on
   let [least, ma, ms, ground] = [Infinity, 0, 0, 0];
-  const shift = on === 'leaf' ? 0 : 8;
+  const shift = on === 'leaf' ? 0 : 13;
   for (let i = -shift; i <= shift; i++)
     for (let j = -shift; j <= shift; j++) {
       const [a, s] = [i * side, j * side];

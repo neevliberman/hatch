@@ -6,9 +6,9 @@ import type { Turn } from './turns.ts';
 
 const PLACED = 'layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 pen;layout(location=3) in vec3 col;layout(location=4) in vec2 dt;layout(location=5) in mat4x3 M;layout(location=9) in vec2 inst;';
 const SHADOW = `${PLACED}uniform mat4 uSun;void main(){gl_Position=uSun*vec4(M*vec4(p,1.),1.);}`;
-const VERTEX = `${PLACED}uniform mat4 uCam,uSun;uniform float uEdge;uniform vec2 uSize;out vec3 vP,vN,vC;out vec2 vPen,vD;out vec3 vS;
+const VERTEX = `${PLACED}uniform mat4 uCam,uSun;uniform float uEdge,uBack;uniform vec2 uSize;out vec3 vP,vN,vC;out vec2 vPen,vD;out vec3 vS;
 void main(){vec4 w=vec4(M*vec4(p,1.),1.);vP=w.xyz;vN=normalize(mat3(M)*n);vC=col*inst.x;vPen=pen;vD=vec2(max(dt.x,inst.y),dt.y);vS=(uSun*w).xyz*.5+.5;gl_Position=uCam*w;
- if(uEdge>0.){vec4 q=uCam*vec4(w.xyz+vN,1.);vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*uSize;d/=max(length(d),1e-4);gl_Position.xy+=d*uEdge/uSize*2.*gl_Position.w;gl_Position.z+=.0012*gl_Position.w;}}`;
+ if(uEdge>0.){vec4 q=uCam*vec4(w.xyz+vN,1.);vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*uSize;d/=max(length(d),1e-4);gl_Position.xy+=d*uEdge/uSize*2.*gl_Position.w;gl_Position.z+=uBack*gl_Position.w;}}`;
 const FRAGMENT = `precision highp sampler2DShadow;in vec3 vP,vN,vC;in vec2 vPen,vD;in vec3 vS;uniform vec3 uLight,uEye;uniform float uEdge,uBall,uTexel;uniform vec4 uOver;uniform vec4 uVein;uniform sampler2DShadow uMap;
 const vec3 INK=vec3(.15,.13,.17);
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -141,6 +141,7 @@ export class Ink {
     const { gl } = this;
     for (const p of this.parts) {
       if (pass === 'edges' && p.fine) continue;
+      if (pass === 'edges') this.desk.pen.set({ uBack: p.leaf ? 0.02 : 0.0012 }); // a leaf's own ripples have no edge
       if (pass === 'faces') this.desk.pen.set({ uVein: p.leaf ? [...p.leaf, 1] : [0, 0, 0, 0] });
       gl.bindVertexArray(p.array);
       gl.drawElementsInstanced(gl.TRIANGLES, p.corners, gl.UNSIGNED_INT, 0, p.many);

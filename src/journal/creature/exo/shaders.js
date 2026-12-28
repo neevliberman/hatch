@@ -61,7 +61,7 @@ vec3 wing(vec3 p,int k){
   float back=(q.x*h.w-q.y*h.z)/30., out_=max(q.x,0.)/50.;
   float under=k==1&&uJoin<.5?1.:0.,a=w.x+w.y*out_*out_+(w.z*back+under*.8*min(w.z,0.))*smoothstep(0.,.35,out_);      // a butterfly's hindwing lies under its forewing, and is pressed down with it
   float cam=1.7*sin(min(out_*1.5,1.)*3.1416)*(1.-.5*back)+.16*sin(q.y*.9)*smoothstep(.1,.4,out_);
-  cam-=under*uBody*(.05+.5*smoothstep(.02,.16,out_)-1.2*smoothstep(4.,9.,-q.y/uBody)*(1.-smoothstep(.05,.13,out_)));      // and over the abdomen
+  cam-=under*uBody*(.35+.2*smoothstep(.02,.16,out_)-1.5*smoothstep(4.,9.,-q.y/uBody)*(1.-smoothstep(.05,.13,out_)));      // and over the abdomen
   if(q.x<0.) a*=1.-.95*smoothstep(.6,.9,uFan)*smoothstep(0.,-1.5,q.x);      // wrapped round like a tube: flat along the back, steep down the sides
   if(uFan>0.&&a<0.) q.x+=.95*smoothstep(0.,.4,uFan)*max(-h.x/cos(a)-q.x,0.);      // a roof ends at its ridge: what would cross over the back is gathered there
   return vec3(h.x+q.x*cos(a)-cam*sin(a),uSeat+p.y+uRide*smoothstep(0.,11.*uBody,-q.y)+q.x*sin(a)+cam*cos(a),h.y+q.y+uFore);

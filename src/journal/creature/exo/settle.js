@@ -69,7 +69,7 @@ const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), blend
 /** Walking round it: V.az about the plant's upright (or, over open ground, about the ground's), V.el up or down, radians. Not to where its perch would hide it. */
 export function walk(V, a, e, { on, n }) {
   const [lo, hi] = on === 'ground' ? [-1.05, .35] : on === 'bark' ? [-.6, .6] : [-.45, 1.05], within = (x, a, b) => Math.max(a, Math.min(b, x)); V.az += a; V.el = within(V.el + e, lo, hi);
-  const most = on === 'bark' ? 1.3 : on !== 'ground' && on !== 'stem' && Math.abs(n[1]) < .5 ? 1.75 : 0, f = Math.atan2(n[0], n[2]); if (most) V.az = within(V.az, -most - f, most - f);
+  const most = on === 'bark' ? 1.3 : on !== 'ground' && on !== 'stem' && Math.abs(n[1]) < .5 ? on === 'leaf' ? .85 : 1.75 : 0, f = Math.atan2(n[0], n[2]); if (most) V.az = within(V.az, -most - f, most - f);
 }
 
 /** Where a foot goes that would be at v on a flat floor, h above it: round a stem of half-thickness w, or wherever the page's hold() says there is something. unit: mm to one of its own */
